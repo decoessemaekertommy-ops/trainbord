@@ -5,10 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Trainbord: trainingen op maat, klantenbeheer en progressie voor personal trainers.">
 <title>Trainbord</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <meta name="theme-color" content="#0b0e12">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
 /* VOICE: a coach on the sideline: direct, energetic, practical
    IDEA: a sports-hall scoreboard app; the training card is the product, the timer its big moment
@@ -410,9 +408,12 @@ span.co-chip{cursor:default;padding-left:12px}.co-chip small{color:var(--mut)}
 .co-sum{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;background:var(--soft);margin:8px 0}.co-sum p{margin:2px 0}
 @media(max-width:420px){.brand h1{font-size:22px!important}.th-btn{padding:0 10px!important}}
 @media(max-width:600px){.co-sxh{flex-wrap:wrap}.co-sxh>div:nth-child(2){flex:1 1 200px}.co-sxh h3{font-size:23px}.co-sxa{margin-left:40px}}
+.co-cons{display:flex;gap:10px;align-items:flex-start;margin:4px 0 6px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:15px;line-height:1.4;cursor:pointer}.co-cons input{width:22px;height:22px;flex:none;accent-color:var(--acc);margin-top:1px}.co-cons small{color:var(--mut)}.co-cons a{color:var(--acc-ink)}
 #gate .gbox{text-align:left}#gate .glogo{text-align:center}#gate h2{text-align:center}
 .au label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}.au input{width:100%;min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:16px Barlow,sans-serif}
 .au .btn{width:100%;margin-top:14px}.au-msg{color:#d92d20;font-weight:600;margin:10px 0 0;min-height:1em}.au-msg:empty{display:none}.au-msg.ok,#au-msg.ok{color:var(--ink);font-weight:500}
+.au-ok{display:flex!important;gap:10px;align-items:flex-start;font-weight:500!important;margin-top:14px!important;cursor:pointer}.au-ok input{width:22px;height:22px;min-height:0!important;flex:none;accent-color:var(--acc)}.au-ok a,.au-priv a{color:var(--acc-ink)}.au-priv{text-align:center;margin:14px 0 0;font-size:14px}
+.au-del{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}.au-del summary{cursor:pointer;font-weight:600;min-height:32px}.au-del input{width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:16px Barlow,sans-serif;margin:6px 0}
 .au-alt{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 0}.acct{cursor:pointer;border:0}
 </style>
 </head>
@@ -484,7 +485,7 @@ span.co-chip{cursor:default;padding-left:12px}.co-chip small{color:var(--mut)}
     <button type="button" id="c-stop">Stop</button>
   </div>
 </div>
-<p class="credit">Extra oefeningen: <a href="https://github.com/yuhonas/free-exercise-db">Free Exercise DB</a> (publiek domein) en <a href="https://github.com/hasaneyldrm/exercises-dataset">exercises-dataset</a> © hasaneyldrm (MIT-licentie, uitlegteksten). De aanpassingen bij blessures zijn algemene richtlijnen, geen medisch advies.</p>
+<p class="credit"><a href="privacy.html">Privacyverklaring</a> · Extra oefeningen: <a href="https://github.com/yuhonas/free-exercise-db">Free Exercise DB</a> (publiek domein) en <a href="https://github.com/hasaneyldrm/exercises-dataset">exercises-dataset</a> © hasaneyldrm (MIT-licentie, uitlegteksten). De aanpassingen bij blessures zijn algemene richtlijnen, geen medisch advies.</p>
 <div id="fiche" role="dialog" aria-modal="true" aria-labelledby="fi-t"><div class="fi-box"><button type="button" class="ib fi-x" id="fi-close" aria-label="Sluiten">✕</button><div id="fi-body"></div></div></div>
 <div class="toast" id="toast"></div>
 
@@ -3238,8 +3239,8 @@ const SBC=window.supabase&&window.supabase.createClient?window.supabase.createCl
 const SBT={client:'clients',program:'programs',tpl:'templates',session:'sessions',workout:'saved_workouts'};
 const tms=t=>t?new Date(t).getTime():null,iso=m=>m==null||m===''?null:new Date(m).toISOString();
 const SBMAP={
- client:{to:d=>({first_name:d.fn,last_name:d.ln,email:d.email||'',phone:d.tel||'',birth_date:d.birth||null,start_date:d.start||todayISO(),goals:d.goals||[],photo:d.photo||'',status:d.status||'actief',program_id:d.programId||null,template_ids:d.tpls||[],notes:d.notes||[]}),
-  from:r=>({kind:'client',fn:r.first_name,ln:r.last_name,email:r.email,tel:r.phone,birth:r.birth_date||'',start:r.start_date,goals:r.goals||[],photo:r.photo,status:r.status,programId:r.program_id||'',tpls:r.template_ids||[],notes:r.notes||[],created:tms(r.created_at),updated:tms(r.updated_at)})},
+ client:{to:d=>({first_name:d.fn,last_name:d.ln,email:d.email||'',phone:d.tel||'',birth_date:d.birth||null,start_date:d.start||todayISO(),goals:d.goals||[],photo:d.photo||'',status:d.status||'actief',program_id:d.programId||null,template_ids:d.tpls||[],notes:d.notes||[],consent_at:iso(d.consent)}),
+  from:r=>({kind:'client',fn:r.first_name,ln:r.last_name,email:r.email,tel:r.phone,birth:r.birth_date||'',start:r.start_date,goals:r.goals||[],photo:r.photo,status:r.status,programId:r.program_id||'',tpls:r.template_ids||[],notes:r.notes||[],consent:tms(r.consent_at),created:tms(r.created_at),updated:tms(r.updated_at)})},
  program:{to:d=>({name:d.name,description:d.desc||'',workouts:d.wo||[]}),from:r=>({kind:'program',name:r.name,desc:r.description,wo:r.workouts||[],updated:tms(r.updated_at)})},
  tpl:{to:d=>({name:d.name,description:d.desc||'',exercises:d.ex||[]}),from:r=>({kind:'tpl',name:r.name,desc:r.description,ex:r.exercises||[],updated:tms(r.updated_at)})},
  session:{to:d=>({status:d.status,name:d.name||'Training',client_ids:d.clients,program_id:d.programId||null,workout_index:d.woIdx??null,template_id:d.tplId||null,planned_at:iso(d.plannedAt),started_at:iso(d.start),ended_at:iso(d.end),paused_ms:Math.round(d.pausedMs||0),pause_at:iso(d.pauseAt),exercises:d.ex||[]}),
@@ -3282,8 +3283,8 @@ function sbDB(){
 const AUTHT={'Invalid login credentials':'E-mailadres of wachtwoord klopt niet.','Email not confirmed':'Bevestig eerst je e-mailadres via de link in de mail die je kreeg.','User already registered':'Er bestaat al een account met dit e-mailadres. Log in of kies Wachtwoord vergeten.'};
 const authMsg=e=>{const m=String(e&&e.message||e);if(AUTHT[m])return AUTHT[m];if(/rate limit|too many|security purposes/i.test(m))return 'Te veel pogingen of mails kort na elkaar. Wacht even en probeer opnieuw.';if(/password/i.test(m)&&/6|8|characters|weak/i.test(m))return 'Kies een sterker wachtwoord van minstens 8 tekens.';if(/fetch|network/i.test(m))return 'Geen verbinding. Controleer je internet.';return m};
 function authView(mode,msg){const g=$('#gate');g.classList.add('on');const back=location.origin+location.pathname;
-  const f={login:`<h2 id="gate-t">Inloggen</h2><form id="au-form" data-m="login" class="au" novalidate><label for="au-em">E-mailadres</label><input id="au-em" type="email" autocomplete="email" inputmode="email" required><label for="au-pw">Wachtwoord</label><input id="au-pw" type="password" autocomplete="current-password" required><p class="au-msg" id="au-msg" role="alert"></p><button class="btn go" type="submit">Inloggen</button></form><p class="au-alt"><button type="button" class="co-link" data-au="signup">Nog geen account? Maak er een</button><button type="button" class="co-link" data-au="forgot">Wachtwoord vergeten?</button></p>`,
-   signup:`<h2 id="gate-t">Account maken</h2><form id="au-form" data-m="signup" class="au" novalidate><label for="au-nm">Naam</label><input id="au-nm" autocomplete="name" maxlength="60" required><label for="au-em">E-mailadres</label><input id="au-em" type="email" autocomplete="email" inputmode="email" required><label for="au-pw">Wachtwoord (minstens 8 tekens)</label><input id="au-pw" type="password" autocomplete="new-password" minlength="8" required><p class="au-msg" id="au-msg" role="alert"></p><button class="btn go" type="submit">Account maken</button></form><p class="au-alt"><button type="button" class="co-link" data-au="login">Ik heb al een account</button></p>`,
+  const f={login:`<h2 id="gate-t">Inloggen</h2><form id="au-form" data-m="login" class="au" novalidate><label for="au-em">E-mailadres</label><input id="au-em" type="email" autocomplete="email" inputmode="email" required><label for="au-pw">Wachtwoord</label><input id="au-pw" type="password" autocomplete="current-password" required><p class="au-msg" id="au-msg" role="alert"></p><button class="btn go" type="submit">Inloggen</button></form><p class="au-alt"><button type="button" class="co-link" data-au="signup">Nog geen account? Maak er een</button><button type="button" class="co-link" data-au="forgot">Wachtwoord vergeten?</button></p><p class="au-priv"><a href="privacy.html">Privacyverklaring</a></p>`,
+   signup:`<h2 id="gate-t">Account maken</h2><form id="au-form" data-m="signup" class="au" novalidate><label for="au-nm">Naam</label><input id="au-nm" autocomplete="name" maxlength="60" required><label for="au-em">E-mailadres</label><input id="au-em" type="email" autocomplete="email" inputmode="email" required><label for="au-pw">Wachtwoord (minstens 8 tekens)</label><input id="au-pw" type="password" autocomplete="new-password" minlength="8" required><label class="au-ok"><input type="checkbox" id="au-ok"><span>Ik las de <a href="privacy.html" target="_blank" rel="noopener">privacyverklaring</a> en ga ermee akkoord.</span></label><p class="au-msg" id="au-msg" role="alert"></p><button class="btn go" type="submit">Account maken</button></form><p class="au-alt"><button type="button" class="co-link" data-au="login">Ik heb al een account</button></p>`,
    forgot:`<h2 id="gate-t">Wachtwoord vergeten</h2><p>Je krijgt een mail met een link om een nieuw wachtwoord te kiezen.</p><form id="au-form" data-m="forgot" class="au" novalidate><label for="au-em">E-mailadres</label><input id="au-em" type="email" autocomplete="email" inputmode="email" required><p class="au-msg" id="au-msg" role="alert"></p><button class="btn go" type="submit">Stuur de link</button></form><p class="au-alt"><button type="button" class="co-link" data-au="login">Terug naar inloggen</button></p>`,
    reset:`<h2 id="gate-t">Nieuw wachtwoord</h2><form id="au-form" data-m="reset" class="au" novalidate><label for="au-pw">Nieuw wachtwoord (minstens 8 tekens)</label><input id="au-pw" type="password" autocomplete="new-password" minlength="8" required><p class="au-msg" id="au-msg" role="alert"></p><button class="btn go" type="submit">Opslaan</button></form>`,
    wait:`<h2 id="gate-t">Trainbord</h2><p>Even laden…</p>`,info:`<h2 id="gate-t">Trainbord</h2><p id="au-msg"></p><p class="au-alt"><button type="button" class="co-link" data-au="login">Naar inloggen</button></p>`};
@@ -3293,7 +3294,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='au-form
   const em=($('#au-em')||{}).value?.trim(),pw=($('#au-pw')||{}).value||'',bad=t=>{msg.textContent=t};
   if(m!=='reset'&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em||''))return bad('Vul een geldig e-mailadres in.');
   if((m==='signup'||m==='reset')&&pw.length<8)return bad('Kies een wachtwoord van minstens 8 tekens.');if(m==='login'&&!pw)return bad('Vul je wachtwoord in.');
-  if(m==='signup'&&!$('#au-nm').value.trim())return bad('Vul je naam in.');
+  if(m==='signup'&&!$('#au-nm').value.trim())return bad('Vul je naam in.');if(m==='signup'&&!$('#au-ok').checked)return bad('Duid aan dat je akkoord gaat met de privacyverklaring.');
   btn.disabled=true;const back=location.origin+location.pathname;
   try{if(m==='login'){const {error}=await SBC.auth.signInWithPassword({email:em,password:pw});if(error)throw error}
     else if(m==='signup'){const {data,error}=await SBC.auth.signUp({email:em,password:pw,options:{data:{name:$('#au-nm').value.trim().slice(0,60)},emailRedirectTo:back}});if(error)throw error;
@@ -3301,8 +3302,20 @@ document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='au-form
     else if(m==='forgot'){const {error}=await SBC.auth.resetPasswordForEmail(em,{redirectTo:back});if(error)throw error;authView('info','Als er een account bestaat voor '+em+', staat er nu een mail met een link in je mailbox.')}
     else if(m==='reset'){const {error}=await SBC.auth.updateUser({password:pw});if(error)throw error;$('#gate').classList.remove('on');toast('Nieuw wachtwoord opgeslagen')}}
   catch(err){bad(authMsg(err))}finally{if(btn.isConnected)btn.disabled=false}});
-function acctMenu(){ficheBack=document.activeElement;const u=ACC.user||{};$('#fi-body').innerHTML=`<h3 id="fi-t">Account</h3><p><b></b><br><span class="meta"></span></p><div class="actions"><button type="button" class="btn sec" id="au-out">Uitloggen</button></div>`;
-  $('#fi-body b').textContent=(u.user_metadata&&u.user_metadata.name)||'Trainer';$('#fi-body .meta').textContent=u.email||'';$('#fiche').classList.add('on');$('#fi-close').focus()}
+function acctMenu(){ficheBack=document.activeElement;const u=ACC.user||{};$('#fi-body').innerHTML=`<h3 id="fi-t">Account</h3><p><b id="ac-nm"></b><br><span class="meta" id="ac-em"></span></p>
+  <div class="actions"><button type="button" class="btn sec" id="au-out">Uitloggen</button><button type="button" class="btn sec" id="au-exp">Mijn gegevens downloaden</button><a class="btn sec" href="privacy.html" target="_blank" rel="noopener">Privacyverklaring</a></div>
+  <details class="au-del"><summary>Account verwijderen</summary><p>Dit verwijdert je account en al je gegevens definitief: klanten, programma’s, workouts, trainingen en resultaten. Dit kan niet ongedaan gemaakt worden. Download eventueel eerst je gegevens.</p>
+  <label for="au-delc">Typ <b>VERWIJDEREN</b> om te bevestigen</label><input id="au-delc" autocomplete="off"><p class="au-msg" id="au-delm" role="alert"></p><button type="button" class="btn go" id="au-delok">Account definitief verwijderen</button></details>`;
+  $('#ac-nm').textContent=(u.user_metadata&&u.user_metadata.name)||'Trainer';$('#ac-em').textContent=u.email||'';$('#fiche').classList.add('on');$('#fi-close').focus()}
+async function exportData(){if(!SBC||ACC.state!=='in')return toast('Log in om je gegevens te downloaden');toast('Gegevens verzamelen…');
+  try{const out={export_datum:new Date().toISOString(),account:{email:ACC.user&&ACC.user.email,naam:ACC.user&&ACC.user.user_metadata&&ACC.user.user_metadata.name}};
+    for(const t of ['clients','programs','templates','custom_exercises','sessions','set_logs','saved_workouts'])out[t]=await sbAll(t);
+    const u=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='trainbord-gegevens-'+todayISO()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Gegevens gedownload')}
+  catch(e){toast('Downloaden mislukt, probeer opnieuw')}}
+async function deleteAccount(){const m=$('#au-delm');if($('#au-delc').value.trim()!=='VERWIJDEREN'){m.textContent='Typ VERWIJDEREN in hoofdletters om te bevestigen.';return}
+  $('#au-delok').disabled=true;try{const {error}=await SBC.rpc('delete_my_account');if(error)throw error;try{localStorage.clear()}catch(x){}try{await SBC.auth.signOut()}catch(x){}location.reload()}
+  catch(e){m.textContent='Verwijderen mislukt: '+authMsg(e);$('#au-delok').disabled=false}}
+document.addEventListener('click',e=>{if(e.target.closest('#au-exp'))exportData();else if(e.target.closest('#au-delok'))deleteAccount()});
 document.addEventListener('click',async e=>{if(e.target.closest('#acct'))return acctMenu();if(e.target.closest('#au-out')){try{await SBC.auth.signOut()}catch(x){}location.reload()}});
 
 function gate(msg){if(msg==null){$('#gate').classList.remove('on');return}authView('info',msg)}
@@ -3511,6 +3524,7 @@ function clientForm(c){c=c||{};ficheBack=document.activeElement;const g=new Set(
   <p><label for="cl-em">E-mailadres</label><input id="cl-em" type="email" inputmode="email" maxlength="120" value="${esc(c.email||'')}"></p><p><label for="cl-tel">Telefoonnummer</label><input id="cl-tel" type="tel" inputmode="tel" maxlength="20" value="${esc(c.tel||'')}"></p>
   <p><label for="cl-bd">Geboortedatum</label><input id="cl-bd" type="date" max="${todayISO()}" min="1900-01-01" value="${esc(c.birth||'')}"></p><p><label for="cl-st">Start begeleiding *</label><input id="cl-st" type="date" min="2000-01-01" value="${esc(c.start||todayISO())}"></p></div>
   <fieldset class="co-goals"><legend>Doelstellingen</legend>${GOALS.map(([k,n])=>`<label><input type="checkbox" name="goal" value="${k}"${g.has(k)?' checked':''}><span>${n}</span></label>`).join('')}</fieldset>
+  <label class="co-cons"><input type="checkbox" id="cl-cons"${c.consent?' checked disabled':''}><span>De klant weet welke gegevens ik in de app bewaar (zie de <a href="privacy.html" target="_blank" rel="noopener">privacyverklaring</a>) en gaf daarvoor toestemming, ook voor gezondheidsinfo zoals blessures en notities.${c.consent?` <small>Bevestigd op ${esc(dfmt(c.consent,true))}.</small>`:''}</span></label>
   <p class="co-err" id="cl-err" role="alert"></p><div class="actions"><button type="submit" class="btn go">${c.id?'Opslaan':'Klant toevoegen'}</button></div></form>`;
   $('#cl-form')._photo=c.photo||'';$('#fiche').classList.add('on');$('#cl-fn').focus()}
 function valClient(){const f=$('#cl-form'),errs=[];const v=id=>$(id).value.trim();const bad=(id,msg)=>{$(id).setAttribute('aria-invalid','true');errs.push(msg)};
@@ -3520,10 +3534,11 @@ function valClient(){const f=$('#cl-form'),errs=[];const v=id=>$(id).value.trim(
   if(v('#cl-tel')&&!(/^\+?[0-9 ()\/.-]{6,20}$/.test(v('#cl-tel'))&&v('#cl-tel').replace(/\D/g,'').length>=6))bad('#cl-tel','Het telefoonnummer klopt niet (alleen cijfers, spaties, + en -).');
   const bd=v('#cl-bd');if(bd&&(!/^\d{4}-\d{2}-\d{2}$/.test(bd)||bd>todayISO()||bd<'1900-01-01'))bad('#cl-bd','De geboortedatum klopt niet.');
   const st=v('#cl-st');if(!/^\d{4}-\d{2}-\d{2}$/.test(st))bad('#cl-st','Kies een startdatum.');else if(bd&&st<bd)bad('#cl-st','De startdatum ligt voor de geboortedatum.');
+  if(!$('#cl-cons').checked)bad('#cl-cons','Bevestig dat de klant geïnformeerd is en toestemming gaf.');
   $('#cl-err').textContent=errs.join(' ');if(errs.length){const x=f.querySelector('[aria-invalid]');x&&x.focus()}return !errs.length}
 async function saveClient(){if(!valClient())return;const f=$('#cl-form'),id=f.dataset.id||newId(),old=CO.clients.get(id)||{};
   const c={...JSON.parse(JSON.stringify(old)),kind:'client',fn:$('#cl-fn').value.trim(),ln:$('#cl-ln').value.trim(),email:$('#cl-em').value.trim(),tel:$('#cl-tel').value.trim(),birth:$('#cl-bd').value,start:$('#cl-st').value,
-    goals:[...f.querySelectorAll('[name=goal]:checked')].map(x=>x.value),photo:okPhoto(f._photo)?f._photo:'',status:old.status||'actief',notes:old.notes||[],tpls:old.tpls||[],programId:old.programId||'',created:old.created||Date.now(),updated:Date.now()};
+    goals:[...f.querySelectorAll('[name=goal]:checked')].map(x=>x.value),photo:okPhoto(f._photo)?f._photo:'',status:old.status||'actief',notes:old.notes||[],tpls:old.tpls||[],programId:old.programId||'',consent:old.consent||Date.now(),created:old.created||Date.now(),updated:Date.now()};
   delete c.id;CO.clients.set(id,{...c,id});closeFiche();toast(f.dataset.id?'Klant opgeslagen':'Klant toegevoegd');
   if(f.dataset.id)coRender(true);else coGo('klant/'+id);coPut(id,c)}
 async function photoData(file){if(!file||!/^image\//.test(file.type))throw new Error('type');if(file.size>15e6)throw new Error('size');

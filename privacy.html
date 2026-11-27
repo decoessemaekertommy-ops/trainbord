@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacyverklaring · Trainbord</title>
+<meta name="description" content="Hoe Trainbord omgaat met de persoonsgegevens van trainers en hun klanten.">
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+/* VOICE: helder en eerlijk, zonder juridisch jargon waar het kan
+   IDEA: een goed gezet document bij de app, in dezelfde huisstijl
+   PICTURE: geen beeld; een korte samenvatting bovenaan, daarna de volledige tekst
+   COLOUR and TYPE: zelfde grond, inkt en oranje accent als de app; Barlow Condensed koppen + Barlow
+   LAYOUT: één leeskolom van max. 70 tekens, inhoudsopgave bovenaan */
+:root{color-scheme:light dark;--bg:light-dark(#f2f3f5,#0b0e12);--card:light-dark(#fff,#141920);--soft:light-dark(#eceef2,#1b2129);--ink:light-dark(#11151b,#f2f4f7);--mut:light-dark(#5b6472,#9aa3b0);--line:light-dark(#e1e4e9,#242b35);--acc:#e8470f;--acc-ink:light-dark(#9a2d06,#ffb08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:800;line-height:1.08;text-wrap:balance}
+a{color:var(--acc-ink)}
+.top{display:flex;align-items:center;gap:12px;padding:14px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--card)}
+.logo{width:40px;height:40px;border-radius:11px;background:var(--acc);display:grid;place-items:center;flex:none}
+.top b{font:800 26px 'Barlow Condensed',sans-serif}.top a.back{margin-left:auto;font-weight:600}
+main{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) max(4vw,16px) 80px}
+h1{font-size:clamp(36px,6vw,52px);margin:0 0 6px}
+.meta{color:var(--mut);margin:0 0 26px}
+.sum{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin:0 0 28px}
+.sum h2{font-size:24px;margin:0 0 8px}.sum ul{margin:0;padding-left:20px}.sum li{margin:4px 0}
+nav.toc{margin:0 0 30px}nav.toc ol{margin:0;padding-left:22px;columns:2;column-gap:28px}@media(max-width:600px){nav.toc ol{columns:1}}nav.toc li{margin:3px 0;break-inside:avoid}
+section{border-top:1px solid var(--line);padding-top:8px;margin-top:22px}
+h2{font-size:30px;margin:16px 0 8px}h3{font-size:21px;margin:18px 0 6px}
+p,li{max-width:70ch}ul{padding-left:22px}li{margin:5px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px;margin:10px 0}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}thead th{font-size:14px;color:var(--mut);font-weight:600}
+.box{background:var(--soft);border-radius:14px;padding:16px 18px;margin:12px 0}
+.box p{margin:6px 0}
+button.copy{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--ink);color:var(--card);font:600 15px Barlow,sans-serif;cursor:pointer;margin-top:8px}
+html{scroll-padding-top:20px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-weight:600}}
+</style>
+</head>
+<body>
+<header class="top"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6.5l1.5-1.5"/></svg></span><b>Trainbord</b><a class="back" href="./">← Naar de app</a></header>
+<main>
+<h1>Privacyverklaring</h1>
+<p class="meta">Laatst bijgewerkt op 27 november 2026</p>
+
+<div class="sum"><h2>In het kort</h2><ul>
+<li>Trainbord is een app voor trainers. We bewaren alleen wat nodig is om de app te laten werken: je account, je klanten en hun trainingen.</li>
+<li>Je gegevens staan in een database in Frankfurt (Duitsland). Elke trainer ziet alleen zijn eigen gegevens.</li>
+<li>Geen advertenties, geen tracking, geen cookies van derden. We verkopen niets door.</li>
+<li>Je kan je gegevens altijd downloaden en je account met alles erin zelf verwijderen.</li>
+<li>Vragen? Mail naar <a href="mailto:decoessemaekertommy@gmail.com">decoessemaekertommy@gmail.com</a>.</li>
+</ul></div>
+
+<nav class="toc" aria-label="Inhoud"><ol>
+<li><a href="#wie">Wie is verantwoordelijk</a></li>
+<li><a href="#rollen">Trainers en hun klanten</a></li>
+<li><a href="#gegevens">Welke gegevens</a></li>
+<li><a href="#waarom">Waarom en op welke basis</a></li>
+<li><a href="#derden">Wie de gegevens verwerkt</a></li>
+<li><a href="#bewaren">Hoe lang we bewaren</a></li>
+<li><a href="#beveiliging">Beveiliging</a></li>
+<li><a href="#toestel">Opslag op je toestel</a></li>
+<li><a href="#rechten">Je rechten</a></li>
+<li><a href="#minderjarigen">Minderjarigen</a></li>
+<li><a href="#klacht">Klacht indienen</a></li>
+<li><a href="#trainers">Voor trainers: je klanten informeren</a></li>
+<li><a href="#wijzigingen">Wijzigingen</a></li>
+</ol></nav>
+
+<section id="wie"><h2>1. Wie is verantwoordelijk</h2>
+<p>Trainbord is een project van <b>Tommy De Coessemaeker</b> (Gent, België), die de app als particulier en studentenproject aanbiedt. Voor de gegevens van trainersaccounts is hij de verwerkingsverantwoordelijke in de zin van de Algemene Verordening Gegevensbescherming (AVG/GDPR).</p>
+<p>Contact over privacy: <a href="mailto:decoessemaekertommy@gmail.com">decoessemaekertommy@gmail.com</a>.</p></section>
+
+<section id="rollen"><h2>2. Trainers en hun klanten</h2>
+<p>In Trainbord spelen twee soorten mensen een rol:</p>
+<ul>
+<li><b>Trainers</b> maken een account en gebruiken de app. Voor hun accountgegevens is Trainbord verantwoordelijk.</li>
+<li><b>Klanten</b> van een trainer hebben zelf geen account. De trainer voert hun gegevens in. Voor die klantgegevens is de <b>trainer</b> de verwerkingsverantwoordelijke: hij beslist welke gegevens hij bijhoudt en waarom. Trainbord verwerkt ze in zijn opdracht en gebruikt ze nergens anders voor.</li>
+</ul>
+<p>Ben je klant van een trainer en heb je een vraag over je gegevens? Richt je dan eerst tot je trainer. Lukt dat niet, dan kan je ons mailen en helpen we je verder.</p></section>
+
+<section id="gegevens"><h2>3. Welke gegevens</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Over wie</th><th>Gegevens</th></tr></thead><tbody>
+<tr><td data-l="Over wie">Trainer</td><td data-l="Gegevens">Naam, e-mailadres, wachtwoord (alleen versleuteld opgeslagen, wij kunnen het niet lezen), het moment van aanmelden en inloggen, en technische gegevens zoals het IP-adres bij het inloggen.</td></tr>
+<tr><td data-l="Over wie">Klant</td><td data-l="Gegevens">Voornaam en naam, en als de trainer dat invult: e-mailadres, telefoonnummer, geboortedatum, profielfoto, startdatum van de begeleiding, doelstellingen en notities.</td></tr>
+<tr><td data-l="Over wie">Klant</td><td data-l="Gegevens">Trainingsgegevens: welke oefeningen, gewichten, herhalingen, RPE (ervaren inspanning), opmerkingen per oefening, datum en duur van de trainingen, persoonlijke records en programma’s.</td></tr>
+<tr><td data-l="Over wie">Klant</td><td data-l="Gegevens">Mogelijk <b>gezondheidsgegevens</b>: blessures en beperkingen, het doel “revalidatie” of notities zoals “last van de schouder”. Dit zijn bijzondere persoonsgegevens; zie hoofdstuk 4.</td></tr>
+<tr><td data-l="Over wie">Trainer</td><td data-l="Gegevens">Programma’s, workouts, eigen oefeningen en opgeslagen trainingen die de trainer maakt.</td></tr>
+</tbody></table></div>
+<p>We vragen geen rijksregisternummer, betaalgegevens of locatie, en we maken geen profielen voor reclame.</p></section>
+
+<section id="waarom"><h2>4. Waarom en op welke basis</h2>
+<ul>
+<li><b>Je account laten werken</b> (inloggen, je gegevens op elk toestel tonen, bevestigings- en wachtwoordmails): nodig om de dienst te leveren die je vraagt (art. 6.1.b AVG).</li>
+<li><b>Klantgegevens en trainingen bijhouden</b> zodat de trainer trainingen kan plannen en progressie kan opvolgen: de trainer bepaalt de grondslag, meestal de overeenkomst met de klant of de toestemming van de klant.</li>
+<li><b>Gezondheidsgegevens</b> (zoals blessures) mogen alleen met <b>uitdrukkelijke toestemming</b> van de klant (art. 9.2.a AVG). Daarom moet de trainer bij elke nieuwe klant bevestigen dat de klant geïnformeerd is en toestemming gaf. De app bewaart wanneer dat bevestigd werd.</li>
+<li><b>Beveiliging en misbruik tegengaan</b> (bijvoorbeeld technische logbestanden en het IP-adres bij het inloggen): ons gerechtvaardigd belang om de app veilig te houden (art. 6.1.f AVG).</li>
+</ul></section>
+
+<section id="derden"><h2>5. Wie de gegevens verwerkt</h2>
+<p>We werken met twee dienstverleners. Zij verwerken gegevens alleen om de app te laten werken.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Dienst</th><th>Waarvoor</th><th>Waar</th></tr></thead><tbody>
+<tr><td data-l="Dienst"><b>Supabase</b></td><td data-l="Waarvoor">Database, inloggen en het versturen van bevestigings- en wachtwoordmails. Supabase is onze verwerker en heeft een verwerkersovereenkomst (DPA).</td><td data-l="Waar">De database staat in de regio Frankfurt (Duitsland, EU). Voor ondersteunende diensten kan Supabase subverwerkers buiten de EU inschakelen, met de door de EU goedgekeurde standaardcontractbepalingen.</td></tr>
+<tr><td data-l="Dienst"><b>GitHub Pages</b> (GitHub, Inc.)</td><td data-l="Waarvoor">Hosting van de website zelf. GitHub bewaart van bezoekers technische gegevens zoals het IP-adres, om de dienst veilig te houden. GitHub krijgt geen toegang tot je account- of klantgegevens.</td><td data-l="Waar">Verenigde Staten, onder het privacybeleid van GitHub.</td></tr>
+</tbody></table></div>
+<p>De lettertypes en alle bestanden van de app worden van onze eigen website geladen, niet van Google of andere externe diensten. We gebruiken geen analyse- of advertentiediensten.</p>
+<p>We geven gegevens nooit door aan andere partijen, tenzij de wet ons daartoe verplicht.</p></section>
+
+<section id="bewaren"><h2>6. Hoe lang we bewaren</h2>
+<ul>
+<li><b>Accountgegevens</b>: zolang je account bestaat. Verwijder je je account, dan worden het account en alle bijhorende gegevens meteen definitief verwijderd.</li>
+<li><b>Klant- en trainingsgegevens</b>: zolang de trainer ze bewaart. De trainer kan een klant archiveren of definitief verwijderen; bij verwijderen verdwijnen ook alle trainingsresultaten van die klant.</li>
+<li><b>Technische logbestanden</b> van onze dienstverleners worden na een beperkte periode automatisch gewist volgens hun eigen bewaartermijnen.</li>
+<li>Een account dat langer dan 2 jaar niet gebruikt werd, mogen we na een waarschuwing per mail verwijderen.</li>
+</ul></section>
+
+<section id="beveiliging"><h2>7. Beveiliging</h2>
+<ul>
+<li>Alle verkeer tussen je toestel en de app loopt over een versleutelde verbinding (HTTPS).</li>
+<li>Wachtwoorden worden alleen versleuteld (gehasht) opgeslagen.</li>
+<li>De database zelf controleert bij elke vraag dat een trainer alleen zijn eigen gegevens kan lezen of wijzigen (row level security).</li>
+<li>Gebeurt er toch een datalek met risico voor jou, dan melden we dat binnen de wettelijke termijnen aan de Gegevensbeschermingsautoriteit en, waar nodig, aan jou.</li>
+</ul></section>
+
+<section id="toestel"><h2>8. Opslag op je toestel</h2>
+<p>Trainbord gebruikt <b>geen cookies</b>. De app bewaart wel een paar dingen in de lokale opslag van je browser, alleen om de app te laten werken:</p>
+<ul>
+<li>je inlogsessie, zodat je niet telkens opnieuw moet inloggen;</li>
+<li>je instellingen (zoals het gekozen thema en de laatst gebruikte trainingsinstellingen);</li>
+<li>een tijdelijke reservekopie van een lopende training, zodat er niets verloren gaat als je verbinding wegvalt.</li>
+</ul>
+<p>Deze gegevens blijven op je toestel. Bij uitloggen of het wissen van je browsergegevens verdwijnen ze.</p></section>
+
+<section id="rechten"><h2>9. Je rechten</h2>
+<p>Je hebt het recht om:</p>
+<ul>
+<li>je gegevens in te kijken en een kopie te krijgen;</li>
+<li>onjuiste gegevens te laten verbeteren;</li>
+<li>je gegevens te laten wissen;</li>
+<li>de verwerking te laten beperken of er bezwaar tegen te maken;</li>
+<li>je gegevens mee te nemen in een gangbaar formaat (overdraagbaarheid);</li>
+<li>je toestemming op elk moment in te trekken, zonder dat dat iets verandert aan wat eerder rechtmatig gebeurde.</li>
+</ul>
+<p><b>Als trainer</b> kan je veel daarvan zelf doen: in de app via je naam rechtsboven → <i>Mijn gegevens downloaden</i> of <i>Account verwijderen</i>. Gegevens van klanten pas je aan of verwijder je in het klantprofiel.</p>
+<p><b>Als klant</b> richt je je tot je trainer. Voor al het andere mail je naar <a href="mailto:decoessemaekertommy@gmail.com">decoessemaekertommy@gmail.com</a>. We antwoorden binnen een maand en kunnen je vragen om aan te tonen wie je bent.</p></section>
+
+<section id="minderjarigen"><h2>10. Minderjarigen</h2>
+<p>Een trainersaccount is bedoeld voor volwassenen. Voert een trainer gegevens in van een klant jonger dan 18 jaar, dan vraagt hij daarvoor de toestemming van een ouder of voogd.</p></section>
+
+<section id="klacht"><h2>11. Klacht indienen</h2>
+<p>Ben je niet tevreden over hoe we met je gegevens omgaan, laat het ons dan eerst weten; we zoeken graag samen een oplossing. Je kan ook altijd een klacht indienen bij de Belgische <b>Gegevensbeschermingsautoriteit</b>: <a href="https://www.gegevensbeschermingsautoriteit.be">www.gegevensbeschermingsautoriteit.be</a>.</p></section>
+
+<section id="trainers"><h2>12. Voor trainers: je klanten informeren</h2>
+<p>Omdat jij beslist welke gegevens je over je klanten bijhoudt, ben jij verantwoordelijk om hen te informeren en hun toestemming te vragen, zeker voor info over blessures of gezondheid. Je kan deze tekst gebruiken, bijvoorbeeld in je intakeformulier of in een mail:</p>
+<div class="box" id="klanttekst">
+<p>Om je trainingen goed op te volgen, bewaar ik je naam, contactgegevens, geboortedatum, doelen, trainingsresultaten en eventueel info over blessures in de app Trainbord. Die gegevens staan in een beveiligde database in de EU, alleen ik kan ze zien, en ik gebruik ze enkel voor jouw begeleiding.</p>
+<p>Je kan je gegevens altijd opvragen, laten aanpassen of laten verwijderen, en je toestemming intrekken. Meer info: de privacyverklaring van Trainbord.</p>
+<p>☐ Ik geef toestemming om deze gegevens, ook over mijn gezondheid en blessures, hiervoor te bewaren.</p>
+</div>
+<button type="button" class="copy" id="cp">Kopieer de tekst</button> <span id="cpok" class="meta" role="status"></span>
+<p>Bewaar het bewijs van die toestemming (bijvoorbeeld het ondertekende formulier of de mail). In de app bevestig je bij elke nieuwe klant dat de klant geïnformeerd is en toestemming gaf.</p></section>
+
+<section id="wijzigingen"><h2>13. Wijzigingen</h2>
+<p>Als de app verandert, kunnen we deze privacyverklaring aanpassen. De datum bovenaan toont de laatste versie. Bij belangrijke wijzigingen laten we het trainers via de app of per mail weten.</p></section>
+</main>
+<script>
+{const b=document.getElementById('cp');b.addEventListener('click',async()=>{const t=[...document.querySelectorAll('#klanttekst p')].map(p=>p.textContent).join('\n\n');try{await navigator.clipboard.writeText(t);document.getElementById('cpok').textContent='Gekopieerd'}catch(e){document.getElementById('cpok').textContent='Kopiëren lukt hier niet: selecteer de tekst en kopieer hem zelf'}})}
+</script>
+</body>
+</html>
