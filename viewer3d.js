@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from './vendor/three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from './vendor/three/addons/loaders/DRACOLoader.js';
+import { RoomEnvironment } from './vendor/three/addons/environments/RoomEnvironment.js';
 
 const draco = new DRACOLoader().setDecoderPath('./vendor/three/draco/');
 const loader = new GLTFLoader().setDRACOLoader(draco);
@@ -96,28 +97,48 @@ export async function muscleMap(el, { pri = [], sec = [], weights = null } = {})
   return { dispose: S.dispose, front, back() { S.camera.position.set(-h * 0.14, h * 0.58, -h * 1.75); S.controls.update(); S.invalidate(); } };
 }
 
+/* zachte studiobelichting via een omgevingskaart (eenmalig per renderer) */
+function studio(S, dk) {
+  const r = S.renderer; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = dk ? 1.0 : 1.08;
+  const pm = new THREE.PMREMGenerator(r); S.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
+  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+}
 /* ---------- oefenanimatie ---------- */
 export async function exerciseAnim(el, url) {
   const S = stage(el, { loop: true });
   const gl = await load(url);
-  const root = gl.scene; /* niet delen: elke viewer laadt zijn eigen kopie via cache-busting niet nodig, er is er maar één tegelijk */
+  const root = gl.scene;
   const dk = dark(el);
-  root.traverse(o => { if (o.isMesh && o.material && /skin/i.test(o.material.name || '')) { o.material = o.material.clone(); o.material.color.set(dk ? 0x8d8a85 : 0xb9b4ac); o.material.roughness = 0.8; } });
+  studio(S, dk);
+  /* lichten van de stage temperen: de omgevingskaart doet het meeste werk, één sleutellicht geeft schaduw */
+  S.scene.traverse(o => { if (o.isHemisphereLight) o.intensity = 0.35; if (o.isDirectionalLight) o.intensity *= 0.55; });
+  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 6; key.shadow.bias = -0.0004;
+  S.scene.add(key); S.scene.add(key.target);
+  const skin = new THREE.MeshPhysicalMaterial({ color: dk ? 0x5f656d : 0x3a4048, roughness: 0.5, metalness: 0, clearcoat: 0.2, clearcoatRoughness: 0.5, envMapIntensity: dk ? 0.7 : 0.55 });
+  root.traverse(o => {
+    if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
+    const m = o.material && o.material.name || '';
+    if (/skin/i.test(m)) o.material = skin;
+    else if (o.material) { o.material = o.material.clone(); if (/metal/i.test(m)) { o.material.color.set(dk ? 0x2a2d31 : 0x16181b); o.material.metalness = 0.4; o.material.roughness = 0.5; } else { o.material.color.set(dk ? 0x3a3d42 : 0x2b2e33); o.material.roughness = 0.6; } }
+  });
   S.scene.add(root);
   const mixer = new THREE.AnimationMixer(root);
   const clip = gl.animations[0]; let action = null, playing = true, speed = 1;
   if (clip) { action = mixer.clipAction(clip); action.play(); }
   mixer.update(0);
-  /* kader over de hele beweging: een paar momenten van de clip samen */
   const box = new THREE.Box3(), tmp = new THREE.Box3();
   if (clip) { for (let i = 0; i <= 8; i++) { mixer.setTime(clip.duration * i / 8); root.updateMatrixWorld(true); box.union(tmp.setFromObject(root)); } mixer.setTime(0); }
   else box.setFromObject(root);
   const ctr = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()), r = Math.max(sz.x, sz.y, sz.z);
-  const floorY = box.min.y;
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(r * 0.75, 64), new THREE.MeshBasicMaterial({ color: dk ? 0x262626 : 0xebebe7 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.set(ctr.x, floorY - 0.002, ctr.z); S.scene.add(floor);
+  /* vloer die alleen de schaduw toont, plus een zachte vlek eronder */
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(r * 6, r * 6), new THREE.ShadowMaterial({ opacity: dk ? 0.45 : 0.22 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(ctr.x, box.min.y - 0.001, ctr.z); floor.receiveShadow = true; S.scene.add(floor);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(r * 0.8, 64), new THREE.MeshBasicMaterial({ color: dk ? 0x202020 : 0xe9e9e5 }));
+  disc.rotation.x = -Math.PI / 2; disc.position.set(ctr.x, box.min.y - 0.003, ctr.z); S.scene.add(disc);
+  key.position.set(ctr.x + r * 1.2, ctr.y + r * 2.4, ctr.z + r * 1.0); key.target.position.copy(ctr);
+  const sc = key.shadow.camera; sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 0.01; sc.far = r * 6; sc.updateProjectionMatrix();
   S.controls.target.copy(ctr); S.controls.minDistance = r * 0.8; S.controls.maxDistance = r * 5;
-  const home = () => { S.camera.position.set(ctr.x + r * 1.35, ctr.y + r * 0.45, ctr.z + r * 1.6); S.controls.update(); S.invalidate(); };
+  const home = () => { S.camera.position.set(ctr.x + r * 1.4, ctr.y + r * 0.4, ctr.z + r * 1.75); S.controls.update(); S.invalidate(); };
   home();
   S.ticks.push(dt => { if (playing && action) { mixer.update(dt * speed); return true; } return false; });
   S.kick();
