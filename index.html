@@ -7,6 +7,7 @@
 <title>Trainbord</title>
 <meta name="theme-color" content="#0b0e12">
 <link href="fonts/fonts.css" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
 <style>
 /* VOICE: a coach on the sideline: direct, energetic, practical
    IDEA: a sports-hall scoreboard app; the training card is the product, the timer its big moment
@@ -521,6 +522,18 @@ select,input,textarea{background-color:var(--card)!important;border-color:var(--
 .c-fi{border:1px solid rgba(255,255,255,.4)}
 @media(max-width:600px){.stat{border-left:0!important;padding-left:0!important}}
 .co-sug.deload{border-left-color:var(--wu)}.co-sug.deload b{display:inline-block;background:var(--wu);color:#fff;padding:0 6px;margin-right:4px;font-size:13px}
+
+/* 3D */
+.fi-tabs{display:flex;gap:0;margin:8px 0 10px;border-bottom:1px solid var(--line)}
+.fi-tabs button{border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;font:600 15px Barlow,sans-serif;color:var(--mut);padding:8px 14px;min-height:40px;cursor:pointer}
+.fi-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.fi-3d{position:relative}.fi-3d .v3-stage{height:min(58vh,440px);background:var(--soft);touch-action:none}
+.v3-stage canvas{display:block;cursor:grab}.v3-stage canvas:active{cursor:grabbing}
+.v3-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 4px}.v3-hint{font-size:13px;color:var(--mut)}
+.v3-msg{position:absolute;inset:0 0 auto 0;top:45%;text-align:center;color:var(--mut);margin:0}
+.v3-leg{flex-basis:100%;margin:6px 0 0;font-size:15px}.v3-leg i{font-style:normal}
+.v3-dot{display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--acc);vertical-align:0}.v3-dot.sec{background:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.co-mus{margin-top:14px}.co-musmap{height:min(62vh,460px);background:var(--soft);margin-top:10px;touch-action:none}
 </style>
 </head>
 <body>
@@ -591,7 +604,7 @@ select,input,textarea{background-color:var(--card)!important;border-color:var(--
     <button type="button" id="c-stop">Stop</button>
   </div>
 </div>
-<p class="credit"><a href="privacy.html">Privacyverklaring</a> · Extra oefeningen: <a href="https://github.com/yuhonas/free-exercise-db">Free Exercise DB</a> (publiek domein) en <a href="https://github.com/hasaneyldrm/exercises-dataset">exercises-dataset</a> © hasaneyldrm (MIT-licentie, uitlegteksten). De aanpassingen bij blessures zijn algemene richtlijnen, geen medisch advies.</p>
+<p class="credit"><a href="privacy.html">Privacyverklaring</a> · <a href="licenties.html">Bronnen en licenties</a> · De aanpassingen bij blessures zijn algemene richtlijnen, geen medisch advies.</p>
 <div id="fiche" role="dialog" aria-modal="true" aria-labelledby="fi-t"><div class="fi-box"><button type="button" class="ib fi-x" id="fi-close" aria-label="Sluiten">✕</button><div id="fi-body"></div></div></div>
 <div class="toast" id="toast"></div>
 
@@ -1549,7 +1562,7 @@ function ficheOf(ex){const own=FICHE[ex.n];
 function ficheHTML(ex){const f=ficheOf(ex),ul=a=>`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
   return `<h3 id="fi-t">${esc(f.n)}</h3>
   <p class="fi-meta"><span>Niveau: <b>${esc(f.nv)}</b></span><span>Intensiteit: <b>${esc(f.it)}</b></span><span>Materiaal: <b>${esc(f.mat)}</b></span></p>
-  <div class="fi-an" id="fi-an"></div>
+  ${fiTabs(ex)}<div class="fi-an" id="fi-an"></div><div class="fi-3d" id="fi-3d" hidden></div>
   <h4>Beginpositie</h4>${ul(f.b)}
   ${f.v.length?`<h4>Verloop</h4><ol>${f.v.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
   <h4>Tempo</h4>${ul(f.t)}
@@ -1558,11 +1571,9 @@ function ficheHTML(ex){const f=ficheOf(ex),ul=a=>`<ul>${a.map(x=>`<li>${esc(x)}<
   ${f.src==='db'?'<p class="fi-src">Beginpositie en verloop komen uit de oefendatabank (Engels). Tempo, aandachtspunten, dosering, regressie en progressie zijn algemene richtlijnen voor dit soort beweging.</p>':''}`}
 let ficheBack=null;
 let fiPlayer=null;
-function openFiche(ex){if(!ex)return;ficheBack=document.activeElement;$('#fi-body').innerHTML=ficheHTML(ex);
-  try{const sp=AMAP.specOf(ex),el=$('#fi-an');fiPlayer=new ANP.Player(el,sp);
-    if(!AMAP.OWN[ex.n])el.insertAdjacentHTML('beforeend','<p class="an-note">Schematische animatie van het bewegingstype. Volg de beschrijving hieronder voor de precieze uitvoering.</p>')}catch(e){}
-  $('#fiche').classList.add('on');$('#fi-close').focus()}
-function closeFiche(){$('#fiche').classList.remove('on');if(fiPlayer){fiPlayer.stop();fiPlayer=null}$('#fi-an')&&($('#fi-an').innerHTML='');if(ficheBack&&ficheBack.focus)ficheBack.focus()}
+function openFiche(ex){if(!ex)return;ficheBack=document.activeElement;fi3Stop();FIEX=ex;$('#fi-body').innerHTML=ficheHTML(ex);
+  fiTab(V3OK&&KIM[ex.n]?'anim':'stick');$('#fiche').classList.add('on');$('#fi-close').focus()}
+function closeFiche(){$('#fiche').classList.remove('on');fi3Stop();FIEX=null;if(fiPlayer){fiPlayer.stop();fiPlayer=null}$('#fi-an')&&($('#fi-an').innerHTML='');if(ficheBack&&ficheBack.focus)ficheBack.focus()}
 
 Object.assign(FICHE,{
 'Battle rope alternerende golven':{nv:'beginner',it:'hoog',mat:'battle rope (9–15 m), vastgemaakt aan een anker',
@@ -3595,13 +3606,14 @@ function coRefresh(){if($('#cp').hidden)return;const r=CO.route.split('/')[0];
   if((r==='tpl'||r==='prog')&&CO.draft)return;if(r==='sessie'&&CO.live)return;
   if(coActiveInput()){CO.stale=true;return}coRender(true)}
 function coRender(keep){const y=window.scrollY,v=$('#co-view');const [r,a,b]=CO.route.split('/');
+  if(CO.mm){try{CO.mm.dispose()}catch(e){}CO.mm=null}if(r!=='klant'||CO.mmOpen!==a)CO.mmOpen=null;
   $('#cp').querySelectorAll('.co-nav [data-go]').forEach(x=>x.setAttribute('aria-current',(x.dataset.go===r||(x.dataset.go==='klanten'&&r==='klant')||(x.dataset.go==='workouts'&&/^(tpl|prog)$/.test(r)))?'page':'false'));
   if(ACC.state!=='in'){v.innerHTML=`<div class="co-empty"><h2>Log in om het coachplatform te gebruiken</h2><p>Je klanten, programma’s en resultaten worden bewaard in je eigen, afgeschermde deel van Trainbord. ${ACC.state==='wait'?'Inloggen wordt gecontroleerd…':''}</p></div>`;return}
   if(!CO.ready&&!CO.clients.size&&!CO.sess.size){v.innerHTML=`<div class="co-empty"><p>${CO.err?'Je gegevens konden niet geladen worden. Controleer je verbinding en open de pagina opnieuw.':'Gegevens laden…'}</p></div>`;
     if(!CO.err&&!CO.lt)CO.lt=setTimeout(()=>{if(!CO.ready){CO.err='timeout';coRender()}},10000);return}
   try{v.innerHTML=r==='klanten'?vClients():r==='klant'?vClient(a):r==='workouts'?vWorkouts():r==='tpl'?vEditor('tpl',a):r==='prog'?vEditor('prog',a):r==='sessie'?vSession(a):vDash()}
   catch(e){console.error(e);v.innerHTML=`<div class="co-empty"><p>Dit scherm kon niet getoond worden.</p><button type="button" class="btn sec" data-go="">Naar dashboard</button></div>`}
-  if(r==='klant')coDrawChart(a);
+  if(r==='klant'){coDrawChart(a);if(CO.mmOpen===a&&typeof showMus==='function')showMus(a)}
   if(keep)window.scrollTo(0,y)}
 $('#cp').addEventListener('focusout',()=>setTimeout(()=>{if(CO.stale&&!coActiveInput()){CO.stale=false;coRefresh()}},50));
 /* ---------- dashboard ---------- */
@@ -3683,6 +3695,7 @@ function vClient(id){const c=CO.clients.get(id);if(!c)return `<div class="co-emp
    ${CO.tpls.size?`<p class="co-inline"><select id="cl-addtpl" aria-label="Workout toewijzen"><option value="">Workout toewijzen…</option>${[...CO.tpls.values()].filter(t=>!(c.tpls||[]).includes(t.id)).map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></p>`:''}</section>
   <section class="part"><h3>Vooruitgang</h3>
    <div class="stats"><div class="stat"><b>${done.length}</b><span>Trainingen</span></div><div class="stat"><b>${d30}</b><span>Laatste 30 dagen</span></div><div class="stat"><b>${prs.length}</b><span>PR’s</span></div><div class="stat"><b>${avgGain==null?'–':(avgGain>=0?'+':'')+Math.round(avgGain*100)+'%'}</b><span>Krachtwinst${gains.length?' ('+gains.length+' oef.)':''}</span></div></div>
+   ${done.some(s=>s.start>Date.now()-28*864e5)?`<div class="co-mus"><button type="button" class="btn sec sm" data-musmap="${esc(id)}">${CO.mmOpen===id?'Spierkaart verbergen':'Getrainde spieren (28 dagen)'}</button><div class="co-musmap" id="mm-${esc(id)}" hidden></div><p class="meta" id="mml-${esc(id)}"></p></div>`:''}
    ${avgGain!=null?`<p class="meta">Krachtwinst = gemiddelde stijging van de geschatte 1RM tussen de eerste en de laatste keer, over alle oefeningen met gewicht die minstens twee keer gedaan zijn.</p>`:''}
    ${exs.length?`<div class="co-chartbox"><div class="co-tools"><select id="ch-ex" data-cid="${esc(id)}" aria-label="Oefening voor de grafiek">${exs.map(h=>`<option value="${esc(h.n.toLowerCase())}"${h.n.toLowerCase()===ch.ex?' selected':''}>${esc(h.n)} (${h.list.length}×)</option>`).join('')}</select>
      <div class="seg sm" role="radiogroup" aria-label="Maat">${[['e1','Geschatte 1RM'],['top','Topgewicht'],['vol','Volume'],['rmax','Herhalingen']].map(([k,n])=>`<label><input type="radio" name="ch-m" value="${k}" data-cid="${esc(id)}"${ch.m===k?' checked':''}><span>${n}</span></label>`).join('')}</div></div>
@@ -3931,6 +3944,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button,[
   if(D.cdel)return delClientForm(D.cdel);if(D.cdelok){closeFiche();return delClient(D.cdelok)}
   if(D.untpl){const c=CO.clients.get(CO.route.split('/')[1]);if(c){cSave(c,{tpls:(c.tpls||[]).filter(t=>t!==D.untpl)});coRender(true)}return}
   if(D.delnote){const c=CO.clients.get(CO.route.split('/')[1]);if(c&&sure(b,'✓?')){cSave(c,{notes:(c.notes||[]).filter(n=>String(n.t)!==D.delnote)});coRender(true)}return}
+  if(D.musmap){const id=D.musmap;if(CO.mmOpen===id){CO.mmOpen=null;if(CO.mm){CO.mm.dispose();CO.mm=null}const m=document.getElementById('mm-'+id);if(m){m.hidden=true;m.innerHTML=''}const l=document.getElementById('mml-'+id);if(l)l.textContent='';b.textContent='Getrainde spieren (28 dagen)';return}if(typeof showMus==='function'){b.textContent='Spierkaart verbergen';showMus(id)}return}
   if(D.chex){CO.chart[D.cid]={...CO.chart[D.cid],ex:D.chex};const s=$('#ch-ex');if(s)s.value=D.chex;coDrawChart(D.cid);const bx=$('.co-chartbox');bx&&bx.scrollIntoView({block:'nearest'});return}
   if(D.dup){const [k,id]=LX(D.dup);return dupItem(k,id)}if(D.assign){const [k,id]=LX(D.assign);return assignForm(k,id)}
   if(D.eddel){if(sure(b))delItem(CO.draft.type==='prog'?'p':'t',CO.draft.id);return}
@@ -3991,6 +4005,48 @@ document.addEventListener('submit',ev=>{const f=ev.target;if(!(f.closest('#cp')|
   if(f.id==='cx-form'){ev.preventDefault();const n=$('#cx-n').value.trim();if(!n)return $('#cx-n').focus();if(libEx(n)){toast('Deze oefening staat al in de bibliotheek');return}addCex(n,$('#cx-c').value).then(()=>{coRender(true);toast('Eigen oefening toegevoegd')})}});
 $('#home').addEventListener('click',e=>{if(e.target.closest('[data-coach]'))coGo('')});
 
+
+/* ---------- 3D: oefenanimaties (Kimorel) en spierkaart (Kinetic Atlas) ---------- */
+const KIM={"Ab Roller": "ab-wheel-rollout", "Barbell Ab Rollout": "ab-wheel-rollout", "Wheel rollerout": "ab-wheel-rollout", "Elastiek press": "band-chest-press", "Resistance band seated chest press": "band-chest-press", "External Rotation with Band": "band-external-rotation", "Face Pull": "band-face-pull", "Band Hip Adductions": "band-hip-adduction", "Internal Rotation with Band": "band-internal-rotation", "Band horizontal pallof press": "band-pallof-press", "Band vertical pallof press": "band-pallof-press", "Pallof press": "band-pallof-press", "Band Pull Apart": "band-pull-apart", "Elastiek rows": "band-row", "Resistance band seated straight back row": "band-row", "Barbell Full Squat": "barbell-back-squat", "Barbell Squat": "barbell-back-squat", "Barbell Bench Press - Medium Grip": "barbell-bench-press", "Barbell bench press": "barbell-bench-press", "Bent Over Barbell Row": "barbell-bent-over-row", "Barbell Deadlift": "barbell-conventional-deadlift", "Front Barbell Squat": "barbell-front-squat", "Front Squat (Clean Grip)": "barbell-front-squat", "Front Squats With Two Kettlebells": "barbell-front-squat", "Barbell good morning": "barbell-good-morning", "Good Morning": "barbell-good-morning", "Barbell Shoulder Press": "barbell-overhead-press", "Standing Military Press": "barbell-overhead-press", "Dips op een bank": "bench-dip", "Triceps dip (bench leg)": "bench-dip", "Dumbbell rows": "bent-over-dumbbell-row", "Bicycling": "bicycle-crunch", "Bird dog": "bird-dog", "Chair Squat": "bodyweight-squat", "Squats": "bodyweight-squat", "Cat Stretch": "cat-cow", "Kat-koe": "cat-cow", "Curl-up": "curl-up", "Dead bug": "dead-bug", "Dumbbell Alternate Bicep Curl": "dumbbell-biceps-curl", "Dumbbell standing biceps curl": "dumbbell-biceps-curl", "Dumbbell Flyes": "dumbbell-chest-fly", "Dumbbell fly": "dumbbell-chest-fly", "Dumbbell Floor Press": "dumbbell-floor-press", "Front Dumbbell Raise": "dumbbell-front-raise", "Dumbbell lateral raise": "dumbbell-lateral-raise", "Side Lateral Raise": "dumbbell-lateral-raise", "Dumbbell pullover": "dumbbell-pullover", "Dumbbell reverse fly": "dumbbell-reverse-fly", "Reverse Flyes": "dumbbell-reverse-fly", "Dumbbell reverse wrist curl": "dumbbell-reverse-wrist-curl", "Dumbbell romanian deadlift": "dumbbell-romanian-deadlift", "Shoulder press": "dumbbell-shoulder-press", "Standing Palms-In Dumbbell Press": "dumbbell-shoulder-press", "Dumbbell Side Bend": "dumbbell-side-bend", "Dumbbell kickback": "dumbbell-triceps-kickback", "Tricep Dumbbell Kickback": "dumbbell-triceps-kickback", "Plank": "forearm-plank", "Glute bridge": "glute-bridge", "Exercise ball hip flexor stretch": "half-kneeling-hip-flexor-stretch", "Barbell Hip Thrust": "hip-thrust", "Hollow hold": "hollow-body-hold", "Inverted Row": "inverted-row", "T-Bar Row with Handle": "landmine-row", "Zijwaartse lunges": "lateral-lunge", "Barbell lying triceps extension": "lying-triceps-extension", "EZ-Bar Skullcrusher": "lying-triceps-extension", "Lying Triceps Press": "lying-triceps-extension", "90/90 heupwissel": "ninety-ninety-hip-rotation", "Standing Dumbbell Triceps Extension": "overhead-triceps-extension", "Pike push-ups": "pike-push-up", "Pullups": "pull-up", "Push-ups": "push-up", "Reverse Crunch": "reverse-crunch", "Seated Band Hamstring Curl": "seated-band-hamstring-curl", "Seated Calf Raise": "seated-calf-raise", "Dumbbell lying external shoulder rotation": "side-lying-dumbbell-external-rotation", "External Rotation": "side-lying-dumbbell-external-rotation", "Side hip abduction": "side-lying-hip-abduction", "Zijplank": "side-plank", "Single Leg Glute Bridge": "single-leg-glute-bridge", "Dumbbell single leg deadlift": "single-leg-romanian-deadlift", "Eenbenige RDL": "single-leg-romanian-deadlift", "Split Squat with Dumbbells": "split-squat", "Split Squats": "split-squat", "Kuitheffen": "standing-calf-raise", "Standing Dumbbell Calf Raise": "standing-calf-raise", "Hip Flexion with Band": "standing-hip-flexion", "Dumbbell step-up": "step-up", "Step-ups": "step-up", "Superman": "superman", "Pelvic tilt": "supine-pelvic-tilt", "Open boek (thoracale rotatie)": "thoracic-open-book", "Wall sit": "wall-sit"};
+const MUSN={shoulders:'Schouders',chest:'Borst',back:'Rug',triceps:'Triceps',biceps:'Biceps',quads:'Quadriceps',abs:'Buikspieren',obliques:'Schuine buikspieren',glutes:'Bilspieren',hamstrings:'Hamstrings',calves:'Kuiten',forearms:'Onderarmen',lowerback:'Onderrug',traps:'Trapezius',adductors:'Adductoren',abductors:'Abductoren',neck:'Nek'};
+const V3OK=(()=>{try{const c=document.createElement('canvas');return !!(window.WebGLRenderingContext&&(c.getContext('webgl2')||c.getContext('webgl')))}catch(e){return false}})();
+let V3P=null;const V3=()=>V3P||(V3P=import('./viewer3d.js'));
+let FI3=null,FIEX=null,FITOK=0;
+function fiStick(ex){if(fiPlayer)return;try{const sp=AMAP.specOf(ex),el=$('#fi-an');fiPlayer=new ANP.Player(el,sp);
+  if(!AMAP.OWN[ex.n])el.insertAdjacentHTML('beforeend','<p class="an-note">Schematische animatie van het bewegingstype. Volg de beschrijving hieronder voor de precieze uitvoering.</p>')}catch(e){}}
+function fi3Stop(){FITOK++;if(FI3){try{FI3.dispose()}catch(e){}FI3=null}}
+function musList(a){return a.filter(m=>MUSN[m]).map(m=>MUSN[m]).join(', ')}
+function fiTabs(ex){const has3=V3OK&&!!KIM[ex.n],mu=(ex.mu||[]).filter(m=>MUSN[m]),hasMu=V3OK&&mu.length>0;if(!has3&&!hasMu)return '';
+  return `<div class="fi-tabs" role="tablist" aria-label="Weergave">${has3?'<button type="button" role="tab" data-fit="anim">3D</button>':''}<button type="button" role="tab" data-fit="stick">Stokfiguur</button>${hasMu?'<button type="button" role="tab" data-fit="mus">Spieren</button>':''}</div>`}
+async function fiTab(k){const ex=FIEX;if(!ex)return;document.querySelectorAll('#fi-body [data-fit]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.fit===k)));
+  const an=$('#fi-an'),box=$('#fi-3d');if(!an||!box)return;an.hidden=k!=='stick';box.hidden=k==='stick';fi3Stop();
+  if(k!=='stick'&&fiPlayer){fiPlayer.stop();fiPlayer=null;an.innerHTML=''}
+  if(k==='stick')return fiStick(ex);
+  const tok=FITOK;box.innerHTML='<div class="v3-stage"></div><div class="v3-bar"></div><p class="v3-msg" role="status">3D laden…</p>';
+  try{const V=await V3();if(tok!==FITOK)return;const st=box.querySelector('.v3-stage');let v;
+    if(k==='anim'){v=await V.exerciseAnim(st,'anim3d/'+KIM[ex.n]+'.glb');if(tok!==FITOK){v.dispose();return}
+      box.querySelector('.v3-bar').innerHTML='<button type="button" class="btn sec sm" data-v3="play">Pauze</button><button type="button" class="btn sec sm" data-v3="slow" aria-pressed="false">Trager</button><button type="button" class="btn sec sm" data-v3="home">Zicht herstellen</button><span class="v3-hint">Sleep om te draaien, knijp of scroll om te zoomen</span>'}
+    else{const pri=(ex.mu||[]).filter(m=>MUSN[m]),sec=(ex.mu2||[]).filter(m=>MUSN[m]&&!pri.includes(m));v=await V.muscleMap(st,{pri,sec});if(tok!==FITOK){v.dispose();return}
+      box.querySelector('.v3-bar').innerHTML=`<button type="button" class="btn sec sm" data-v3="front">Voorkant</button><button type="button" class="btn sec sm" data-v3="back">Achterkant</button><p class="v3-leg"><span class="v3-dot pri"></span>Hoofdspieren: <b></b>${sec.length?'<br><span class="v3-dot sec"></span>Meewerkend: <i></i>':''}</p>`;
+      box.querySelector('.v3-leg b').textContent=musList(pri);if(sec.length)box.querySelector('.v3-leg i').textContent=musList(sec)}
+    FI3=v;box.querySelector('.v3-msg').remove()}
+  catch(e){const m=box.querySelector('.v3-msg');if(m)m.textContent='De 3D-weergave kan op dit toestel niet geladen worden.'}}
+document.addEventListener('click',e=>{const t=e.target.closest('#fi-body [data-fit]');if(t){fiTab(t.dataset.fit);return}
+  const b=e.target.closest('#fi-body [data-v3]');if(!b||!FI3)return;const a=b.dataset.v3;
+  if(a==='play')b.textContent=FI3.toggle()?'Pauze':'Afspelen';else if(a==='slow'){const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));FI3.setSpeed(on?.5:1)}
+  else if(a==='home')FI3.home();else if(a==='front')FI3.front();else if(a==='back')FI3.back()});
+/* spierkaart per klant: sets per spiergroep, laatste 28 dagen */
+function musWeights(cid){const since=Date.now()-28*864e5,w={};for(const s of CO.sess.values()){if(s.status!=='done'||(s.start||0)<since||!(s.clients||[]).includes(cid))continue;
+  for(const e of s.ex||[]){const n=doneSets(e.log&&e.log[cid]).length;if(!n)continue;const x=libEx(e.n);if(!x)continue;const pri=x.mu||[];
+    for(const m of pri)if(MUSN[m])w[m]=(w[m]||0)+n;for(const m of x.mu2||[])if(MUSN[m]&&!pri.includes(m))w[m]=(w[m]||0)+n*.5}}return w}
+async function showMus(cid){const st=document.getElementById('mm-'+cid),lg=document.getElementById('mml-'+cid);if(!st)return;CO.mmOpen=cid;
+  if(CO.mm){try{CO.mm.dispose()}catch(e){}CO.mm=null}const w=musWeights(cid),mx=Math.max(0,...Object.values(w));st.hidden=false;st.innerHTML='';
+  const top=Object.entries(w).sort((a,b)=>b[1]-a[1]);lg.textContent=top.length?top.map(([m,n])=>`${MUSN[m]} ${Math.round(n)}`).join(' · ')+' (sets, meewerkend telt half)':'Geen sets met gekende spiergroepen in de laatste 28 dagen.';
+  const miss=Object.keys(MUSN).filter(m=>!w[m]&&!['neck','abductors','adductors','forearms','obliques'].includes(m));
+  if(top.length&&miss.length)lg.textContent+=`. Niet getraind: ${miss.map(m=>MUSN[m]).join(', ')}.`;
+  if(!V3OK){st.hidden=true;return}
+  try{const V=await V3();if(CO.mmOpen!==cid||!st.isConnected)return;const norm={};for(const k in w)norm[k]=mx?w[k]/mx:0;CO.mm=await V.muscleMap(st,{weights:norm});if(!st.isConnected){CO.mm.dispose();CO.mm=null}}
+  catch(e){st.innerHTML='<p class="meta">De 3D-weergave kan op dit toestel niet geladen worden.</p>'}}
 
 let EXREADY=false;
 TH.apply();

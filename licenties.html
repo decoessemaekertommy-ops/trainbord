@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bronnen en licenties · Trainbord</title>
+<meta name="description" content="Bronnen en licenties van de oefeningen, 3D-modellen en software in Trainbord.">
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+/* VOICE: helder en eerlijk, zonder juridisch jargon waar het kan
+   IDEA: een goed gezet document bij de app, in dezelfde huisstijl
+   PICTURE: geen beeld; een korte samenvatting bovenaan, daarna de volledige tekst
+   COLOUR and TYPE: zelfde grond, inkt en oranje accent als de app; Barlow Condensed koppen + Barlow
+   LAYOUT: één leeskolom van max. 70 tekens, inhoudsopgave bovenaan */
+:root{color-scheme:light dark;--bg:light-dark(#f2f3f5,#0b0e12);--card:light-dark(#fff,#141920);--soft:light-dark(#eceef2,#1b2129);--ink:light-dark(#11151b,#f2f4f7);--mut:light-dark(#5b6472,#9aa3b0);--line:light-dark(#e1e4e9,#242b35);--acc:#e8470f;--acc-ink:light-dark(#9a2d06,#ffb08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:800;line-height:1.08;text-wrap:balance}
+a{color:var(--acc-ink)}
+.top{display:flex;align-items:center;gap:12px;padding:14px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--card)}
+.logo{width:40px;height:40px;border-radius:11px;background:var(--acc);display:grid;place-items:center;flex:none}
+.top b{font:800 26px 'Barlow Condensed',sans-serif}.top a.back{margin-left:auto;font-weight:600}
+main{max-width:760px;margin:0 auto;padding:clamp(24px,5vw,56px) max(4vw,16px) 80px}
+h1{font-size:clamp(36px,6vw,52px);margin:0 0 6px}
+.meta{color:var(--mut);margin:0 0 26px}
+.sum{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin:0 0 28px}
+.sum h2{font-size:24px;margin:0 0 8px}.sum ul{margin:0;padding-left:20px}.sum li{margin:4px 0}
+nav.toc{margin:0 0 30px}nav.toc ol{margin:0;padding-left:22px;columns:2;column-gap:28px}@media(max-width:600px){nav.toc ol{columns:1}}nav.toc li{margin:3px 0;break-inside:avoid}
+section{border-top:1px solid var(--line);padding-top:8px;margin-top:22px}
+h2{font-size:30px;margin:16px 0 8px}h3{font-size:21px;margin:18px 0 6px}
+p,li{max-width:70ch}ul{padding-left:22px}li{margin:5px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px;margin:10px 0}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}thead th{font-size:14px;color:var(--mut);font-weight:600}
+.box{background:var(--soft);border-radius:14px;padding:16px 18px;margin:12px 0}
+.box p{margin:6px 0}
+details{margin:8px 0 4px}summary{cursor:pointer;font-weight:600;min-height:32px}pre{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--soft);padding:12px;overflow-x:auto}
+.src{border-top:1px solid var(--line);padding:14px 0}.src h3{margin:0 0 4px}.src p{margin:4px 0}
+button.copy{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--ink);color:var(--card);font:600 15px Barlow,sans-serif;cursor:pointer;margin-top:8px}
+html{scroll-padding-top:20px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-weight:600}}
+/* minimalistisch */
+.logo{background:var(--ink)}.logo svg{stroke:var(--card)}a{color:var(--ink)}.top{background:var(--bg)}.sum{border-radius:0}
+</style>
+</head>
+<body>
+<header class="top"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6.5l1.5-1.5"/></svg></span><b>Trainbord</b><a class="back" href="./">← Naar de app</a></header>
+<main>
+<h1>Bronnen en licenties</h1>
+<p class="meta">Laatst bijgewerkt op 27 november 2026</p>
+<p>Trainbord bouwt voort op het werk van anderen. Hieronder staat wat we gebruiken, van wie het komt en onder welke licentie.</p>
+
+<section><h2>Oefeningen</h2>
+<div class="src"><h3>Free Exercise DB</h3><p>Oefeningen en uitleg (Engels) van <a href="https://github.com/yuhonas/free-exercise-db">yuhonas/free-exercise-db</a>. Publiek domein (The Unlicense). We gebruiken geen foto's uit deze bron.</p></div>
+<div class="src"><h3>exercises-dataset</h3><p>Uitlegteksten en spiergroepen van <a href="https://github.com/hasaneyldrm/exercises-dataset">hasaneyldrm/exercises-dataset</a>, © 2026 Hasan Emir Yıldırım, MIT-licentie. We gebruiken alleen de tekstgegevens, niet de afbeeldingen of animaties van Gym visual.</p><details><summary>MIT-licentietekst</summary><pre>MIT License
+
+Copyright (c) 2026 Hasan Emir Yıldırım
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details></div>
+<div class="src"><h3>Eigen teksten</h3><p>De Nederlandse uitvoeringsfiches, regressies, progressies, de opwarmingen, de groepslessen en de stokfiguur-animaties zijn eigen werk van Trainbord. De aanpassingen bij blessures zijn algemene richtlijnen, geen medisch advies.</p></div></section>
+
+<section><h2>3D-animaties van oefeningen</h2>
+<div class="src"><h3>Kimorel</h3><p>De 3D-figuren en bewegingen bij 66 oefeningen komen van <a href="https://github.com/alcazardaas/kimorel">Kimorel</a>. De modellen en animaties zijn vrijgegeven onder <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a> (publiek domein); de software van Kimorel valt onder de MIT-licentie (© 2026 Kimorel contributors). De makers geven aan dat de modellen nog niet volledig nagekeken zijn; ze tonen de beweging, geen exacte techniek.</p></div></section>
+
+<section><h2>3D-spierkaart</h2>
+<div class="src"><h3>Anatomisch model</h3><p>BodyParts3D, © The Database Center for Life Science, gelicentieerd onder <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/">CC BY-SA 2.1 Japan</a>. Z-Anatomy door Gauthier Kervyn, gelicentieerd onder <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Verkregen via <a href="https://github.com/JohanBellander/BodyExplorer">BodyExplorer</a> en <a href="https://github.com/abhitsian/kinetic-atlas">Kinetic Atlas</a>, in Draco-gecomprimeerde vorm. Dit model (<code>data3d/anatomy.glb</code>) blijft onder dezelfde CC BY-SA-licentie.</p></div>
+<div class="src"><h3>Hoofdscan</h3><p>Hoofdscan door Lee Perry-Smith, <a href="https://ir-ltd.net/">Infinite-Realities</a>, gelicentieerd onder <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Zonder textuur getoond en afgesneden tot hoofd en nek.</p></div>
+<div class="src"><h3>Kinetic Atlas</h3><p>De indeling van de spieren in spiergroepen en de manier waarop het model wordt opgesteld, komen van <a href="https://github.com/abhitsian/kinetic-atlas">Kinetic Atlas</a> (abhitsian), MIT-licentie.</p><details><summary>MIT-licentietekst</summary><pre>MIT License
+
+Copyright (c) abhitsian (Kinetic Atlas)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details></div></section>
+
+<section><h2>Software</h2>
+<div class="src"><h3>three.js</h3><p>3D-weergave met <a href="https://threejs.org">three.js</a> r169, inclusief GLTFLoader, DRACOLoader, OrbitControls en de Draco-decoder. © 2010-2024 three.js authors, MIT-licentie.</p><details><summary>MIT-licentietekst</summary><pre>MIT License
+
+Copyright (c) 2010-2024 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details></div>
+<div class="src"><h3>supabase-js</h3><p>Inloggen en opslag via <a href="https://github.com/supabase/supabase-js">supabase-js</a> 2.119.0. © 2020 Supabase, MIT-licentie.</p><details><summary>MIT-licentietekst</summary><pre>MIT License
+
+Copyright (c) 2020 Supabase
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details></div>
+<div class="src"><h3>Lettertypes</h3><p>Barlow en Barlow Condensed door Jeremy Tribby, onder de <a href="https://openfontlicense.org">SIL Open Font License 1.1</a>. Zelf gehost; de volledige licentietekst staat in <a href="fonts/LICENSE-OFL.txt">fonts/LICENSE-OFL.txt</a>.</p></div></section>
+
+<section><h2>Vragen</h2><p>Zie je een fout in een bronvermelding, of ben je rechthebbende en wil je iets laten aanpassen? Mail naar <a href="mailto:decoessemaekertommy@gmail.com">decoessemaekertommy@gmail.com</a>.</p></section>
+</main>
+</body>
+</html>
