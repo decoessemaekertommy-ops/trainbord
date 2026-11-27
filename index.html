@@ -1598,7 +1598,7 @@ function ficheHTML(ex){const f=ficheOf(ex),ul=a=>`<ul>${a.map(x=>`<li>${esc(x)}<
 let ficheBack=null;
 let fiPlayer=null;
 function openFiche(ex){if(!ex)return;ficheBack=document.activeElement;fi3Stop();FIEX=ex;$('#fi-body').innerHTML=ficheHTML(ex);
-  fiTab(V3OK&&KIM[ex.n]?'anim':'stick');$('#fiche').classList.add('on');$('#fi-close').focus()}
+  fiTab(V3OK&&KIM[ex.n]&&!REP[ex.n]?'anim':'stick');$('#fiche').classList.add('on');$('#fi-close').focus()}
 function closeFiche(){$('#fiche').classList.remove('on');fi3Stop();FIEX=null;if(fiPlayer){fiPlayer.stop();fiPlayer=null}$('#fi-an')&&($('#fi-an').innerHTML='');if(ficheBack&&ficheBack.focus)ficheBack.focus()}
 
 Object.assign(FICHE,{
@@ -4130,7 +4130,7 @@ function fiStick(ex){if(fiPlayer)return;if(REP[ex.n]){$('#fi-an').innerHTML=repH
   if(!AMAP.OWN[ex.n])el.insertAdjacentHTML('beforeend','<p class="an-note">Schematische animatie van het bewegingstype. Volg de beschrijving hieronder voor de precieze uitvoering.</p>')}catch(e){}}
 function fi3Stop(){FITOK++;if(FI3){try{FI3.dispose()}catch(e){}FI3=null}}
 function musList(a){return a.filter(m=>MUSN[m]).map(m=>MUSN[m]).join(', ')}
-function fiTabs(ex){const has3=V3OK&&!!KIM[ex.n],mu=(ex.mu||[]).filter(m=>MUSN[m]),hasMu=V3OK&&mu.length>0;if(!has3&&!hasMu)return '';
+function fiTabs(ex){const has3=V3OK&&!!KIM[ex.n]&&!REP[ex.n],mu=(ex.mu||[]).filter(m=>MUSN[m]),hasMu=V3OK&&mu.length>0;if(!has3&&!hasMu)return '';
   return `<div class="fi-tabs" role="tablist" aria-label="Weergave">${has3?'<button type="button" role="tab" data-fit="anim">3D</button>':''}<button type="button" role="tab" data-fit="stick">${REP[ex.n]?'Tekening':'Stokfiguur'}</button>${hasMu?'<button type="button" role="tab" data-fit="mus">Spieren</button>':''}</div>`}
 async function fiTab(k){const ex=FIEX;if(!ex)return;document.querySelectorAll('#fi-body [data-fit]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.fit===k)));
   const an=$('#fi-an'),box=$('#fi-3d');if(!an||!box)return;an.hidden=k!=='stick';box.hidden=k==='stick';fi3Stop();
