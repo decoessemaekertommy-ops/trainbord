@@ -415,13 +415,118 @@ span.co-chip{cursor:default;padding-left:12px}.co-chip small{color:var(--mut)}
 .au-ok{display:flex!important;gap:10px;align-items:flex-start;font-weight:500!important;margin-top:14px!important;cursor:pointer}.au-ok input{width:22px;height:22px;min-height:0!important;flex:none;accent-color:var(--acc)}.au-ok a,.au-priv a{color:var(--acc-ink)}.au-priv{text-align:center;margin:14px 0 0;font-size:14px}
 .au-del{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}.au-del summary{cursor:pointer;font-weight:600;min-height:32px}.au-del input{width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:16px Barlow,sans-serif;margin:6px 0}
 .au-alt{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 0}.acct{cursor:pointer;border:0}
+
+/* ===== Uitzicht: minimalistisch logboek =====
+   rechte hoeken, haarlijnen, zwarte inkt, veel wit, grote cijfers; oranje alleen voor PR's, 'volgende' en focus */
+:root{--bg:light-dark(#f3f3f0,#0d0d0d);--card:light-dark(#ffffff,#151515);--soft:light-dark(#f0f0ec,#1b1b1b);--soft2:light-dark(#e4e4df,#242424);
+ --ink:light-dark(#121212,#efefeb);--mut:light-dark(#5c5b56,#a09f99);--line:light-dark(#d5d4ce,#2d2d2d);--rule:light-dark(#121212,#efefeb);
+ --acc-soft:light-dark(#fde6dc,#3a1a0c);--r1:0px;--r2:0px;--r3:0px;--shadow:none}
+*,*::before,*::after{border-radius:0!important;box-shadow:none!important}
+.co-av,#acct img,.co-chart .dt,.co-goals span::before{border-radius:50%!important}
+:focus-visible{outline:2px solid var(--acc)!important;outline-offset:2px}
+/* kop */
+.top{background:var(--bg);border-bottom:1px solid var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
+.logo{background:var(--ink)}.logo svg{stroke:var(--card)}
+
+.th-btn,.home-btn,.acct{background:transparent!important;border:0!important;min-height:40px!important}.th-btn:hover,.home-btn:hover{background:var(--soft)!important}
+/* koppen */
+.h2b{color:var(--mut)!important;font:600 15px Barlow,sans-serif!important;text-transform:none!important;letter-spacing:0!important;margin:36px 0 10px!important}
+/* knoppen */
+.btn{font:600 16px/1 Barlow,sans-serif;min-height:46px}
+.btn:hover{transform:none}
+.btn.go{background:var(--ink);color:var(--card)}.btn.go:hover{background:var(--acc);color:#fff}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn.sec:hover{border-color:var(--ink);background:transparent}
+.btn.sm{min-height:38px;font-size:15px;padding:0 12px}
+.ib{background:transparent;border:0;color:var(--mut)}.ib:hover{background:var(--soft);color:var(--ink)}
+.co-link{color:var(--ink);text-decoration-thickness:1.5px}
+/* vlakken: wit papier, zwarte bovenlijn, geen schaduw */
+.card,.co-empty,fieldset,.mode,.fi-box,#gate .gbox,.mw-list li{background:var(--card);border:1px solid var(--line)}
+.head{background:none;border-bottom:1px solid var(--line)}
+.part{border-top:1px solid var(--line)}
+.chip{background:transparent;border:1px solid var(--line);font-weight:600}
+.stats{gap:0}
+.stat{background:transparent!important;border-left:1px solid var(--line);padding:2px 14px 4px}.stat:first-child{border-left:0;padding-left:0}
+.stat.tot{color:var(--ink)}.stat.tot span{color:var(--mut)}
+.stat b{font-size:clamp(30px,4vw,42px)}
+.tl{height:6px}
+.seg{gap:0}
+.seg span{background:var(--card);border:1px solid var(--line);margin:0 -1px -1px 0;min-height:42px}
+.seg input:checked+span,.seg.sm input:checked+span{background:var(--ink);color:var(--card);border-color:var(--ink)}
+select,input,textarea{background-color:var(--card)!important;border-color:var(--line)!important}
+.blk{background:transparent;border:1px solid var(--line)}
+.blk .bn,.no,.co-num,.co-letter{background:var(--ink);color:var(--card)}
+.st{background:transparent;border:1px solid var(--line)}
+.alt{background:transparent;color:var(--ink);border-left:2px solid var(--acc)}
+.note{border:1px solid var(--line)}
+.fab{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;border-top:1px solid var(--line)}
+.toast{background:var(--ink);color:var(--card)}
+/* startscherm */
+.modes{gap:0}
+.mode{margin:0 -1px -1px 0;padding:24px}
+
+.mode:hover{background:var(--soft);transform:none}
+.mi{background:transparent;width:auto;height:auto;justify-content:start}
+.mi svg{width:40px;height:40px}
+
+/* coachplatform */
+.co-nav{gap:0}
+.co-nav{border-bottom:1px solid var(--line)}.co-nav button{border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;font:600 16px Barlow,sans-serif;color:var(--mut);padding:0 14px}
+.co-nav button[aria-current=page]{background:transparent;color:var(--ink);border-bottom-color:var(--ink)}
+.co-nav .go{background:var(--ink);color:var(--card);border-bottom:0;margin:0 0 6px auto}
+.co-list{gap:0;border-top:1px solid var(--line)}
+.co-row{background:transparent;border-bottom:1px solid var(--line);padding:2px 0;gap:6px}
+.co-rowb:hover{background:var(--soft)}
+.co-row .btn.sec{background:transparent}
+.co-chip{background:transparent;border:1px solid var(--line)}
+.co-pr{background:var(--acc);color:#fff;font-weight:700}
+.co-step{background:transparent;border:1px solid var(--line);margin:0 -1px 0 0}
+.co-seq{gap:0}
+.co-step.next{background:var(--ink);color:var(--card);border-color:var(--ink)}.co-step.next small{color:var(--acc)}
+.co-step.last{outline:0;border-bottom:2px solid var(--acc)}
+.co-goals input:checked+span{background:var(--ink);color:var(--card)}
+.co-goals span{background:transparent;border:1px solid var(--line)}
+.co-checks label,.co-cons,.co-pk,.co-hist,.co-sum{background:transparent;border:1px solid var(--line)}.co-note{background:transparent;border:0;border-bottom:1px solid var(--line);padding:10px 0}
+.co-checks{gap:0}.co-checks label{margin-bottom:-1px}
+.co-pick{gap:0}.co-pk{margin-bottom:-1px}.co-pk:hover{background:var(--soft)}
+.co-own{background:var(--soft);border:1px solid var(--line)}
+.co-exr{background:transparent;border:0;border-bottom:1px solid var(--line);padding:14px 0}.co-exl{gap:0;border-top:1px solid var(--line)}
+.co-tab thead th{color:var(--mut);border-bottom:1px solid var(--rule);font-size:13px}
+.co-tab td.up{color:var(--ok)}
+.co-chart .gl{stroke:var(--line)}.co-chart .ln{stroke:var(--ink)}.co-chart .dt{fill:var(--ink);stroke:var(--card)}.co-chart .dt.on{fill:var(--acc)}
+.co-tip{background:var(--ink);color:var(--card)}
+/* live sessie: logboekregels */
+.co-clock{font-size:56px;font-weight:700}
+.co-col{background:transparent;border:0;padding:0}.co-sess[data-duo="1"] .co-col{border-top:1px solid var(--rule);padding-top:10px}
+.co-sw button{border:1px solid var(--line);margin-right:-1px;background:var(--card);font:600 17px Barlow,sans-serif}
+.co-sw button[aria-selected=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.co-sw{gap:0}
+.co-sets{gap:0;border-top:1px solid var(--line)}
+.co-set{border-bottom:1px solid var(--line);padding:6px 0}
+.co-seth{border-bottom:1px solid var(--rule);padding:4px 0;color:var(--mut)}
+.co-set .n{font-size:22px}
+.co-ok{background:var(--card);border:1px solid var(--line);color:var(--line)}.co-ok:hover{border-color:var(--ink);color:var(--ink)}
+.co-set.ok .co-ok{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.co-set.ok input,.co-set.ok select{background-color:var(--soft)!important}
+.co-prev{font-variant-numeric:tabular-nums}
+.co-sug{color:var(--ink);border-left:2px solid var(--acc);padding-left:8px}
+#co-rest{background:var(--ink);color:var(--card);border:0}#co-rest.done{background:var(--acc)}
+#co-rest .ib{border:1px solid color-mix(in srgb,var(--card) 40%,transparent);background:transparent;color:var(--card)}
+/* inloggen */
+#gate{background:var(--bg)}
+.au input{background:var(--card)!important}
+/* iconen en avatars in inkt */
+.mi svg{stroke:var(--ink)}.mi svg circle{fill:var(--ink)}
+.co-av{background:var(--soft2);color:var(--ink)}
+.co-contact a,.au-ok a,.au-priv a,.co-cons a{color:var(--ink)}
+.c-fi{border:1px solid rgba(255,255,255,.4)}
+@media(max-width:600px){.stat{border-left:0!important;padding-left:0!important}}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6.5l1.5-1.5"/></svg></span>
   <div class="txt"><h1>Trainbord</h1><p id="sub">Kies wat je hebt, krijg een training op maat en geef ze meteen met de timer.</p></div>
-  <button type="button" class="acct" id="acct" title="Account"><img id="acct-img" alt=""><span id="acct-n"></span></button><button type="button" class="btn sec th-btn" id="themeb" aria-haspopup="dialog">🎨 Thema</button><button type="button" class="btn sec home-btn" id="homeb" hidden>← Start</button></div>
+  <button type="button" class="acct" id="acct" title="Account"><img id="acct-img" alt=""><span id="acct-n"></span></button><button type="button" class="btn sec th-btn" id="themeb" aria-haspopup="dialog">Thema</button><button type="button" class="btn sec home-btn" id="homeb" hidden>← Start</button></div>
   <div id="th-deco" aria-hidden="true"></div>
 </header>
 <section id="home" aria-label="Kies een soort training">
@@ -442,7 +547,7 @@ span.co-chip{cursor:default;padding-left:12px}.co-chip small{color:var(--mut)}
   <div id="mine" hidden><h2 class="h2b">Mijn workouts</h2><p class="mw-empty" id="mw-msg">Workouts laden…</p><ul class="mw-list" id="mw-list"></ul></div>
 </section>
 <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-t"><div class="gbox"><div class="glogo" aria-hidden="true">🔒</div><h2 id="gate-t">Log in om Trainbord te gebruiken</h2><p id="gate-p">Even controleren of je bent ingelogd…</p></div></div>
-<main id="cp" hidden aria-label="Coachplatform"><nav class="co-nav" aria-label="Coachplatform"><button type="button" data-go="">Dashboard</button><button type="button" data-go="klanten">Klanten</button><button type="button" data-go="workouts">Workouts</button><button type="button" class="go" data-act="start">▶ Training starten</button></nav><div id="co-view"></div></main>
+<main id="cp" hidden aria-label="Coachplatform"><nav class="co-nav" aria-label="Coachplatform"><button type="button" data-go="">Dashboard</button><button type="button" data-go="klanten">Klanten</button><button type="button" data-go="workouts">Workouts</button><button type="button" class="go" data-act="start">Training starten</button></nav><div id="co-view"></div></main>
 <main id="app" hidden>
 <form class="set" id="set" autocomplete="off">
   <h2 class="modehd" id="modehd"></h2>
@@ -469,7 +574,7 @@ span.co-chip{cursor:default;padding-left:12px}.co-chip small{color:var(--mut)}
 <div id="out" aria-live="polite"></div>
 </main>
 
-<div class="fab"><span id="fab-t"></span><button type="button" class="btn go" id="start2">▶ Start training</button></div>
+<div class="fab"><span id="fab-t"></span><button type="button" class="btn go" id="start2">Start training</button></div>
 
 <div id="coach" role="dialog" aria-modal="true" aria-label="Training geven">
   <div class="c-top"><span class="c-lab" id="c-lab"></span><span class="c-tot" id="c-tot"></span></div>
@@ -2598,7 +2703,7 @@ function apply(){const t=active(),b=document.body;b.dataset.th=t?t.k:'';
   const st=document.getElementById('th-style')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'th-style'}));
   st.textContent=t?`body[data-th]{--acc:${t.c[0]};--acc-2:${t.c[1]};--acc-soft:light-dark(${t.c[2]},color-mix(in srgb,${t.c[0]} 25%,#111));--acc-ink:${t.c[1]}}`:'';
   const dec=document.getElementById('th-deco');if(dec){dec.innerHTML='';if(t&&!matchMedia('(prefers-reduced-motion: reduce)').matches)for(let i=0;i<14;i++){const s=document.createElement('span');s.textContent=t.p[i%t.p.length];s.style.left=(i*7.3+Math.random()*4)%100+'%';s.style.animationDelay=(-Math.random()*12)+'s';s.style.animationDuration=(9+Math.random()*7)+'s';s.style.fontSize=(12+Math.random()*12)+'px';dec.appendChild(s)}}
-  const bt=document.getElementById('themeb');if(bt)bt.textContent=t?`${t.ic} ${t.n}`:'🎨 Thema'}
+  const bt=document.getElementById('themeb');if(bt)bt.textContent=t?`${t.ic} ${t.n}`:'Thema'}
 return {L,active,set,apply,mode:()=>MODE_,easter};
 })();
 
@@ -2981,7 +3086,7 @@ function render(){
     <div class="chips"><span class="chip">${esc(SPACE[o.space].n)}</span><span class="chip">${LEVEL[o.level]}</span>${forms.map(f=>`<span class="chip">${esc(f)}</span>`).join('')}${[...new Set(P.blocks.flatMap(b=>b.fs.map(k=>FOC[k].n)))].map(f=>`<span class="chip">${esc(f)}</span>`).join('')}${[...new Set(P.blocks.flatMap(b=>b.gs.map(g=>DOEL[g].n)))].map(f=>`<span class="chip">${esc(f)}</span>`).join('')}</div>
     <div class="stats"><div class="stat tot"><b>${Math.round(total/60)} min</b><span>Totaal</span></div>${[[P.wuT,'var(--wu)','Opwarming'],[P.kernT,'var(--acc)','Kern'],[P.cdT,'var(--cd)','Cooling-down']].map(x=>`<div class="stat"><b>${mmss(x[0])}</b><span><i style="background:${x[1]}"></i>${x[2]}</span></div>`).join('')}</div>
     <div class="tl" role="img" aria-label="Opwarming ${mmss(P.wuT)}, kern ${mmss(P.kernT)}, cooling-down ${mmss(P.cdT)}">${tl.map(x=>`<div style="flex:${x[0]};background:${x[1]}"></div>`).join('')}</div>
-    <div class="actions"><button type="button" class="btn go" id="start">▶ Start training</button><button type="button" class="btn sec" id="again">↻ Nieuwe variant</button><button type="button" class="btn sec" id="copy">Kopieer als tekst</button><button type="button" class="btn sec" id="savew">💾 Opslaan</button><button type="button" class="btn sec" id="towo">📋 Als workout voor klanten</button></div></div>
+    <div class="actions"><button type="button" class="btn go" id="start">Start training</button><button type="button" class="btn sec" id="again">Nieuwe variant</button><button type="button" class="btn sec" id="copy">Kopieer als tekst</button><button type="button" class="btn sec" id="savew">Opslaan</button><button type="button" class="btn sec" id="towo">Als workout voor klanten</button></div></div>
   ${injNote?`<div class="part" style="padding-bottom:6px">${injNote}</div>`:''}
   ${P.wu.length?`<section class="part"><h3>Opwarming <small>${mmss(P.wuT)}</small></h3><ol class="list">${P.wu.map(li).join('')}</ol></section>`:''}
   <section class="part"><h3>Kern <small>${mmss(P.kernT)}</small></h3>${P.blocks.length>1?`<p class="meta">${P.BB/60} min ombouwen en drinken tussen de blokken.</p>`:''}${P.relax?'<p class="warn">Niet genoeg geschikte oefeningen voor deze focus, blessures en dit materiaal. Sommige oefeningen passen daarom niet helemaal. Kies minder oefeningen of stations, voeg materiaal toe of zet "voor de hele groep" uit.</p>':''}${P.warn?`<p class="warn">${esc(P.warn)}</p>`:''}${blocksHTML}</section>
@@ -3020,7 +3125,7 @@ function renderCls(){const o=P.o,L=P.cls,total=P.wuT+P.kernT+P.cdT;CI=[];LES.set
   $('#out').innerHTML=`<div class="card"><div class="head">${(()=>{const t=TH.active();return t?`<p class="th-ban">${t.ic} ${esc(t.title)} · muziektip: ${esc(t.music)}</p>`:''})()}<h2>${esc(clsTitle(P))}</h2>
     <div class="chips"><span class="chip">${esc(MODES[o.mode].n)}</span><span class="chip">${LEVEL[o.level]}</span><span class="chip">${esc(L.type)}</span></div>
     <div class="stats"><div class="stat tot"><b>${Math.round(total/60)} min</b><span>Totaal</span></div>${[[P.wuT,'var(--wu)','Opwarming'],[P.kernT,'var(--acc)','Kern'],[P.cdT,'var(--cd)','Cooling-down']].map(x=>`<div class="stat"><b>${mmss(x[0])}</b><span><i style="background:${x[1]}"></i>${x[2]}</span></div>`).join('')}</div>
-    <div class="actions"><button type="button" class="btn go" id="start">▶ Start les</button><button type="button" class="btn sec" id="again">↻ Nieuwe variant</button><button type="button" class="btn sec" id="copy">Kopieer als tekst</button><button type="button" class="btn sec" id="savew">💾 Opslaan</button></div></div>
+    <div class="actions"><button type="button" class="btn go" id="start">Start les</button><button type="button" class="btn sec" id="again">Nieuwe variant</button><button type="button" class="btn sec" id="copy">Kopieer als tekst</button><button type="button" class="btn sec" id="savew">Opslaan</button></div></div>
     ${o.people.length?`<div class="part" style="padding-bottom:6px"><p class="alt"><b>${o.injall?'Aangepast voor de hele les':'Blessures'}</b>${esc(o.injall?'Aangepast voor: '+injU+'.':o.people.map(p=>`${p.name} (${[...p.t].map(c=>INJN[c]).join(', ')})`).join(' · ')+'. Waar nodig staat een aangepaste versie.')}</p></div>`:''}
     ${L.kind==='spinning'?`<section class="part"><h3>Intensiteitsprofiel</h3><p class="meta">Vermogen per stuk in % van de FTP, gekleurd per zone. De streepjeslijn is 100% FTP.</p>${LES.profileSVG(P)}<div class="actions" style="margin-top:12px"><button type="button" class="btn sec" id="zwo-dl">Download .zwo</button><button type="button" class="btn sec" id="zwo-cp">Kopieer .zwo</button></div><p class="meta">Laad het bestand in Auuki, Zwift of een andere app die .zwo leest. Een smart trainer in ERG-modus zet dan zelf de weerstand. De stretches naast de fiets zitten niet in het bestand.</p></section>`:''}
     ${L.parts.map(part).join('')}
@@ -3328,7 +3433,7 @@ async function accInit(){
 function accStart(u){if(ACC.state==='in')return;Object.assign(ACC,{state:'in',db:sbDB(),uid:u.id,user:u});if(!document.querySelector('#gate [data-m=reset]'))gate(null);accReady()}
 function accReady(){const u=ACC.user||{},nm=(u.user_metadata&&u.user_metadata.name)||(u.email||'').split('@')[0]||'Trainer';
   const ini=nm.split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase();
-  $('#acct-img').src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="16" fill="#e8470f"/><text x="16" y="21" font-family="Arial" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">${ini.replace(/[^A-Z0-9]/g,'')}</text></svg>`);
+  $('#acct-img').src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="16" fill="#121212"/><text x="16" y="21" font-family="Arial" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">${ini.replace(/[^A-Z0-9]/g,'')}</text></svg>`);
   $('#acct-n').textContent=nm;$('#acct').title='Account: '+nm;$('#acct').classList.add('on');
   $('#mine').hidden=false;accSub();coSub();if(!$('#cp').hidden)coRender()}
 function wcol(){return ACC.db.collection('data/users/'+ACC.uid)}
@@ -3340,7 +3445,7 @@ function accSub(){if(ACC.unsub)return;$('#mw-msg').textContent='Workouts laden�
    err=>{clearTimeout(ACC.timer);$('#mw-msg').hidden=false;$('#mw-msg').textContent=err&&err.code==='revoked'?'Je hebt geen toegang meer tot je opgeslagen workouts.':'Je workouts konden niet geladen worden.'})}
 const fmtD=t=>{try{return new Date(t).toLocaleDateString('nl-BE',{day:'numeric',month:'short',year:'numeric'})}catch(e){return ''}};
 function drawMine(){const ul=$('#mw-list'),m=$('#mw-msg');ul.innerHTML='';
-  if(!ACC.list.length){m.hidden=false;m.textContent='Nog geen opgeslagen workouts. Maak een training en tik op 💾 Opslaan.';return}m.hidden=true;
+  if(!ACC.list.length){m.hidden=false;m.textContent='Nog geen opgeslagen workouts. Maak een training en tik op Opslaan.';return}m.hidden=true;
   for(const w of ACC.list){const li=document.createElement('li'),t=document.createElement('div');t.className='mw-t';
     const b=document.createElement('b');b.textContent=w.name||'Workout';const sm=document.createElement('small');
     sm.textContent=[(MODES[w.mode]||{}).n||'',w.min?w.min+' min':'',fmtD(w.savedAt)].filter(Boolean).join(' · ');t.append(b,sm);
@@ -3357,7 +3462,7 @@ function reviveP(str){const byN=new Map(),byC=new Map();for(const e of EX)if(!by
 function openSave(){if(!P)return;
   if(ACC.state!=='in'){toast(ACC.state==='wait'?'Even geduld, inloggen wordt gecontroleerd':'Log in om workouts op te slaan');return}
   ficheBack=document.activeElement;const def=MODES[P.o.mode]&&MODES[P.o.mode].cls?clsTitle(P):title(P);
-  $('#fi-body').innerHTML=`<h3 id="fi-t">Workout opslaan</h3><p>Opgeslagen workouts staan op het startscherm onder <b>Mijn workouts</b>. Alleen jij ziet ze, op elk toestel waarop je inlogt.</p><form class="sv-form" id="sv-form"><label for="sv-n">Naam</label><input id="sv-n" maxlength="80" required><div class="actions"><button type="submit" class="btn go" id="sv-go">💾 Opslaan</button></div></form>`;
+  $('#fi-body').innerHTML=`<h3 id="fi-t">Workout opslaan</h3><p>Opgeslagen workouts staan op het startscherm onder <b>Mijn workouts</b>. Alleen jij ziet ze, op elk toestel waarop je inlogt.</p><form class="sv-form" id="sv-form"><label for="sv-n">Naam</label><input id="sv-n" maxlength="80" required><div class="actions"><button type="submit" class="btn go" id="sv-go">Opslaan</button></div></form>`;
   $('#sv-n').value=def;$('#fiche').classList.add('on');$('#sv-n').focus();$('#sv-n').select()}
 let SAVING=false;
 async function doSave(name){if(SAVING)return;SAVING=true;const btn=$('#sv-go');if(btn)btn.disabled=true;
@@ -3500,7 +3605,7 @@ function vDash(){const now=Date.now(),day=864e5,cl=[...CO.clients.values()],act=
   const sesRow=(s,btn)=>`<li class="co-row"><button type="button" class="co-rowb" data-go="sessie/${esc(s.id)}"><span class="co-avs">${(s.clients||[]).map(id=>avatar(CO.clients.get(id),34)).join('')}</span><span class="co-rt"><b>${esc((s.clients||[]).map(id=>cFirst(CO.clients.get(id))).join(' & '))}</b><small>${esc(s.name||'Training')} · ${s.status==='planned'?esc(dfmt(s.plannedAt,'w')+' '+tfmt(s.plannedAt)):esc(dfmt(s.start,'w'))}${s.status==='done'&&s.end?' · '+Math.round(((s.end-s.start)-(s.pausedMs||0))/6e4)+' min':''}</small></span></button>${btn||''}</li>`;
   return `<div class="card"><div class="head"><h2>Dashboard</h2>
    <div class="stats">${stat(act.length,'Actieve klanten')}${stat(done.filter(s=>s.start>=wk.getTime()).length,'Trainingen deze week')}${stat(prs.length,'PR’s (30 dagen)')}${stat(plan.filter(s=>s.plannedAt>=now-3*36e5).length,'Gepland')}</div>
-   <div class="actions"><button type="button" class="btn go" data-act="start">▶ Training starten</button><button type="button" class="btn sec" data-act="plan">📅 Training plannen</button><button type="button" class="btn sec" data-act="newclient">＋ Nieuwe klant</button></div></div>
+   <div class="actions"><button type="button" class="btn go" data-act="start">Training starten</button><button type="button" class="btn sec" data-act="plan">Training plannen</button><button type="button" class="btn sec" data-act="newclient">+ Nieuwe klant</button></div></div>
   ${live.length?`<section class="part"><h3>Bezig</h3><ul class="co-list">${live.map(s=>sesRow(s,`<button type="button" class="btn go sm" data-go="sessie/${esc(s.id)}">Verder</button>`)).join('')}</ul></section>`:''}
   <section class="part"><h3>Aankomende trainingen</h3>${plan.length?`<ul class="co-list">${plan.slice(0,8).map(s=>sesRow(s,`<button type="button" class="btn go sm" data-startplan="${esc(s.id)}">Start</button>`)).join('')}</ul>`:'<p class="meta">Niets gepland. Plan een training of start er meteen een.</p>'}
    ${nextP.length?`<h4 class="co-h4">Volgende in het programma</h4><ul class="co-list">${nextP.slice(0,10).map(({c,st})=>`<li class="co-row"><button type="button" class="co-rowb" data-go="klant/${esc(c.id)}">${avatar(c,34)}<span class="co-rt"><b>${esc(cName(c))}</b><small>${esc(st.p.name)} · volgende: ${esc(woLbl(st.p,st.next))}${st.last?' · laatst '+esc(dfmt(st.last.start)):''}</small></span></button><button type="button" class="btn sec sm" data-startc="${esc(c.id)}">Start</button></li>`).join('')}</ul>`:''}</section>
@@ -3514,9 +3619,9 @@ function vClients(){const q=norm(CO.q||'');let cl=[...CO.clients.values()].filte
   if(q)cl=cl.filter(c=>norm(cName(c)+' '+(c.email||'')).includes(q));cl.sort((a,b)=>cName(a).localeCompare(cName(b)));
   const nArch=[...CO.clients.values()].filter(c=>c.status==='archief').length;
   return `<div class="card"><div class="head"><h2>${CO.showArch?'Gearchiveerde klanten':'Klanten'}</h2>
-   <div class="co-tools"><input type="search" id="co-q" placeholder="Zoek een klant" aria-label="Zoek een klant" value="${esc(CO.q||'')}"><button type="button" class="btn go" data-act="newclient">＋ Nieuwe klant</button></div>
+   <div class="co-tools"><input type="search" id="co-q" placeholder="Zoek een klant" aria-label="Zoek een klant" value="${esc(CO.q||'')}"><button type="button" class="btn go" data-act="newclient">+ Nieuwe klant</button></div>
    <p class="meta"><button type="button" class="co-link" data-act="arch">${CO.showArch?'← Actieve klanten':'Gearchiveerd ('+nArch+')'}</button></p></div>
-   <section class="part">${cl.length?`<ul class="co-list">${cl.map(c=>{const st=progState(c),l=lastSess(c.id);return `<li class="co-row"><button type="button" class="co-rowb" data-go="klant/${esc(c.id)}">${avatar(c,44)}<span class="co-rt"><b>${esc(cName(c))}</b><small>${(c.goals||[]).map(g=>esc(GOALN[g]||g)).join(', ')||'Geen doelen'}${st?' · volgende: '+esc(woLbl(st.p,st.next)):''}${l?' · laatst '+esc(dfmt(l.start)):''}</small></span></button></li>`}).join('')}</ul>`:`<p class="meta">${q?'Geen klanten gevonden.':CO.showArch?'Geen gearchiveerde klanten.':'Nog geen klanten. Tik op ＋ Nieuwe klant.'}</p>`}</section></div>`}
+   <section class="part">${cl.length?`<ul class="co-list">${cl.map(c=>{const st=progState(c),l=lastSess(c.id);return `<li class="co-row"><button type="button" class="co-rowb" data-go="klant/${esc(c.id)}">${avatar(c,44)}<span class="co-rt"><b>${esc(cName(c))}</b><small>${(c.goals||[]).map(g=>esc(GOALN[g]||g)).join(', ')||'Geen doelen'}${st?' · volgende: '+esc(woLbl(st.p,st.next)):''}${l?' · laatst '+esc(dfmt(l.start)):''}</small></span></button></li>`}).join('')}</ul>`:`<p class="meta">${q?'Geen klanten gevonden.':CO.showArch?'Geen gearchiveerde klanten.':'Nog geen klanten. Tik op + Nieuwe klant.'}</p>`}</section></div>`}
 function clientForm(c){c=c||{};ficheBack=document.activeElement;const g=new Set(c.goals||[]);
   $('#fi-body').innerHTML=`<h3 id="fi-t">${c.id?'Klant bewerken':'Nieuwe klant'}</h3><form class="co-form" id="cl-form" novalidate data-id="${esc(c.id||'')}">
   <div class="co-photo"><span id="cl-ph">${avatar(c,72)}</span><div><label class="btn sec sm" for="cl-file">Foto kiezen</label><input type="file" id="cl-file" accept="image/*" hidden> <button type="button" class="btn sec sm" id="cl-phx"${okPhoto(c.photo)?'':' hidden'}>Verwijderen</button></div></div>
@@ -3560,7 +3665,7 @@ function vClient(id){const c=CO.clients.get(id);if(!c)return `<div class="co-emp
     <p class="meta">${age!=null?age+' jaar · ':''}klant sinds ${esc(dfmt(c.start?new Date(c.start+'T00:00').getTime():c.created,true))}${c.status==='archief'?' · <b>gearchiveerd</b>':''}</p>
     <p class="meta co-contact">${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}${c.tel?`<a href="tel:${esc(c.tel.replace(/[^\d+]/g,''))}">${esc(c.tel)}</a>`:''}</p>
     <div class="chips">${(c.goals||[]).map(g=>`<span class="chip">${esc(GOALN[g]||g)}</span>`).join('')}</div></div>
-   <div class="actions co-full"><button type="button" class="btn go" data-startc="${esc(id)}">▶ Training starten</button><button type="button" class="btn sec" data-planc="${esc(id)}">📅 Plannen</button><button type="button" class="btn sec" data-cedit="${esc(id)}">Bewerken</button><button type="button" class="btn sec" data-carch="${esc(id)}">${c.status==='archief'?'Terug actief maken':'Archiveren'}</button><button type="button" class="btn sec" data-cdel="${esc(id)}">Verwijderen</button></div></div>
+   <div class="actions co-full"><button type="button" class="btn go" data-startc="${esc(id)}">Training starten</button><button type="button" class="btn sec" data-planc="${esc(id)}">Plannen</button><button type="button" class="btn sec" data-cedit="${esc(id)}">Bewerken</button><button type="button" class="btn sec" data-carch="${esc(id)}">${c.status==='archief'?'Terug actief maken':'Archiveren'}</button><button type="button" class="btn sec" data-cdel="${esc(id)}">Verwijderen</button></div></div>
   <section class="part"><h3>Programma</h3>
    <p><label class="co-lbl" for="cl-prog">Trainingsprogramma</label><select id="cl-prog" data-cid="${esc(id)}"><option value="">Geen programma</option>${[...CO.progs.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}"${p.id===c.programId?' selected':''}>${esc(p.name)} (${(p.wo||[]).length} trainingen)</option>`).join('')}</select></p>
    ${st?`<div class="co-seq">${st.p.wo.map((w,i)=>`<span class="co-step${i===st.next?' next':''}${i===st.lastIdx?' last':''}"><b>${LETTER(i)}</b>${esc(w.name||'')}${i===st.next?'<small>volgende</small>':i===st.lastIdx?`<small>laatst · ${esc(dfmt(st.last.start))}</small>`:''}</span>`).join('')}</div>`:pr?'<p class="meta">Dit programma heeft nog geen trainingen.</p>':''}
@@ -3607,7 +3712,7 @@ function vWorkouts(){const ps=[...CO.progs.values()].sort((a,b)=>a.name.localeCo
   const users=(k,id)=>[...CO.clients.values()].filter(c=>c.status!=='archief'&&(k==='p'?c.programId===id:(c.tpls||[]).includes(id)));
   const row=(k,x,sub)=>{const u=users(k,x.id);return `<li class="co-row"><button type="button" class="co-rowb" data-go="${k==='p'?'prog':'tpl'}/${esc(x.id)}"><span class="co-rt"><b>${esc(x.name)}</b><small>${esc(sub)}${u.length?' · '+esc(u.map(cFirst).join(', ')):''}</small></span></button><button type="button" class="btn sec sm" data-dup="${k}:${esc(x.id)}">Dupliceren</button><button type="button" class="btn sec sm" data-assign="${k}:${esc(x.id)}">Toewijzen</button></li>`};
   return `<div class="card"><div class="head"><h2>Workouts</h2><p class="meta">Een <b>programma</b> is een vaste reeks trainingen (A, B, C…) die een klant na elkaar afwerkt. Een <b>workout</b> is een losse template die je kan toewijzen of in een programma kan zetten.</p>
-   <div class="actions"><button type="button" class="btn go" data-go="prog/new">＋ Nieuw programma</button><button type="button" class="btn sec" data-go="tpl/new">＋ Nieuwe workout</button></div></div>
+   <div class="actions"><button type="button" class="btn go" data-go="prog/new">+ Nieuw programma</button><button type="button" class="btn sec" data-go="tpl/new">+ Nieuwe workout</button></div></div>
   <section class="part"><h3>Programma’s</h3>${ps.length?`<ul class="co-list">${ps.map(p=>row('p',p,(p.wo||[]).map((w,i)=>LETTER(i)+(w.name?': '+w.name:'')).join(' → ')||'Nog leeg')).join('')}</ul>`:'<p class="meta">Nog geen programma’s. Bijvoorbeeld: A borst en triceps, B rug en biceps, C benen en schouders.</p>'}</section>
   <section class="part"><h3>Workouts</h3>${ts.length?`<ul class="co-list">${ts.map(t=>row('t',t,(t.ex||[]).length+' oefeningen'+((t.ex||[]).length?': '+t.ex.slice(0,3).map(e=>e.n).join(', ')+(t.ex.length>3?'…':''):''))).join('')}</ul>`:'<p class="meta">Nog geen workouts. Maak er een, of bewaar een gegenereerde training uit Personal training of Duotraining als workout.</p>'}</section>
   <section class="part"><h3>Eigen oefeningen</h3><p class="meta">Oefeningen die niet in de bibliotheek van ${EX.length} oefeningen staan. Je kan ze ook meteen toevoegen vanuit het zoekvenster.</p>
@@ -3631,10 +3736,10 @@ function vEditor(type,id){const dr=draftFor(type,id);if(!dr)return `<div class="
     <div class="co-exa"><button type="button" class="ib sm" data-mv="${i}:${j}:-1" aria-label="Omhoog"${j?'':' disabled'}>↑</button><button type="button" class="ib sm" data-mv="${i}:${j}:1" aria-label="Omlaag"${j<n-1?'':' disabled'}>↓</button><button type="button" class="ib sm" data-rmex="${i}:${j}" aria-label="Verwijder ${esc(e.n)}">✕</button></div></li>`};
   const woBox=(w,i)=>`<div class="co-wo">${P?`<div class="co-woh"><span class="co-letter">${LETTER(i)}</span><input maxlength="60" value="${esc(w.name||'')}" data-w="${i}" data-f="woname" placeholder="Bv. Borst en triceps" aria-label="Naam training ${LETTER(i)}"><button type="button" class="ib sm" data-mvw="${i}:-1" aria-label="Training omhoog"${i?'':' disabled'}>↑</button><button type="button" class="ib sm" data-mvw="${i}:1" aria-label="Training omlaag"${i<d.wo.length-1?'':' disabled'}>↓</button><button type="button" class="ib sm" data-rmwo="${i}" aria-label="Verwijder training ${LETTER(i)}">✕</button></div>`:''}
     ${w.ex.length?`<ol class="co-exl">${w.ex.map((e,j)=>exRow(e,i,j,w.ex.length)).join('')}</ol>`:'<p class="meta">Nog geen oefeningen.</p>'}
-    <div class="actions"><button type="button" class="btn sec" data-addex="${i}">＋ Oefeningen</button>${CO.tpls.size?`<select data-fromtpl="${i}" aria-label="Oefeningen overnemen uit een workout"><option value="">Overnemen uit workout…</option>${[...CO.tpls.values()].filter(t=>!(type==='tpl'&&t.id===id)).map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select>`:''}</div></div>`;
+    <div class="actions"><button type="button" class="btn sec" data-addex="${i}">+ Oefeningen</button>${CO.tpls.size?`<select data-fromtpl="${i}" aria-label="Oefeningen overnemen uit een workout"><option value="">Overnemen uit workout…</option>${[...CO.tpls.values()].filter(t=>!(type==='tpl'&&t.id===id)).map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select>`:''}</div></div>`;
   return `<div class="card"><div class="head"><p class="meta"><button type="button" class="co-link" data-go="workouts">← Workouts</button></p><h2>${id==='new'?(P?'Nieuw programma':'Nieuwe workout'):esc(d.name||'Zonder naam')}</h2>
    <div class="co-form"><p><label for="ed-name">Naam *</label><input id="ed-name" maxlength="80" value="${esc(d.name)}" placeholder="${P?'Bv. 3-daags split':'Bv. Push A'}"></p><p><label for="ed-desc">Beschrijving</label><textarea id="ed-desc" rows="2" maxlength="500">${esc(d.desc||'')}</textarea></p></div></div>
-   <section class="part">${d.wo.map(woBox).join(P?'<hr class="co-hr">':'')}${P?`<div class="actions"><button type="button" class="btn sec" data-addwo="1">＋ Training ${LETTER(d.wo.length)}</button></div>`:''}</section>
+   <section class="part">${d.wo.map(woBox).join(P?'<hr class="co-hr">':'')}${P?`<div class="actions"><button type="button" class="btn sec" data-addwo="1">+ Training ${LETTER(d.wo.length)}</button></div>`:''}</section>
    <section class="part"><p class="co-err" id="ed-err" role="alert"></p><div class="actions"><button type="button" class="btn go" data-act="edsave">Opslaan</button>${id!=='new'?`<button type="button" class="btn sec" data-dup="${P?'p':'t'}:${esc(id)}">Dupliceren</button><button type="button" class="btn sec" data-assign="${P?'p':'t'}:${esc(id)}">Toewijzen</button><button type="button" class="btn sec" data-eddel="1">Verwijderen</button>`:''}<button type="button" class="btn sec" data-act="edcancel">Annuleren</button></div></section></div>`}
 function edRerender(){const y=window.scrollY;$('#co-view').innerHTML=vEditor(CO.draft.type,CO.draft.id);window.scrollTo(0,y)}
 function valDraft(){const d=CO.draft.d,errs=[];const v=$('#co-view');v.querySelectorAll('[aria-invalid]').forEach(x=>x.removeAttribute('aria-invalid'));
@@ -3673,7 +3778,7 @@ function openPicker(cb,title){ficheBack=document.activeElement;CO.pick={cb,n:0};
   $('#fiche').classList.add('on');drawPick();$('#pk-q').focus()}
 function drawPick(){const q=$('#pk-q').value.trim(),r=q?libSearch(q):CO.cex.map(x=>({...x,custom:1}));
   const exact=q&&r.some(x=>x.n.toLowerCase()===q.toLowerCase());
-  $('#pk-l').innerHTML=(q&&!exact?`<li class="co-own"><span>＋ Eigen oefening <b>${esc(q)}</b></span><select id="pk-c" aria-label="Spiergroep">${Object.entries(CAT).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><button type="button" class="btn sec sm" id="pk-own">Toevoegen</button></li>`:'')
+  $('#pk-l').innerHTML=(q&&!exact?`<li class="co-own"><span>+ Eigen oefening <b>${esc(q)}</b></span><select id="pk-c" aria-label="Spiergroep">${Object.entries(CAT).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><button type="button" class="btn sec sm" id="pk-own">Toevoegen</button></li>`:'')
    +r.map(x=>`<li><button type="button" class="co-pk" data-pick="${esc(x.n)}"><b>${esc(x.n)}</b><small>${esc(CAT[x.c]||'')}${x.custom?' · eigen':''}${x.lvl?' · '+({beginner:'beginner',intermediate:'gemiddeld',expert:'expert'}[x.lvl]||''):''}</small></button></li>`).join('')
    +(!q?'<li class="meta">Begin te typen om te zoeken.</li>':!r.length?'<li class="meta">Niets gevonden. Voeg het toe als eigen oefening.</li>':'');
   $('#pk-n').textContent=CO.pick.n?`${CO.pick.n} toegevoegd`:''}
@@ -3693,13 +3798,13 @@ function srcOptions(cids){const cl=cids.map(id=>CO.clients.get(id)).filter(Boole
   for(const t of CO.tpls.values()){const v='t:'+t.id;if(!seen.has(v))g.push([v,t.name])}
   return {top:o,rest:g}}
 function startForm(opt){opt=opt||{};ficheBack=document.activeElement;const act=[...CO.clients.values()].filter(c=>c.status!=='archief').sort((a,b)=>cName(a).localeCompare(cName(b)));const sel=new Set(opt.cids||[]);
-  if(!act.length){$('#fi-body').innerHTML=`<h3 id="fi-t">Eerst een klant</h3><p>Voeg eerst een klant toe. Daarna kan je een training starten of plannen.</p><div class="actions"><button type="button" class="btn go" data-act="newclient">＋ Nieuwe klant</button></div>`;$('#fiche').classList.add('on');return}
+  if(!act.length){$('#fi-body').innerHTML=`<h3 id="fi-t">Eerst een klant</h3><p>Voeg eerst een klant toe. Daarna kan je een training starten of plannen.</p><div class="actions"><button type="button" class="btn go" data-act="newclient">+ Nieuwe klant</button></div>`;$('#fiche').classList.add('on');return}
   const d=new Date(Date.now()+864e5);d.setMinutes(0);
   $('#fi-body').innerHTML=`<h3 id="fi-t">${opt.plan?'Training plannen':'Training starten'}</h3><form id="st-form" class="co-form" data-plan="${opt.plan?1:''}" novalidate>
    <p class="co-lbl">Klant (één voor personal training, twee voor duotraining)</p><div class="co-checks" id="st-cl">${act.map(c=>`<label><input type="checkbox" name="stc" value="${esc(c.id)}"${sel.has(c.id)?' checked':''}>${avatar(c,32)}<span>${esc(cName(c))}</span></label>`).join('')}</div>
    <p><label for="st-src">Training</label><select id="st-src"></select></p>
    ${opt.plan?`<div class="co-grid2"><p><label for="st-d">Datum</label><input type="date" id="st-d" min="${todayISO()}" value="${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}"></p><p><label for="st-t">Uur</label><input type="time" id="st-t" step="300" value="${String(d.getHours()).padStart(2,'0')}:00"></p></div>`:''}
-   <p class="co-err" id="st-err" role="alert"></p><div class="actions"><button type="submit" class="btn go">${opt.plan?'Inplannen':'▶ Start'}</button></div></form>`;
+   <p class="co-err" id="st-err" role="alert"></p><div class="actions"><button type="submit" class="btn go">${opt.plan?'Inplannen':'Start'}</button></div></form>`;
   $('#fiche').classList.add('on');stSync();($('#st-cl input:checked')||$('#st-cl input')).focus()}
 function stSync(){const cids=[...document.querySelectorAll('#st-cl input:checked')].map(x=>x.value);document.querySelectorAll('#st-cl input').forEach(x=>{x.disabled=!x.checked&&cids.length>=2});
   const s=$('#st-src'),cur=s.value,{top,rest}=srcOptions(cids);
@@ -3742,10 +3847,10 @@ function vSession(id){const L=liveLoad(id);if(!L)return `<div class="co-empty"><
   const cl=L.clients.map(c=>CO.clients.get(c));const duo=L.clients.length>1;if(CO.sc>=L.clients.length)CO.sc=0;
   if(L.status==='planned')return `<div class="card"><div class="head"><p class="meta"><button type="button" class="co-link" data-go="">← Dashboard</button></p><h2>${esc(L.name)}</h2>
     <p class="meta">Gepland: ${esc(dfmt(L.plannedAt,'w')+' om '+tfmt(L.plannedAt))} · ${esc(cl.map(cName).join(' & '))}</p>
-    <div class="actions"><button type="button" class="btn go" data-startplan="${esc(id)}">▶ Nu starten</button><button type="button" class="btn sec" data-sdel="1">Verwijderen</button></div></div>
+    <div class="actions"><button type="button" class="btn go" data-startplan="${esc(id)}">Nu starten</button><button type="button" class="btn sec" data-sdel="1">Verwijderen</button></div></div>
     <section class="part"><h3>Oefeningen</h3>${(L.ex||[]).length?`<ol class="list co-plan">${L.ex.map(e=>`<li><span class="t">${e.sets}×</span><span><b>${esc(e.n)}</b><span class="sub">${esc(e.reps)} herhalingen${e.kg!=null?' · '+kgf(e.kg)+' kg':''}${e.rest?' · rust '+mmss(e.rest):''}${e.note?' · '+esc(e.note):''}</span></span></li>`).join('')}</ol>`:'<p class="meta">Lege training: je kiest de oefeningen tijdens de sessie.</p>'}</section></div>`;
   const colHTML=(e,xi,cid,k)=>{const log=(e.log&&e.log[cid])||[],last=lastPerf(cid,e.n,L.start),sg=last&&suggest(last,e.reps),pr=sessPRs(L,cid,e),c=CO.clients.get(cid);
-    return `<div class="co-col" data-k="${k}">${duo?`<p class="co-who">${avatar(c,28)}<b>${esc(cFirst(c))}</b>${pr?` <span class="co-pr">🏆 ${prLbl[pr.type]}</span>`:''}</p>`:pr?`<p class="co-who"><span class="co-pr">🏆 ${prLbl[pr.type]}: ${esc(prTxt(pr))}</span></p>`:''}
+    return `<div class="co-col" data-k="${k}">${duo?`<p class="co-who">${avatar(c,28)}<b>${esc(cFirst(c))}</b>${pr?` <span class="co-pr">${prLbl[pr.type]}</span>`:''}</p>`:pr?`<p class="co-who"><span class="co-pr">${prLbl[pr.type]}: ${esc(prTxt(pr))}</span></p>`:''}
      <p class="co-prev">${last?`<b>Vorige keer</b> (${esc(dfmt(last.t))}): ${esc(setsTxt(last.sets))}`:'<b>Eerste keer</b>: nog geen vorige prestatie'}</p>
      ${sg?`<p class="co-sug">${esc(sg.txt)}${sg.kg!=null||sg.reps!=null?` <button type="button" class="co-link" data-apply="${xi}:${esc(cid)}">Pas toe</button>`:''}</p>`:''}
      <div class="co-sets" role="group" aria-label="Sets ${esc(e.n)}${duo?' '+esc(cFirst(c)):''}"><div class="co-set co-seth" aria-hidden="true"><span>Set</span><span>Kg</span><span>Herh.</span><span>RPE</span><span></span></div>
@@ -3753,19 +3858,19 @@ function vSession(id){const L=liveLoad(id);if(!L)return `<div class="co-empty"><
        <input type="number" inputmode="numeric" min="0" max="100" step="1" value="${s.reps==null?'':esc(s.reps)}" data-in="reps" data-x="${xi}" data-c="${esc(cid)}" data-s="${si}" aria-label="Set ${si+1} herhalingen">
        <select data-in="rpe" data-x="${xi}" data-c="${esc(cid)}" data-s="${si}" aria-label="Set ${si+1} RPE">${RPES.map(r=>`<option value="${r}"${(s.rpe||'')==r?' selected':''}>${r===''?'–':String(r).replace('.',',')}</option>`).join('')}</select>
        <button type="button" class="co-ok" data-ok="${xi}:${esc(cid)}:${si}" aria-pressed="${s.ok?'true':'false'}" aria-label="Set ${si+1} ${s.ok?'gedaan':'afvinken'}">✓</button></div>`).join('')}</div>
-     <div class="co-setact"><button type="button" class="btn sec sm" data-addset="${xi}:${esc(cid)}">＋ Set</button>${log.length>1?`<button type="button" class="btn sec sm" data-rmset="${xi}:${esc(cid)}">− Set</button>`:''}</div>
+     <div class="co-setact"><button type="button" class="btn sec sm" data-addset="${xi}:${esc(cid)}">+ Set</button>${log.length>1?`<button type="button" class="btn sec sm" data-rmset="${xi}:${esc(cid)}">− Set</button>`:''}</div>
      <input class="co-cn" maxlength="300" placeholder="Opmerking${duo?' voor '+esc(cFirst(c)):''}" value="${esc((e.cn&&e.cn[cid])||'')}" data-in="cn" data-x="${xi}" data-c="${esc(cid)}" aria-label="Opmerking ${esc(e.n)}"></div>`};
   const tot=L.ex.reduce((a,e)=>a+L.clients.reduce((b,c)=>b+((e.log&&e.log[c])||[]).length,0),0),dn=L.ex.reduce((a,e)=>a+L.clients.reduce((b,c)=>b+doneSets(e.log&&e.log[c]).length,0),0);
   return `<div class="card co-sess" data-sc="${CO.sc}" data-duo="${duo?1:0}"><div class="head"><p class="meta"><button type="button" class="co-link" data-go="">← Dashboard</button></p><h2>${esc(L.name)}</h2>
    <p class="meta">${esc(cl.map(cName).join(' & '))} · ${esc(dfmt(L.start,'w'))}${L.status==='done'?' · <b>afgewerkt</b>, wijzigingen worden bewaard':''}</p>
    <div class="co-bar"><span class="co-clock" id="co-clock">${hms(elapsed(L))}</span>${L.pauseAt&&L.status==='live'?'<span class="chip">Gepauzeerd</span>':''}<span class="co-saved" id="co-saved">${CO.saveState==='…'?'Opslaan…':CO.saveState==='!'?'Niet opgeslagen':'Opgeslagen ✓'}</span><span class="chip">${dn}/${tot} sets</span></div>
-   <div class="actions">${L.status==='live'?`<button type="button" class="btn sec" data-act="pause">${L.pauseAt?'▶ Hervatten':'⏸ Pauze'}</button><button type="button" class="btn go" data-act="end">Training beëindigen</button>`:''}<button type="button" class="btn sec" data-sdel="1">Verwijderen</button></div>
+   <div class="actions">${L.status==='live'?`<button type="button" class="btn sec" data-act="pause">${L.pauseAt?'Hervatten':'Pauze'}</button><button type="button" class="btn go" data-act="end">Training beëindigen</button>`:''}<button type="button" class="btn sec" data-sdel="1">Verwijderen</button></div>
 </div>
    ${duo?`<div class="co-sw" role="tablist" aria-label="Klant">${L.clients.map((c,k)=>`<button type="button" role="tab" data-sw="${k}" aria-selected="${CO.sc===k}">${avatar(CO.clients.get(c),28)}${esc(cFirst(CO.clients.get(c)))}</button>`).join('')}</div>`:''}
    ${L.ex.map((e,xi)=>`<section class="part co-sx"><div class="co-sxh"><span class="co-num">${xi+1}</span><div><h3>${esc(e.n)}</h3><p class="meta">${e.sets} × ${esc(e.reps)}${e.kg!=null?' · plan '+kgf(e.kg)+' kg':''}${e.rest?' · rust '+mmss(e.rest):''}${e.note?' · '+esc(e.note):''}</p></div>
      <div class="co-sxa">${libEx(e.n)?`<button type="button" class="btn sec sm" data-exfi="${esc(e.n)}">Uitvoering</button>`:''}<button type="button" class="ib sm" data-rmx="${xi}" aria-label="Verwijder ${esc(e.n)}">✕</button></div></div>
      <div class="co-cols">${L.clients.map((c,k)=>colHTML(e,xi,c,k)).join('')}</div></section>`).join('')}
-   <section class="part"><div class="actions"><button type="button" class="btn sec" data-act="sessadd">＋ Oefening toevoegen</button>${L.status==='live'?'<button type="button" class="btn go" data-act="end">Training beëindigen</button>':''}</div></section></div>`}
+   <section class="part"><div class="actions"><button type="button" class="btn sec" data-act="sessadd">+ Oefening toevoegen</button>${L.status==='live'?'<button type="button" class="btn go" data-act="end">Training beëindigen</button>':''}</div></section></div>`}
 function sessRerender(){const y=window.scrollY,a=document.activeElement,key=a&&a.dataset&&a.dataset.in?`[data-in="${a.dataset.in}"][data-x="${a.dataset.x}"][data-c="${a.dataset.c}"]${a.dataset.s!==undefined?`[data-s="${a.dataset.s}"]`:''}`:null;
   $('#co-view').innerHTML=vSession(CO.live.id);window.scrollTo(0,y);if(key){const n=$('#co-view').querySelector(key);n&&n.focus()}}
 setInterval(()=>{const L=CO.live;if(!L||$('#cp').hidden)return;const e=document.getElementById('co-clock');if(e)e.textContent=hms(elapsed(L));
