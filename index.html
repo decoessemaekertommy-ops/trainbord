@@ -520,6 +520,7 @@ select,input,textarea{background-color:var(--card)!important;border-color:var(--
 .co-contact a,.au-ok a,.au-priv a,.co-cons a{color:var(--ink)}
 .c-fi{border:1px solid rgba(255,255,255,.4)}
 @media(max-width:600px){.stat{border-left:0!important;padding-left:0!important}}
+.co-sug.deload{border-left-color:var(--wu)}.co-sug.deload b{display:inline-block;background:var(--wu);color:#fff;padding:0 6px;margin-right:4px;font-size:13px}
 </style>
 </head>
 <body>
@@ -3562,11 +3563,20 @@ function allPRs(){const out=[];for(const cid of hist().keys())out.push(...client
 const prTxt=p=>p.type==='kg'?`${kgf(p.val)} kg (was ${kgf(p.prev)})`:p.type==='e1'?`geschatte 1RM ${kgf(p.val)} kg (was ${kgf(p.prev)})`:`${p.val} herhalingen (was ${p.prev})`;
 const prLbl={kg:'Gewicht-PR',e1:'1RM-PR',reps:'Herhalingen-PR'};
 /* voorstel voor de volgende keer: dubbele progressie */
-function suggest(last,reps){if(!last)return null;const lo=repLo(reps),hi=repHi(reps),m=last.m;
+/* deload: 3 trainingen na elkaar op hetzelfde topgewicht zonder vooruitgang (geen extra gewicht, geen extra herhalingen op dat gewicht) */
+const DELOAD_N=3,DELOAD_PCT=.10;
+const kgStep=kg=>kg>=20?2.5:kg>=8?1:.5;
+const topReps=x=>x.sets.filter(s=>s.kg===x.m.top).reduce((a,s)=>a+s.reps,0);
+function stall(list){if(list.length<DELOAD_N)return 0;const last=list[list.length-1];if(last.m.bw)return 0;let n=1;
+  for(let i=list.length-2;i>=0;i--){const x=list[i],nx=list[i+1];if(x.m.top!==last.m.top)break;if(topReps(nx)>topReps(x))break;n++}return n}
+function suggest(list,reps){if(!list)return null;if(!Array.isArray(list))list=[list];const last=list[list.length-1];if(!last)return null;const lo=repLo(reps),hi=repHi(reps),m=last.m;
   if(m.bw){const hit=last.sets.every(s=>s.reps>=hi);return hit?{txt:`Alle sets ${hi}+ herhalingen: maak het zwaarder (extra gewicht of moeilijkere variant)`}:{reps:Math.min(hi,m.rmax+1),txt:`Mik op ${Math.min(hi,m.rmax+1)} herhalingen per set`}}
   const work=last.sets.filter(s=>s.kg===m.top),hit=work.length&&work.every(s=>s.reps>=hi);
-  if(hit){const inc=m.top>=20?2.5:m.top>=8?1:.5;return {kg:m.top+inc,reps:lo,txt:`Alle werksets ${hi}+ herhalingen: verhoog naar ${kgf(m.top+inc)} kg × ${lo}`}}
-  return {kg:m.top,txt:`Blijf op ${kgf(m.top)} kg en mik op +1 herhaling per set (doel ${hi})`}}
+  if(hit){const inc=kgStep(m.top);return {kg:m.top+inc,reps:lo,txt:`Alle werksets ${hi}+ herhalingen: verhoog naar ${kgf(m.top+inc)} kg × ${lo}`}}
+  const n=stall(list);
+  if(n>=DELOAD_N){const st=kgStep(m.top);let kg=Math.round(m.top*(1-DELOAD_PCT)/st)*st;if(kg>=m.top)kg=m.top-st;kg=Math.max(0,Math.round(kg*100)/100);
+    return {kg,reps:hi,deload:true,txt:`Deload: ${n} trainingen na elkaar geen vooruitgang op ${kgf(m.top)} kg. Ga ongeveer 10% lichter: ${kgf(kg)} kg × ${hi}, en bouw daarna weer op.`}}
+  return {kg:m.top,txt:`Blijf op ${kgf(m.top)} kg en mik op +1 herhaling per set (doel ${hi})${n===DELOAD_N-1?'. Lukt dat niet, dan volgt een deload':''}`}}
 const setsTxt=sets=>sets.map(s=>s.kg>0?`${kgf(s.kg)}×${s.reps}`:`${s.reps}`).join(' · ');
 /* programma: laatst uitgevoerde en volgende training */
 function progState(c){const p=c&&c.programId&&CO.progs.get(c.programId);if(!p||!(p.wo||[]).length)return null;
@@ -3849,10 +3859,10 @@ function vSession(id){const L=liveLoad(id);if(!L)return `<div class="co-empty"><
     <p class="meta">Gepland: ${esc(dfmt(L.plannedAt,'w')+' om '+tfmt(L.plannedAt))} · ${esc(cl.map(cName).join(' & '))}</p>
     <div class="actions"><button type="button" class="btn go" data-startplan="${esc(id)}">Nu starten</button><button type="button" class="btn sec" data-sdel="1">Verwijderen</button></div></div>
     <section class="part"><h3>Oefeningen</h3>${(L.ex||[]).length?`<ol class="list co-plan">${L.ex.map(e=>`<li><span class="t">${e.sets}×</span><span><b>${esc(e.n)}</b><span class="sub">${esc(e.reps)} herhalingen${e.kg!=null?' · '+kgf(e.kg)+' kg':''}${e.rest?' · rust '+mmss(e.rest):''}${e.note?' · '+esc(e.note):''}</span></span></li>`).join('')}</ol>`:'<p class="meta">Lege training: je kiest de oefeningen tijdens de sessie.</p>'}</section></div>`;
-  const colHTML=(e,xi,cid,k)=>{const log=(e.log&&e.log[cid])||[],last=lastPerf(cid,e.n,L.start),sg=last&&suggest(last,e.reps),pr=sessPRs(L,cid,e),c=CO.clients.get(cid);
+  const colHTML=(e,xi,cid,k)=>{const log=(e.log&&e.log[cid])||[],hl=exHist(cid,e.n,L.start).filter(x=>x.sid!==L.id),last=hl[hl.length-1]||null,sg=last&&suggest(hl,e.reps),pr=sessPRs(L,cid,e),c=CO.clients.get(cid);
     return `<div class="co-col" data-k="${k}">${duo?`<p class="co-who">${avatar(c,28)}<b>${esc(cFirst(c))}</b>${pr?` <span class="co-pr">${prLbl[pr.type]}</span>`:''}</p>`:pr?`<p class="co-who"><span class="co-pr">${prLbl[pr.type]}: ${esc(prTxt(pr))}</span></p>`:''}
      <p class="co-prev">${last?`<b>Vorige keer</b> (${esc(dfmt(last.t))}): ${esc(setsTxt(last.sets))}`:'<b>Eerste keer</b>: nog geen vorige prestatie'}</p>
-     ${sg?`<p class="co-sug">${esc(sg.txt)}${sg.kg!=null||sg.reps!=null?` <button type="button" class="co-link" data-apply="${xi}:${esc(cid)}">Pas toe</button>`:''}</p>`:''}
+     ${sg?`<p class="co-sug${sg.deload?' deload':''}">${sg.deload?'<b>Deload</b> ':''}${esc(sg.deload?sg.txt.replace(/^Deload: /,''):sg.txt)}${sg.kg!=null||sg.reps!=null?` <button type="button" class="co-link" data-apply="${xi}:${esc(cid)}">Pas toe</button>`:''}</p>`:''}
      <div class="co-sets" role="group" aria-label="Sets ${esc(e.n)}${duo?' '+esc(cFirst(c)):''}"><div class="co-set co-seth" aria-hidden="true"><span>Set</span><span>Kg</span><span>Herh.</span><span>RPE</span><span></span></div>
      ${log.map((s,si)=>`<div class="co-set${s.ok?' ok':''}"><span class="n">${si+1}</span><span class="co-kg"><button type="button" class="ib sm" data-kgs="${xi}:${esc(cid)}:${si}:-1" aria-label="Min 2,5 kg">−</button><input type="number" inputmode="decimal" min="0" max="500" step="0.5" value="${s.kg==null?'':esc(s.kg)}" data-in="kg" data-x="${xi}" data-c="${esc(cid)}" data-s="${si}" aria-label="Set ${si+1} gewicht in kg"><button type="button" class="ib sm" data-kgs="${xi}:${esc(cid)}:${si}:1" aria-label="Plus 2,5 kg">+</button></span>
        <input type="number" inputmode="numeric" min="0" max="100" step="1" value="${s.reps==null?'':esc(s.reps)}" data-in="reps" data-x="${xi}" data-c="${esc(cid)}" data-s="${si}" aria-label="Set ${si+1} herhalingen">
@@ -3948,7 +3958,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button,[
     st.ok=!st.ok;liveChange();const e=L.ex[+x];if(st.ok&&L.status==='live'&&e.rest)restStart(e.rest,L.clients.length>1?cFirst(CO.clients.get(c)):'');return sessRerender()}
   if(D.addset){const [x,c]=LX(D.addset),e=L.ex[+x],l=e.log[c]||(e.log[c]=[]),p=l[l.length-1];l.push({kg:p?p.kg:e.kg,reps:p?p.reps:repLo(e.reps),rpe:null,ok:false});liveChange();return sessRerender()}
   if(D.rmset){const [x,c]=LX(D.rmset),l=L.ex[+x].log[c];if(l&&l.length>1){if(l[l.length-1].ok&&!sure(b,'✓?'))return;l.pop();liveChange();sessRerender()}return}
-  if(D.apply){const [x,c]=LX(D.apply),e=L.ex[+x],sg=suggest(lastPerf(c,e.n,L.start),e.reps);if(!sg)return;for(const st of e.log[c]||[])if(!st.ok){if(sg.kg!=null)st.kg=sg.kg;if(sg.reps!=null)st.reps=sg.reps}liveChange();toast('Voorstel ingevuld');return sessRerender()}
+  if(D.apply){const [x,c]=LX(D.apply),e=L.ex[+x],sg=suggest(exHist(c,e.n,L.start).filter(x=>x.sid!==L.id),e.reps);if(!sg)return;for(const st of e.log[c]||[])if(!st.ok){if(sg.kg!=null)st.kg=sg.kg;if(sg.reps!=null)st.reps=sg.reps}liveChange();toast('Voorstel ingevuld');return sessRerender()}
   if(D.rmx!==undefined){const e=L.ex[+D.rmx];if(!e)return;if(L.clients.some(c=>doneSets(e.log&&e.log[c]).length)&&!sure(b,'✓?'))return;L.ex.splice(+D.rmx,1);liveChange();return sessRerender()}
   if(D.sdel){if(!sure(b))return;const id=L.id;CO.live=null;clearTimeout(LST);LST=null;restStop();CO.sess.delete(id);CO.hv++;try{localStorage.removeItem(LBK+id)}catch(e){}try{await coDel(id);toast('Training verwijderd')}catch(e){toast('Verwijderen mislukt')}return coGo('',true)}
 });
