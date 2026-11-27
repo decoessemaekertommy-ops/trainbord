@@ -522,6 +522,9 @@ select,input,textarea{background-color:var(--card)!important;border-color:var(--
 .c-fi{border:1px solid rgba(255,255,255,.4)}
 @media(max-width:600px){.stat{border-left:0!important;padding-left:0!important}}
 .co-sug.deload{border-left-color:var(--wu)}.co-sug.deload b{display:inline-block;background:var(--wu);color:#fff;padding:0 6px;margin-right:4px;font-size:13px}
+#fi-body .au-h{margin:16px 0 6px;font-size:15px;color:var(--mut)!important;font-family:Barlow,sans-serif;font-weight:600}
+.acct{margin-left:auto!important}
+@media(max-width:600px){.acct.on{display:inline-flex!important;padding:0 4px!important}.acct #acct-n{display:none}}
 
 /* 3D */
 .fi-tabs{display:flex;gap:0;margin:8px 0 10px;border-bottom:1px solid var(--line)}
@@ -554,7 +557,7 @@ select,input,textarea{background-color:var(--card)!important;border-color:var(--
 <header class="top">
   <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6.5l1.5-1.5"/></svg></span>
   <div class="txt"><h1>Trainbord</h1><p id="sub">Kies wat je hebt, krijg een training op maat en geef ze meteen met de timer.</p></div>
-  <button type="button" class="acct" id="acct" title="Account"><img id="acct-img" alt=""><span id="acct-n"></span></button><button type="button" class="btn sec th-btn" id="themeb" aria-haspopup="dialog">Thema</button><button type="button" class="btn sec home-btn" id="homeb" hidden>← Start</button></div>
+  <button type="button" class="acct" id="acct" title="Account"><img id="acct-img" alt=""><span id="acct-n"></span></button><button type="button" class="btn sec home-btn" id="homeb" hidden>← Start</button></div>
   <div id="th-deco" aria-hidden="true"></div>
 </header>
 <section id="home" aria-label="Kies een soort training">
@@ -3358,7 +3361,7 @@ function openThemes(){ficheBack=document.activeElement;const cur=TH.mode(),now=T
   $('#fi-body').innerHTML=`<h3 id="fi-t">Thema</h3><p>Een thema geeft de app een eigen kleur en versiering, thema-spelletjes in de opwarming, een muziektip en een optionele thema-uitdaging.</p>
    <div class="th-list">${opt('uit','⛔','Uit','Geen thema')}${opt('auto','📅','Automatisch','Volgt de kalender'+(cur==='auto'?(now?` · nu: ${now.n}`:' · nu geen thema'):''))}${Object.values(TH.L).map(t=>opt(t.k,t.ic,t.n,t.per)).join('')}</div>`;
   $('#fiche').classList.add('on');$('#fi-close').focus()}
-$('#themeb').addEventListener('click',openThemes);
+
 $('#fi-body').addEventListener('change',e=>{if(e.target.name==='th'){TH.set(e.target.value);openThemes();if(EXREADY&&!$('#app').hidden)run()}});
 /* ---------- inloggen en opgeslagen workouts ---------- */
 const ACC={state:'wait',db:null,user:null,uid:null,list:[],unsub:null,timer:null};
@@ -3434,10 +3437,10 @@ document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='au-form
     else if(m==='reset'){const {error}=await SBC.auth.updateUser({password:pw});if(error)throw error;$('#gate').classList.remove('on');toast('Nieuw wachtwoord opgeslagen')}}
   catch(err){bad(authMsg(err))}finally{if(btn.isConnected)btn.disabled=false}});
 function acctMenu(){ficheBack=document.activeElement;const u=ACC.user||{};$('#fi-body').innerHTML=`<h3 id="fi-t">Account</h3><p><b id="ac-nm"></b><br><span class="meta" id="ac-em"></span></p>
-  <div class="actions"><button type="button" class="btn sec" id="au-out">Uitloggen</button><button type="button" class="btn sec" id="au-exp">Mijn gegevens downloaden</button><a class="btn sec" href="privacy.html" target="_blank" rel="noopener">Privacyverklaring</a></div>
+  <h4 class="au-h">Instellingen</h4><div class="actions"><button type="button" class="btn sec" id="au-th">Thema: <span id="au-thn"></span></button></div><h4 class="au-h">Account</h4><div class="actions"><button type="button" class="btn sec" id="au-out">Uitloggen</button><button type="button" class="btn sec" id="au-exp">Mijn gegevens downloaden</button><a class="btn sec" href="privacy.html" target="_blank" rel="noopener">Privacyverklaring</a></div>
   <details class="au-del"><summary>Account verwijderen</summary><p>Dit verwijdert je account en al je gegevens definitief: klanten, programma’s, workouts, trainingen en resultaten. Dit kan niet ongedaan gemaakt worden. Download eventueel eerst je gegevens.</p>
   <label for="au-delc">Typ <b>VERWIJDEREN</b> om te bevestigen</label><input id="au-delc" autocomplete="off"><p class="au-msg" id="au-delm" role="alert"></p><button type="button" class="btn go" id="au-delok">Account definitief verwijderen</button></details>`;
-  $('#ac-nm').textContent=(u.user_metadata&&u.user_metadata.name)||'Trainer';$('#ac-em').textContent=u.email||'';$('#fiche').classList.add('on');$('#fi-close').focus()}
+  $('#ac-nm').textContent=(u.user_metadata&&u.user_metadata.name)||'Trainer';{const m=TH.mode(),t=TH.active();$('#au-thn').textContent=m==='uit'?'uit':m==='auto'?'automatisch'+(t?' ('+t.n+')':''):(t?t.n:m)}$('#ac-em').textContent=u.email||'';$('#fiche').classList.add('on');$('#fi-close').focus()}
 async function exportData(){if(!SBC||ACC.state!=='in')return toast('Log in om je gegevens te downloaden');toast('Gegevens verzamelen…');
   try{const out={export_datum:new Date().toISOString(),account:{email:ACC.user&&ACC.user.email,naam:ACC.user&&ACC.user.user_metadata&&ACC.user.user_metadata.name}};
     for(const t of ['clients','programs','templates','custom_exercises','sessions','set_logs','saved_workouts'])out[t]=await sbAll(t);
@@ -3446,7 +3449,7 @@ async function exportData(){if(!SBC||ACC.state!=='in')return toast('Log in om je
 async function deleteAccount(){const m=$('#au-delm');if($('#au-delc').value.trim()!=='VERWIJDEREN'){m.textContent='Typ VERWIJDEREN in hoofdletters om te bevestigen.';return}
   $('#au-delok').disabled=true;try{const {error}=await SBC.rpc('delete_my_account');if(error)throw error;try{localStorage.clear()}catch(x){}try{await SBC.auth.signOut()}catch(x){}location.reload()}
   catch(e){m.textContent='Verwijderen mislukt: '+authMsg(e);$('#au-delok').disabled=false}}
-document.addEventListener('click',e=>{if(e.target.closest('#au-exp'))exportData();else if(e.target.closest('#au-delok'))deleteAccount()});
+document.addEventListener('click',e=>{if(e.target.closest('#au-th'))openThemes();else if(e.target.closest('#au-exp'))exportData();else if(e.target.closest('#au-delok'))deleteAccount()});
 document.addEventListener('click',async e=>{if(e.target.closest('#acct'))return acctMenu();if(e.target.closest('#au-out')){try{await SBC.auth.signOut()}catch(x){}location.reload()}});
 
 function gate(msg){if(msg==null){$('#gate').classList.remove('on');return}authView('info',msg)}
