@@ -560,6 +560,8 @@ select,input,textarea{background-color:var(--card)!important;border-color:var(--
 @media (prefers-reduced-motion:reduce){.med img+img{animation:none;opacity:0}}
 .med.mini{max-width:none;height:min(28vh,240px);width:auto}
 .an-note a{color:inherit}
+.cal-row{display:flex;gap:8px;align-items:stretch;margin-bottom:12px}.cal-row input{flex:1;min-width:0;font-size:.85rem}
+#au-cal label{display:block;font-weight:600;margin:10px 0 6px}#au-cal select{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -3446,15 +3448,31 @@ document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='au-form
     else if(m==='reset'){const {error}=await SBC.auth.updateUser({password:pw});if(error)throw error;$('#gate').classList.remove('on');toast('Nieuw wachtwoord opgeslagen')}}
   catch(err){bad(authMsg(err))}finally{if(btn.isConnected)btn.disabled=false}});
 function acctMenu(){ficheBack=document.activeElement;const u=ACC.user||{};$('#fi-body').innerHTML=`<h3 id="fi-t">Account</h3><p><b id="ac-nm"></b><br><span class="meta" id="ac-em"></span></p>
-  <h4 class="au-h">Instellingen</h4><div class="actions"><button type="button" class="btn sec" id="au-th">Thema: <span id="au-thn"></span></button></div><h4 class="au-h">Account</h4><div class="actions"><button type="button" class="btn sec" id="au-out">Uitloggen</button><button type="button" class="btn sec" id="au-exp">Mijn gegevens downloaden</button><a class="btn sec" href="privacy.html" target="_blank" rel="noopener">Privacyverklaring</a></div>
+  <h4 class="au-h">Instellingen</h4><div class="actions"><button type="button" class="btn sec" id="au-th">Thema: <span id="au-thn"></span></button></div><h4 class="au-h">Agenda</h4><p class="meta">Zie je geplande trainingen (wanneer, wie en welke workout) in je eigen agenda. Je voegt de link één keer toe; nieuwe en gewijzigde sessies komen er daarna vanzelf in.</p><div id="au-cal"><p class="meta">Laden…</p></div><h4 class="au-h">Account</h4><div class="actions"><button type="button" class="btn sec" id="au-out">Uitloggen</button><button type="button" class="btn sec" id="au-exp">Mijn gegevens downloaden</button><a class="btn sec" href="privacy.html" target="_blank" rel="noopener">Privacyverklaring</a></div>
   <details class="au-del"><summary>Account verwijderen</summary><p>Dit verwijdert je account en al je gegevens definitief: klanten, programma’s, workouts, trainingen en resultaten. Dit kan niet ongedaan gemaakt worden. Download eventueel eerst je gegevens.</p>
   <label for="au-delc">Typ <b>VERWIJDEREN</b> om te bevestigen</label><input id="au-delc" autocomplete="off"><p class="au-msg" id="au-delm" role="alert"></p><button type="button" class="btn go" id="au-delok">Account definitief verwijderen</button></details>`;
-  $('#ac-nm').textContent=(u.user_metadata&&u.user_metadata.name)||'Trainer';{const m=TH.mode(),t=TH.active();$('#au-thn').textContent=m==='uit'?'uit':m==='auto'?'automatisch'+(t?' ('+t.n+')':''):(t?t.n:m)}$('#ac-em').textContent=u.email||'';$('#fiche').classList.add('on');$('#fi-close').focus()}
+  $('#ac-nm').textContent=(u.user_metadata&&u.user_metadata.name)||'Trainer';{const m=TH.mode(),t=TH.active();$('#au-thn').textContent=m==='uit'?'uit':m==='auto'?'automatisch'+(t?' ('+t.n+')':''):(t?t.n:m)}$('#ac-em').textContent=u.email||'';calLoad();$('#fiche').classList.add('on');$('#fi-close').focus()}
 async function exportData(){if(!SBC||ACC.state!=='in')return toast('Log in om je gegevens te downloaden');toast('Gegevens verzamelen…');
   try{const out={export_datum:new Date().toISOString(),account:{email:ACC.user&&ACC.user.email,naam:ACC.user&&ACC.user.user_metadata&&ACC.user.user_metadata.name}};
     for(const t of ['clients','programs','templates','custom_exercises','sessions','set_logs','saved_workouts'])out[t]=await sbAll(t);
     const u=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='trainbord-gegevens-'+todayISO()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Gegevens gedownload')}
   catch(e){toast('Downloaden mislukt, probeer opnieuw')}}
+/* agenda-abonnement: geheime link per trainer, gelezen door de edge function 'agenda' */
+const CAL={tok:null,dur:60};
+const calUrl=()=>SBURL+'/functions/v1/agenda?t='+CAL.tok;
+async function calLoad(){const el=$('#au-cal');if(!el)return;try{const {data,error}=await SBC.from('cal_feeds').select('token,duration_min').maybeSingle();if(error)throw error;CAL.tok=data?data.token:null;CAL.dur=data?data.duration_min:60}catch(e){el.innerHTML='<p class="meta">De agendakoppeling kon niet geladen worden. Probeer later opnieuw.</p>';return}calRender()}
+function calRender(){const el=$('#au-cal');if(!el)return;
+  if(!CAL.tok){el.innerHTML='<div class="actions"><button type="button" class="btn go" id="cal-make">Agenda koppelen</button></div>';return}
+  const u=calUrl(),wc=u.replace(/^https:/,'webcal:'),g='https://calendar.google.com/calendar/render?cid='+encodeURIComponent(wc);
+  el.innerHTML=`<label for="cal-url">Jouw agendalink</label><div class="cal-row"><input id="cal-url" readonly value="${esc(u)}"><button type="button" class="btn sec" id="cal-copy">Kopiëren</button></div>
+  <div class="actions"><a class="btn sec" href="${esc(g)}" target="_blank" rel="noopener">Toevoegen aan Google Agenda</a><a class="btn sec" href="${esc(wc)}">Toevoegen aan Apple Agenda of Outlook</a></div>
+  <label for="cal-dur">Standaardduur van een sessie</label><select id="cal-dur">${[30,45,60,75,90,120].map(m=>`<option value="${m}"${m===CAL.dur?' selected':''}>${m} minuten</option>`).join('')}</select>
+  <p class="meta">Google Agenda haalt nieuwe sessies maar af en toe op (soms pas na enkele uren). Apple Agenda en Outlook doen dat vaker. Deel de link niet: wie hem heeft, ziet de namen van je klanten.</p>
+  <details class="au-del"><summary>Link vervangen</summary><p>Maakt een nieuwe link. De oude link werkt daarna niet meer; voeg de nieuwe opnieuw toe aan je agenda.</p><button type="button" class="btn sec" id="cal-reset">Nieuwe link maken</button></details><p class="au-msg" id="cal-msg" role="status"></p>`}
+async function calReset(){const m=$('#cal-msg');try{const {data,error}=await SBC.rpc('reset_cal_feed');if(error)throw error;CAL.tok=data;calRender();const n=$('#cal-msg');if(n){n.classList.add('ok');n.textContent='Je agendalink is klaar.'}}catch(e){if(m){m.classList.remove('ok');m.textContent='Dat lukte niet: '+authMsg(e)}}}
+document.addEventListener('click',async e=>{if(e.target.closest('#cal-make')||e.target.closest('#cal-reset'))return calReset();
+  if(e.target.closest('#cal-copy')){const i=$('#cal-url');try{await navigator.clipboard.writeText(i.value)}catch(x){i.select();document.execCommand('copy')}$('#cal-msg').classList.add('ok');$('#cal-msg').textContent='Link gekopieerd.'}});
+document.addEventListener('change',async e=>{if(e.target.id!=='cal-dur')return;const v=+e.target.value;try{const {error}=await SBC.from('cal_feeds').update({duration_min:v}).eq('trainer_id',ACC.user.id);if(error)throw error;CAL.dur=v;$('#cal-msg').classList.add('ok');$('#cal-msg').textContent='Opgeslagen.'}catch(x){$('#cal-msg').classList.remove('ok');$('#cal-msg').textContent='Opslaan mislukt.'}});
 async function deleteAccount(){const m=$('#au-delm');if($('#au-delc').value.trim()!=='VERWIJDEREN'){m.textContent='Typ VERWIJDEREN in hoofdletters om te bevestigen.';return}
   $('#au-delok').disabled=true;try{const {error}=await SBC.rpc('delete_my_account');if(error)throw error;try{localStorage.clear()}catch(x){}try{await SBC.auth.signOut()}catch(x){}location.reload()}
   catch(e){m.textContent='Verwijderen mislukt: '+authMsg(e);$('#au-delok').disabled=false}}
