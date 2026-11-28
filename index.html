@@ -613,6 +613,21 @@ select,input,textarea{background-color:var(--card)!important;border-color:var(--
 #net-off{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;background:#121212;color:#fff;font:600 14px Barlow,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:calc(100% - 24px);text-align:center}
 .pwa-steps{padding-left:1.3em}.pwa-steps li{margin:6px 0}
 #co-saved[data-s="off"]{color:var(--acc,#c2410c)}
+/* klantenportaal */
+body.portal>section,body.portal>main:not(#portal),body.portal .fab,body.portal #homeb{display:none!important}
+#portal{max-width:760px;margin:0 auto;padding:0 12px 40px;display:grid;gap:14px}
+#portal .card{padding:16px 18px}#portal h3{margin:0 0 8px}
+.pt-hero h2{margin:0 0 4px}.pt-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.pt-kpi div{border:1px solid var(--line,#ddd);padding:10px;text-align:center}.pt-kpi b{display:block;font:800 26px 'Barlow Condensed',sans-serif}.pt-kpi span{font-size:13px;color:var(--muted,#666)}
+.pt-list{list-style:none;margin:0;padding:0}.pt-list li{display:flex;flex-direction:column;padding:8px 0;border-top:1px solid var(--line,#e5e5e5)}.pt-list li:first-child{border-top:0}
+.pt-list li span{color:var(--muted,#666);font-size:14px}.pt-list b::first-letter{text-transform:uppercase}
+.pt-ex{margin:0;padding-left:1.3em}.pt-ex li{padding:6px 0}.pt-ex li span{display:block;font-size:14px}.pt-ex small{display:block;color:var(--muted,#666)}
+.pt-exn{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+.pt-tpl{border-top:1px solid var(--line,#e5e5e5);padding:8px 0}.pt-tpl summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px;min-height:40px;align-items:center}
+.pt-fs{border:0;border-top:1px solid var(--line,#ddd);padding:10px 0;margin:0}.pt-fs legend{padding:0 0 6px}
+.pt-set{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:center;margin:4px 0}.pt-set label{display:flex;align-items:center;gap:6px;font-size:14px}.pt-set input[type=number]{width:100%;min-height:40px}
+.pt-inv{background:color-mix(in srgb,var(--acc,#c2410c) 10%,transparent);border-left:3px solid var(--acc,#c2410c);padding:8px 10px;text-align:left}
+.co-tag{display:inline-block;font-size:12px;padding:1px 6px;border:1px solid var(--line,#ccc);color:var(--muted,#666);margin-left:4px}
 </style>
 </head>
 <body>
@@ -3440,7 +3455,7 @@ const SBMAP={
  program:{to:d=>({name:d.name,description:d.desc||'',workouts:d.wo||[]}),from:r=>({kind:'program',name:r.name,desc:r.description,wo:r.workouts||[],updated:tms(r.updated_at)})},
  tpl:{to:d=>({name:d.name,description:d.desc||'',exercises:d.ex||[]}),from:r=>({kind:'tpl',name:r.name,desc:r.description,ex:r.exercises||[],updated:tms(r.updated_at)})},
  session:{to:d=>({status:d.status,name:d.name||'Training',client_ids:d.clients,program_id:d.programId||null,workout_index:d.woIdx??null,template_id:d.tplId||null,planned_at:iso(d.plannedAt),started_at:iso(d.start),ended_at:iso(d.end),paused_ms:Math.round(d.pausedMs||0),pause_at:iso(d.pauseAt),exercises:d.ex||[]}),
-  from:r=>({kind:'session',status:r.status,name:r.name,clients:r.client_ids||[],programId:r.program_id||'',woIdx:r.workout_index,tplId:r.template_id||'',plannedAt:tms(r.planned_at),start:tms(r.started_at),end:tms(r.ended_at),pausedMs:+r.paused_ms||0,pauseAt:tms(r.pause_at),ex:r.exercises||[],created:tms(r.created_at),updated:tms(r.updated_at)})},
+  from:r=>({kind:'session',status:r.status,name:r.name,clients:r.client_ids||[],programId:r.program_id||'',woIdx:r.workout_index,tplId:r.template_id||'',plannedAt:tms(r.planned_at),start:tms(r.started_at),end:tms(r.ended_at),pausedMs:+r.paused_ms||0,pauseAt:tms(r.pause_at),ex:r.exercises||[],loggedBy:r.logged_by||'trainer',created:tms(r.created_at),updated:tms(r.updated_at)})},
  workout:{to:d=>({name:d.name,mode:d.mode,minutes:d.min||null,options:JSON.parse(d.o||'{}'),people:JSON.parse(d.raw||'[]'),injall:!!d.injallBox,snapshot:d.p,saved_at:iso(d.savedAt||Date.now())}),
   from:r=>({kind:'workout',v:1,name:r.name,mode:r.mode,min:r.minutes,savedAt:tms(r.saved_at),o:JSON.stringify(r.options||{}),raw:JSON.stringify(r.people||[]),injallBox:r.injall,p:r.snapshot})}};
 const SBK=new Map();/* id -> soort */
@@ -3499,7 +3514,8 @@ function authView(mode,msg){const g=$('#gate');g.classList.add('on');const back=
    forgot:`<h2 id="gate-t">Wachtwoord vergeten</h2><p>Je krijgt een mail met een link om een nieuw wachtwoord te kiezen.</p><form id="au-form" data-m="forgot" class="au" novalidate><label for="au-em">E-mailadres</label><input id="au-em" type="email" autocomplete="email" inputmode="email" required><p class="au-msg" id="au-msg" role="alert"></p><button class="btn go" type="submit">Stuur de link</button></form><p class="au-alt"><button type="button" class="co-link" data-au="login">Terug naar inloggen</button></p>`,
    reset:`<h2 id="gate-t">Nieuw wachtwoord</h2><form id="au-form" data-m="reset" class="au" novalidate><label for="au-pw">Nieuw wachtwoord (minstens 8 tekens)</label><input id="au-pw" type="password" autocomplete="new-password" minlength="8" required><p class="au-msg" id="au-msg" role="alert"></p><button class="btn go" type="submit">Opslaan</button></form>`,
    wait:`<h2 id="gate-t">Trainbord</h2><p>Even laden…</p>`,info:`<h2 id="gate-t">Trainbord</h2><p id="au-msg"></p><p class="au-alt"><button type="button" class="co-link" data-au="login">Naar inloggen</button></p>`};
-  $('#gate .gbox').innerHTML=`<div class="glogo" aria-hidden="true"><span class="logo" style="margin:0 auto;width:52px;height:52px;border-radius:14px"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6.5l1.5-1.5"/></svg></span><p style="margin:8px 0 0;font:800 22px \'Barlow Condensed\',sans-serif">Trainbord</p></div>${f[mode]||f.login}`;const m=$('#au-msg');if(m&&msg){m.textContent=msg;m.classList.add('ok')}const i=$('#gate input');i&&i.focus();g.dataset.back=back}
+  const inv=typeof ptJoin==='function'&&ptJoin()&&(mode==='signup'||mode==='login')?'<p class="pt-inv">Je trainer nodigde je uit voor Trainbord. Maak een account, of log in als je er al een hebt. Daarna zie je je trainingen en afspraken.</p>':'';
+  $('#gate .gbox').innerHTML=`<div class="glogo" aria-hidden="true"><span class="logo" style="margin:0 auto;width:52px;height:52px;border-radius:14px"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6.5l1.5-1.5"/></svg></span><p style="margin:8px 0 0;font:800 22px \'Barlow Condensed\',sans-serif">Trainbord</p></div>${inv}${f[mode]||f.login}`;const m=$('#au-msg');if(m&&msg){m.textContent=msg;m.classList.add('ok')}const i=$('#gate input');i&&i.focus();g.dataset.back=back}
 document.addEventListener('click',e=>{const b=e.target.closest('#gate [data-au]');if(b)authView(b.dataset.au)});
 document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='au-form')return;e.preventDefault();const m=f.dataset.m,msg=$('#au-msg'),btn=f.querySelector('button[type=submit]');msg.classList.remove('ok');
   const em=($('#au-em')||{}).value?.trim(),pw=($('#au-pw')||{}).value||'',bad=t=>{msg.textContent=t};
@@ -3601,6 +3617,120 @@ async function deleteAccount(){const m=$('#au-delm');if($('#au-delc').value.trim
   catch(e){m.textContent='Verwijderen mislukt: '+authMsg(e);$('#au-delok').disabled=false}}
 document.addEventListener('click',e=>{if(e.target.closest('#au-th'))openThemes();else if(e.target.closest('#au-exp'))exportData();else if(e.target.closest('#au-delok'))deleteAccount()});
 document.addEventListener('click',async e=>{if(e.target.closest('#acct'))return acctMenu();if(e.target.closest('#au-out')){const n=typeof OBX!=='undefined'?OBX.size():0;if(n&&!navigator.onLine){toast(n+' wijziging'+(n>1?'en':'')+' nog niet verstuurd: log pas uit als je weer online bent');return}try{for(const k of Object.keys(localStorage))if(k.startsWith('tb-cache-'))localStorage.removeItem(k)}catch(x){}try{await SBC.auth.signOut()}catch(x){}location.reload()}});
+/* ---------- klantenportaal ---------- */
+/* Een klant heeft een eigen account, gekoppeld via een uitnodiging van zijn trainer.
+   Hij ziet alleen wat de functies portal_me/portal_data teruggeven: zijn afspraken, programma, workouts en eigen resultaten. */
+const PT={me:null,d:null,busy:false};
+const PTJ='tb-join';
+(function(){const m=location.hash.match(/^#join=([0-9a-f]{20,64})$/);if(m){try{localStorage.setItem(PTJ,m[1])}catch(e){}history.replaceState(null,'',location.pathname+location.search)}})();
+const ptJoin=()=>{try{return localStorage.getItem(PTJ)}catch(e){return null}};
+const ptEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ptDate=t=>new Date(t).toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long'});
+const ptTime=t=>new Date(t).toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});
+const ptKg=x=>String(Math.round(x*100)/100).replace('.',',');
+const ptE1=(kg,r)=>kg>0&&r>0?(r===1?kg:kg*(1+Math.min(r,15)/30)):0;
+
+/* geeft true als dit account een klantaccount is (en toont dan het portaal) */
+async function portalCheck(){if(window.__TB_TESTDB&&!window.__TB_TESTDB.portal)return false;
+  const rpc=(f,a)=>window.__TB_TESTDB?window.__TB_TESTDB.portal(f,a):SBC.rpc(f,a);
+  PT.rpc=rpc;const tok=ptJoin();
+  if(tok){try{const {data,error}=await rpc('accept_client_invite',{p_token:tok});if(error)throw error;try{localStorage.removeItem(PTJ)}catch(e){}if(data){PT.me=data;toast('Welkom! Je bent gekoppeld aan '+data.trainer)}}
+    catch(e){try{localStorage.removeItem(PTJ)}catch(x){}toast((e&&e.message)||'De uitnodiging kon niet aanvaard worden')}}
+  if(!PT.me){try{const {data,error}=await rpc('portal_me');if(error)throw error;PT.me=data||null}catch(e){if(!navigator.onLine){try{PT.me=JSON.parse(localStorage.getItem('tb-portal-me-'+ACC.uid)||'null')}catch(x){}}}}
+  if(!PT.me)return false;try{localStorage.setItem('tb-portal-me-'+ACC.uid,JSON.stringify(PT.me))}catch(e){}
+  portalStart();return true}
+
+function portalStart(){document.body.classList.add('portal');let m=document.getElementById('portal');
+  if(!m){m=document.createElement('main');m.id='portal';m.setAttribute('aria-label','Mijn trainingen');document.querySelector('header.top').after(m)}
+  m.hidden=false;const sub=document.getElementById('sub');if(sub)sub.textContent='Je trainingen, afspraken en vooruitgang.';
+  m.innerHTML='<div class="card"><p class="meta">Laden…</p></div>';portalLoad();setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine)portalLoad(true)},60000);
+  window.addEventListener('online',()=>{ptFlush();portalLoad(true)})}
+
+async function portalLoad(quiet){if(PT.busy)return;PT.busy=true;
+  try{const {data,error}=await PT.rpc('portal_data');if(error)throw error;PT.d=data;try{localStorage.setItem('tb-portal-d-'+ACC.uid,JSON.stringify(data))}catch(e){}}
+  catch(e){if(!PT.d){try{PT.d=JSON.parse(localStorage.getItem('tb-portal-d-'+ACC.uid)||'null')}catch(x){}}if(!PT.d&&!quiet){document.getElementById('portal').innerHTML='<div class="card"><p>Je gegevens konden niet geladen worden. Controleer je verbinding en probeer opnieuw.</p></div>';PT.busy=false;return}}
+  PT.busy=false;portalRender()}
+
+/* eigen sets uit een sessie */
+function ptSets(s,cid){const out=[];for(const e of s.exercises||[]){const L=((e.log||{})[cid]||[]).filter(x=>x&&x.ok&&+x.reps>0&&x.t!=='w');if(L.length)out.push({n:e.n,sets:L})}return out}
+function ptStats(){const d=PT.d,cid=d.client.id,done=(d.sessions||[]).filter(s=>s.status==='done').concat(ptOutbox().map(x=>({...x,status:'done',logged_by:'client',pending:1})));
+  const best={},last={};for(const s of done.sort((a,b)=>Date.parse(a.started_at)-Date.parse(b.started_at))){for(const e of ptSets(s,cid)){for(const x of e.sets){const kg=+x.kg||0,r=+x.reps,v=ptE1(kg,r);
+        if(kg>0&&(!best[e.n]||v>best[e.n].v))best[e.n]={v,kg,r,t:s.started_at}}last[e.n]={sets:e.sets,t:s.started_at}}}
+  return {done,best,last}}
+function ptNext(){const d=PT.d,p=d.program;if(!p||!(p.workouts||[]).length)return null;const n=p.workouts.length;
+  const lastP=(d.sessions||[]).filter(s=>s.status==='done'&&s.program_id===p.id&&s.workout_index!=null).sort((a,b)=>Date.parse(b.started_at)-Date.parse(a.started_at))[0];
+  const i=lastP?(lastP.workout_index+1)%n:0;return {i,w:p.workouts[i],p}}
+function ptExLine(e,st){const l=st.last[e.n],lt=l?l.sets.map(x=>(+x.kg?ptKg(+x.kg)+' kg × ':'')+x.reps).join(', '):'';
+  return `<li><button type="button" class="pt-exn" data-ptfi="${ptEsc(e.n)}">${ptEsc(e.n)}</button><span>${ptEsc((e.sets||3)+' × '+(e.reps||'10'))}${e.kg?' · '+ptKg(+e.kg)+' kg':''}</span>${lt?`<small>Vorige keer: ${ptEsc(lt)}</small>`:''}</li>`}
+function portalRender(){const m=document.getElementById('portal');if(!m||!PT.d)return;const d=PT.d,me=d.me||PT.me||{},now=Date.now(),st=ptStats();
+  const up=(d.sessions||[]).filter(s=>s.status==='planned'&&Date.parse(s.planned_at)>now-36e5).sort((a,b)=>Date.parse(a.planned_at)-Date.parse(b.planned_at)).slice(0,5);
+  const nx=ptNext(),month=new Date();month.setDate(1);month.setHours(0,0,0,0);const nMonth=st.done.filter(s=>Date.parse(s.started_at)>=month.getTime()).length;
+  const recs=Object.entries(st.best).sort((a,b)=>Date.parse(b[1].t)-Date.parse(a[1].t)).slice(0,8);
+  const meas=(d.client.measures||[]).slice().sort((a,b)=>b.t-a.t),ml=meas[0],mf=meas[meas.length-1];
+  const recent=st.done.slice().sort((a,b)=>Date.parse(b.started_at)-Date.parse(a.started_at)).slice(0,6);
+  const tel=me.trainer_phone?` · <a href="tel:${ptEsc(me.trainer_phone.replace(/\s+/g,''))}">${ptEsc(me.trainer_phone)}</a>`:'';
+  m.innerHTML=`<div class="card pt-hero"><h2>Hoi ${ptEsc(d.client.first_name||me.first_name||'')}</h2><p class="meta">Je trainer: <b>${ptEsc(me.trainer||'')}</b>${me.business?' · '+ptEsc(me.business):''}${tel}</p>
+    <div class="pt-kpi"><div><b>${st.done.length}</b><span>trainingen</span></div><div><b>${nMonth}</b><span>deze maand</span></div><div><b>${Object.keys(st.best).length}</b><span>oefeningen met een record</span></div></div></div>
+   <div class="card"><h3>Volgende afspraken</h3>${up.length?`<ul class="pt-list">${up.map(s=>`<li><b>${ptEsc(ptDate(s.planned_at))}</b> om ${ptTime(s.planned_at)}<span>${ptEsc(s.name||'Training')}${s.duo?' · duotraining':''}</span></li>`).join('')}</ul>`:'<p class="meta">Geen afspraken gepland. Je trainer plant ze voor je in.</p>'}</div>
+   ${nx?`<div class="card"><h3>Je volgende training</h3><p class="meta">${ptEsc(nx.p.name)} · ${ptEsc(nx.w.name||('Workout '+String.fromCharCode(65+nx.i)))}</p><ol class="pt-ex">${(nx.w.ex||[]).map(e=>ptExLine(e,st)).join('')}</ol>
+     <div class="actions"><button type="button" class="btn go" data-ptlog="p:${nx.i}">Thuis doen en loggen</button></div></div>`:''}
+   ${(d.templates||[]).length?`<div class="card"><h3>Je workouts</h3>${d.templates.map(t=>`<details class="pt-tpl"><summary><b>${ptEsc(t.name)}</b><span class="meta">${(t.exercises||[]).length} oefeningen</span></summary>${t.description?`<p class="meta">${ptEsc(t.description)}</p>`:''}<ol class="pt-ex">${(t.exercises||[]).map(e=>ptExLine(e,st)).join('')}</ol><div class="actions"><button type="button" class="btn sec" data-ptlog="t:${ptEsc(t.id)}">Doen en loggen</button></div></details>`).join('')}</div>`:''}
+   ${!nx&&!(d.templates||[]).length?'<div class="card"><h3>Je programma</h3><p class="meta">Je trainer heeft je nog geen programma of workout gegeven.</p></div>':''}
+   <div class="card"><h3>Je records</h3>${recs.length?`<ul class="pt-list">${recs.map(([n,b])=>`<li><b>${ptEsc(n)}</b><span>${ptKg(b.kg)} kg × ${b.r} · geschat 1RM ${ptKg(Math.round(b.v*2)/2)} kg</span></li>`).join('')}</ul>`:'<p class="meta">Nog geen records. Die verschijnen zodra je trainingen met gewicht logt.</p>'}</div>
+   ${ml?`<div class="card"><h3>Metingen</h3><ul class="pt-list">${[['kg','Gewicht','kg'],['fat','Vetpercentage','%'],['waist','Taille','cm'],['hips','Heup','cm'],['chest','Borst','cm'],['arm','Bovenarm','cm'],['thigh','Dij','cm']].filter(([k])=>ml[k]!=null).map(([k,l,u])=>{const df=mf&&mf!==ml&&mf[k]!=null?Math.round((ml[k]-mf[k])*10)/10:null;return `<li><b>${l}</b><span>${ptKg(ml[k])} ${u}${df!=null&&df!==0?` (${df>0?'+':''}${ptKg(df)} ${u} sinds ${new Date(mf.t).toLocaleDateString('nl-BE',{day:'numeric',month:'short'})})`:''}</span></li>`}).join('')}</ul><p class="meta">Laatste meting: ${new Date(ml.t).toLocaleDateString('nl-BE',{day:'numeric',month:'long',year:'numeric'})}</p></div>`:''}
+   <div class="card"><h3>Laatste trainingen</h3>${recent.length?`<ul class="pt-list">${recent.map(s=>{const ss=ptSets(s,d.client.id),n=ss.reduce((a,e)=>a+e.sets.length,0);return `<li><b>${ptEsc(new Date(s.started_at).toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short'}))} · ${ptEsc(s.name||'Training')}</b><span>${n} sets${s.logged_by==='client'?' · thuis gelogd':''}${s.pending?' · wordt verstuurd zodra je online bent':''}</span></li>`}).join('')}</ul>`:'<p class="meta">Nog geen trainingen.</p>'}</div>`}
+
+/* thuistraining loggen */
+function ptPlan(key){const d=PT.d;if(key.startsWith('p:')){const i=+key.slice(2),w=d.program.workouts[i];return {name:(d.program.name+' · '+(w.name||'Workout '+String.fromCharCode(65+i))),ex:w.ex||[],program_id:d.program.id,workout_index:i}}
+  const t=d.templates.find(x=>x.id===key.slice(2));return t?{name:t.name,ex:t.exercises||[],template_id:t.id}:null}
+function ptLogForm(key){const p=ptPlan(key);if(!p)return;const st=ptStats();PT.form={...p,start:Date.now()};ficheBack=document.activeElement;
+  const box=document.getElementById('fi-body');
+  box.innerHTML=`<h3 id="fi-t">${ptEsc(p.name)}</h3><p class="meta">Vul per set het gewicht en het aantal herhalingen in dat je echt deed. Vink een set uit als je hem niet deed.</p>
+   <form id="pt-form" novalidate>${p.ex.map((e,i)=>{const l=st.last[e.n],n=Math.max(1,Math.min(10,+e.sets||3));const kg0=l&&l.sets[0]&&+l.sets[0].kg?+l.sets[0].kg:(+e.kg||'');const r0=String(e.reps||'10').match(/\d+/);
+     return `<fieldset class="pt-fs"><legend><button type="button" class="pt-exn" data-ptfi="${ptEsc(e.n)}">${ptEsc(e.n)}</button> <small>${ptEsc((e.sets||3)+' × '+(e.reps||'10'))}</small></legend>${[...Array(n)].map((_,j)=>`<div class="pt-set"><label class="chk"><input type="checkbox" data-ok="${i}-${j}" checked aria-label="Set ${j+1} gedaan"> Set ${j+1}</label><label>kg <input type="number" inputmode="decimal" step="0.5" min="0" max="500" data-kg="${i}-${j}" value="${kg0}"></label><label>herh. <input type="number" inputmode="numeric" min="0" max="100" data-r="${i}-${j}" value="${r0?r0[0]:''}"></label></div>`).join('')}</fieldset>`}).join('')}
+   <label for="pt-note">Opmerking voor je trainer (optioneel)</label><textarea id="pt-note" maxlength="300" rows="2"></textarea>
+   <p class="au-msg" id="pt-msg" role="alert"></p><div class="actions"><button type="submit" class="btn go">Training opslaan</button></div></form>`;
+  document.getElementById('fiche').classList.add('on')}
+function ptOutbox(){try{return JSON.parse(localStorage.getItem('tb-portal-out-'+ACC.uid)||'[]')}catch(e){return []}}
+async function ptFlush(){const q=ptOutbox();if(!q.length||!navigator.onLine)return;const rest=[];for(const x of q){try{const {error}=await PT.rpc('portal_log_session',{p:x});if(error)throw error}catch(e){rest.push(x)}}
+  try{localStorage.setItem('tb-portal-out-'+ACC.uid,JSON.stringify(rest))}catch(e){}if(rest.length<q.length){toast('Offline gelogde training verstuurd');portalLoad(true)}}
+document.addEventListener('submit',async e=>{if(e.target.id!=='pt-form')return;e.preventDefault();const f=e.target,p=PT.form,cid=PT.d.client.id,msg=document.getElementById('pt-msg');
+  const ex=p.ex.map((x,i)=>{const n=Math.max(1,Math.min(10,+x.sets||3)),log=[];for(let j=0;j<n;j++){const ok=f.querySelector(`[data-ok="${i}-${j}"]`).checked,kg=parseFloat(String(f.querySelector(`[data-kg="${i}-${j}"]`).value).replace(',','.'))||0,r=parseInt(f.querySelector(`[data-r="${i}-${j}"]`).value)||0;
+      if(ok&&r>0)log.push({kg:Math.max(0,Math.min(500,kg)),reps:Math.min(100,r),rpe:null,ok:true,t:''})}
+    return {n:x.n,sets:x.sets,reps:x.reps,kg:x.kg??null,rest:x.rest||0,note:'',log:{[cid]:log}}}).filter(x=>x.log[cid].length);
+  if(!ex.length){msg.textContent='Vul minstens één set in met het aantal herhalingen.';return}
+  const note=document.getElementById('pt-note').value.trim();if(note)ex[0].note=note.slice(0,300);
+  const pay={name:p.name,program_id:p.program_id||null,workout_index:p.workout_index??null,template_id:p.template_id||null,started_at:new Date(p.start).toISOString(),ended_at:new Date().toISOString(),exercises:ex};
+  const btn=f.querySelector('button[type=submit]');btn.disabled=true;
+  try{if(!navigator.onLine)throw {offline:1};const {error}=await PT.rpc('portal_log_session',{p:pay});if(error)throw error;closeFiche();toast('Training opgeslagen. Goed gedaan!');portalLoad(true)}
+  catch(err){if(err&&err.offline||!navigator.onLine){const q=ptOutbox();q.push(pay);try{localStorage.setItem('tb-portal-out-'+ACC.uid,JSON.stringify(q))}catch(x){}closeFiche();toast('Geen verbinding: je training staat op je toestel en wordt verstuurd zodra je online bent');portalRender()}
+    else{msg.textContent='Opslaan mislukt: '+((err&&err.message)||'probeer opnieuw');btn.disabled=false}}});
+document.addEventListener('click',e=>{if(!document.body.classList.contains('portal'))return;
+  const l=e.target.closest('[data-ptlog]');if(l)return ptLogForm(l.dataset.ptlog);
+  const fi=e.target.closest('[data-ptfi]');if(fi){const ex=(typeof EX!=='undefined'?EX:[]).find(x=>x.n===fi.dataset.ptfi);if(ex&&typeof openFiche==='function'){e.preventDefault();openFiche(ex)}return}
+  if(e.target.closest('#acct')){e.stopImmediatePropagation();e.preventDefault();ptAcct()}},true);
+function ptAcct(){ficheBack=document.activeElement;const u=ACC.user||{};
+  document.getElementById('fi-body').innerHTML=`<h3 id="fi-t">Mijn account</h3><p>${ptEsc(u.email||'')}</p><p class="meta">Gekoppeld aan ${ptEsc((PT.me||{}).trainer||'je trainer')}. Je trainer beheert je programma en resultaten.</p>
+   <div class="actions"><button type="button" class="btn sec" id="au-inst">Als app installeren</button><button type="button" class="btn sec" id="au-out">Uitloggen</button></div>
+   <p class="meta"><a href="privacy.html" target="_blank" rel="noopener">Privacyverklaring</a></p>
+   <details class="au-del"><summary>Account verwijderen</summary><p>Je klantaccount wordt verwijderd en je kan niet meer inloggen. De gegevens die je trainer over je bijhoudt (zoals je trainingen) blijven bij je trainer; vraag hem om die te wissen als je dat wil.</p><label for="au-delc">Typ <b>VERWIJDEREN</b> om te bevestigen</label><input id="au-delc" autocomplete="off"><p class="au-msg" id="au-delm" role="alert"></p><button type="button" class="btn go" id="au-delok">Mijn klantaccount verwijderen</button></details>`;
+  document.getElementById('fiche').classList.add('on')}
+
+/* ---------- trainerkant: klant uitnodigen ---------- */
+async function portalBox(cid){const el=document.getElementById('co-portal');if(!el||window.__TB_TESTDB&&!window.__TB_TESTDB.portal)return;
+  const rpc=window.__TB_TESTDB?(f,a)=>window.__TB_TESTDB.portal(f,a):null;
+  let link=null;try{if(rpc){link=(await rpc('trainer_link',{cid})).data}else{const {data}=await SBC.from('client_links').select('email,linked_at').eq('client_id',cid).maybeSingle();link=data}}catch(e){}
+  el.innerHTML=link?`<p>Gekoppeld met <b>${ptEsc(link.email||'een account')}</b> sinds ${new Date(link.linked_at).toLocaleDateString('nl-BE',{day:'numeric',month:'long',year:'numeric'})}. Je klant ziet zijn afspraken, programma, workouts en eigen resultaten, en kan thuistrainingen loggen.</p><div class="actions"><button type="button" class="btn sec sm" data-ptrevoke="${ptEsc(cid)}">Toegang intrekken</button></div>`
+    :`<p class="meta">Geef je klant een eigen login. Hij ziet dan zijn afspraken, programma en vooruitgang, en kan thuis trainingen loggen. Je notities over de klant ziet hij niet.</p><div class="actions"><button type="button" class="btn sec sm" data-ptinv="${ptEsc(cid)}">Uitnodiging maken</button></div><div id="co-portal-l"></div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ptinv],[data-ptrevoke]');if(!b)return;
+  const rpc=window.__TB_TESTDB&&window.__TB_TESTDB.portal?(f,a)=>window.__TB_TESTDB.portal(f,a):(f,a)=>SBC.rpc(f,a);
+  if(b.dataset.ptinv){const cid=b.dataset.ptinv,c=CO.clients.get(cid)||{};b.disabled=true;try{const {data,error}=await rpc('create_client_invite',{p_client:cid});if(error)throw error;
+      const url=location.origin+location.pathname+'#join='+data,txt=`Hoi ${c.fn||''}, via deze link maak je je account in Trainbord. Daar zie je je afspraken, je programma en je vooruitgang: ${url}`;
+      document.getElementById('co-portal-l').innerHTML=`<label for="pt-url">Uitnodigingslink (14 dagen geldig, één keer te gebruiken)</label><div class="cal-row"><input id="pt-url" readonly value="${ptEsc(url)}"><button type="button" class="btn sec" id="pt-copy">Kopiëren</button></div>
+        <div class="actions"><a class="btn sec sm" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Via WhatsApp</a><a class="btn sec sm" href="mailto:${ptEsc(c.email||'')}?subject=${encodeURIComponent('Je account in Trainbord')}&body=${encodeURIComponent(txt)}">Via mail</a></div>`}
+    catch(x){toast('Uitnodiging maken mislukt: '+((x&&x.message)||'probeer opnieuw'))}b.disabled=false;return}
+  const cid=b.dataset.ptrevoke;try{if(window.__TB_TESTDB)await rpc('revoke',{cid});else{const {error}=await SBC.from('client_links').delete().eq('client_id',cid);if(error)throw error}toast('Toegang ingetrokken');portalBox(cid)}catch(x){toast('Intrekken mislukt')}});
+document.addEventListener('click',async e=>{if(!e.target.closest('#pt-copy'))return;const i=document.getElementById('pt-url');try{await navigator.clipboard.writeText(i.value)}catch(x){i.select();document.execCommand('copy')}toast('Link gekopieerd')});
 
 function gate(msg){if(msg==null){$('#gate').classList.remove('on');return}authView('info',msg)}
 async function accInit(){
@@ -3608,12 +3738,13 @@ async function accInit(){
   if(!SBC){ACC.state='out';gate('Trainbord kon niet laden. Controleer je internetverbinding en open de pagina opnieuw.');return}
   authView('wait');
   SBC.auth.onAuthStateChange((ev,ss)=>{if(ev==='PASSWORD_RECOVERY'){authView('reset');return}if(ss&&ss.user){ACC.user=ss.user;if(ACC.state!=='in')setTimeout(()=>accStart(ss.user),0)}else if(ev==='SIGNED_OUT'&&ACC.state==='in')location.reload()});
-  try{const {data}=await SBC.auth.getSession();if(data.session){if(ACC.state!=='in')accStart(data.session.user)}else if(ACC.state!=='in'){ACC.state='out';authView('login')}}catch(e){ACC.state='out';authView('login')}}
+  try{const {data}=await SBC.auth.getSession();if(data.session){if(ACC.state!=='in')accStart(data.session.user)}else if(ACC.state!=='in'){ACC.state='out';authView(ptJoin()?'signup':'login')}}catch(e){ACC.state='out';authView('login')}}
 function accStart(u){if(ACC.state==='in')return;Object.assign(ACC,{state:'in',db:sbDB(),uid:u.id,user:u});if(!document.querySelector('#gate [data-m=reset]'))gate(null);accReady()}
-function accReady(){const u=ACC.user||{},nm=(u.user_metadata&&u.user_metadata.name)||(u.email||'').split('@')[0]||'Trainer';
+async function accReady(){const u=ACC.user||{},nm=(u.user_metadata&&u.user_metadata.name)||(u.email||'').split('@')[0]||'Trainer';
   const ini=nm.split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase();
   $('#acct-img').src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="16" fill="#121212"/><text x="16" y="21" font-family="Arial" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">${ini.replace(/[^A-Z0-9]/g,'')}</text></svg>`);
   $('#acct-n').textContent=nm;$('#acct').title='Account: '+nm;$('#acct').classList.add('on');
+  if(await portalCheck())return;
   $('#mine').hidden=false;accSub();coSub();if(!$('#cp').hidden)coRender();profLoad();setTimeout(()=>{if(typeof obxFlush==='function')obxFlush()},2500)}
 function wcol(){return ACC.db.collection('data/users/'+ACC.uid)}
 function accSub(){if(ACC.unsub)return;$('#mw-msg').textContent='Workouts laden…';
@@ -3861,7 +3992,7 @@ function coRender(keep){const y=window.scrollY,v=$('#co-view');{const sc=$('#ag-
     if(!CO.err&&!CO.lt)CO.lt=setTimeout(()=>{if(!CO.ready){CO.err='timeout';coRender()}},10000);return}
   try{v.innerHTML=r==='klanten'?vClients():r==='klant'?vClient(a):r==='workouts'?vWorkouts():r==='tpl'?vEditor('tpl',a):r==='prog'?vEditor('prog',a):r==='sessie'?vSession(a):r==='agenda'?vAgenda(a):vDash()}
   catch(e){console.error(e);v.innerHTML=`<div class="co-empty"><p>Dit scherm kon niet getoond worden.</p><button type="button" class="btn sec" data-go="">Naar dashboard</button></div>`}
-  if(r==='agenda'){if(keep&&CO.agTop!=null){const sc=$('#ag-scroll');if(sc)sc.scrollTop=CO.agTop}else agScroll()}if(r==='klant'){coDrawChart(a);msChart(a);if(CO.mmOpen===a&&typeof showMus==='function')showMus(a)}
+  if(r==='agenda'){if(keep&&CO.agTop!=null){const sc=$('#ag-scroll');if(sc)sc.scrollTop=CO.agTop}else agScroll()}if(r==='klant'){coDrawChart(a);if(typeof portalBox==='function')portalBox(a);msChart(a);if(CO.mmOpen===a&&typeof showMus==='function')showMus(a)}
   if(keep)window.scrollTo(0,y)}
 $('#cp').addEventListener('focusout',()=>setTimeout(()=>{if(CO.stale&&!coActiveInput()){CO.stale=false;coRefresh()}},50));
 /* ---------- dashboard ---------- */
@@ -3940,7 +4071,7 @@ function vClient(id){const c=CO.clients.get(id);if(!c)return `<div class="co-emp
   <section class="part"><h3>Programma</h3>
    <p><label class="co-lbl" for="cl-prog">Trainingsprogramma</label><select id="cl-prog" data-cid="${esc(id)}"><option value="">Geen programma</option>${[...CO.progs.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}"${p.id===c.programId?' selected':''}>${esc(p.name)} (${(p.wo||[]).length} trainingen)</option>`).join('')}</select></p>
    ${st?`<div class="co-seq">${st.p.wo.map((w,i)=>`<span class="co-step${i===st.next?' next':''}${i===st.lastIdx?' last':''}"><b>${LETTER(i)}</b>${esc(w.name||'')}${i===st.next?'<small>volgende</small>':i===st.lastIdx?`<small>laatst · ${esc(dfmt(st.last.start))}</small>`:''}</span>`).join('')}</div>`:pr?'<p class="meta">Dit programma heeft nog geen trainingen.</p>':''}
-   <h4 class="co-h4">Toegewezen workouts</h4>${(c.tpls||[]).filter(t=>CO.tpls.get(t)).length?`<ul class="co-list">${c.tpls.filter(t=>CO.tpls.get(t)).map(t=>{const x=CO.tpls.get(t),ex=x.ex||[];return `<li class="co-row"><button type="button" class="co-rowb" data-go="tpl/${esc(t)}"><span class="co-rt"><b>${esc(x.name)}</b><small>${ex.length} oefeningen${ex.length?': '+esc(ex.slice(0,3).map(e=>e.n).join(', '))+(ex.length>3?'…':''):''}</small></span></button><button type="button" class="btn sec sm" data-plantpl="${esc(id)}|${esc(t)}">Plannen</button><button type="button" class="btn sec sm" data-starttpl="${esc(id)}|${esc(t)}">Start</button><button type="button" class="ib sm" data-untpl="${esc(t)}" aria-label="Verwijder ${esc(x.name)} bij deze klant">✕</button></li>`}).join('')}</ul>`:'<p class="meta">Geen losse workouts toegewezen. Maak er een bij Workouts, of zet een training uit de generator om met “Als workout voor klanten”.</p>'}
+   <h4 class="co-h4">Klantenportaal</h4><div id="co-portal"><p class="meta">Laden…</p></div><h4 class="co-h4">Toegewezen workouts</h4>${(c.tpls||[]).filter(t=>CO.tpls.get(t)).length?`<ul class="co-list">${c.tpls.filter(t=>CO.tpls.get(t)).map(t=>{const x=CO.tpls.get(t),ex=x.ex||[];return `<li class="co-row"><button type="button" class="co-rowb" data-go="tpl/${esc(t)}"><span class="co-rt"><b>${esc(x.name)}</b><small>${ex.length} oefeningen${ex.length?': '+esc(ex.slice(0,3).map(e=>e.n).join(', '))+(ex.length>3?'…':''):''}</small></span></button><button type="button" class="btn sec sm" data-plantpl="${esc(id)}|${esc(t)}">Plannen</button><button type="button" class="btn sec sm" data-starttpl="${esc(id)}|${esc(t)}">Start</button><button type="button" class="ib sm" data-untpl="${esc(t)}" aria-label="Verwijder ${esc(x.name)} bij deze klant">✕</button></li>`}).join('')}</ul>`:'<p class="meta">Geen losse workouts toegewezen. Maak er een bij Workouts, of zet een training uit de generator om met “Als workout voor klanten”.</p>'}
    ${CO.tpls.size?`<p class="co-inline"><select id="cl-addtpl" aria-label="Workout toewijzen"><option value="">Workout toewijzen…</option>${[...CO.tpls.values()].filter(t=>!(c.tpls||[]).includes(t.id)).map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></p>`:''}</section>
   <section class="part"><h3>Vooruitgang</h3>
    <div class="stats"><div class="stat"><b>${done.length}</b><span>Trainingen</span></div><div class="stat"><b>${d30}</b><span>Laatste 30 dagen</span></div><div class="stat"><b>${prs.length}</b><span>PR’s</span></div><div class="stat"><b>${avgGain==null?'–':(avgGain>=0?'+':'')+Math.round(avgGain*100)+'%'}</b><span>Krachtwinst${gains.length?' ('+gains.length+' oef.)':''}</span></div></div>
@@ -3968,7 +4099,7 @@ function vClient(id){const c=CO.clients.get(id);if(!c)return `<div class="co-emp
     return ps.length?`<ul class="co-prs">${ps.slice(0,12).map(x=>`<li><span class="co-pr pain">${esc(PAINN[x.p.loc]||'Pijn')} ${x.p.score}/10</span> <b>${esc(x.n)}</b>${x.p.note?': '+esc(x.p.note):''} <small>${esc(dfmt(x.t))}</small></li>`).join('')}</ul>`:'<p class="meta">Geen pijn of klachten gemeld tijdens trainingen.</p>'})()}</section>
   <section class="part"><h3>Trainingsgeschiedenis</h3>${ss.filter(s=>s.status!=='done').sort((a,b)=>(a.plannedAt||a.start||0)-(b.plannedAt||b.start||0)).map(s=>`<p class="co-note"><b>${s.status==='live'?'Bezig':'Gepland'}</b> ${esc(s.name||'Training')} · ${esc(s.status==='live'?dfmt(s.start):dfmt(s.plannedAt,'w')+' '+tfmt(s.plannedAt))} <button type="button" class="btn ${s.status==='live'?'go':'sec'} sm" ${s.status==='live'?`data-go="sessie/${esc(s.id)}">Verder`:`data-startplan="${esc(s.id)}">Start`}</button></p>`).join('')}
    ${done.length?done.map(s=>{const sp=new Set(prs.filter(p=>p.sid===s.id).map(p=>p.n.toLowerCase()));const partner=(s.clients||[]).filter(x=>x!==id).map(x=>cFirst(CO.clients.get(x)));
-    return `<details class="co-hist"><summary><b>${esc(dfmt(s.start,'w'))}</b> · ${esc(s.name||'Training')}${partner.length?' · duo met '+esc(partner.join(', ')):''}${sp.size?` <span class="co-pr">${sp.size} PR</span>`:''}</summary>
+    return `<details class="co-hist"><summary><b>${esc(dfmt(s.start,'w'))}</b> · ${esc(s.name||'Training')}${partner.length?' · duo met '+esc(partner.join(', ')):''}${s.loggedBy==='client'?' <span class="co-tag">thuis, door klant gelogd</span>':''}${sp.size?` <span class="co-pr">${sp.size} PR</span>`:''}</summary>
      <ul>${(s.ex||[]).map(e=>{const d=doneSets(e.log&&e.log[id]);if(!d.length)return '';const r=d.map(x=>x.rpe).filter(Boolean);return `<li><b>${esc(e.n)}</b>${sp.has(e.n.toLowerCase())?' <span class="co-pr">PR</span>':''}: ${esc(setsTxt(d))}${r.length?' · RPE '+esc(r.join('/')):''}${e.pain&&e.pain[id]?` <span class="co-pr pain">pijn ${esc(painTxt(e.pain[id]))}</span>`:''}${e.cn&&e.cn[id]?`<br><small>${esc(e.cn[id])}</small>`:''}</li>`}).join('')}</ul>
      <button type="button" class="btn sec sm" data-go="sessie/${esc(s.id)}">Openen</button></details>`}).join(''):'<p class="meta">Nog geen afgewerkte trainingen.</p>'}</section>
   <section class="part"><h3>Notities</h3><form id="cl-note" class="co-inline" data-cid="${esc(id)}"><textarea id="cl-nt" rows="2" maxlength="1000" placeholder="Bv. last van de linkerschouder, liever geen overhead" aria-label="Nieuwe notitie"></textarea><button type="submit" class="btn sec">Toevoegen</button></form>
