@@ -3508,7 +3508,8 @@ function drawMine(){const ul=$('#mw-list'),m=$('#mw-msg');ul.innerHTML='';
     const op=document.createElement('button');op.type='button';op.className='btn go';op.textContent='Openen';op.dataset.wopen=w.id;
     const rn=document.createElement('button');rn.type='button';rn.className='btn sec';rn.textContent='Naam';rn.dataset.wren=w.id;rn.setAttribute('aria-label','Naam wijzigen van '+(w.name||'workout'));
     const dl=document.createElement('button');dl.type='button';dl.className='btn sec';dl.textContent='Verwijderen';dl.dataset.wdel=w.id;dl.setAttribute('aria-label','Verwijder '+(w.name||'workout'));
-    li.append(t,op,rn,dl);ul.append(li)}}
+    const ak=document.createElement('button');ak.type='button';ak.className='btn sec';ak.textContent='Aan klanten';ak.dataset.wcl=w.id;ak.setAttribute('aria-label','Geef '+(w.name||'workout')+' aan klanten');if(MODES[w.mode]&&MODES[w.mode].cls)ak.hidden=true;
+    li.append(t,op,ak,rn,dl);ul.append(li)}}
 /* snapshot van P: oefeningen worden namen, bij openen terug opgezocht */
 function snapP(P){const ex=new Set(EX),cd=new Set(CDX);
   return JSON.stringify(P,(k,v)=>v&&typeof v==='object'?(ex.has(v)?{__ex:v.n}:cd.has(v)?{__cd:v.n}:v):v)}
@@ -3542,7 +3543,8 @@ function renameSaved(w){ficheBack=document.activeElement;
   $('#rn-n').value=w.name||'';$('#rn-form').dataset.id=w.id;$('#fiche').classList.add('on');$('#rn-n').focus()}
 $('#fi-body').addEventListener('submit',async e=>{const f=e.target;if(f.id==='sv-form'){e.preventDefault();doSave($('#sv-n').value)}
   else if(f.id==='rn-form'){e.preventDefault();const n=$('#rn-n').value.trim().slice(0,80);if(!n)return;try{await wcol().doc(f.dataset.id).update({name:n});closeFiche();toast('Naam gewijzigd')}catch(err){toast('Wijzigen mislukt')}}});
-$('#mw-list').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.wopen||b.dataset.wren||b.dataset.wdel,w=ACC.list.find(x=>x.id===id);if(!w)return;
+$('#mw-list').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.wopen||b.dataset.wren||b.dataset.wdel||b.dataset.wcl,w=ACC.list.find(x=>x.id===id);if(!w)return;
+  if(b.dataset.wcl)return savedToTpl(w);
   if(b.dataset.wopen)openSaved(w);
   else if(b.dataset.wren)renameSaved(w);
   else if(b.dataset.wdel){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Zeker? Tik opnieuw';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Verwijderen'}},4000);return}
@@ -3769,7 +3771,7 @@ function vClient(id){const c=CO.clients.get(id);if(!c)return `<div class="co-emp
   <section class="part"><h3>Programma</h3>
    <p><label class="co-lbl" for="cl-prog">Trainingsprogramma</label><select id="cl-prog" data-cid="${esc(id)}"><option value="">Geen programma</option>${[...CO.progs.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}"${p.id===c.programId?' selected':''}>${esc(p.name)} (${(p.wo||[]).length} trainingen)</option>`).join('')}</select></p>
    ${st?`<div class="co-seq">${st.p.wo.map((w,i)=>`<span class="co-step${i===st.next?' next':''}${i===st.lastIdx?' last':''}"><b>${LETTER(i)}</b>${esc(w.name||'')}${i===st.next?'<small>volgende</small>':i===st.lastIdx?`<small>laatst · ${esc(dfmt(st.last.start))}</small>`:''}</span>`).join('')}</div>`:pr?'<p class="meta">Dit programma heeft nog geen trainingen.</p>':''}
-   <h4 class="co-h4">Toegewezen workouts</h4>${(c.tpls||[]).filter(t=>CO.tpls.get(t)).length?`<div class="co-chips">${c.tpls.filter(t=>CO.tpls.get(t)).map(t=>`<span class="co-chip">${esc(CO.tpls.get(t).name)} <button type="button" class="ib sm" data-untpl="${esc(t)}" aria-label="Verwijder ${esc(CO.tpls.get(t).name)}">✕</button></span>`).join('')}</div>`:'<p class="meta">Geen losse workouts toegewezen.</p>'}
+   <h4 class="co-h4">Toegewezen workouts</h4>${(c.tpls||[]).filter(t=>CO.tpls.get(t)).length?`<ul class="co-list">${c.tpls.filter(t=>CO.tpls.get(t)).map(t=>{const x=CO.tpls.get(t),ex=x.ex||[];return `<li class="co-row"><button type="button" class="co-rowb" data-go="tpl/${esc(t)}"><span class="co-rt"><b>${esc(x.name)}</b><small>${ex.length} oefeningen${ex.length?': '+esc(ex.slice(0,3).map(e=>e.n).join(', '))+(ex.length>3?'…':''):''}</small></span></button><button type="button" class="btn sec sm" data-plantpl="${esc(id)}|${esc(t)}">Plannen</button><button type="button" class="btn sec sm" data-starttpl="${esc(id)}|${esc(t)}">Start</button><button type="button" class="ib sm" data-untpl="${esc(t)}" aria-label="Verwijder ${esc(x.name)} bij deze klant">✕</button></li>`}).join('')}</ul>`:'<p class="meta">Geen losse workouts toegewezen. Maak er een bij Workouts, of zet een training uit de generator om met “Als workout voor klanten”.</p>'}
    ${CO.tpls.size?`<p class="co-inline"><select id="cl-addtpl" aria-label="Workout toewijzen"><option value="">Workout toewijzen…</option>${[...CO.tpls.values()].filter(t=>!(c.tpls||[]).includes(t.id)).map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></p>`:''}</section>
   <section class="part"><h3>Vooruitgang</h3>
    <div class="stats"><div class="stat"><b>${done.length}</b><span>Trainingen</span></div><div class="stat"><b>${d30}</b><span>Laatste 30 dagen</span></div><div class="stat"><b>${prs.length}</b><span>PR’s</span></div><div class="stat"><b>${avgGain==null?'–':(avgGain>=0?'+':'')+Math.round(avgGain*100)+'%'}</b><span>Krachtwinst${gains.length?' ('+gains.length+' oef.)':''}</span></div></div>
@@ -3842,6 +3844,8 @@ function msSave(f){const c=CO.clients.get(f.dataset.cid);if(!c)return;const errs
 /* ---------- workouts, templates en programma's ---------- */
 const exNew=n=>({n,sets:3,reps:'8-12',kg:null,rest:90,note:''});
 const cleanEx=e=>({n:String(e.n||'').trim().slice(0,120),sets:+e.sets||3,reps:String(e.reps||'10').trim(),kg:e.kg===''||e.kg==null||isNaN(+e.kg)?null:+e.kg,rest:+e.rest||0,note:String(e.note||'').slice(0,300)});
+function mineSection(){const L=(typeof ACC!=='undefined'&&ACC.list||[]).filter(w=>MODES[w.mode]&&!MODES[w.mode].cls);if(!L.length)return '';
+  return `<section class="part"><h3>Uit de generator</h3><p class="meta">Trainingen die je met de generator maakte en opsloeg in Mijn workouts. Zet er een om naar een workout om hem aan klanten te geven.</p><ul class="co-list">${L.map(w=>`<li class="co-row"><span class="co-rt"><b>${esc(w.name||'Workout')}</b><small>${esc([(MODES[w.mode]||{}).n||'',w.min?w.min+' min':''].filter(Boolean).join(' · '))}</small></span><button type="button" class="btn sec sm" data-w2t="${esc(w.id)}">Aan klanten geven</button></li>`).join('')}</ul></section>`}
 function vWorkouts(){const ps=[...CO.progs.values()].sort((a,b)=>a.name.localeCompare(b.name)),ts=[...CO.tpls.values()].sort((a,b)=>a.name.localeCompare(b.name));
   const users=(k,id)=>[...CO.clients.values()].filter(c=>c.status!=='archief'&&(k==='p'?c.programId===id:(c.tpls||[]).includes(id)));
   const row=(k,x,sub)=>{const u=users(k,x.id);return `<li class="co-row"><button type="button" class="co-rowb" data-go="${k==='p'?'prog':'tpl'}/${esc(x.id)}"><span class="co-rt"><b>${esc(x.name)}</b><small>${esc(sub)}${u.length?' · '+esc(u.map(cFirst).join(', ')):''}</small></span></button><button type="button" class="btn sec sm" data-dup="${k}:${esc(x.id)}">Dupliceren</button><button type="button" class="btn sec sm" data-assign="${k}:${esc(x.id)}">Toewijzen</button></li>`};
@@ -3849,6 +3853,7 @@ function vWorkouts(){const ps=[...CO.progs.values()].sort((a,b)=>a.name.localeCo
    <div class="actions"><button type="button" class="btn go" data-go="prog/new">+ Nieuw programma</button><button type="button" class="btn sec" data-go="tpl/new">+ Nieuwe workout</button></div></div>
   <section class="part"><h3>Programma’s</h3>${ps.length?`<ul class="co-list">${ps.map(p=>row('p',p,(p.wo||[]).map((w,i)=>LETTER(i)+(w.name?': '+w.name:'')).join(' → ')||'Nog leeg')).join('')}</ul>`:'<p class="meta">Nog geen programma’s. Bijvoorbeeld: A borst en triceps, B rug en biceps, C benen en schouders.</p>'}</section>
   <section class="part"><h3>Workouts</h3>${ts.length?`<ul class="co-list">${ts.map(t=>row('t',t,(t.ex||[]).length+' oefeningen'+((t.ex||[]).length?': '+t.ex.slice(0,3).map(e=>e.n).join(', ')+(t.ex.length>3?'…':''):''))).join('')}</ul>`:'<p class="meta">Nog geen workouts. Maak er een, of bewaar een gegenereerde training uit Personal training of Duotraining als workout.</p>'}</section>
+  ${mineSection()}
   <section class="part"><h3>Eigen oefeningen</h3><p class="meta">Oefeningen die niet in de bibliotheek van ${EX.length} oefeningen staan. Je kan ze ook meteen toevoegen vanuit het zoekvenster.</p>
    <form id="cx-form" class="co-inline"><input id="cx-n" maxlength="80" placeholder="Naam van de oefening" aria-label="Naam eigen oefening"><select id="cx-c" aria-label="Spiergroep">${Object.entries(CAT).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><button type="submit" class="btn sec">Toevoegen</button></form>
    ${CO.cex.length?`<div class="co-chips">${CO.cex.map((x,i)=>`<span class="co-chip">${esc(x.n)} <small>${esc(CAT[x.c]||'')}</small><button type="button" class="ib sm" data-delcx="${i}" aria-label="Verwijder ${esc(x.n)}">✕</button></span>`).join('')}</div>`:''}</section></div>`}
@@ -3859,6 +3864,9 @@ function draftFor(type,id){if(CO.draft&&CO.draft.type===type&&CO.draft.id===id)r
   let d;if(id==='new')d={name:'',desc:'',wo:type==='prog'?[{name:'',ex:[]},{name:'',ex:[]}]:[{name:'',ex:[]}]};
   else{const x=type==='prog'?CO.progs.get(id):CO.tpls.get(id);if(!x)return null;const x2=JSON.parse(JSON.stringify(x));d=type==='prog'?{name:x2.name,desc:x2.desc||'',wo:x2.wo||[]}:{name:x2.name,desc:x2.desc||'',wo:[{name:'',ex:x2.ex||[]}]}}
   CO.draft={type,id,d,dirty:false};return CO.draft}
+function edClients(dr,id){const act=[...CO.clients.values()].filter(c=>c.status!=='archief').sort((a,b)=>cName(a).localeCompare(cName(b)));
+  if(!dr.cids)dr.cids=id==='new'?[]:act.filter(c=>(c.tpls||[]).includes(id)).map(c=>c.id);
+  return `<section class="part"><h3>Klanten</h3>${act.length?`<p class="meta">Kies wie deze workout krijgt. Je ziet hem daarna bij de klant en kan hem meteen plannen of starten.</p><div class="co-checks" id="ed-cl">${act.map(c=>`<label><input type="checkbox" data-edcl="${esc(c.id)}"${dr.cids.includes(c.id)?' checked':''}>${avatar(c,32)}<span>${esc(cName(c))}</span></label>`).join('')}</div>`:'<p class="meta">Nog geen actieve klanten. Voeg eerst een klant toe; daarna kan je deze workout toewijzen.</p>'}</section>`}
 function vEditor(type,id){const dr=draftFor(type,id);if(!dr)return `<div class="co-empty"><p>Niet gevonden.</p><button type="button" class="btn sec" data-go="workouts">Naar workouts</button></div>`;
   const d=dr.d,P=type==='prog';
   const exRow=(e,i,j,n)=>{const lib=libEx(e.n);return `<li class="co-exr"><div class="co-exn"><span class="co-num">${j+1}</span><b>${esc(e.n)}</b>${lib?`<button type="button" class="co-link" data-exfi="${esc(e.n)}">Uitvoering</button>`:'<small>eigen oefening</small>'}</div>
@@ -3874,6 +3882,7 @@ function vEditor(type,id){const dr=draftFor(type,id);if(!dr)return `<div class="
   return `<div class="card"><div class="head"><p class="meta"><button type="button" class="co-link" data-go="workouts">← Workouts</button></p><h2>${id==='new'?(P?'Nieuw programma':'Nieuwe workout'):esc(d.name||'Zonder naam')}</h2>
    <div class="co-form"><p><label for="ed-name">Naam *</label><input id="ed-name" maxlength="80" value="${esc(d.name)}" placeholder="${P?'Bv. 3-daags split':'Bv. Push A'}"></p><p><label for="ed-desc">Beschrijving</label><textarea id="ed-desc" rows="2" maxlength="500">${esc(d.desc||'')}</textarea></p></div></div>
    <section class="part">${d.wo.map(woBox).join(P?'<hr class="co-hr">':'')}${P?`<div class="actions"><button type="button" class="btn sec" data-addwo="1">+ Training ${LETTER(d.wo.length)}</button></div>`:''}</section>
+   ${P?'':edClients(dr,id)}
    <section class="part"><p class="co-err" id="ed-err" role="alert"></p><div class="actions"><button type="button" class="btn go" data-act="edsave">Opslaan</button>${id!=='new'?`<button type="button" class="btn sec" data-dup="${P?'p':'t'}:${esc(id)}">Dupliceren</button><button type="button" class="btn sec" data-assign="${P?'p':'t'}:${esc(id)}">Toewijzen</button><button type="button" class="btn sec" data-eddel="1">Verwijderen</button>`:''}<button type="button" class="btn sec" data-act="edcancel">Annuleren</button></div></section></div>`}
 function edRerender(){const y=window.scrollY;$('#co-view').innerHTML=vEditor(CO.draft.type,CO.draft.id);window.scrollTo(0,y)}
 function valDraft(){const d=CO.draft.d,errs=[];const v=$('#co-view');v.querySelectorAll('[aria-invalid]').forEach(x=>x.removeAttribute('aria-invalid'));
@@ -3888,7 +3897,9 @@ function valDraft(){const d=CO.draft.d,errs=[];const v=$('#co-view');v.querySele
 async function edSave(){if(!valDraft())return false;const dr=CO.draft,d=dr.d,id=dr.id==='new'?newId():dr.id,P=dr.type==='prog';
   const wo=d.wo.map(w=>({name:String(w.name||'').trim().slice(0,60),ex:w.ex.map(cleanEx)}));
   const doc=P?{kind:'program',name:d.name.trim(),desc:d.desc.trim(),wo,updated:Date.now()}:{kind:'tpl',name:d.name.trim(),desc:d.desc.trim(),ex:wo[0].ex,updated:Date.now()};
-  (P?CO.progs:CO.tpls).set(id,{...doc,id});CO.draft=null;coPut(id,doc);toast('Opgeslagen');coGo(P?'prog/'+id:'tpl/'+id,true);return true}
+  (P?CO.progs:CO.tpls).set(id,{...doc,id});const cids=!P&&dr.cids;CO.draft=null;coPut(id,doc);let n=0;
+  if(cids)for(const c of CO.clients.values()){if(c.status==='archief')continue;const has=(c.tpls||[]).includes(id),on=cids.includes(c.id);if(on&&!has){cSave(c,{tpls:(c.tpls||[]).concat(id)});n++}else if(!on&&has){cSave(c,{tpls:c.tpls.filter(t=>t!==id)});n++}}
+  toast(n&&cids.length?'Opgeslagen en toegewezen aan '+cids.map(i=>cFirst(CO.clients.get(i))).join(', '):'Opgeslagen');coGo(P?'prog/'+id:'tpl/'+id,true);return true}
 function dupItem(k,id){const src=k==='p'?CO.progs.get(id):CO.tpls.get(id);if(!src)return;const d=JSON.parse(JSON.stringify(src));delete d.id;d.name=(d.name+' (kopie)').slice(0,80);d.updated=Date.now();
   const nid=newId();(k==='p'?CO.progs:CO.tpls).set(nid,{...d,id:nid});coPut(nid,d);toast('Gedupliceerd');coGo((k==='p'?'prog/':'tpl/')+nid)}
 function assignForm(k,id){const x=k==='p'?CO.progs.get(id):CO.tpls.get(id);if(!x)return;ficheBack=document.activeElement;const act=[...CO.clients.values()].filter(c=>c.status!=='archief').sort((a,b)=>cName(a).localeCompare(cName(b)));
@@ -3918,11 +3929,16 @@ function drawPick(){const q=$('#pk-q').value.trim(),r=q?libSearch(q):CO.cex.map(
   $('#pk-n').textContent=CO.pick.n?`${CO.pick.n} toegevoegd`:''}
 function pickOne(n){if(!CO.pick)return;CO.pick.cb(n);CO.pick.n++;toast(n+' toegevoegd');$('#pk-n').textContent=`${CO.pick.n} toegevoegd`;$('#pk-q').select()}
 /* training uit de generator bewaren als workout */
-function genToTpl(){if(!P||!P.blocks||!P.blocks.length)return;const ex=[];
-  for(const b of P.blocks)for(const s of b.st){if(ex.some(e=>e.n===s.ex.n))continue;const r=reps(s,P.o,b),m=String(r).match(/^(\d+)/);
-    ex.push({n:s.ex.n,sets:Math.max(1,Math.min(10,b.r||3)),reps:m?String(Math.min(100,+m[1])):'10',kg:null,rest:b.z>0&&b.z<=600?b.z:90,note:/cal|per kant/.test(r)?String(r).replace(/^\d+\s*/,'').replace('×','').trim():''})}
-  CO.draft={type:'tpl',id:'new',d:{name:title(P).slice(0,80),desc:'Gemaakt met de generator.',wo:[{name:'',ex}]},dirty:true};
-  if(ACC.state!=='in'){toast('Log in om workouts te bewaren');return}coGo('tpl/new');toast('Controleer sets, herhalingen en gewicht en tik op Opslaan')}
+function genToTplFrom(p,name,desc){if(!p||!p.blocks||!p.blocks.length)return false;const ex=[];
+  for(const b of p.blocks)for(const s of b.st){if(!s||!s.ex||ex.some(e=>e.n===s.ex.n))continue;const r=reps(s,p.o,b),m=String(r).match(/^(\d+)/);
+    ex.push({n:s.ex.n,sets:Math.max(1,Math.min(10,b.r||3)),reps:m?String(Math.max(1,Math.min(100,+m[1]))):'10',kg:null,rest:b.z>0&&b.z<=600?b.z:90,note:/cal|per kant/.test(r)?String(r).replace(/^\d+\s*/,'').replace('×','').trim().slice(0,300):''})}
+  if(!ex.length)return false;
+  CO.draft={type:'tpl',id:'new',d:{name:String(name||'Workout').slice(0,80),desc:desc||'Gemaakt met de generator.',wo:[{name:'',ex}]},cids:[],dirty:true};
+  if(ACC.state!=='in'){toast('Log in om workouts te bewaren');return false}coGo('tpl/new');toast('Kies de klanten, controleer sets en herhalingen en tik op Opslaan');return true}
+function genToTpl(){if(!P||!P.blocks||!P.blocks.length)return;genToTplFrom(P,title(P))}
+async function savedToTpl(w){try{await EXP}catch(e){}if(!w||!MODES[w.mode]||MODES[w.mode].cls){toast('Groepslessen kan je niet als workout voor een klant bewaren');return}
+  let p;try{p=reviveP(w.p)}catch(e){toast('Deze workout kan niet omgezet worden');return}
+  if(!genToTplFrom(p,w.name,'Uit Mijn workouts ('+((MODES[w.mode]||{}).n||'')+').'))toast('Deze workout kan niet omgezet worden')}
 
 /* ---------- sessies: plannen, starten, loggen ---------- */
 function srcOptions(cids){const cl=cids.map(id=>CO.clients.get(id)).filter(Boolean),o=[];const seen=new Set();
@@ -3939,7 +3955,7 @@ function startForm(opt){opt=opt||{};ficheBack=document.activeElement;const act=[
    <p><label for="st-src">Training</label><select id="st-src"></select></p>
    ${opt.plan?`<div class="co-grid2"><p><label for="st-d">Datum</label><input type="date" id="st-d" min="${todayISO()}" value="${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}"></p><p><label for="st-t">Uur</label><input type="time" id="st-t" step="300" value="${String(d.getHours()).padStart(2,'0')}:00"></p></div>`:''}
    <p class="co-err" id="st-err" role="alert"></p><div class="actions"><button type="submit" class="btn go">${opt.plan?'Inplannen':'Start'}</button></div></form>`;
-  $('#fiche').classList.add('on');stSync();($('#st-cl input:checked')||$('#st-cl input')).focus()}
+  $('#fiche').classList.add('on');stSync();if(opt.src){const x=$('#st-src');if([...x.options].some(q=>q.value===opt.src))x.value=opt.src}($('#st-cl input:checked')||$('#st-cl input')).focus()}
 function stSync(){const cids=[...document.querySelectorAll('#st-cl input:checked')].map(x=>x.value);document.querySelectorAll('#st-cl input').forEach(x=>{x.disabled=!x.checked&&cids.length>=2});
   const s=$('#st-src'),cur=s.value,{top,rest}=srcOptions(cids);
   s.innerHTML=(top.length?`<optgroup label="Voor deze klant${cids.length>1?'en':''}">${top.map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join('')}</optgroup>`:'')+(rest.length?`<optgroup label="Alle programma’s en workouts">${rest.map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join('')}</optgroup>`:'')+'<option value="empty">Lege training (oefeningen tijdens de sessie kiezen)</option>';
@@ -4063,6 +4079,9 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button,[
   if(D.cedit)return clientForm(CO.clients.get(D.cedit));
   if(D.carch){const c=CO.clients.get(D.carch);if(!c)return;if(b.closest('#fiche'))closeFiche();cSave(c,{status:c.status==='archief'?'actief':'archief'});toast(c.status==='archief'?'Klant is terug actief':'Klant gearchiveerd');return coRender(true)}
   if(D.cdel)return delClientForm(D.cdel);if(D.cdelok){closeFiche();return delClient(D.cdelok)}
+  if(D.w2t){const w=(ACC.list||[]).find(x=>x.id===D.w2t);return savedToTpl(w)}
+  if(D.plantpl){const [cid,tid]=D.plantpl.split('|');return startForm({cids:[cid],plan:true,src:'t:'+tid})}
+  if(D.starttpl){const [cid,tid]=D.starttpl.split('|');return startForm({cids:[cid],src:'t:'+tid})}
   if(D.untpl){const c=CO.clients.get(CO.route.split('/')[1]);if(c){cSave(c,{tpls:(c.tpls||[]).filter(t=>t!==D.untpl)});coRender(true)}return}
   if(D.delnote){const c=CO.clients.get(CO.route.split('/')[1]);if(c&&sure(b,'✓?')){cSave(c,{notes:(c.notes||[]).filter(n=>String(n.t)!==D.delnote)});coRender(true)}return}
   if(D.musmap){const id=D.musmap,mode=D.mode||'sets';if(CO.mmOpen===id&&CO.mmMode===mode){CO.mmOpen=null;if(CO.mm){CO.mm.dispose();CO.mm=null}const m=document.getElementById('mm-'+id);if(m){m.hidden=true;m.innerHTML=''}const l=document.getElementById('mml-'+id);if(l)l.textContent='';coRender(true);return}if(typeof showMus==='function'){CO.mmOpen=id;CO.mmMode=mode;coRender(true)}return}
@@ -4116,6 +4135,7 @@ document.addEventListener('input',ev=>{const t=ev.target;if(!t.closest||!(t.clos
     if(D.in==='reps'){const v=t.value===''?null:+t.value,ok=v==null||(Number.isInteger(v)&&v>=0&&v<=100);t.toggleAttribute('aria-invalid',!ok);if(ok){st.reps=v;liveChange()}return}
     if(D.in==='rpe'){st.rpe=t.value?+t.value:null;return liveChange()}}});
 document.addEventListener('change',async ev=>{const t=ev.target;if(!t.closest||!(t.closest('#cp')||t.closest('#fiche')))return;
+  if(t.dataset&&t.dataset.edcl!==undefined&&CO.draft){const c=t.dataset.edcl,a=CO.draft.cids||(CO.draft.cids=[]);CO.draft.cids=t.checked?(a.includes(c)?a:a.concat(c)):a.filter(x=>x!==c);CO.draft.dirty=true;return}
   if(t.id==='cl-prog'){const c=CO.clients.get(t.dataset.cid);if(c){cSave(c,{programId:t.value});toast(t.value?'Programma toegewezen':'Programma verwijderd');coRender(true)}return}
   if(t.id==='cl-addtpl'&&t.value){const c=CO.clients.get(CO.route.split('/')[1]);if(c){cSave(c,{tpls:(c.tpls||[]).concat(t.value)});toast('Workout toegewezen');coRender(true)}return}
   if(t.id==='ch-ex'){CO.chart[t.dataset.cid].ex=t.value;return coDrawChart(t.dataset.cid)}
