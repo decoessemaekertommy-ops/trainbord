@@ -562,6 +562,21 @@ select,input,textarea{background-color:var(--card)!important;border-color:var(--
 .an-note a{color:inherit}
 .cal-row{display:flex;gap:8px;align-items:stretch;margin-bottom:12px}.cal-row input{flex:1;min-width:0;font-size:.85rem}
 #au-cal label{display:block;font-weight:600;margin:10px 0 6px}#au-cal select{margin-bottom:10px}
+#gate.wide .gbox{max-width:760px;width:calc(100% - 24px);max-height:calc(100vh - 32px);overflow:auto;text-align:left}
+.pf-step{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted,#666);margin:0 0 4px}
+.pf .pf-2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.pf .pf-2 p{margin:0}
+@media (max-width:560px){.pf .pf-2{grid-template-columns:1fr}}
+.pf fieldset{border:0;border-top:1px solid var(--line,#ddd);padding:12px 0 4px;margin:10px 0 0}.pf legend{font-weight:700;padding:0 0 6px}
+.pf-spec{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 14px}
+.pf-mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px 14px}
+.pf-m{display:flex;align-items:center;justify-content:space-between;gap:8px}.pf-m .chk{flex:1}.pf-m input[type=number]{width:64px;min-height:36px}
+.pf-m input[type=number]:disabled{opacity:.35}
+#gate .pf-step,#gate.wide h2,#gate.wide>.gbox>p{text-align:left}
+.au.pf label.chk{display:flex;align-items:center;gap:10px;min-height:40px;margin:0;font-weight:500;font-size:15px}
+.au.pf input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;flex:none;accent-color:var(--acc)}
+.au.pf .pf-m input[type=number]{width:70px;min-height:38px;padding:4px 8px}
+.au.pf .actions{display:flex;gap:10px}.au.pf .actions .btn{width:auto;flex:1}
+.pf fieldset>legend{float:left;width:100%;grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -607,7 +622,7 @@ select,input,textarea{background-color:var(--card)!important;border-color:var(--
     <button type="button" class="btn sec" id="addb" style="margin-top:10px">+ Blok toevoegen</button>
     <p class="hint">Elk blok heeft een eigen vorm en eigen oefeningen. Bij circuit, klassikaal en partner past de werktijd zich aan de kerntijd aan.</p></fieldset>
   <fieldset id="fs-mats"><legend>Materiaal en aantal</legend><div id="mats"></div>
-    <p class="hint">Niets aangevinkt? Dan krijg je een training zonder materiaal.</p></fieldset>
+    <p class="hint">Standaard staat hier het materiaal uit je profiel (account → Profiel en materiaal). Niets aangevinkt? Dan krijg je een training zonder materiaal.</p></fieldset>
   <fieldset><legend id="lg-inj">Blessures en beperkingen</legend><div id="people"></div>
     <button type="button" class="btn sec" id="addp">+ Persoon toevoegen</button>
     <label class="chk"><input type="checkbox" id="injall"> <span id="injall-t">Vervang deze oefeningen voor de hele groep</span></label>
@@ -3347,7 +3362,7 @@ function applyDefaults(){const M=MODES[MODE],d=M.def;CLS={...(M.opt||{})};
   BL=JSON.parse(JSON.stringify(M.bl));PEOPLE=MODE==='pt'?[{name:'',t:''}]:[];$('#injall').checked=false}
 function setMode(m,push){if(!MODES[m])return;MODE=m;$('#cp').hidden=true;liveFlush();$('.fab').hidden=false;KEY=m==='groep'?'trainbord-v2':'trainbord-v2-'+m;
   for(const k in FORM)Object.assign(FORM[k],FORM0[k],(FORMX[m]||{})[k]||{});
-  applyDefaults();restore();
+  applyDefaults();restore();if(typeof profMats==='function')profMats();
   if(MODE==='pt')PEOPLE=[{name:(PEOPLE[0]&&PEOPLE[0].name)||'',t:(PEOPLE[0]&&PEOPLE[0].t)||''}];
   if(MODE==='duo')PEOPLE=PEOPLE.slice(0,2);
   BL.forEach(b=>{if(!MODES[m].forms.includes(b.v)){b.v=MODES[m].forms[0];b.r=FORM[b.v].d;b.e=FORM[b.v].e||4}});
@@ -3448,15 +3463,60 @@ document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='au-form
     else if(m==='reset'){const {error}=await SBC.auth.updateUser({password:pw});if(error)throw error;$('#gate').classList.remove('on');toast('Nieuw wachtwoord opgeslagen')}}
   catch(err){bad(authMsg(err))}finally{if(btn.isConnected)btn.disabled=false}});
 function acctMenu(){ficheBack=document.activeElement;const u=ACC.user||{};$('#fi-body').innerHTML=`<h3 id="fi-t">Account</h3><p><b id="ac-nm"></b><br><span class="meta" id="ac-em"></span></p>
-  <h4 class="au-h">Instellingen</h4><div class="actions"><button type="button" class="btn sec" id="au-th">Thema: <span id="au-thn"></span></button></div><h4 class="au-h">Agenda</h4><p class="meta">Zie je geplande trainingen (wanneer, wie en welke workout) in je eigen agenda. Je voegt de link één keer toe; nieuwe en gewijzigde sessies komen er daarna vanzelf in.</p><div id="au-cal"><p class="meta">Laden…</p></div><h4 class="au-h">Account</h4><div class="actions"><button type="button" class="btn sec" id="au-out">Uitloggen</button><button type="button" class="btn sec" id="au-exp">Mijn gegevens downloaden</button><a class="btn sec" href="privacy.html" target="_blank" rel="noopener">Privacyverklaring</a></div>
+  <h4 class="au-h">Instellingen</h4><div class="actions"><button type="button" class="btn sec" id="au-prof">Profiel en materiaal</button><button type="button" class="btn sec" id="au-th">Thema: <span id="au-thn"></span></button></div><h4 class="au-h">Agenda</h4><p class="meta">Zie je geplande trainingen (wanneer, wie en welke workout) in je eigen agenda. Je voegt de link één keer toe; nieuwe en gewijzigde sessies komen er daarna vanzelf in.</p><div id="au-cal"><p class="meta">Laden…</p></div><h4 class="au-h">Account</h4><div class="actions"><button type="button" class="btn sec" id="au-out">Uitloggen</button><button type="button" class="btn sec" id="au-exp">Mijn gegevens downloaden</button><a class="btn sec" href="privacy.html" target="_blank" rel="noopener">Privacyverklaring</a></div>
   <details class="au-del"><summary>Account verwijderen</summary><p>Dit verwijdert je account en al je gegevens definitief: klanten, programma’s, workouts, trainingen en resultaten. Dit kan niet ongedaan gemaakt worden. Download eventueel eerst je gegevens.</p>
   <label for="au-delc">Typ <b>VERWIJDEREN</b> om te bevestigen</label><input id="au-delc" autocomplete="off"><p class="au-msg" id="au-delm" role="alert"></p><button type="button" class="btn go" id="au-delok">Account definitief verwijderen</button></details>`;
   $('#ac-nm').textContent=(u.user_metadata&&u.user_metadata.name)||'Trainer';{const m=TH.mode(),t=TH.active();$('#au-thn').textContent=m==='uit'?'uit':m==='auto'?'automatisch'+(t?' ('+t.n+')':''):(t?t.n:m)}$('#ac-em').textContent=u.email||'';calLoad();$('#fiche').classList.add('on');$('#fi-close').focus()}
 async function exportData(){if(!SBC||ACC.state!=='in')return toast('Log in om je gegevens te downloaden');toast('Gegevens verzamelen…');
   try{const out={export_datum:new Date().toISOString(),account:{email:ACC.user&&ACC.user.email,naam:ACC.user&&ACC.user.user_metadata&&ACC.user.user_metadata.name}};
-    for(const t of ['clients','programs','templates','custom_exercises','sessions','set_logs','saved_workouts'])out[t]=await sbAll(t);
+    for(const t of ['trainer_profiles','clients','programs','templates','custom_exercises','sessions','set_logs','saved_workouts'])out[t]=await sbAll(t);
     const u=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='trainbord-gegevens-'+todayISO()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Gegevens gedownload')}
   catch(e){toast('Downloaden mislukt, probeer opnieuw')}}
+
+/* ---------- profiel van de trainer + beschikbaar materiaal (onboarding na de eerste login) ---------- */
+const PROF={row:null,loaded:false};
+const SPEC=['Personal training','Duo training','Groepslessen','Kracht en spiermassa','Afvallen en conditie','Revalidatie en blessurepreventie','Sportprestatie','Senioren','Jongeren'];
+const pfQty=m=>m.mach?1:2;
+async function profLoad(){if(window.__TB_TESTDB){const T=window.__TB_TESTDB;PROF.row=T.prof===undefined?{first_name:'Test',onboarded_at:new Date().toISOString(),mats:{}}:T.prof;PROF.loaded=true;return profCheck()}
+  try{const {data,error}=await SBC.from('trainer_profiles').select('*').maybeSingle();if(error)throw error;PROF.row=data;PROF.loaded=true;profCheck()}catch(e){PROF.loaded=false}}
+function profCheck(){if(!PROF.row||!PROF.row.onboarded_at){profView($('#gate .gbox'),1,true);$('#gate').classList.add('on','wide');return}profMats()}
+/* materiaal uit het profiel als standaard in de generator zetten */
+function profMats(){const M=PROF.row&&PROF.row.mats;if(!M||typeof MAT==='undefined'||!$('#m-'+MAT[0].k))return;
+  for(const m of MAT){const q=M[m.k];const cb=$('#m-'+m.k);if(!cb)continue;cb.checked=!!q;const w=$('#w-'+m.k);w&&w.classList.toggle('on',!!q);if(q&&!m.loc){const i=$('#q-'+m.k);if(i)i.value=Math.max(1,Math.min(99,+q||1))}}}
+const PFD={};
+function profView(box,step,first){if(!box)return;const r=PROF.row||{},u=ACC.user||{},nm=((u.user_metadata&&u.user_metadata.name)||'').trim().split(/\s+/);
+  if(!PFD.init){Object.assign(PFD,{init:1,first_name:r.first_name||nm[0]||'',last_name:r.last_name||nm.slice(1).join(' ')||'',phone:r.phone||'',business:r.business||'',vat:r.vat||'',city:r.city||'',specialties:(r.specialties||[]).slice(),mats:{...(r.mats||{})}})}
+  const head=first?`<p class="pf-step">Stap ${step} van 2</p>`:'';
+  if(step===1){box.innerHTML=`${head}<h2 id="${first?'gate-t':'fi-t'}">${first?'Welkom bij Trainbord':'Profiel en materiaal'}</h2>${first?'<p>Vertel eerst kort wie je bent. Je kan dit later altijd aanpassen via je account.</p>':''}
+   <form id="pf-form" class="au pf" data-step="1" data-first="${first?1:''}" novalidate>
+    <div class="pf-2"><p><label for="pf-fn">Voornaam *</label><input id="pf-fn" autocomplete="given-name" maxlength="60" required></p><p><label for="pf-ln">Achternaam *</label><input id="pf-ln" autocomplete="family-name" maxlength="60" required></p></div>
+    <div class="pf-2"><p><label for="pf-ph">Telefoon</label><input id="pf-ph" type="tel" autocomplete="tel" maxlength="30"></p><p><label for="pf-ci">Gemeente</label><input id="pf-ci" autocomplete="address-level2" maxlength="60"></p></div>
+    <div class="pf-2"><p><label for="pf-bu">Bedrijfsnaam</label><input id="pf-bu" autocomplete="organization" maxlength="100"></p><p><label for="pf-vat">Ondernemingsnummer</label><input id="pf-vat" maxlength="20" placeholder="BE0123.456.789"></p></div>
+    <fieldset class="pf-spec"><legend>Waarin geef je les of begeleiding?</legend>${SPEC.map((x,i)=>`<label class="chk"><input type="checkbox" name="pf-sp" value="${esc(x)}"${PFD.specialties.includes(x)?' checked':''}> ${esc(x)}</label>`).join('')}</fieldset>
+    <p class="au-msg" id="pf-msg" role="alert"></p><div class="actions"><button type="submit" class="btn go">Volgende: materiaal</button></div></form>`;
+   const f={'pf-fn':'first_name','pf-ln':'last_name','pf-ph':'phone','pf-ci':'city','pf-bu':'business','pf-vat':'vat'};for(const k in f)$('#'+k).value=PFD[f[k]];$('#pf-fn').focus();return}
+  box.innerHTML=`${head}<h2 id="${first?'gate-t':'fi-t'}">Welk materiaal heb je?</h2><p>Vink aan wat je ter beschikking hebt en hoeveel. De generator gebruikt dit standaard; per training kan je het nog aanpassen.</p>
+   <form id="pf-form" class="au pf" data-step="2" data-first="${first?1:''}" novalidate>
+   ${MG.map(([g,gn])=>{const L=MAT.filter(m=>m.g===g);return `<fieldset class="pf-mg"><legend>${esc(gn)}</legend>${L.map(m=>{const q=PFD.mats[m.k];return `<div class="pf-m"><label class="chk"><input type="checkbox" data-pfm="${m.k}"${q?' checked':''}> ${esc(m.n)}</label>${m.loc?'':`<input type="number" inputmode="numeric" min="1" max="99" data-pfq="${m.k}" value="${q||pfQty(m)}" aria-label="Aantal ${esc(m.n)}"${q?'':' disabled'}>`}</div>`}).join('')}</fieldset>`}).join('')}
+   <p class="meta" id="pf-cnt"></p><p class="au-msg" id="pf-msg" role="alert"></p><div class="actions"><button type="button" class="btn sec" data-pfback="1">Terug</button><button type="submit" class="btn go">${first?'Klaar':'Opslaan'}</button></div></form>`;
+  pfCount()}
+function pfCount(){const n=document.querySelectorAll('#pf-form [data-pfm]:checked').length,c=$('#pf-cnt');if(c)c.textContent=n?n+' soorten materiaal gekozen.':'Niets aangevinkt: je krijgt trainingen zonder materiaal.'}
+function pfRead(){const f=$('#pf-form');if(!f)return;if(f.dataset.step==='1'){Object.assign(PFD,{first_name:$('#pf-fn').value.trim(),last_name:$('#pf-ln').value.trim(),phone:$('#pf-ph').value.trim(),city:$('#pf-ci').value.trim(),business:$('#pf-bu').value.trim(),vat:$('#pf-vat').value.trim().toUpperCase().replace(/\s+/g,''),specialties:[...f.querySelectorAll('[name=pf-sp]:checked')].map(x=>x.value)})}
+  else{const m={};for(const cb of f.querySelectorAll('[data-pfm]:checked')){const k=cb.dataset.pfm,def=MAT.find(x=>x.k===k),q=f.querySelector(`[data-pfq="${k}"]`);m[k]=def&&def.loc?999:Math.max(1,Math.min(99,parseInt(q&&q.value)||1))}PFD.mats=m}}
+async function pfSave(first){const row={first_name:PFD.first_name.slice(0,60),last_name:PFD.last_name.slice(0,60),phone:PFD.phone.slice(0,30),business:PFD.business.slice(0,100),vat:PFD.vat.slice(0,20),city:PFD.city.slice(0,60),specialties:PFD.specialties,mats:PFD.mats,onboarded_at:(PROF.row&&PROF.row.onboarded_at)||new Date().toISOString()};
+  if(window.__TB_TESTDB){PROF.row={...row};window.__TB_TESTDB.prof=PROF.row}else{const {error}=await SBC.from('trainer_profiles').upsert({trainer_id:ACC.uid,...row},{onConflict:'trainer_id'});if(error)throw error;PROF.row={...PROF.row,...row}
+    const full=(row.first_name+' '+row.last_name).trim();if(full&&full!==((ACC.user.user_metadata||{}).name||'')){try{const {data}=await SBC.auth.updateUser({data:{name:full}});if(data&&data.user)ACC.user=data.user}catch(x){}}}
+  profMats();if(typeof accReady==='function'&&first){}const nm=(row.first_name+' '+row.last_name).trim();if(nm){$('#acct-n').textContent=nm}}
+document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='pf-form')return;e.preventDefault();const first=!!f.dataset.first,box=f.parentElement,msg=$('#pf-msg');pfRead();
+  if(f.dataset.step==='1'){if(!PFD.first_name||!PFD.last_name){msg.textContent='Vul je voornaam en achternaam in.';(PFD.first_name?$('#pf-ln'):$('#pf-fn')).focus();return}
+    if(PFD.vat&&!/^(BE)?0?[01]\d{3}\.?\d{3}\.?\d{3}$/.test(PFD.vat)){msg.textContent='Het ondernemingsnummer klopt niet. Gebruik de vorm BE0123.456.789, of laat het leeg.';$('#pf-vat').focus();return}
+    return profView(box,2,first)}
+  const btn=f.querySelector('button[type=submit]');btn.disabled=true;try{await pfSave(first);if(first){$('#gate').classList.remove('on','wide');$('#gate .gbox').innerHTML='';toast('Welkom, '+PFD.first_name+'! Je materiaal staat klaar in de generator.')}else{closeFiche();toast('Profiel en materiaal opgeslagen')}}
+  catch(err){msg.textContent='Opslaan mislukt: '+authMsg(err);btn.disabled=false}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pfback]');if(b){pfRead();profView(b.closest('form').parentElement,1,!!b.closest('form').dataset.first);return}
+  if(e.target.closest('#au-prof')){ficheBack=document.activeElement;PFD.init=0;profView($('#fi-body'),1,false);$('#fiche').classList.add('on')}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.pfm){const q=document.querySelector(`#pf-form [data-pfq="${t.dataset.pfm}"]`);if(q)q.disabled=!t.checked;pfCount()}});
+
 /* agenda-abonnement: geheime link per trainer, gelezen door de edge function 'agenda' */
 const CAL={tok:null,dur:60};
 const calUrl=()=>SBURL+'/functions/v1/agenda?t='+CAL.tok;
@@ -3491,7 +3551,7 @@ function accReady(){const u=ACC.user||{},nm=(u.user_metadata&&u.user_metadata.na
   const ini=nm.split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase();
   $('#acct-img').src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="16" fill="#121212"/><text x="16" y="21" font-family="Arial" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">${ini.replace(/[^A-Z0-9]/g,'')}</text></svg>`);
   $('#acct-n').textContent=nm;$('#acct').title='Account: '+nm;$('#acct').classList.add('on');
-  $('#mine').hidden=false;accSub();coSub();if(!$('#cp').hidden)coRender()}
+  $('#mine').hidden=false;accSub();coSub();if(!$('#cp').hidden)coRender();profLoad()}
 function wcol(){return ACC.db.collection('data/users/'+ACC.uid)}
 function accSub(){if(ACC.unsub)return;$('#mw-msg').textContent='Workouts laden…';
   ACC.timer=setTimeout(()=>{$('#mw-msg').textContent='Je workouts zijn nog niet bereikbaar. Controleer je verbinding.';$('#mw-msg').hidden=false},10000);
