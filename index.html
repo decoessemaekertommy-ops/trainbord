@@ -871,7 +871,7 @@ EX.forEach(e=>e.g=goalTags(e));
 const INJ=[{k:'k',n:'Knie'},{k:'e',n:'Enkel / voet'},{k:'s',n:'Schouder'},{k:'p',n:'Pols / hand'},{k:'r',n:'Onderrug'},{k:'j',n:'Geen sprongen'}];
 const INJN={k:'knie',e:'enkel',s:'schouder',p:'pols',r:'onderrug',j:'geen sprongen'};
 let PEOPLE=[];const CDX=[];
-function addEx(list){for(const d of list){if(!d||typeof d.n!=='string')continue;const e={id:EX.length,n:d.n,c:d.c,m:d.m||[],t:d.t||'',f:d.f||'',e:d.e||'',h:d.h||'',q:d.q||'',z:d.z||'c',x:d.x||'',img:String(d.img||'').replace(/[^\d.]/g,''),lvl:d.lvl,ins:Array.isArray(d.ins)?d.ins.map(String):[],mc:d.mc,imp:1,mu:Array.isArray(d.mu)?d.mu.map(String):[],mu2:Array.isArray(d.mu2)?d.mu2.map(String):[],fo:String(d.fo||''),cd:d.cd?1:0};e.g=goalTags(e);if(d.cd)CDX.push(e);else EX.push(e)}}
+function addEx(list){for(const d of list){if(!d||typeof d.n!=='string')continue;const e={id:EX.length,n:d.n,c:d.c,m:d.m||[],t:d.t||'',f:d.f||'',e:d.e||'',h:d.h||'',q:d.q||'',z:d.z||'c',x:d.x||'',img:String(d.img||'').replace(/[^\d.]/g,''),lvl:d.lvl,ins:Array.isArray(d.ins)?d.ins.map(String):[],mc:d.mc,imp:1,mu:Array.isArray(d.mu)?d.mu.map(String):[],mu2:Array.isArray(d.mu2)?d.mu2.map(String):[],fo:String(d.fo||''),cd:d.cd?1:0,nl:d.nl?1:0};e.g=goalTags(e);if(d.cd)CDX.push(e);else EX.push(e)}}
 const hits=(e,t)=>[...e.x].some(c=>t.includes(c));
 const DOEL={kracht:{n:'Kracht',t:'k',w:.5,r:[5,6,8],info:'Zwaar, weinig herhalingen'},uithouding:{n:'Spieruithouding',t:'u',w:.67,r:[12,15,20],info:'Lichter, veel herhalingen'},
  cardio:{n:'Cardio / uithouding',t:'c',w:.7,r:[15,20,25],info:'Hartslag lang hoog houden'},power:{n:'Explosiviteit / power',t:'p',w:.35,r:[5,6,8],info:'Sprongen, sprints, plyometrie'},
@@ -1644,7 +1644,7 @@ function ficheHTML(ex){const f=ficheOf(ex),ul=a=>`<ul>${a.map(x=>`<li>${esc(x)}<
   <h4>Tempo</h4>${ul(f.t)}
   <h4>Aandachtspunten</h4>${ul(f.a)}
   <dl class="fi-dl"><dt>Dosering</dt><dd>${esc(f.d)}</dd><dt>Regressie</dt><dd>${esc(f.r)}</dd><dt>Progressie</dt><dd>${esc(f.p)}</dd></dl>
-  ${f.src==='db'?'<p class="fi-src">Beginpositie en verloop komen uit de oefendatabank (Engels). Tempo, aandachtspunten, dosering, regressie en progressie zijn algemene richtlijnen voor dit soort beweging.</p>':''}`}
+  ${f.src==='db'?'<p class="fi-src">Beginpositie en verloop komen uit de oefendatabank'+(ex.nl?' (Nederlandse bewerking).':' (Engels, vertaling volgt).')+' Tempo, aandachtspunten, dosering, regressie en progressie zijn algemene richtlijnen voor dit soort beweging.</p>':''}`}
 let ficheBack=null;
 let fiPlayer=null;
 function openFiche(ex){if(!ex)return;ficheBack=document.activeElement;fi3Stop();FIEX=ex;$('#fi-body').innerHTML=ficheHTML(ex);
