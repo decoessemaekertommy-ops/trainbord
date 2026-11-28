@@ -607,6 +607,9 @@ select,input,textarea{background-color:var(--card)!important;border-color:var(--
 .ag-list .ag-ev{position:static;width:100%;margin:0 0 6px;padding:8px 10px;font-size:15px}.ag-list .ag-ev i{font-style:normal;font-size:12px;color:var(--muted,#666)}
 .ag-list .ag-ev.ag-live i{color:#fff}.ag-list .meta{margin:0}
 @media (max-width:760px){.ag-grid{display:none}.ag-list{display:block}.ag-tip{display:none}}
+.ag-scroll{max-height:max(420px,calc(100vh - 260px));overflow:auto;border:1px solid var(--line,#ddd);overscroll-behavior:contain}
+.ag-scroll .ag-grid{border:0}
+.ag-scroll .ag-hd{top:0}
 </style>
 </head>
 <body>
@@ -3816,7 +3819,7 @@ function coActiveInput(){const a=document.activeElement;return a&&$('#cp').conta
 function coRefresh(){if($('#cp').hidden)return;const r=CO.route.split('/')[0];
   if((r==='tpl'||r==='prog')&&CO.draft)return;if(r==='sessie'&&CO.live)return;
   if(coActiveInput()){CO.stale=true;return}coRender(true)}
-function coRender(keep){const y=window.scrollY,v=$('#co-view');const [r,a,b]=CO.route.split('/');
+function coRender(keep){const y=window.scrollY,v=$('#co-view');{const sc=$('#ag-scroll');CO.agTop=sc?sc.scrollTop:null}const [r,a,b]=CO.route.split('/');
   if(CO.mm){try{CO.mm.dispose()}catch(e){}CO.mm=null}if(r!=='klant'||CO.mmOpen!==a)CO.mmOpen=null;
   $('#cp').querySelectorAll('.co-nav [data-go]').forEach(x=>x.setAttribute('aria-current',(x.dataset.go===r||(x.dataset.go==='klanten'&&r==='klant')||(x.dataset.go==='workouts'&&/^(tpl|prog)$/.test(r)))?'page':'false'));
   if(ACC.state!=='in'){v.innerHTML=`<div class="co-empty"><h2>Log in om het coachplatform te gebruiken</h2><p>Je klanten, programma’s en resultaten worden bewaard in je eigen, afgeschermde deel van Trainbord. ${ACC.state==='wait'?'Inloggen wordt gecontroleerd…':''}</p></div>`;return}
@@ -3824,7 +3827,7 @@ function coRender(keep){const y=window.scrollY,v=$('#co-view');const [r,a,b]=CO.
     if(!CO.err&&!CO.lt)CO.lt=setTimeout(()=>{if(!CO.ready){CO.err='timeout';coRender()}},10000);return}
   try{v.innerHTML=r==='klanten'?vClients():r==='klant'?vClient(a):r==='workouts'?vWorkouts():r==='tpl'?vEditor('tpl',a):r==='prog'?vEditor('prog',a):r==='sessie'?vSession(a):r==='agenda'?vAgenda(a):vDash()}
   catch(e){console.error(e);v.innerHTML=`<div class="co-empty"><p>Dit scherm kon niet getoond worden.</p><button type="button" class="btn sec" data-go="">Naar dashboard</button></div>`}
-  if(r==='klant'){coDrawChart(a);msChart(a);if(CO.mmOpen===a&&typeof showMus==='function')showMus(a)}
+  if(r==='agenda'){if(keep&&CO.agTop!=null){const sc=$('#ag-scroll');if(sc)sc.scrollTop=CO.agTop}else agScroll()}if(r==='klant'){coDrawChart(a);msChart(a);if(CO.mmOpen===a&&typeof showMus==='function')showMus(a)}
   if(keep)window.scrollTo(0,y)}
 $('#cp').addEventListener('focusout',()=>setTimeout(()=>{if(CO.stale&&!coActiveInput()){CO.stale=false;coRefresh()}},50));
 /* ---------- dashboard ---------- */
@@ -4188,7 +4191,7 @@ function painForm(xi,cid){const L=CO.live,e=L.ex[+xi],p=(e.pain&&e.pain[cid])||{
   $('#fiche').classList.add('on');$('#pn-loc').focus()}
 
 /* ---------- agenda in de app: weekoverzicht van geplande, lopende en afgewerkte sessies ---------- */
-const AG={h0:7,h1:21,px:52};
+const AG={h0:0,h1:24,px:56};
 const agISO=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function agMonday(s){const d=s&&/^\d{4}-\d{2}-\d{2}$/.test(s)?new Date(s+'T12:00'):new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
 function agDur(){return ((typeof CAL!=='undefined'&&CAL.dur)||60)*6e4}
@@ -4199,7 +4202,7 @@ function agLanes(evs){/* overlappende sessies naast elkaar */let grp=[],end=0;co
   for(const e of evs){if(grp.length&&e.st>=end){flush();end=0}grp.push(e);end=Math.max(end,e.en)}flush();return evs}
 function agLbl(s){return s.status==='done'?'Afgewerkt':s.status==='live'?'Bezig':'Gepland'}
 function vAgenda(ds){const mon=agMonday(ds),days=[...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d}),t0=mon.getTime(),t1=t0+7*864e5,now=Date.now(),today=agISO(new Date());
-  const evs=agEvents(t0,t1);let h0=AG.h0,h1=AG.h1;for(const e of evs){const a=new Date(e.st),b=new Date(e.en);h0=Math.min(h0,a.getHours());h1=Math.max(h1,b.getHours()+(b.getMinutes()?1:0))}h1=Math.min(24,Math.max(h1,h0+1));
+  const evs=agEvents(t0,t1);const h0=AG.h0,h1=AG.h1;
   const prev=new Date(mon);prev.setDate(mon.getDate()-7);const next=new Date(mon);next.setDate(mon.getDate()+7);const last=days[6];
   const range=mon.getMonth()===last.getMonth()?`${mon.getDate()} – ${last.toLocaleDateString('nl-BE',{day:'numeric',month:'long',year:'numeric'})}`:`${mon.toLocaleDateString('nl-BE',{day:'numeric',month:'short'})} – ${last.toLocaleDateString('nl-BE',{day:'numeric',month:'short',year:'numeric'})}`;
   const nPlan=evs.filter(e=>e.s.status==='planned').length,nDone=evs.filter(e=>e.s.status==='done').length;
@@ -4208,11 +4211,11 @@ function vAgenda(ds){const mon=agMonday(ds),days=[...Array(7)].map((_,i)=>{const
     const pos=grid?` style="top:${top.toFixed(1)}px;height:${hgt.toFixed(1)}px;left:calc(${(100*e.lane/e.lanes).toFixed(2)}% + 2px);width:calc(${(100/e.lanes).toFixed(2)}% - 4px)"`:'';
     return `<button type="button" class="ag-ev ag-${esc(s.status)}" data-go="sessie/${esc(s.id)}"${pos} aria-label="${esc(agLbl(s)+': '+tfmt(e.st)+' tot '+tfmt(e.en)+', '+w.map(cName).join(' en ')+(s.name?', '+s.name:''))}"><b>${esc(nm)}</b><small>${esc(tfmt(e.st))}${grid?'':' – '+esc(tfmt(e.en))} · ${esc(s.name||'Training')}</small>${grid?'':`<i>${agLbl(s)}</i>`}</button>`};
   const hours=[...Array(h1-h0)].map((_,i)=>h0+i);
-  const grid=`<div class="ag-grid" style="--ag-h:${(h1-h0)*AG.px}px"><div class="ag-hd ag-corner"></div>${days.map(d=>{const iso=agISO(d);return `<div class="ag-hd${iso===today?' today':''}"><span>${d.toLocaleDateString('nl-BE',{weekday:'short'})}</span><b>${d.getDate()}</b></div>`}).join('')}
+  const grid=`<div class="ag-scroll" id="ag-scroll"><div class="ag-grid" style="--ag-h:${(h1-h0)*AG.px}px"><div class="ag-hd ag-corner"></div>${days.map(d=>{const iso=agISO(d);return `<div class="ag-hd${iso===today?' today':''}"><span>${d.toLocaleDateString('nl-BE',{weekday:'short'})}</span><b>${d.getDate()}</b></div>`}).join('')}
     <div class="ag-times">${hours.map(h=>`<span style="height:${AG.px}px">${String(h).padStart(2,'0')}:00</span>`).join('')}</div>
     ${days.map(d=>{const iso=agISO(d),dEv=agLanes(evs.filter(e=>agISO(new Date(e.st))===iso));
       return `<div class="ag-day${iso===today?' today':''}">${hours.map(h=>{const at=new Date(d);at.setHours(h,0,0,0);const past=at.getTime()+36e5<=now;return `<button type="button" class="ag-slot" style="height:${AG.px}px" ${past?'disabled tabindex="-1" aria-hidden="true"':`data-agslot="${iso}T${String(h).padStart(2,'0')}:00" aria-label="Plannen op ${esc(d.toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long'}))} om ${h}:00"`}></button>`}).join('')}
-      ${iso===today&&new Date().getHours()>=h0&&new Date().getHours()<h1?`<div class="ag-now" style="top:${((now-new Date(d).setHours(h0,0,0,0))/36e5*AG.px).toFixed(1)}px" aria-hidden="true"></div>`:''}${dEv.map(e=>evBtn(e,true)).join('')}</div>`}).join('')}</div>`;
+      ${iso===today&&new Date().getHours()>=h0&&new Date().getHours()<h1?`<div class="ag-now" style="top:${((now-new Date(d).setHours(h0,0,0,0))/36e5*AG.px).toFixed(1)}px" aria-hidden="true"></div>`:''}${dEv.map(e=>evBtn(e,true)).join('')}</div>`}).join('')}</div></div>`;
   const list=`<ol class="ag-list">${days.map(d=>{const iso=agISO(d),dEv=evs.filter(e=>agISO(new Date(e.st))===iso),past=iso<today;
     return `<li class="${iso===today?'today':''}"><div class="ag-lh"><b>${esc(d.toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long'}))}</b>${past?'':`<button type="button" class="btn sec sm" data-agday="${iso}">+ Plannen</button>`}</div>${dEv.length?dEv.map(e=>evBtn(e,false)).join(''):'<p class="meta">Niets gepland.</p>'}</li>`}).join('')}</ol>`;
   return `<div class="card"><div class="head ag-head"><div><h2>Agenda</h2><p class="meta">${esc(range)} · ${nPlan} gepland${nDone?` · ${nDone} afgewerkt`:''}</p></div>
@@ -4220,6 +4223,10 @@ function vAgenda(ds){const mon=agMonday(ds),days=[...Array(7)].map((_,i)=>{const
     <label class="ag-jump"><span class="vh">Ga naar datum</span><input type="date" id="ag-date" value="${agISO(mon)}"></label><button type="button" class="btn go sm" data-act="plan">+ Plannen</button></div></div>
     <section class="part ag-body"><p class="meta ag-tip">Tik op een leeg uur om daar een training te plannen. Tik op een sessie om ze te openen of te starten.</p>
     ${grid}${list}</section></div>`}
+
+/* bij openen naar een zinvol uur scrollen: een uur voor nu (deze week) of 7:00 */
+function agScroll(){const sc=$('#ag-scroll');if(!sc)return;const g=sc.querySelector('.ag-hd');const hd=g?g.offsetHeight:0;
+  const today=sc.querySelector('.ag-hd.today'),h=today?Math.max(0,new Date().getHours()-1):7;sc.scrollTop=h*AG.px}
 
 /* ---------- coachplatform: bediening ---------- */
 function sure(b,txt){if(b.dataset.sure==='1')return true;const o=b.textContent;b.dataset.sure='1';b.textContent=txt||'Zeker? Tik opnieuw';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent=o}},4000);return false}
