@@ -628,6 +628,38 @@ body.portal>section,body.portal>main:not(#portal),body.portal .fab,body.portal #
 .pt-set{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:center;margin:4px 0}.pt-set label{display:flex;align-items:center;gap:6px;font-size:14px}.pt-set input[type=number]{width:100%;min-height:40px}
 .pt-inv{background:color-mix(in srgb,var(--acc,#c2410c) 10%,transparent);border-left:3px solid var(--acc,#c2410c);padding:8px 10px;text-align:left}
 .co-tag{display:inline-block;font-size:12px;padding:1px 6px;border:1px solid var(--line,#ccc);color:var(--muted,#666);margin-left:4px}
+/* maandrapport */
+#rp{position:fixed;inset:0;z-index:120;background:var(--bg,#f3f3f0);overflow:auto;padding:0 12px 40px}
+body.rp-on{overflow:hidden}
+.rp-bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:794px;margin:0 auto;padding:12px 0;background:var(--bg,#f3f3f0)}
+.rp-bar label{margin-right:auto;display:flex;gap:8px;align-items:center;font-weight:600}.rp-bar select{min-height:40px}
+.rp-page{max-width:794px;margin:0 auto;background:#fff;color:#111;padding:36px 40px;box-shadow:0 2px 14px rgba(0,0,0,.08);font:15px/1.45 Barlow,sans-serif}
+.rp-page h1{font:800 34px/1.05 'Barlow Condensed',sans-serif;margin:2px 0}.rp-page h2{font:800 20px 'Barlow Condensed',sans-serif;margin:22px 0 8px;padding-top:12px;border-top:2px solid #111}
+.rp-hd{display:flex;justify-content:space-between;gap:20px;align-items:flex-end}.rp-hd p{margin:0}.rp-k{text-transform:uppercase;letter-spacing:.12em;font-size:12px;color:#c2410c;font-weight:700}
+.rp-tr{text-align:right;font-size:14px;color:#444}
+.rp-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0 4px}.rp-kpi div{border:1px solid #ddd;padding:10px 12px}
+.rp-kpi b{display:block;font:800 30px 'Barlow Condensed',sans-serif}.rp-kpi span{display:block;font-size:13px;font-weight:600}.rp-kpi small{color:#666;font-size:12px}
+.rp-pr{list-style:none;padding:0;margin:0}.rp-pr li{padding:4px 0;border-bottom:1px solid #eee}.rp-pr small{color:#666}
+.rp-tb{width:100%;border-collapse:collapse;font-size:14px}.rp-tb th,.rp-tb td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid #eee;vertical-align:top}.rp-tb thead th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#666}
+.rp-tb small{color:#666}
+.rp-charts{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;margin-top:14px}.rp-charts figure{margin:0}.rp-charts figcaption{font-weight:700;font-size:13px}
+.rp-charts svg{width:100%;height:auto;display:block}.rp-band{fill:#fbf1ec}.rp-line{fill:none;stroke:#555;stroke-width:2}.rp-in{fill:#c2410c;stroke:#fff;stroke-width:2}.rp-out{fill:#999;stroke:#fff;stroke-width:2}.rp-tx{font:12px Barlow,sans-serif;fill:#444}
+.rp-note{font-size:12px;color:#666;margin:6px 0 0}.rp-empty{color:#666}
+.rp-msg textarea{width:100%;font:inherit;min-height:90px}.rp-printnote{display:none;white-space:normal}
+.rp-ft{margin-top:26px;padding-top:10px;border-top:1px solid #ddd;font-size:12px;color:#777}
+@media (max-width:640px){.rp-page{padding:20px 16px}.rp-kpi{grid-template-columns:1fr 1fr}.rp-charts{grid-template-columns:1fr}.rp-hd{flex-direction:column;align-items:flex-start}.rp-tr{text-align:left}}
+@media print{
+  @page{size:A4;margin:14mm}
+  body.rp-on>*:not(#rp){display:none!important}
+  body.rp-on{overflow:visible;background:#fff}
+  #rp{position:static;overflow:visible;padding:0;background:#fff}
+  .rp-bar{display:none}
+  .rp-page{box-shadow:none;max-width:none;padding:0}
+  .rp-msg textarea{display:none}.rp-printnote{display:block}
+  .rp-msg:has(.rp-printnote:empty){display:none}
+  .rp-page h2{break-after:avoid}.rp-charts figure,.rp-kpi,.rp-tb tr,.rp-msg,.rp-ft{break-inside:avoid}
+  .rp-band{fill:#fbf1ec!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rp-in{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
@@ -4067,7 +4099,7 @@ function vClient(id){const c=CO.clients.get(id);if(!c)return `<div class="co-emp
     <p class="meta">${age!=null?age+' jaar · ':''}klant sinds ${esc(dfmt(c.start?new Date(c.start+'T00:00').getTime():c.created,true))}${c.status==='archief'?' · <b>gearchiveerd</b>':''}</p>
     <p class="meta co-contact">${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}${c.tel?`<a href="tel:${esc(c.tel.replace(/[^\d+]/g,''))}">${esc(c.tel)}</a>`:''}</p>
     <div class="chips">${(c.goals||[]).map(g=>`<span class="chip">${esc(GOALN[g]||g)}</span>`).join('')}</div></div>
-   <div class="actions co-full"><button type="button" class="btn go" data-startc="${esc(id)}">Training starten</button><button type="button" class="btn sec" data-planc="${esc(id)}">Plannen</button><button type="button" class="btn sec" data-cedit="${esc(id)}">Bewerken</button><button type="button" class="btn sec" data-carch="${esc(id)}">${c.status==='archief'?'Terug actief maken':'Archiveren'}</button><button type="button" class="btn sec" data-cdel="${esc(id)}">Verwijderen</button></div></div>
+   <div class="actions co-full"><button type="button" class="btn go" data-startc="${esc(id)}">Training starten</button><button type="button" class="btn sec" data-planc="${esc(id)}">Plannen</button><button type="button" class="btn sec" data-report="${esc(id)}">Maandrapport</button><button type="button" class="btn sec" data-cedit="${esc(id)}">Bewerken</button><button type="button" class="btn sec" data-carch="${esc(id)}">${c.status==='archief'?'Terug actief maken':'Archiveren'}</button><button type="button" class="btn sec" data-cdel="${esc(id)}">Verwijderen</button></div></div>
   <section class="part"><h3>Programma</h3>
    <p><label class="co-lbl" for="cl-prog">Trainingsprogramma</label><select id="cl-prog" data-cid="${esc(id)}"><option value="">Geen programma</option>${[...CO.progs.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}"${p.id===c.programId?' selected':''}>${esc(p.name)} (${(p.wo||[]).length} trainingen)</option>`).join('')}</select></p>
    ${st?`<div class="co-seq">${st.p.wo.map((w,i)=>`<span class="co-step${i===st.next?' next':''}${i===st.lastIdx?' last':''}"><b>${LETTER(i)}</b>${esc(w.name||'')}${i===st.next?'<small>volgende</small>':i===st.lastIdx?`<small>laatst · ${esc(dfmt(st.last.start))}</small>`:''}</span>`).join('')}</div>`:pr?'<p class="meta">Dit programma heeft nog geen trainingen.</p>':''}
@@ -4392,6 +4424,65 @@ function vAgenda(ds){const mon=agMonday(ds),days=[...Array(7)].map((_,i)=>{const
 /* bij openen naar een zinvol uur scrollen: een uur voor nu (deze week) of 7:00 */
 function agScroll(){const sc=$('#ag-scroll');if(!sc)return;const g=sc.querySelector('.ag-hd');const hd=g?g.offsetHeight:0;
   const today=sc.querySelector('.ag-hd.today'),h=today?Math.max(0,new Date().getHours()-1):7;sc.scrollTop=h*AG.px}
+
+/* ---------- maandrapport per klant (afdrukken of bewaren als pdf via de browser) ---------- */
+const RP={cid:null,ym:null,note:''};
+const rpMonths=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+function rpRange(ym){const [y,m]=ym.split('-').map(Number),a=new Date(y,m-1,1).getTime(),b=new Date(y,m,1).getTime();return {a,b,label:rpMonths[m-1]+' '+y}}
+function rpDefault(){const d=new Date();if(d.getDate()<8)d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+/* kleine lijngrafiek: geschatte 1RM per sessie over 90 dagen, punten in de rapportmaand in de accentkleur */
+function rpSpark(list,a,b,n){const pts=list.filter(x=>x.t>=a-60*864e5&&x.t<b&&x.m.e1>0);if(pts.length<2)return '';
+  const W=300,H=90,P=8,t0=Math.min(...pts.map(x=>x.t)),t1=Math.max(b-864e5,...pts.map(x=>x.t)),v=pts.map(x=>x.m.e1),lo=Math.min(...v),hi=Math.max(...v),sp=hi-lo||1;
+  const X=t=>P+(t-t0)/(t1-t0||1)*(W-2*P),Y=y=>H-P-14-(y-lo)/sp*(H-2*P-20);
+  const d=pts.map((x,i)=>(i?'L':'M')+X(x.t).toFixed(1)+' '+Y(x.m.e1).toFixed(1)).join(' '),f=pts[0],l=pts[pts.length-1];
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(n)}: geschatte 1RM van ${kgf(f.m.e1)} naar ${kgf(l.m.e1)} kg"><rect x="${X(a).toFixed(1)}" y="0" width="${Math.max(2,X(b-864e5)-X(a)).toFixed(1)}" height="${H-14}" class="rp-band"/>
+    <path d="${d}" class="rp-line"/>${pts.map(x=>`<circle cx="${X(x.t).toFixed(1)}" cy="${Y(x.m.e1).toFixed(1)}" r="3.5" class="${x.t>=a?'rp-in':'rp-out'}"/>`).join('')}
+    <text x="${X(f.t).toFixed(1)}" y="${H-2}" class="rp-tx">${kgf(f.m.e1)} kg</text><text x="${(X(l.t)).toFixed(1)}" y="${H-2}" text-anchor="end" class="rp-tx">${kgf(l.m.e1)} kg</text></svg>`}
+function rpBuild(){const c=CO.clients.get(RP.cid);if(!c)return '';const {a,b,label}=rpRange(RP.ym),id=c.id;
+  const all=[...CO.sess.values()].filter(s=>(s.clients||[]).includes(id));
+  const done=all.filter(s=>s.status==='done'&&s.start>=a&&s.start<b).sort((x,y)=>x.start-y.start);
+  const planned=all.filter(s=>s.plannedAt>=a&&s.plannedAt<b);const plDone=planned.filter(s=>s.status==='done').length;
+  const H=hist().get(id)||new Map();let sets=0,vol=0;const exN=new Map(),prs=[],pains=[];
+  for(const s of done)for(const e of s.ex||[]){const d=doneSets(e.log&&e.log[id]);if(!d.length)continue;sets+=d.length;vol+=d.reduce((t,x)=>t+(x.kg||0)*x.reps,0);exN.set(e.n,(exN.get(e.n)||0)+1);
+    if(e.pain&&e.pain[id])pains.push({t:s.start,n:e.n,p:e.pain[id]})}
+  for(const [,h] of H){for(const p of prsOf(h.list))if(p.t>=a&&p.t<b)prs.push({...p,n:h.n})}
+  /* beste per oefening en type: alleen de hoogste PR van de maand */
+  const prBest=new Map();for(const p of prs){const k=p.n+'|'+p.type;if(!prBest.has(k)||p.val>prBest.get(k).val)prBest.set(k,p)}
+  const prL=[...prBest.values()].sort((x,y)=>x.n.localeCompare(y.n));
+  const prog=[...exN.keys()].map(n=>{const h=H.get(n.toLowerCase());if(!h)return null;const inM=h.list.filter(x=>x.t>=a&&x.t<b),before=h.list.filter(x=>x.t<a);
+      const f=before.length?before[before.length-1]:inM[0],l=inM[inM.length-1];return {n,cnt:exN.get(n),f,l,list:h.list}}).filter(Boolean).sort((x,y)=>y.cnt-x.cnt);
+  const kinds={pt:done.filter(s=>(s.clients||[]).length===1&&s.loggedBy!=='client').length,duo:done.filter(s=>(s.clients||[]).length>1).length,thuis:done.filter(s=>s.loggedBy==='client').length};
+  const ms=(c.measures||[]).slice().sort((x,y)=>x.t-y.t),mIn=ms.filter(x=>x.t<b),mE=mIn[mIn.length-1],mB=[...ms].reverse().find(x=>x.t<a)||ms.find(x=>x.t>=a&&x.t<b);
+  const nextPl=all.filter(s=>s.status==='planned'&&s.plannedAt>=b&&s.plannedAt<b+31*864e5).length;
+  const pf=typeof PROF!=='undefined'&&PROF.row||{},tr=[(pf.first_name||'')+' '+(pf.last_name||'')].map(x=>x.trim())[0]||((ACC.user||{}).user_metadata||{}).name||'';
+  const durs=done.filter(s=>s.end&&s.start).map(s=>(s.end-s.start-(s.pausedMs||0))/6e4).filter(x=>x>5&&x<300),dur=durs.length?Math.round(durs.reduce((t,x)=>t+x,0)/durs.length):null;
+  const prTxt=p=>p.type==='reps'?`${p.val} herhalingen (was ${p.prev})`:p.type==='kg'?`${kgf(p.val)} kg (was ${kgf(p.prev)} kg)`:`geschatte 1RM ${kgf(p.val)} kg (was ${kgf(p.prev)} kg)`;
+  const dl=(x,y,u)=>{const d=Math.round((x-y)*10)/10;return d===0?'gelijk':(d>0?'+':'')+kgf(d)+' '+u};
+  return `<header class="rp-hd"><div><p class="rp-k">Maandrapport</p><h1>${esc(cName(c))}</h1><p>${esc(label.charAt(0).toUpperCase()+label.slice(1))}</p></div><div class="rp-tr"><b>${esc(tr)}</b>${pf.business?'<br>'+esc(pf.business):''}${pf.phone?'<br>'+esc(pf.phone):''}</div></header>
+   <section class="rp-kpi"><div><b>${done.length}</b><span>trainingen</span><small>${[kinds.pt?kinds.pt+' personal':'',kinds.duo?kinds.duo+' duo':'',kinds.thuis?kinds.thuis+' thuis':''].filter(Boolean).join(' · ')||'–'}</small></div>
+     <div><b>${planned.length?plDone+'/'+planned.length:'–'}</b><span>geplande sessies gedaan</span></div><div><b>${sets}</b><span>sets</span><small>${vol?Math.round(vol).toLocaleString('nl-BE')+' kg verzet':''}</small></div><div><b>${prL.length}</b><span>records</span><small>${dur?'gem. '+dur+' min per training':''}</small></div></section>
+   ${done.length?'':'<p class="rp-empty">Deze maand zijn er geen trainingen gelogd.</p>'}
+   ${prL.length?`<section><h2>Nieuwe records</h2><ul class="rp-pr">${prL.map(p=>`<li><b>${esc(p.n)}</b> ${esc(prTxt(p))} <small>${esc(dfmt(p.t))}</small></li>`).join('')}</ul></section>`:''}
+   ${prog.length?`<section><h2>Vooruitgang per oefening</h2><table class="rp-tb"><thead><tr><th scope="col">Oefening</th><th scope="col">Keer</th><th scope="col">Begin</th><th scope="col">Einde maand</th><th scope="col">Geschatte 1RM</th></tr></thead><tbody>${prog.slice(0,12).map(p=>`<tr><th scope="row">${esc(p.n)}</th><td>${p.cnt}</td><td>${esc(setsTxt(p.f.sets.slice(0,3)))}</td><td>${esc(setsTxt(p.l.sets.slice(0,3)))}</td><td>${p.l.m.bw?(p.l.m.rmax+' herh. ('+dl(p.l.m.rmax,p.f.m.rmax,'')+')'):kgf(p.l.m.e1)+' kg <small>('+dl(p.l.m.e1,p.f.m.e1,'kg')+')</small>'}</td></tr>`).join('')}</tbody></table>
+     <div class="rp-charts">${prog.filter(p=>!p.l.m.bw).slice(0,4).map(p=>{const sv=rpSpark(p.list,a,b,p.n);return sv?`<figure><figcaption>${esc(p.n)}</figcaption>${sv}</figure>`:''}).join('')}</div>
+     <p class="rp-note">Grafieken: geschatte 1RM per training over de laatste maanden; de punten in de rapportmaand zijn gekleurd. 1RM = het gewicht dat je één keer zou kunnen tillen, berekend uit je sets.</p></section>`:''}
+   ${mE?`<section><h2>Metingen</h2><table class="rp-tb"><tbody>${MEAS.filter(([k])=>mE[k]!=null).map(([k,l,u])=>`<tr><th scope="row">${esc(l)}</th><td>${kgf(mE[k])} ${u}</td><td>${mB&&mB!==mE&&mB[k]!=null?esc(dl(mE[k],mB[k],u))+' sinds '+esc(dfmt(mB.t)):''}</td></tr>`).join('')}</tbody></table><p class="rp-note">Laatste meting: ${esc(dfmt(mE.t))}</p></section>`:''}
+   ${pains.length?`<section><h2>Gemelde klachten</h2><ul>${pains.map(x=>`<li>${esc(dfmt(x.t))} · ${esc(x.n)}${' · '+esc(painTxt(x.p))}</li>`).join('')}</ul></section>`:''}
+   <section><h2>Volgende maand</h2><p>${nextPl?nextPl+' training'+(nextPl>1?'en':'')+' gepland.':'Nog geen trainingen gepland.'}${(()=>{const ps=typeof progState==='function'?progState(c):null;return ps?' Volgende programmatraining: '+esc(woLbl(ps.p,ps.next))+'.':''})()}</p></section>
+   <section class="rp-msg"><h2>Boodschap van je trainer</h2><textarea id="rp-note" rows="4" maxlength="1200" placeholder="Schrijf hier een persoonlijke boodschap (komt mee in het rapport)">${esc(RP.note)}</textarea><div class="rp-printnote">${esc(RP.note).replace(/\n/g,'<br>')}</div></section>
+   <footer class="rp-ft">Gemaakt met Trainbord op ${esc(new Date().toLocaleDateString('nl-BE',{day:'numeric',month:'long',year:'numeric'}))}. Vertrouwelijk: dit rapport bevat persoonlijke gegevens.</footer>`}
+function rpOpen(cid){RP.cid=cid;RP.ym=RP.ym||rpDefault();RP.note='';let o=document.getElementById('rp');
+  if(!o){o=document.createElement('div');o.id='rp';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Maandrapport');document.body.append(o)}
+  const opts=[];const d=new Date();d.setDate(1);for(let i=0;i<13;i++){const v=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');opts.push(`<option value="${v}"${v===RP.ym?' selected':''}>${rpMonths[d.getMonth()]} ${d.getFullYear()}</option>`);d.setMonth(d.getMonth()-1)}
+  o.innerHTML=`<div class="rp-bar"><label>Maand <select id="rp-m">${opts.join('')}</select></label><button type="button" class="btn go" id="rp-print">Afdrukken of pdf</button><button type="button" class="btn sec" id="rp-close">Sluiten</button></div><article class="rp-page" id="rp-page">${rpBuild()}</article>`;
+  document.body.classList.add('rp-on');o.hidden=false;document.getElementById('rp-print').focus()}
+function rpClose(){const o=document.getElementById('rp');if(o)o.hidden=true;document.body.classList.remove('rp-on')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-report]');if(b)return rpOpen(b.dataset.report);
+  if(e.target.closest('#rp-close'))return rpClose();
+  if(e.target.closest('#rp-print')){const c=CO.clients.get(RP.cid),t=document.title;document.title='Maandrapport '+(c?cName(c):'')+' '+rpRange(RP.ym).label;window.print();setTimeout(()=>{document.title=t},500)}});
+document.addEventListener('change',e=>{if(e.target.id==='rp-m'){RP.ym=e.target.value;document.getElementById('rp-page').innerHTML=rpBuild()}});
+document.addEventListener('input',e=>{if(e.target.id==='rp-note'){RP.note=e.target.value;const p=document.querySelector('.rp-printnote');if(p)p.innerHTML=esc(RP.note).replace(/\n/g,'<br>')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('rp-on'))rpClose()});
 
 /* ---------- coachplatform: bediening ---------- */
 function sure(b,txt){if(b.dataset.sure==='1')return true;const o=b.textContent;b.dataset.sure='1';b.textContent=txt||'Zeker? Tik opnieuw';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent=o}},4000);return false}
