@@ -3603,7 +3603,8 @@ function profView(box,step,first){if(!box)return;const r=PROF.row||{},u=ACC.user
   pfCount();document.querySelectorAll('#pf-form [data-pfw]').forEach(i=>pfPrev(i.dataset.pfw))}
 function pfCur(){const f=$('#pf-form'),mats={},w={...PFD.w};if(!f)return {mats:PFD.mats,w};for(const cb of f.querySelectorAll('[data-pfm]:checked'))mats[cb.dataset.pfm]=1;for(const i of f.querySelectorAll('[data-pfw]'))w[i.dataset.pfw]=i.value.trim();return {mats,w}}
 function pfPrev(k){const el=document.querySelector(`#pf-form [data-pfprev="${k}"]`);if(!el)return;const c=WCFG[k],pw=pfCur(),kf=x=>String(x).replace('.',',');let t='';
-  if(c.t==='list'||c.t==='plates'){const L=wParse(pw.w[k],c.t==='plates');if(!L.length)t='Nog geen gewichten herkend. Schrijf bv. “2-20 per 2” of “4, 6, 8, 10”.';
+  if(c.t==='levels'){const L=String(pw.w[k]||'').split(/[,;]+/).map(x=>x.trim()).filter(Boolean);t=L.length?L.length+' niveau'+(L.length>1?'s':'')+': '+L.join(' → '):'Schrijf je banden van licht naar zwaar, gescheiden door komma’s.'}
+  else if(c.t==='list'||c.t==='plates'){const L=wParse(pw.w[k],c.t==='plates');if(!L.length)t='Nog geen gewichten herkend. Schrijf bv. “2-20 per 2” of “4, 6, 8, 10”.';
     else if(c.t==='plates'){t=L.map(p=>kf(p.kg)+' kg'+(p.n>1?' ×'+p.n:'')).join(' · ')+(L.some(p=>p.n>1)?' (aantal paren)':'')}
     else{const u=[...new Set(L.map(x=>x.kg))].sort((a,b)=>a-b);t=u.length+' gewicht'+(u.length>1?'en':'')+': '+(u.length>8?kf(u[0])+' tot '+kf(u[u.length-1])+' kg':u.map(kf).join(', ')+' kg')}}
   else{const bar=parseFloat(String(pw.w[k]||'').replace(',','.'));if(!(bar>=0)){t='Vul een getal in, bv. 20.'}else if(!pw.mats.plates){t='Vink ook halterschijven aan, dan weet de app welke gewichten je op de stang kan leggen.'}
@@ -3932,7 +3933,7 @@ const WCFG={db:{t:'list',l:'Welke dumbbells heb je? (kg per dumbbell)',d:'2-20 p
   plates:{t:'plates',l:'Welke schijven heb je? (gewicht × aantal paren)',d:'1,25×1, 2,5×1, 5×1, 10×1, 15×1, 20×2'},
   lh:{t:'bar',l:'Gewicht van de langhalterstang (kg)',d:'20'},ez:{t:'bar',l:'Gewicht van de EZ-stang (kg)',d:'10'},smith:{t:'bar',l:'Gewicht van de stang van de Smith machine (kg)',d:'15'},
   beenpers:{t:'bar',l:'Gewicht van de slede zonder schijven (kg)',d:'0'},slee:{t:'bar',l:'Gewicht van de sled zonder schijven (kg)',d:'0'},
-  kabel:{t:'list',l:'Gewichtsstapel kabelstation (van-tot per stap)',d:'2,5-50 per 2,5'},rugm:{t:'list',l:'Gewichtsstapel rugtoestellen (van-tot per stap)',d:'5-100 per 5'},
+  el:{t:'levels',l:'Welke weerstandsbanden heb je? (van licht naar zwaar)',d:'licht, medium, zwaar, extra zwaar'},loop:{t:'levels',l:'Welke minibands heb je? (van licht naar zwaar)',d:'licht, medium, zwaar'},kabel:{t:'list',l:'Gewichtsstapel kabelstation (van-tot per stap)',d:'2,5-50 per 2,5'},rugm:{t:'list',l:'Gewichtsstapel rugtoestellen (van-tot per stap)',d:'5-100 per 5'},
   beenm:{t:'list',l:'Gewichtsstapel beentoestellen (van-tot per stap)',d:'5-100 per 5'},bovm:{t:'list',l:'Gewichtsstapel borst-, schouder- en armtoestellen',d:'5-80 per 5'},toestel:{t:'list',l:'Gewichtsstapel andere toestellen',d:'5-100 per 5'}};
 const r2=x=>Math.round(x*100)/100;
 /* "2-30 per 2", "4, 6, 8", "2,5-50 per 2,5", "20×2" → lijst; komma als decimaalteken alleen bij ,5 ,25 ,75 zonder spatie */
@@ -3944,7 +3945,7 @@ function wParse(str,plates){str=String(str||'').toLowerCase().replace(/(\d),(5|2
   return out}
 function profW(){return typeof PROF!=='undefined'&&PROF.row?{mats:PROF.row.mats||{},w:PROF.row.weights||{}}:null}
 const LOADK=['db','kb','lh','ez','smith','beenpers','slee','kabel','rugm','beenm','bovm','toestel','mb','slam','wb','zak','vest','polsg','plates'];
-function loadsKey(k,pw){const c=WCFG[k];if(!c||!pw||!pw.mats[k])return null;
+function loadsKey(k,pw){const c=WCFG[k];if(!c||c.t==='levels'||!pw||!pw.mats[k])return null;
   if(c.t==='list'){const L=[...new Set(wParse(pw.w[k]).map(x=>x.kg))].sort((a,b)=>a-b);return L.length?{k,loads:L}:null}
   if(c.t==='plates'){const L=[...new Set(wParse(pw.w.plates,true).map(x=>x.kg))].sort((a,b)=>a-b);return L.length?{k,loads:L}:null}
   if(!pw.mats.plates)return null;const P=wParse(pw.w.plates,true);if(!P.length)return null;const bar=Math.max(0,parseFloat(String(pw.w[k]??c.d).replace(',','.'))||0);
@@ -3953,12 +3954,18 @@ function loadsKey(k,pw){const c=WCFG[k];if(!c||!pw||!pw.mats[k])return null;
   return {k,bar,loads:[...new Set([...can].map(v=>r2(bar+2*v/4)))].sort((a,b)=>a-b)}}
 function loadsFor(name,pw){pw=pw||profW();if(!pw)return null;const ex=libEx(name);if(!ex)return null;const keys=[].concat(ex.m||[]).flatMap(x=>String(x).split('|'));
   for(const k of LOADK){if(!keys.includes(k))continue;const r=loadsKey(k,pw);if(r)return r}return null}
+/* banden en TRX hebben geen kilo's: de volgende stap is een zwaardere band of een steilere hoek */
+function bandTip(name,hi){const ex=libEx(name);if(!ex)return '';const keys=[].concat(ex.m||[]).flatMap(x=>String(x).split('|')),pw=profW();
+  for(const k of ['el','loop']){if(!keys.includes(k))continue;const lv=pw&&pw.mats[k]?String(pw.w[k]??WCFG[k].d).split(/[,;]+/).map(x=>x.trim()).filter(Boolean):[];
+    return `Alle sets ${hi}+ herhalingen: neem de volgende zwaardere ${k==='loop'?'miniband':'band'}${lv.length>1?' ('+lv.join(' → ')+')':''} en begin weer onderaan je herhalingen. Nog geen zwaardere? Span de band korter of doe 2 banden samen.`}
+  if(keys.includes('trx'))return `Alle sets ${hi}+ herhalingen: maak het zwaarder door je voeten dichter bij het ankerpunt te zetten (steiler staan), trager te zakken, of de oefening op één been of één arm te doen.`;
+  return ''}
 const nextUp=(L,kg)=>L.find(x=>x>kg+1e-9),nextDown=(L,kg)=>{let r=null;for(const x of L)if(x<=kg+1e-9)r=x;return r};
 const topReps=x=>x.sets.filter(s=>s.kg===x.m.top).reduce((a,s)=>a+s.reps,0);
 function stall(list){if(list.length<DELOAD_N)return 0;const last=list[list.length-1];if(last.m.bw)return 0;let n=1;
   for(let i=list.length-2;i>=0;i--){const x=list[i],nx=list[i+1];if(x.m.top!==last.m.top)break;if(topReps(nx)>topReps(x))break;n++}return n}
 function suggest(list,reps,name){const LD=name?loadsFor(name):null;if(!list)return null;if(!Array.isArray(list))list=[list];const last=list[list.length-1];if(!last)return null;const lo=repLo(reps),hi=repHi(reps),m=last.m;
-  if(m.bw){const hit=last.sets.every(s=>s.reps>=hi);return hit?{txt:`Alle sets ${hi}+ herhalingen: maak het zwaarder (extra gewicht of moeilijkere variant)`}:{reps:Math.min(hi,m.rmax+1),txt:`Mik op ${Math.min(hi,m.rmax+1)} herhalingen per set`}}
+  if(m.bw){const hit=last.sets.every(s=>s.reps>=hi);if(hit&&name){const t=bandTip(name,hi);if(t)return {txt:t}}return hit?{txt:`Alle sets ${hi}+ herhalingen: maak het zwaarder (extra gewicht of moeilijkere variant)`}:{reps:Math.min(hi,m.rmax+1),txt:`Mik op ${Math.min(hi,m.rmax+1)} herhalingen per set`}}
   const work=last.sets.filter(s=>s.kg===m.top),hit=work.length&&work.every(s=>s.reps>=hi);
   if(hit){if(LD){const L=LD.loads,nx=nextUp(L,m.top);
       if(nx==null){const r=Math.min(100,hi+3);return {kg:m.top,reps:r,max:true,txt:`Alle werksets ${hi}+ herhalingen, maar ${kgf(m.top)} kg is het zwaarste dat je hebt. Maak het zwaarder zonder extra gewicht: mik op ${r} herhalingen, zak trager (3 s) of kies een moeilijkere variant.`}}
