@@ -4418,12 +4418,25 @@ function vAgenda(ds){const mon=agMonday(ds),days=[...Array(7)].map((_,i)=>{const
   return `<div class="card"><div class="head ag-head"><div><h2>Agenda</h2><p class="meta">${esc(range)} · ${nPlan} gepland${nDone?` · ${nDone} afgewerkt`:''}</p></div>
     <div class="ag-nav"><button type="button" class="btn sec sm" data-go="agenda/${agISO(prev)}" aria-label="Vorige week">←</button><button type="button" class="btn sec sm" data-go="agenda">Vandaag</button><button type="button" class="btn sec sm" data-go="agenda/${agISO(next)}" aria-label="Volgende week">→</button>
     <label class="ag-jump"><span class="vh">Ga naar datum</span><input type="date" id="ag-date" value="${agISO(mon)}"></label><button type="button" class="btn go sm" data-act="plan">+ Plannen</button></div></div>
-    <section class="part ag-body"><p class="meta ag-tip">Tik op een leeg uur om daar een training te plannen. Tik op een sessie om ze te openen of te starten.</p>
+    ${remBox()}<section class="part ag-body"><p class="meta ag-tip">Tik op een leeg uur om daar een training te plannen. Tik op een sessie om ze te openen of te starten.</p>
     ${grid}${list}</section></div>`}
 
 /* bij openen naar een zinvol uur scrollen: een uur voor nu (deze week) of 7:00 */
 function agScroll(){const sc=$('#ag-scroll');if(!sc)return;const g=sc.querySelector('.ag-hd');const hd=g?g.offsetHeight:0;
   const today=sc.querySelector('.ag-hd.today'),h=today?Math.max(0,new Date().getHours()-1):7;sc.scrollTop=h*AG.px}
+/* herinneringen voor morgen: tot er een mailprovider is, verstuurt de trainer ze zelf met één tik via WhatsApp of mail */
+const remSent=id=>{try{return !!localStorage.getItem('tb-rem-'+id)}catch(e){return false}};
+function waNum(t){let d=String(t||'').replace(/[^\d+]/g,'');if(d.startsWith('+'))d=d.slice(1);else if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='32'+d.slice(1);return d.length>=9?d:''}
+function remText(s,c){const pf=typeof PROF!=='undefined'&&PROF.row||{},me=(pf.first_name||'').trim();
+  return `Hoi ${c.fn||''}, een kleine herinnering: morgen (${new Date(s.plannedAt).toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long'})}) om ${tfmt(s.plannedAt)} trainen we samen${s.name?' ('+s.name+')':''}. Tot dan!${me?' '+me:''}`}
+function remBox(){const t=new Date();t.setDate(t.getDate()+1);t.setHours(0,0,0,0);const a=t.getTime(),b=a+864e5;
+  const L=[...CO.sess.values()].filter(s=>s.status==='planned'&&s.plannedAt>=a&&s.plannedAt<b).sort((x,y)=>x.plannedAt-y.plannedAt);
+  const rows=[];for(const s of L)for(const id of s.clients||[]){const c=CO.clients.get(id);if(c)rows.push({s,c})}
+  if(!rows.length)return '';
+  return `<section class="part rem-box"><h3>Herinneringen voor morgen</h3><p class="meta">Stuur je klanten met één tik een herinnering. Het bericht staat al klaar; jij drukt alleen nog op verzenden.</p><ul class="co-list">${rows.map(({s,c})=>{const txt=remText(s,c),wa=waNum(c.tel),k=s.id+'-'+c.id,sent=remSent(k);
+    return `<li class="co-row"><span class="co-rt"><b>${esc(tfmt(s.plannedAt))} · ${esc(cName(c))}</b><small>${sent?'Herinnering verstuurd ✓':esc(s.name||'Training')}</small></span>
+      ${wa?`<a class="btn sec sm" href="https://wa.me/${wa}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener" data-remk="${esc(k)}">WhatsApp</a>`:''}${c.email?`<a class="btn sec sm" href="mailto:${esc(c.email)}?subject=${encodeURIComponent('Herinnering: training morgen om '+tfmt(s.plannedAt))}&body=${encodeURIComponent(txt)}" data-remk="${esc(k)}">Mail</a>`:''}${!wa&&!c.email?'<small class="meta">Geen gsm-nummer of e-mail</small>':''}</li>`}).join('')}</ul></section>`}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-remk]');if(!a)return;try{localStorage.setItem('tb-rem-'+a.dataset.remk,'1')}catch(x){}setTimeout(()=>{if(CO.route.startsWith('agenda')||CO.route==='')coRender(true)},400)});
 
 /* ---------- maandrapport per klant (afdrukken of bewaren als pdf via de browser) ---------- */
 const RP={cid:null,ym:null,note:''};
