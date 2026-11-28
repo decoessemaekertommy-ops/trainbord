@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Trainbord: trainingen op maat, klantenbeheer en progressie voor personal trainers.">
 <title>Trainbord</title>
-<meta name="theme-color" content="#0b0e12">
+<meta name="theme-color" content="#121212"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Trainbord"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link href="fonts/fonts.css" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
 <style>
@@ -610,6 +610,9 @@ select,input,textarea{background-color:var(--card)!important;border-color:var(--
 .ag-scroll{max-height:max(420px,calc(100vh - 260px));overflow:auto;border:1px solid var(--line,#ddd);overscroll-behavior:contain}
 .ag-scroll .ag-grid{border:0}
 .ag-scroll .ag-hd{top:0}
+#net-off{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;background:#121212;color:#fff;font:600 14px Barlow,sans-serif;padding:8px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:calc(100% - 24px);text-align:center}
+.pwa-steps{padding-left:1.3em}.pwa-steps li{margin:6px 0}
+#co-saved[data-s="off"]{color:var(--acc,#c2410c)}
 </style>
 </head>
 <body>
@@ -3445,6 +3448,12 @@ function sbErr(e){if(!e)return null;const m=String(e.message||e);const net=e ins
   return {code:net?'unavailable':/quota|too large|payload/i.test(m)?'quota_exceeded':'invalid_argument',message:m}}
 async function sbAll(table,cols){const out=[];for(let f=0;;f+=1000){const {data,error}=await SBC.from(table).select(cols||'*').range(f,f+999);if(error)throw error;out.push(...data);if(data.length<1000)break}return out}
 const SBPEND=new Set();
+/* laatste stand per lijst op dit toestel bewaren, zodat de app ook zonder verbinding opent; de offline wachtrij gaat erover */
+function sbCacheKey(k){return 'tb-cache-'+((typeof ACC!=='undefined'&&ACC.uid)||'x')+'-'+k.join('.')}
+function sbCacheSave(kinds,docs){try{localStorage.setItem(sbCacheKey(kinds),JSON.stringify(docs.map(d=>({id:d.id,v:d.data()}))))}catch(e){}}
+function sbCacheLoad(kinds){let a;try{a=JSON.parse(localStorage.getItem(sbCacheKey(kinds))||'null')}catch(e){}if(!a)return null;
+  const m=new Map(a.map(x=>[x.id,x.v]));try{const o=JSON.parse(localStorage.getItem('tb-outbox-'+((typeof ACC!=='undefined'&&ACC.uid)||'x'))||'{}');for(const id in o)if(kinds.includes(o[id].kind))m.set(id,o[id])}catch(e){}
+  return [...m].map(([id,v])=>({id,exists:true,data:()=>v}))}
 function sbDB(){
   function q(kinds){return{where(f,op,v){return q(op==='in'?v:[v])},
     onSnapshot(next,errCb){let dead=false,tm=null,ch=null;
@@ -3452,14 +3461,16 @@ function sbDB(){
         try{const docs=[];for(const k of kinds){
             if(k==='cex'){const r=await sbAll('custom_exercises','id,name,category');docs.push({id:'customex',exists:true,data:()=>({kind:'cex',list:r.map(x=>({n:x.name,c:x.category}))})});continue}
             if(!SBT[k])continue;for(const r of await sbAll(SBT[k])){SBK.set(r.id,k);const v=SBMAP[k].from(r);docs.push({id:r.id,exists:true,data:()=>v})}}
-          if(!dead)next({docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false,hasPendingWrites:false}})}
-        catch(e){if(errCb&&!dead){dead=true;errCb(sbErr(e))}}};
+          sbCacheSave(kinds,docs);if(!dead)next({docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false,hasPendingWrites:false}})}
+        catch(e){const er=sbErr(e);if(er.code==='unavailable'){const c=sbCacheLoad(kinds);if(c){if(!dead)next({docs:c,size:c.length,empty:!c.length,metadata:{fromCache:true,hasPendingWrites:false}});clearTimeout(tm);tm=setTimeout(load,15000);return}}
+          if(errCb&&!dead){dead=true;errCb(er)}}};
+      const onl=()=>{clearTimeout(tm);tm=setTimeout(load,1500)};window.addEventListener('online',onl);
       load();
       try{ch=SBC.channel('tb-'+kinds.join('-')+'-'+Math.random().toString(36).slice(2,7));
         for(const k of kinds){const t=k==='cex'?'custom_exercises':SBT[k];if(t)ch.on('postgres_changes',{event:'*',schema:'public',table:t},()=>{clearTimeout(tm);tm=setTimeout(load,800)})}
         ch.subscribe()}catch(e){}
       const vis=()=>{if(!document.hidden){clearTimeout(tm);tm=setTimeout(load,300)}};document.addEventListener('visibilitychange',vis);
-      return()=>{dead=true;clearTimeout(tm);document.removeEventListener('visibilitychange',vis);try{ch&&SBC.removeChannel(ch)}catch(e){}}}}}
+      return()=>{dead=true;clearTimeout(tm);document.removeEventListener('visibilitychange',vis);window.removeEventListener('online',onl);try{ch&&SBC.removeChannel(ch)}catch(e){}}}}}
   function ref(id){id=id||crypto.randomUUID();return{id,
     async set(d){SBPEND.add(id);try{
         if(id==='customex'){const cur=await sbAll('custom_exercises','id,name');const want=new Map((d.list||[]).map(x=>[x.n,x.c]));
@@ -3496,7 +3507,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='au-form
     else if(m==='reset'){const {error}=await SBC.auth.updateUser({password:pw});if(error)throw error;$('#gate').classList.remove('on');toast('Nieuw wachtwoord opgeslagen')}}
   catch(err){bad(authMsg(err))}finally{if(btn.isConnected)btn.disabled=false}});
 function acctMenu(){ficheBack=document.activeElement;const u=ACC.user||{};$('#fi-body').innerHTML=`<h3 id="fi-t">Account</h3><p><b id="ac-nm"></b><br><span class="meta" id="ac-em"></span></p>
-  <h4 class="au-h">Instellingen</h4><div class="actions"><button type="button" class="btn sec" id="au-prof">Profiel en materiaal</button><button type="button" class="btn sec" id="au-th">Thema: <span id="au-thn"></span></button></div><h4 class="au-h">Agenda</h4><p class="meta">Zie je geplande trainingen (wanneer, wie en welke workout) in je eigen agenda. Je voegt de link één keer toe; nieuwe en gewijzigde sessies komen er daarna vanzelf in.</p><div id="au-cal"><p class="meta">Laden…</p></div><h4 class="au-h">Account</h4><div class="actions"><button type="button" class="btn sec" id="au-out">Uitloggen</button><button type="button" class="btn sec" id="au-exp">Mijn gegevens downloaden</button><a class="btn sec" href="privacy.html" target="_blank" rel="noopener">Privacyverklaring</a></div>
+  <h4 class="au-h">Instellingen</h4><div class="actions"><button type="button" class="btn sec" id="au-prof">Profiel en materiaal</button><button type="button" class="btn sec" id="au-inst"${typeof pwaStandalone==="function"&&pwaStandalone()?" hidden":""}>Als app installeren</button><button type="button" class="btn sec" id="au-th">Thema: <span id="au-thn"></span></button></div><h4 class="au-h">Agenda</h4><p class="meta">Zie je geplande trainingen (wanneer, wie en welke workout) in je eigen agenda. Je voegt de link één keer toe; nieuwe en gewijzigde sessies komen er daarna vanzelf in.</p><div id="au-cal"><p class="meta">Laden…</p></div><h4 class="au-h">Account</h4><div class="actions"><button type="button" class="btn sec" id="au-out">Uitloggen</button><button type="button" class="btn sec" id="au-exp">Mijn gegevens downloaden</button><a class="btn sec" href="privacy.html" target="_blank" rel="noopener">Privacyverklaring</a></div>
   <details class="au-del"><summary>Account verwijderen</summary><p>Dit verwijdert je account en al je gegevens definitief: klanten, programma’s, workouts, trainingen en resultaten. Dit kan niet ongedaan gemaakt worden. Download eventueel eerst je gegevens.</p>
   <label for="au-delc">Typ <b>VERWIJDEREN</b> om te bevestigen</label><input id="au-delc" autocomplete="off"><p class="au-msg" id="au-delm" role="alert"></p><button type="button" class="btn go" id="au-delok">Account definitief verwijderen</button></details>`;
   $('#ac-nm').textContent=(u.user_metadata&&u.user_metadata.name)||'Trainer';{const m=TH.mode(),t=TH.active();$('#au-thn').textContent=m==='uit'?'uit':m==='auto'?'automatisch'+(t?' ('+t.n+')':''):(t?t.n:m)}$('#ac-em').textContent=u.email||'';calLoad();$('#fiche').classList.add('on');$('#fi-close').focus()}
@@ -3580,7 +3591,7 @@ async function deleteAccount(){const m=$('#au-delm');if($('#au-delc').value.trim
   $('#au-delok').disabled=true;try{const {error}=await SBC.rpc('delete_my_account');if(error)throw error;try{localStorage.clear()}catch(x){}try{await SBC.auth.signOut()}catch(x){}location.reload()}
   catch(e){m.textContent='Verwijderen mislukt: '+authMsg(e);$('#au-delok').disabled=false}}
 document.addEventListener('click',e=>{if(e.target.closest('#au-th'))openThemes();else if(e.target.closest('#au-exp'))exportData();else if(e.target.closest('#au-delok'))deleteAccount()});
-document.addEventListener('click',async e=>{if(e.target.closest('#acct'))return acctMenu();if(e.target.closest('#au-out')){try{await SBC.auth.signOut()}catch(x){}location.reload()}});
+document.addEventListener('click',async e=>{if(e.target.closest('#acct'))return acctMenu();if(e.target.closest('#au-out')){const n=typeof OBX!=='undefined'?OBX.size():0;if(n&&!navigator.onLine){toast(n+' wijziging'+(n>1?'en':'')+' nog niet verstuurd: log pas uit als je weer online bent');return}try{for(const k of Object.keys(localStorage))if(k.startsWith('tb-cache-'))localStorage.removeItem(k)}catch(x){}try{await SBC.auth.signOut()}catch(x){}location.reload()}});
 
 function gate(msg){if(msg==null){$('#gate').classList.remove('on');return}authView('info',msg)}
 async function accInit(){
@@ -3594,7 +3605,7 @@ function accReady(){const u=ACC.user||{},nm=(u.user_metadata&&u.user_metadata.na
   const ini=nm.split(/\s+/).map(x=>x[0]||'').join('').slice(0,2).toUpperCase();
   $('#acct-img').src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="16" fill="#121212"/><text x="16" y="21" font-family="Arial" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">${ini.replace(/[^A-Z0-9]/g,'')}</text></svg>`);
   $('#acct-n').textContent=nm;$('#acct').title='Account: '+nm;$('#acct').classList.add('on');
-  $('#mine').hidden=false;accSub();coSub();if(!$('#cp').hidden)coRender();profLoad()}
+  $('#mine').hidden=false;accSub();coSub();if(!$('#cp').hidden)coRender();profLoad();setTimeout(()=>{if(typeof obxFlush==='function')obxFlush()},2500)}
 function wcol(){return ACC.db.collection('data/users/'+ACC.uid)}
 function accSub(){if(ACC.unsub)return;$('#mw-msg').textContent='Workouts laden…';
   ACC.timer=setTimeout(()=>{$('#mw-msg').textContent='Je workouts zijn nog niet bereikbaar. Controleer je verbinding.';$('#mw-msg').hidden=false},10000);
@@ -3668,13 +3679,27 @@ function coSub(){if(CO.sub||ACC.state!=='in')return;
    err=>{CO.err=err&&err.code||'unavailable';coRefresh()})}
 /* één schrijfactie tegelijk per document, de laatste versie wint */
 const WQ=new Map();
-function coPut(id,data){let q=WQ.get(id);if(!q){q={busy:null,next:null};WQ.set(id,q)}q.next=JSON.parse(JSON.stringify(data));coSaved('…');
-  if(!q.busy)q.busy=(async()=>{while(q.next){const d=q.next;q.next=null;
-      for(let a=0;a<2;a++){try{await wcol().doc(id).set(d);q.err=null;break}catch(e){q.err=e;if(e&&e.code==='unavailable'&&a===0){await new Promise(r=>setTimeout(r,600+Math.random()*900));continue}break}}}
-    q.busy=null;const err=q.err;coSaved(err?'!':'ok');if(err){toast(err.code==='quota_exceeded'?'Opslagruimte vol: verwijder oude gegevens':'Opslaan mislukt: controleer je verbinding');return false}return true})();
+/* offline: wat niet verstuurd raakt, blijft in een wachtrij op dit toestel en gaat mee zodra er weer verbinding is */
+const OBX={key:()=>'tb-outbox-'+((typeof ACC!=='undefined'&&ACC.uid)||'x'),
+  all(){try{return JSON.parse(localStorage.getItem(this.key())||'{}')}catch(e){return {}}},
+  put(id,d){const a=this.all();a[id]=d;try{localStorage.setItem(this.key(),JSON.stringify(a));return true}catch(e){return false}},
+  drop(id){const a=this.all();if(!(id in a))return;delete a[id];try{localStorage.setItem(this.key(),JSON.stringify(a))}catch(e){}},
+  size(){return Object.keys(this.all()).length}};
+window.OBX=OBX;let OBXBUSY=false;window.obxFlush=(...a)=>obxFlush(...a);
+async function obxFlush(){if(OBXBUSY||!navigator.onLine)return;const a=OBX.all(),ids=Object.keys(a);if(!ids.length)return;OBXBUSY=true;let ok=0;
+  try{for(const id of ids){const r=await coPut(id,a[id],true);if(r)ok++;else break}}finally{OBXBUSY=false}
+  if(ok){toast(ok===1?'Offline wijziging verstuurd':ok+' offline wijzigingen verstuurd');coSaved(OBX.size()?'off':'ok')}}
+window.addEventListener('online',()=>setTimeout(obxFlush,800));
+function coPut(id,data,fromObx){let q=WQ.get(id);if(!q){q={busy:null,next:null};WQ.set(id,q)}q.next=JSON.parse(JSON.stringify(data));coSaved('…');
+  if(!fromObx)OBX.put(id,q.next);
+  if(!q.busy)q.busy=(async()=>{await null;while(q.next){const d=q.next;q.next=null;
+      for(let a=0;a<2;a++){try{if(!navigator.onLine)throw {code:'unavailable',message:'offline'};await wcol().doc(id).set(d);q.err=null;if(!q.next)OBX.drop(id);break}catch(e){if(!navigator.onLine)a=1;q.err=e;if(e&&e.code==='unavailable'&&a===0){await new Promise(r=>setTimeout(r,600+Math.random()*900));continue}break}}}
+    q.busy=null;const err=q.err;
+    if(err&&err.code==='unavailable'){coSaved('off');if(!fromObx&&!CO.offTold){CO.offTold=1;toast('Geen verbinding: je wijzigingen staan veilig op dit toestel en gaan mee zodra je weer online bent')}return false}
+    if(err)OBX.drop(id);coSaved(err?'!':OBX.size()?'off':'ok');if(err){toast(err.code==='quota_exceeded'?'Opslagruimte vol: verwijder oude gegevens':'Opslaan mislukt: probeer opnieuw');return false}CO.offTold=0;return true})();
   return q.busy}
 async function coDel(id){const q=WQ.get(id);if(q&&q.busy)try{await q.busy}catch(e){}await wcol().doc(id).delete()}
-function coSaved(s){CO.saveState=s;const e=document.getElementById('co-saved');if(e){e.textContent=s==='…'?'Opslaan…':s==='!'?'Niet opgeslagen':'Opgeslagen ✓';e.dataset.s=s}}
+function coSaved(s){CO.saveState=s;const e=document.getElementById('co-saved');if(e){e.textContent=s==='…'?'Opslaan…':s==='!'?'Niet opgeslagen':s==='off'?'Offline bewaard':'Opgeslagen ✓';e.dataset.s=s}}
 const newId=()=>wcol().doc().id;
 /* helpers */
 const kgf=x=>x==null||x===''||isNaN(x)?'–':String(Math.round(x*100)/100).replace('.',',');
@@ -4391,6 +4416,26 @@ const EXP=(window.fetch?fetch('oefeningen.json'):Promise.reject()).then(r=>r.ok?
 accInit();
 window.__tb={SBMAP,CO,coGo,hist,prsOf,suggest,loadsFor,loadsKey,wParse,met,clientPRs,progState,libSearch,ACC,snapP,reviveP,openSaved,TH,LES,get CI(){return CI},openItem,AT,ANP,AMAP,DOEL,FOC,focusOk,C,setSeg,addEx,generate,readOpts,FICHE,ficheOf,ficheHTML,openFiche,closeFiche,EX,timeline:()=>timeline(),get P(){return P}};
 }
+
+/* ---------- installeerbare app (PWA) ---------- */
+let PWA_EVT=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();PWA_EVT=e;const b=document.getElementById('au-inst');if(b)b.hidden=false});
+window.addEventListener('appinstalled',()=>{PWA_EVT=null;toast('Trainbord staat nu op je beginscherm')});
+const pwaStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function pwaInstall(){if(PWA_EVT){PWA_EVT.prompt();PWA_EVT.userChoice.finally(()=>{PWA_EVT=null});return}
+  ficheBack=document.activeElement;const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  document.getElementById('fi-body').innerHTML=`<h3 id="fi-t">Trainbord als app</h3>${ios?`<ol class="pwa-steps"><li>Open Trainbord in <b>Safari</b>.</li><li>Tik op <b>Deel</b> (het vierkantje met het pijltje omhoog).</li><li>Kies <b>Zet op beginscherm</b> en tik op <b>Voeg toe</b>.</li></ol>`
+    :`<ol class="pwa-steps"><li>Open het menu van je browser (⋮ in Chrome of Edge).</li><li>Kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.</li></ol>`}
+    <p class="meta">Daarna open je Trainbord met een eigen icoon, zonder adresbalk. Zonder internet kan je verder werken: wat je dan bewaart, staat op je toestel en wordt verstuurd zodra je weer online bent.</p>`;
+  document.getElementById('fiche').classList.add('on')}
+document.addEventListener('click',e=>{if(e.target.closest('#au-inst'))pwaInstall()});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+/* netwerkstatus tonen */
+function netBadge(){let b=document.getElementById('net-off');if(navigator.onLine){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='net-off';b.setAttribute('role','status');document.body.append(b)}
+  const n=typeof OBX!=='undefined'?OBX.size():0;b.textContent='Offline'+(n?` · ${n} wijziging${n>1?'en':''} wachten`:'')+' · je kan gewoon verder werken'}
+window.addEventListener('online',netBadge);window.addEventListener('offline',netBadge);setInterval(()=>{if(!navigator.onLine)netBadge()},5000);netBadge();
+
 </script>
 </body>
 </html>
