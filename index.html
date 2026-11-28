@@ -3483,6 +3483,13 @@ function sbDB(){
       const {error}=await SBC.from(SBT[k]).update(row).eq('id',id);if(error)throw sbErr(error)},
     async delete(){const k=SBK.get(id),ts=k?[SBT[k]]:Object.values(SBT);for(const t of ts){const {error}=await SBC.from(t).delete().eq('id',id);if(error)throw sbErr(error)}SBK.delete(id)}}}
   return{collection(){return{...q([]),where(f,op,v){return q(op==='in'?v:[v])},doc:ref}}}}
+/* wachtwoordcontrole: te eenvoudig, of gekend uit datalekken (HaveIBeenPwned, k-anonimiteit: alleen de eerste 5 tekens van de SHA-1-hash gaan over het net) */
+function pwWeak(pw,em){if(pw.length<8)return 'Kies een wachtwoord van minstens 8 tekens.';const l=pw.toLowerCase();
+  if(/^(.)\1+$/.test(pw)||/^(0123|1234|abcd|qwer|azer|pass|wacht)/.test(l)&&pw.length<12)return 'Dit wachtwoord is te makkelijk te raden. Kies iets langer of minder voorspelbaars.';
+  const u=(em||'').split('@')[0].toLowerCase();if(u.length>=4&&l.includes(u))return 'Gebruik je e-mailadres niet in je wachtwoord.';return ''}
+async function pwPwned(pw){try{const h=[...new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(pw)))].map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+    const ac=new AbortController(),t=setTimeout(()=>ac.abort(),4000);const r=await fetch('https://api.pwnedpasswords.com/range/'+h.slice(0,5),{headers:{'Add-Padding':'true'},signal:ac.signal});clearTimeout(t);if(!r.ok)return 0;
+    const tail=h.slice(5);for(const line of (await r.text()).split('\n')){const [suf,c]=line.trim().split(':');if(suf===tail)return +c||0}return 0}catch(e){return 0}}
 /* inlogscherm */
 const AUTHT={'Invalid login credentials':'E-mailadres of wachtwoord klopt niet.','Email not confirmed':'Bevestig eerst je e-mailadres via de link in de mail die je kreeg.','User already registered':'Er bestaat al een account met dit e-mailadres. Log in of kies Wachtwoord vergeten.'};
 const authMsg=e=>{const m=String(e&&e.message||e);if(AUTHT[m])return AUTHT[m];if(/rate limit|too many|security purposes/i.test(m))return 'Te veel pogingen of mails kort na elkaar. Wacht even en probeer opnieuw.';if(/password/i.test(m)&&/6|8|characters|weak/i.test(m))return 'Kies een sterker wachtwoord van minstens 8 tekens.';if(/fetch|network/i.test(m))return 'Geen verbinding. Controleer je internet.';return m};
@@ -3499,6 +3506,8 @@ document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='au-form
   if(m!=='reset'&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em||''))return bad('Vul een geldig e-mailadres in.');
   if((m==='signup'||m==='reset')&&pw.length<8)return bad('Kies een wachtwoord van minstens 8 tekens.');if(m==='login'&&!pw)return bad('Vul je wachtwoord in.');
   if(m==='signup'&&!$('#au-nm').value.trim())return bad('Vul je naam in.');if(m==='signup'&&!$('#au-ok').checked)return bad('Duid aan dat je akkoord gaat met de privacyverklaring.');
+  if(m==='signup'||m==='reset'){const w=pwWeak(pw,em);if(w)return bad(w);btn.disabled=true;const n=await pwPwned(pw);btn.disabled=false;
+    if(n>0)return bad('Dit wachtwoord is al eens uitgelekt bij een ander datalek ('+n.toLocaleString('nl-BE')+' keer gezien) en is dus niet veilig. Kies een ander wachtwoord.')}
   btn.disabled=true;const back=location.origin+location.pathname;
   try{if(m==='login'){const {error}=await SBC.auth.signInWithPassword({email:em,password:pw});if(error)throw error}
     else if(m==='signup'){const {data,error}=await SBC.auth.signUp({email:em,password:pw,options:{data:{name:$('#au-nm').value.trim().slice(0,60)},emailRedirectTo:back}});if(error)throw error;
