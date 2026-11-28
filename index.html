@@ -577,6 +577,9 @@ select,input,textarea{background-color:var(--card)!important;border-color:var(--
 .au.pf .pf-m input[type=number]{width:70px;min-height:38px;padding:4px 8px}
 .au.pf .actions{display:flex;gap:10px}.au.pf .actions .btn{width:auto;flex:1}
 .pf fieldset>legend{float:left;width:100%;grid-column:1/-1}
+.au.pf .pf-w{grid-column:1/-1;margin:0 0 10px 30px;padding:8px 10px;border-left:2px solid var(--acc,#c2410c);background:var(--soft,#f4f4f2)}
+.au.pf .pf-w label{display:block;font-size:14px;margin:0 0 4px}.au.pf .pf-w input{min-height:40px}
+.pf-prev{display:block;margin-top:4px;font-size:13px;color:var(--muted,#666)}
 </style>
 </head>
 <body>
@@ -3485,7 +3488,7 @@ function profMats(){const M=PROF.row&&PROF.row.mats;if(!M||typeof MAT==='undefin
   for(const m of MAT){const q=M[m.k];const cb=$('#m-'+m.k);if(!cb)continue;cb.checked=!!q;const w=$('#w-'+m.k);w&&w.classList.toggle('on',!!q);if(q&&!m.loc){const i=$('#q-'+m.k);if(i)i.value=Math.max(1,Math.min(99,+q||1))}}}
 const PFD={};
 function profView(box,step,first){if(!box)return;const r=PROF.row||{},u=ACC.user||{},nm=((u.user_metadata&&u.user_metadata.name)||'').trim().split(/\s+/);
-  if(!PFD.init){Object.assign(PFD,{init:1,first_name:r.first_name||nm[0]||'',last_name:r.last_name||nm.slice(1).join(' ')||'',phone:r.phone||'',business:r.business||'',vat:r.vat||'',city:r.city||'',specialties:(r.specialties||[]).slice(),mats:{...(r.mats||{})}})}
+  if(!PFD.init){Object.assign(PFD,{init:1,first_name:r.first_name||nm[0]||'',last_name:r.last_name||nm.slice(1).join(' ')||'',phone:r.phone||'',business:r.business||'',vat:r.vat||'',city:r.city||'',specialties:(r.specialties||[]).slice(),mats:{...(r.mats||{})},w:{...(r.weights||{})}})}
   const head=first?`<p class="pf-step">Stap ${step} van 2</p>`:'';
   if(step===1){box.innerHTML=`${head}<h2 id="${first?'gate-t':'fi-t'}">${first?'Welkom bij Trainbord':'Profiel en materiaal'}</h2>${first?'<p>Vertel eerst kort wie je bent. Je kan dit later altijd aanpassen via je account.</p>':''}
    <form id="pf-form" class="au pf" data-step="1" data-first="${first?1:''}" novalidate>
@@ -3497,13 +3500,21 @@ function profView(box,step,first){if(!box)return;const r=PROF.row||{},u=ACC.user
    const f={'pf-fn':'first_name','pf-ln':'last_name','pf-ph':'phone','pf-ci':'city','pf-bu':'business','pf-vat':'vat'};for(const k in f)$('#'+k).value=PFD[f[k]];$('#pf-fn').focus();return}
   box.innerHTML=`${head}<h2 id="${first?'gate-t':'fi-t'}">Welk materiaal heb je?</h2><p>Vink aan wat je ter beschikking hebt en hoeveel. De generator gebruikt dit standaard; per training kan je het nog aanpassen.</p>
    <form id="pf-form" class="au pf" data-step="2" data-first="${first?1:''}" novalidate>
-   ${MG.map(([g,gn])=>{const L=MAT.filter(m=>m.g===g);return `<fieldset class="pf-mg"><legend>${esc(gn)}</legend>${L.map(m=>{const q=PFD.mats[m.k];return `<div class="pf-m"><label class="chk"><input type="checkbox" data-pfm="${m.k}"${q?' checked':''}> ${esc(m.n)}</label>${m.loc?'':`<input type="number" inputmode="numeric" min="1" max="99" data-pfq="${m.k}" value="${q||pfQty(m)}" aria-label="Aantal ${esc(m.n)}"${q?'':' disabled'}>`}</div>`}).join('')}</fieldset>`}).join('')}
+   ${MG.map(([g,gn])=>{const L=MAT.filter(m=>m.g===g);return `<fieldset class="pf-mg"><legend>${esc(gn)}</legend>${L.map(m=>{const q=PFD.mats[m.k];return `<div class="pf-m"><label class="chk"><input type="checkbox" data-pfm="${m.k}"${q?' checked':''}> ${esc(m.n)}</label>${m.loc?'':`<input type="number" inputmode="numeric" min="1" max="99" data-pfq="${m.k}" value="${q||pfQty(m)}" aria-label="Aantal ${esc(m.n)}"${q?'':' disabled'}>`}</div>${WCFG[m.k]?`<div class="pf-w" data-pfwrow="${m.k}"${q?'':' hidden'}><label for="pfw-${m.k}">${esc(WCFG[m.k].l)}</label><input id="pfw-${m.k}" data-pfw="${m.k}" maxlength="300" value="${esc(PFD.w[m.k]!=null?PFD.w[m.k]:WCFG[m.k].d)}" placeholder="${esc(WCFG[m.k].d)}" aria-describedby="pfp-${m.k}"><small class="pf-prev" id="pfp-${m.k}" data-pfprev="${m.k}"></small></div>`:''}`}).join('')}</fieldset>`}).join('')}
    <p class="meta" id="pf-cnt"></p><p class="au-msg" id="pf-msg" role="alert"></p><div class="actions"><button type="button" class="btn sec" data-pfback="1">Terug</button><button type="submit" class="btn go">${first?'Klaar':'Opslaan'}</button></div></form>`;
-  pfCount()}
+  pfCount();document.querySelectorAll('#pf-form [data-pfw]').forEach(i=>pfPrev(i.dataset.pfw))}
+function pfCur(){const f=$('#pf-form'),mats={},w={...PFD.w};if(!f)return {mats:PFD.mats,w};for(const cb of f.querySelectorAll('[data-pfm]:checked'))mats[cb.dataset.pfm]=1;for(const i of f.querySelectorAll('[data-pfw]'))w[i.dataset.pfw]=i.value.trim();return {mats,w}}
+function pfPrev(k){const el=document.querySelector(`#pf-form [data-pfprev="${k}"]`);if(!el)return;const c=WCFG[k],pw=pfCur(),kf=x=>String(x).replace('.',',');let t='';
+  if(c.t==='list'||c.t==='plates'){const L=wParse(pw.w[k],c.t==='plates');if(!L.length)t='Nog geen gewichten herkend. Schrijf bv. “2-20 per 2” of “4, 6, 8, 10”.';
+    else if(c.t==='plates'){t=L.map(p=>kf(p.kg)+' kg'+(p.n>1?' ×'+p.n:'')).join(' · ')+(L.some(p=>p.n>1)?' (aantal paren)':'')}
+    else{const u=[...new Set(L.map(x=>x.kg))].sort((a,b)=>a-b);t=u.length+' gewicht'+(u.length>1?'en':'')+': '+(u.length>8?kf(u[0])+' tot '+kf(u[u.length-1])+' kg':u.map(kf).join(', ')+' kg')}}
+  else{const bar=parseFloat(String(pw.w[k]||'').replace(',','.'));if(!(bar>=0)){t='Vul een getal in, bv. 20.'}else if(!pw.mats.plates){t='Vink ook halterschijven aan, dan weet de app welke gewichten je op de stang kan leggen.'}
+    else{const r=loadsKey(k,{mats:{...pw.mats,[k]:1},w:pw.w});t=r?'Met jouw schijven: '+kf(r.loads[0])+' tot '+kf(r.loads[r.loads.length-1])+' kg, kleinste stap '+kf(Math.min(...r.loads.slice(1).map((x,i)=>Math.round((x-r.loads[i])*100)/100)))+' kg.':'Vul je halterschijven in.'}}
+  el.textContent=t}
 function pfCount(){const n=document.querySelectorAll('#pf-form [data-pfm]:checked').length,c=$('#pf-cnt');if(c)c.textContent=n?n+' soorten materiaal gekozen.':'Niets aangevinkt: je krijgt trainingen zonder materiaal.'}
 function pfRead(){const f=$('#pf-form');if(!f)return;if(f.dataset.step==='1'){Object.assign(PFD,{first_name:$('#pf-fn').value.trim(),last_name:$('#pf-ln').value.trim(),phone:$('#pf-ph').value.trim(),city:$('#pf-ci').value.trim(),business:$('#pf-bu').value.trim(),vat:$('#pf-vat').value.trim().toUpperCase().replace(/\s+/g,''),specialties:[...f.querySelectorAll('[name=pf-sp]:checked')].map(x=>x.value)})}
-  else{const m={};for(const cb of f.querySelectorAll('[data-pfm]:checked')){const k=cb.dataset.pfm,def=MAT.find(x=>x.k===k),q=f.querySelector(`[data-pfq="${k}"]`);m[k]=def&&def.loc?999:Math.max(1,Math.min(99,parseInt(q&&q.value)||1))}PFD.mats=m}}
-async function pfSave(first){const row={first_name:PFD.first_name.slice(0,60),last_name:PFD.last_name.slice(0,60),phone:PFD.phone.slice(0,30),business:PFD.business.slice(0,100),vat:PFD.vat.slice(0,20),city:PFD.city.slice(0,60),specialties:PFD.specialties,mats:PFD.mats,onboarded_at:(PROF.row&&PROF.row.onboarded_at)||new Date().toISOString()};
+  else{for(const i of f.querySelectorAll('[data-pfw]'))PFD.w[i.dataset.pfw]=i.value.trim().slice(0,300);const m={};for(const cb of f.querySelectorAll('[data-pfm]:checked')){const k=cb.dataset.pfm,def=MAT.find(x=>x.k===k),q=f.querySelector(`[data-pfq="${k}"]`);m[k]=def&&def.loc?999:Math.max(1,Math.min(99,parseInt(q&&q.value)||1))}PFD.mats=m}}
+async function pfSave(first){const row={first_name:PFD.first_name.slice(0,60),last_name:PFD.last_name.slice(0,60),phone:PFD.phone.slice(0,30),business:PFD.business.slice(0,100),vat:PFD.vat.slice(0,20),city:PFD.city.slice(0,60),specialties:PFD.specialties,mats:PFD.mats,weights:Object.fromEntries(Object.entries(PFD.w).filter(([k])=>PFD.mats[k]||k==='plates'&&PFD.mats.plates)),onboarded_at:(PROF.row&&PROF.row.onboarded_at)||new Date().toISOString()};
   if(window.__TB_TESTDB){PROF.row={...row};window.__TB_TESTDB.prof=PROF.row}else{const {error}=await SBC.from('trainer_profiles').upsert({trainer_id:ACC.uid,...row},{onConflict:'trainer_id'});if(error)throw error;PROF.row={...PROF.row,...row}
     const full=(row.first_name+' '+row.last_name).trim();if(full&&full!==((ACC.user.user_metadata||{}).name||'')){try{const {data}=await SBC.auth.updateUser({data:{name:full}});if(data&&data.user)ACC.user=data.user}catch(x){}}}
   profMats();if(typeof accReady==='function'&&first){}const nm=(row.first_name+' '+row.last_name).trim();if(nm){$('#acct-n').textContent=nm}}
@@ -3515,7 +3526,9 @@ document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='pf-form
   catch(err){msg.textContent='Opslaan mislukt: '+authMsg(err);btn.disabled=false}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pfback]');if(b){pfRead();profView(b.closest('form').parentElement,1,!!b.closest('form').dataset.first);return}
   if(e.target.closest('#au-prof')){ficheBack=document.activeElement;PFD.init=0;profView($('#fi-body'),1,false);$('#fiche').classList.add('on')}});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.pfm){const q=document.querySelector(`#pf-form [data-pfq="${t.dataset.pfm}"]`);if(q)q.disabled=!t.checked;pfCount()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.pfm){const k=t.dataset.pfm,q=document.querySelector(`#pf-form [data-pfq="${k}"]`);if(q)q.disabled=!t.checked;const r=document.querySelector(`#pf-form [data-pfwrow="${k}"]`);if(r)r.hidden=!t.checked;pfCount();
+    document.querySelectorAll('#pf-form [data-pfw]').forEach(i=>pfPrev(i.dataset.pfw))}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.pfw){const k=t.dataset.pfw;pfPrev(k);if(k==='plates')['lh','ez','smith','beenpers','slee'].forEach(pfPrev)}});
 
 /* agenda-abonnement: geheime link per trainer, gelezen door de edge function 'agenda' */
 const CAL={tok:null,dur:60};
@@ -3686,15 +3699,47 @@ const prLbl={kg:'Gewicht-PR',e1:'1RM-PR',reps:'Herhalingen-PR'};
 /* deload: 3 trainingen na elkaar op hetzelfde topgewicht zonder vooruitgang (geen extra gewicht, geen extra herhalingen op dat gewicht) */
 const DELOAD_N=3,DELOAD_PCT=.10;
 const kgStep=kg=>kg>=20?2.5:kg>=8?1:.5;
+/* ---------- beschikbare gewichten van de trainer (profiel) → haalbare belastingen per oefening ---------- */
+const WCFG={db:{t:'list',l:'Welke dumbbells heb je? (kg per dumbbell)',d:'2-20 per 2'},kb:{t:'list',l:'Welke kettlebells? (kg)',d:'8, 12, 16, 20, 24'},mb:{t:'list',l:'Welke medicijnballen? (kg)',d:'3, 5, 7'},
+  slam:{t:'list',l:'Welke slam balls? (kg)',d:'6, 10'},wb:{t:'list',l:'Welke wall balls? (kg)',d:'6, 9'},zak:{t:'list',l:'Welke sandbags? (kg)',d:'10, 20'},vest:{t:'list',l:'Welke gewichtsvesten? (kg)',d:'10'},polsg:{t:'list',l:'Welke gewichtjes? (kg)',d:'1, 2'},
+  plates:{t:'plates',l:'Welke schijven heb je? (gewicht × aantal paren)',d:'1,25×1, 2,5×1, 5×1, 10×1, 15×1, 20×2'},
+  lh:{t:'bar',l:'Gewicht van de langhalterstang (kg)',d:'20'},ez:{t:'bar',l:'Gewicht van de EZ-stang (kg)',d:'10'},smith:{t:'bar',l:'Gewicht van de stang van de Smith machine (kg)',d:'15'},
+  beenpers:{t:'bar',l:'Gewicht van de slede zonder schijven (kg)',d:'0'},slee:{t:'bar',l:'Gewicht van de sled zonder schijven (kg)',d:'0'},
+  kabel:{t:'list',l:'Gewichtsstapel kabelstation (van-tot per stap)',d:'2,5-50 per 2,5'},rugm:{t:'list',l:'Gewichtsstapel rugtoestellen (van-tot per stap)',d:'5-100 per 5'},
+  beenm:{t:'list',l:'Gewichtsstapel beentoestellen (van-tot per stap)',d:'5-100 per 5'},bovm:{t:'list',l:'Gewichtsstapel borst-, schouder- en armtoestellen',d:'5-80 per 5'},toestel:{t:'list',l:'Gewichtsstapel andere toestellen',d:'5-100 per 5'}};
+const r2=x=>Math.round(x*100)/100;
+/* "2-30 per 2", "4, 6, 8", "2,5-50 per 2,5", "20×2" → lijst; komma als decimaalteken alleen bij ,5 ,25 ,75 zonder spatie */
+function wParse(str,plates){str=String(str||'').toLowerCase().replace(/(\d),(5|25|75)(?!\d)/g,'$1.$2').replace(/\s+tot\s+/g,'-').replace(/–|—/g,'-').replace(/\s*(per|stap|step)\s*/g,'/');
+  const out=[];for(const tok of str.split(/[,;\s]+(?![\/x×*-])/).map(t=>t.trim()).filter(Boolean)){
+    let m=tok.match(/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?$/);
+    if(m){let a=+m[1],b=+m[2],st=m[3]?+m[3]:(b<=10?1:2);if(b<a)[a,b]=[b,a];if(!(st>0))continue;for(let x=a,i=0;x<=b+1e-9&&i<400;x+=st,i++)out.push({kg:r2(x),n:1});continue}
+    m=tok.match(/^(\d+(?:\.\d+)?)(?:[x×*](\d{1,2}))?$/);if(m&&+m[1]>0&&+m[1]<=500)out.push({kg:+m[1],n:plates&&m[2]?Math.max(1,+m[2]):1})}
+  return out}
+function profW(){return typeof PROF!=='undefined'&&PROF.row?{mats:PROF.row.mats||{},w:PROF.row.weights||{}}:null}
+const LOADK=['db','kb','lh','ez','smith','beenpers','slee','kabel','rugm','beenm','bovm','toestel','mb','slam','wb','zak','vest','polsg','plates'];
+function loadsKey(k,pw){const c=WCFG[k];if(!c||!pw||!pw.mats[k])return null;
+  if(c.t==='list'){const L=[...new Set(wParse(pw.w[k]).map(x=>x.kg))].sort((a,b)=>a-b);return L.length?{k,loads:L}:null}
+  if(c.t==='plates'){const L=[...new Set(wParse(pw.w.plates,true).map(x=>x.kg))].sort((a,b)=>a-b);return L.length?{k,loads:L}:null}
+  if(!pw.mats.plates)return null;const P=wParse(pw.w.plates,true);if(!P.length)return null;const bar=Math.max(0,parseFloat(String(pw.w[k]??c.d).replace(',','.'))||0);
+  /* alle totalen: stang + 2 × (som van schijven, per kant max. het aantal paren), in stappen van 0,25 kg */
+  let can=new Set([0]);for(const p of P){const u=Math.round(p.kg*4);for(let i=0;i<p.n;i++){const nx=new Set(can);for(const v of can)if(v+u<=1600)nx.add(v+u);can=nx}}
+  return {k,bar,loads:[...new Set([...can].map(v=>r2(bar+2*v/4)))].sort((a,b)=>a-b)}}
+function loadsFor(name,pw){pw=pw||profW();if(!pw)return null;const ex=libEx(name);if(!ex)return null;const keys=[].concat(ex.m||[]).flatMap(x=>String(x).split('|'));
+  for(const k of LOADK){if(!keys.includes(k))continue;const r=loadsKey(k,pw);if(r)return r}return null}
+const nextUp=(L,kg)=>L.find(x=>x>kg+1e-9),nextDown=(L,kg)=>{let r=null;for(const x of L)if(x<=kg+1e-9)r=x;return r};
 const topReps=x=>x.sets.filter(s=>s.kg===x.m.top).reduce((a,s)=>a+s.reps,0);
 function stall(list){if(list.length<DELOAD_N)return 0;const last=list[list.length-1];if(last.m.bw)return 0;let n=1;
   for(let i=list.length-2;i>=0;i--){const x=list[i],nx=list[i+1];if(x.m.top!==last.m.top)break;if(topReps(nx)>topReps(x))break;n++}return n}
-function suggest(list,reps){if(!list)return null;if(!Array.isArray(list))list=[list];const last=list[list.length-1];if(!last)return null;const lo=repLo(reps),hi=repHi(reps),m=last.m;
+function suggest(list,reps,name){const LD=name?loadsFor(name):null;if(!list)return null;if(!Array.isArray(list))list=[list];const last=list[list.length-1];if(!last)return null;const lo=repLo(reps),hi=repHi(reps),m=last.m;
   if(m.bw){const hit=last.sets.every(s=>s.reps>=hi);return hit?{txt:`Alle sets ${hi}+ herhalingen: maak het zwaarder (extra gewicht of moeilijkere variant)`}:{reps:Math.min(hi,m.rmax+1),txt:`Mik op ${Math.min(hi,m.rmax+1)} herhalingen per set`}}
   const work=last.sets.filter(s=>s.kg===m.top),hit=work.length&&work.every(s=>s.reps>=hi);
-  if(hit){const inc=kgStep(m.top);return {kg:m.top+inc,reps:lo,txt:`Alle werksets ${hi}+ herhalingen: verhoog naar ${kgf(m.top+inc)} kg × ${lo}`}}
+  if(hit){if(LD){const L=LD.loads,nx=nextUp(L,m.top);
+      if(nx==null){const r=Math.min(100,hi+3);return {kg:m.top,reps:r,max:true,txt:`Alle werksets ${hi}+ herhalingen, maar ${kgf(m.top)} kg is het zwaarste dat je hebt. Maak het zwaarder zonder extra gewicht: mik op ${r} herhalingen, zak trager (3 s) of kies een moeilijkere variant.`}}
+      const jump=(nx-m.top)/Math.max(m.top,1),rr=jump>.12?Math.max(1,lo-2):lo;
+      return {kg:nx,reps:rr,txt:`Alle werksets ${hi}+ herhalingen: verhoog naar ${kgf(nx)} kg × ${rr}${jump>.12?` (met jouw materiaal is de volgende stap groot: +${kgf(r2(nx-m.top))} kg, dus begin met minder herhalingen)`:''}`}}
+    const inc=kgStep(m.top);return {kg:m.top+inc,reps:lo,txt:`Alle werksets ${hi}+ herhalingen: verhoog naar ${kgf(m.top+inc)} kg × ${lo}`}}
   const n=stall(list);
-  if(n>=DELOAD_N){const st=kgStep(m.top);let kg=Math.round(m.top*(1-DELOAD_PCT)/st)*st;if(kg>=m.top)kg=m.top-st;kg=Math.max(0,Math.round(kg*100)/100);
+  if(n>=DELOAD_N){let kg;if(LD){const L=LD.loads;kg=nextDown(L,m.top*(1-DELOAD_PCT));if(kg==null||kg>=m.top)kg=nextDown(L,m.top-.01);if(kg==null)kg=L[0]}else{const st=kgStep(m.top);kg=Math.round(m.top*(1-DELOAD_PCT)/st)*st;if(kg>=m.top)kg=m.top-st;kg=Math.max(0,Math.round(kg*100)/100)}
     return {kg,reps:hi,deload:true,txt:`Deload: ${n} trainingen na elkaar geen vooruitgang op ${kgf(m.top)} kg. Ga ongeveer 10% lichter: ${kgf(kg)} kg × ${hi}, en bouw daarna weer op.`}}
   return {kg:m.top,txt:`Blijf op ${kgf(m.top)} kg en mik op +1 herhaling per set (doel ${hi})${n===DELOAD_N-1?'. Lukt dat niet, dan volgt een deload':''}`}}
 const setsTxt=sets=>sets.map(s=>s.kg>0?`${kgf(s.kg)}×${s.reps}`:`${s.reps}`).join(' · ');
@@ -4059,7 +4104,7 @@ function vSession(id){const L=liveLoad(id);if(!L)return `<div class="co-empty"><
     <p class="meta">Gepland: ${esc(dfmt(L.plannedAt,'w')+' om '+tfmt(L.plannedAt))} · ${esc(cl.map(cName).join(' & '))}</p>
     <div class="actions"><button type="button" class="btn go" data-startplan="${esc(id)}">Nu starten</button><button type="button" class="btn sec" data-sdel="1">Verwijderen</button></div></div>
     <section class="part"><h3>Oefeningen</h3>${(L.ex||[]).length?`<ol class="list co-plan">${L.ex.map(e=>`<li><span class="t">${e.sets}×</span><span><b>${esc(e.n)}</b><span class="sub">${esc(e.reps)} herhalingen${e.kg!=null?' · '+kgf(e.kg)+' kg':''}${e.rest?' · rust '+mmss(e.rest):''}${e.note?' · '+esc(e.note):''}</span></span></li>`).join('')}</ol>`:'<p class="meta">Lege training: je kiest de oefeningen tijdens de sessie.</p>'}</section></div>`;
-  const colHTML=(e,xi,cid,k)=>{const log=(e.log&&e.log[cid])||[],hl=exHist(cid,e.n,L.start).filter(x=>x.sid!==L.id),last=hl[hl.length-1]||null,sg=last&&suggest(hl,e.reps),pr=sessPRs(L,cid,e),c=CO.clients.get(cid);
+  const colHTML=(e,xi,cid,k)=>{const log=(e.log&&e.log[cid])||[],hl=exHist(cid,e.n,L.start).filter(x=>x.sid!==L.id),last=hl[hl.length-1]||null,sg=last&&suggest(hl,e.reps,e.n),pr=sessPRs(L,cid,e),c=CO.clients.get(cid);
     return `<div class="co-col" data-k="${k}">${duo?`<p class="co-who">${avatar(c,28)}<b>${esc(cFirst(c))}</b>${pr?` <span class="co-pr">${prLbl[pr.type]}</span>`:''}</p>`:pr?`<p class="co-who"><span class="co-pr">${prLbl[pr.type]}: ${esc(prTxt(pr))}</span></p>`:''}
      <p class="co-prev">${last?`<b>Vorige keer</b> (${esc(dfmt(last.t))}): ${esc(setsTxt(last.sets))}`:'<b>Eerste keer</b>: nog geen vorige prestatie'}</p>
      ${last&&last.pain?`<p class="co-pain">Vorige keer pijn: ${esc(painTxt(last.pain))}</p>`:''}${e.pain&&e.pain[cid]?`<p class="co-pain now">Pijn gemeld: ${esc(painTxt(e.pain[cid]))} <button type="button" class="co-link" data-painx="${xi}:${esc(cid)}">wissen</button></p>`:''}
@@ -4177,7 +4222,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button,[
   if(D.painx){const [x,c]=LX(D.painx),e=L.ex[+x];if(e&&e.pain){delete e.pain[c];liveChange();sessRerender()}return}
   if(D.addset){const [x,c]=LX(D.addset),e=L.ex[+x],l=e.log[c]||(e.log[c]=[]),p=l[l.length-1];l.push({kg:p?p.kg:e.kg,reps:p?p.reps:repLo(e.reps),rpe:null,ok:false});liveChange();return sessRerender()}
   if(D.rmset){const [x,c]=LX(D.rmset),l=L.ex[+x].log[c];if(l&&l.length>1){if(l[l.length-1].ok&&!sure(b,'✓?'))return;l.pop();liveChange();sessRerender()}return}
-  if(D.apply){const [x,c]=LX(D.apply),e=L.ex[+x],sg=suggest(exHist(c,e.n,L.start).filter(x=>x.sid!==L.id),e.reps);if(!sg)return;for(const st of e.log[c]||[])if(!st.ok){if(sg.kg!=null)st.kg=sg.kg;if(sg.reps!=null)st.reps=sg.reps}liveChange();toast('Voorstel ingevuld');return sessRerender()}
+  if(D.apply){const [x,c]=LX(D.apply),e=L.ex[+x],sg=suggest(exHist(c,e.n,L.start).filter(x=>x.sid!==L.id),e.reps,e.n);if(!sg)return;for(const st of e.log[c]||[])if(!st.ok){if(sg.kg!=null)st.kg=sg.kg;if(sg.reps!=null)st.reps=sg.reps}liveChange();toast('Voorstel ingevuld');return sessRerender()}
   if(D.rmx!==undefined){const e=L.ex[+D.rmx];if(!e)return;if(L.clients.some(c=>doneSets(e.log&&e.log[c]).length)&&!sure(b,'✓?'))return;L.ex.splice(+D.rmx,1);liveChange();return sessRerender()}
   if(D.sdel){if(!sure(b))return;const id=L.id;CO.live=null;clearTimeout(LST);LST=null;restStop();CO.sess.delete(id);CO.hv++;try{localStorage.removeItem(LBK+id)}catch(e){}try{await coDel(id);toast('Training verwijderd')}catch(e){toast('Verwijderen mislukt')}return coGo('',true)}
 });
@@ -4274,7 +4319,7 @@ $('#out').innerHTML='<p class="meta">Oefeningen laden…</p>';
 const EXP=(window.fetch?fetch('oefeningen.json'):Promise.reject()).then(r=>r.ok?r.json():[]).then(d=>{if(Array.isArray(d))addEx(d)}).catch(()=>{}).finally(()=>{EXREADY=true;if(!$('#app').hidden)run()});
 {const h=location.hash.slice(1);if(isCoachHash(h))showCoach(h);else if(MODES[h]&&h!=='pilates'){setMode(h,false)}else goHome(false)}
 accInit();
-window.__tb={SBMAP,CO,coGo,hist,prsOf,suggest,met,clientPRs,progState,libSearch,ACC,snapP,reviveP,openSaved,TH,LES,get CI(){return CI},openItem,AT,ANP,AMAP,DOEL,FOC,focusOk,C,setSeg,addEx,generate,readOpts,FICHE,ficheOf,ficheHTML,openFiche,closeFiche,EX,timeline:()=>timeline(),get P(){return P}};
+window.__tb={SBMAP,CO,coGo,hist,prsOf,suggest,loadsFor,loadsKey,wParse,met,clientPRs,progState,libSearch,ACC,snapP,reviveP,openSaved,TH,LES,get CI(){return CI},openItem,AT,ANP,AMAP,DOEL,FOC,focusOk,C,setSeg,addEx,generate,readOpts,FICHE,ficheOf,ficheHTML,openFiche,closeFiche,EX,timeline:()=>timeline(),get P(){return P}};
 }
 </script>
 </body>
