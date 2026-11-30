@@ -3117,7 +3117,24 @@ function ensureMust(o,P0){P0.mustMiss=[];const must=o.must||[];
       const cx={...b.ctx,goal:sp.s.goal||b.ctx.goal,focus:sp.s.focus||b.ctx.focus,must:k};
       const c=choose(o,cx,rem,used,null,null)||choose(o,{...cx,focus:'full'},rem,used,null,null);
       if(c){c.goal=cx.goal;c.focus=sp.s.focus;b.st[sp.i]=c;done=true;break}}
-    if(!done)P0.mustMiss.push(MN[k].n)}}
+    if(!done)P0.mustMiss.push({n:MN[k].n,why:mustWhy(o,P0,k)})}}
+/* waarom een verplicht materiaal er niet in kon: de eerste voorwaarde die alle oefeningen met dit materiaal tegenhoudt */
+function mustWhy(o,P0,k){const sp=SPACE[o.space],ban=o.injall?o.people.map(p=>p.t).join(''):'';
+  let c=EX.filter(ex=>ex.m.some(g=>g.split('|').includes(k)));
+  if(!c.length)return 'er zijn nog geen oefeningen met dit materiaal.';
+  const spOk=ex=>!(ex.f.includes('r')&&sp.lv<2)&&!(ex.f.includes('m')&&sp.lv<1)&&!(ex.f.includes('o')&&o.space!=='buiten')&&!(ex.f.includes('w')&&!sp.w);
+  let n=c.filter(spOk);if(!n.length){const f=c.map(ex=>ex.f).join('');
+    return `de oefeningen hebben meer ruimte nodig dan “${sp.n}”. Kies ${f.includes('o')?'Buiten':f.includes('r')?'Turnzaal of Buiten':f.includes('m')?'Turnzaal, Buiten of Fitnesszaal':'een ruimte met een muur'} bij Ruimte.`}
+  c=n;n=c.filter(ex=>!(ex.lvl==='expert'&&o.level!=='gevorderd'));if(!n.length)return 'er zijn alleen oefeningen voor gevorderden. Zet Niveau op Gevorderd.';
+  c=n;n=c.filter(ex=>!(ban&&hits(ex,ban)));if(!n.length)return `alle oefeningen botsen met de blessures die voor de hele groep gelden (${[...new Set(ban)].map(x=>INJN[x]).join(', ')}). Zet “Vervang deze oefeningen voor de hele groep” uit, of pas de blessures aan.`;
+  c=n;const B=P0.blocks.filter(b=>c.some(ex=>!(b.ctx.reps&&(isStatic(ex)||ex.f.includes('r')))));
+  if(!B.length)return 'in EMOM, AMRAP, piramide en estafette passen alleen oefeningen met herhalingen. Geef een ander blok een andere vorm, bv. Stations-circuit.';
+  const have=o.mats[k]||0,need=Math.min(...B.map(b=>MN[k].mach&&b.ctx.mach1?1:b.ctx.need));
+  if(have<need){const nb=B.find(b=>(MN[k].mach&&b.ctx.mach1?1:b.ctx.need)===need);
+    return `je hebt er ${have}, maar in het blok “${FORM[nb.v].n}” doen ${need} mensen deze oefening tegelijk. Zet het aantal op minstens ${need} (Materiaal aanpassen), ${nb.v==='circuit'?'of zet meer stations in het circuit: dan staan er minder mensen per station.':'of kies voor dit blok Stations-circuit of A/B-wissel in duo’s: dan wisselen ze af en heb je er minder nodig.'}`}
+  const slots=P0.blocks.reduce((a,b)=>a+b.st.length,0);
+  if(slots<=(o.must||[]).length)return `je duidde ${(o.must||[]).length} materialen aan, maar de kern heeft maar ${slots} oefeningen. Voeg oefeningen of een blok toe, of duid minder materialen aan.`;
+  return 'het materiaal is al verdeeld over de andere oefeningen van een circuit. Verhoog het aantal, of voeg een oefening toe.'}
 function remFor(o,ctx,list){const rem={...o.mats};if(ctx.cum)for(const s of list)for(const a of s.use)rem[a]-=MN[a].mach?Math.min(rem[a],ctx.need):ctx.need;return rem}
 function ctxOf(o,P,b){const v=b.v;
   const F=FORM[v],cnt0=v==='circuit'?(+b.e||autoS(o.n)):v==='tabata'?Math.min(16,b.r*(+b.e||2)):Math.max(2,Math.min(F.emax||10,+b.e||F.e||4));
@@ -3289,7 +3306,7 @@ function render(){
     <div class="actions"><button type="button" class="btn go" id="start">Start training</button><button type="button" class="btn sec" id="again">Nieuwe variant</button><button type="button" class="btn sec" id="copy">Kopieer als tekst</button><button type="button" class="btn sec" id="savew">Opslaan</button><button type="button" class="btn sec" id="towo">Als workout voor klanten</button></div></div>
   ${injNote?`<div class="part" style="padding-bottom:6px">${injNote}</div>`:''}
   ${P.wu.length?`<section class="part"><h3>Opwarming <small>${mmss(P.wuT)}</small></h3><ol class="list">${P.wu.map(li).join('')}</ol></section>`:''}
-  <section class="part"><h3>Kern <small>${mmss(P.kernT)}</small></h3>${P.blocks.length>1?`<p class="meta">${P.BB/60} min ombouwen en drinken tussen de blokken.</p>`:''}${P.relax?'<p class="warn">Niet genoeg geschikte oefeningen voor deze focus, blessures en dit materiaal. Sommige oefeningen passen daarom niet helemaal. Kies minder oefeningen of stations, voeg materiaal toe of zet "voor de hele groep" uit.</p>':''}${P.warn?`<p class="warn">${esc(P.warn)}</p>`:''}${P.mustMiss&&P.mustMiss.length?`<p class="warn">Niet gelukt om ${esc(P.mustMiss.join(' en '))} te gebruiken: geen oefening met dit materiaal past bij de gekozen focus, ruimte, niveau of blessures.</p>`:''}${blocksHTML}</section>
+  <section class="part"><h3>Kern <small>${mmss(P.kernT)}</small></h3>${P.blocks.length>1?`<p class="meta">${P.BB/60} min ombouwen en drinken tussen de blokken.</p>`:''}${P.relax?'<p class="warn">Niet genoeg geschikte oefeningen voor deze focus, blessures en dit materiaal. Sommige oefeningen passen daarom niet helemaal. Kies minder oefeningen of stations, voeg materiaal toe of zet "voor de hele groep" uit.</p>':''}${P.warn?`<p class="warn">${esc(P.warn)}</p>`:''}${P.mustMiss&&P.mustMiss.length?`<div class="warn"><b>Niet alle materialen die je zeker wil gebruiken, konden erin:</b><ul style="margin:6px 0 0;padding-left:20px">${P.mustMiss.map(m=>`<li><b>${esc(m.n)}</b>: ${esc(m.why)}</li>`).join('')}</ul></div>`:''}${blocksHTML}</section>
 ${(()=>{const t=TH.active();return t?`<section class="part"><h3>${t.ic} Thema-uitdaging <small>optioneel</small></h3><p><b>${esc(t.chal[0])}</b>: ${esc(t.chal[1])}</p><p class="meta">Gebruik dit als afsluiter van de kern, in plaats van de laatste minuten van het laatste blok.</p></section>`:''})()}
   ${P.cd.length?`<section class="part"><h3>Cooling-down <small>${mmss(P.cdT)}</small></h3><ol class="list">${P.cd.map(li).join('')}</ol></section>`:''}
   <section class="part"><h3>Klaarzetten</h3>${(()=>{const m=matList(P);return m.length?`<ul class="mlist">${m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${P.blocks.length>1?'<p class="meta" style="margin-top:8px">Wat je maximaal nodig hebt voor één blok. Tussen de blokken bouw je om.</p>':''}`:'<p class="meta">Geen materiaal nodig.</p>'})()}</section>
