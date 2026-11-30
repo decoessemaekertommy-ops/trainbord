@@ -100,6 +100,11 @@ export const MATERIALS: Material[] = [
   "g": "basis"
  },
  {
+  "k": "blaze",
+  "n": "BlazePods / reactielichten",
+  "g": "basis"
+ },
+ {
   "k": "paral",
   "n": "Parallettes / push-up handles",
   "g": "basis"
@@ -216,6 +221,11 @@ export const MATERIALS: Material[] = [
  {
   "k": "roller",
   "n": "Foamrollers",
+  "g": "balans"
+ },
+ {
+  "k": "pring",
+  "n": "Pilatesringen",
   "g": "balans"
  },
  {

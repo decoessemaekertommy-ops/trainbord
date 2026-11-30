@@ -6,4 +6,4 @@
 :HL["/trainbord/v2/_next/static/media/barlow_latin_600_normal-s.p.20ymm9zt6h9oi.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/trainbord/v2/_next/static/media/barlow_latin_700_normal-s.p.3vb5yshewhzs1.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"ECa5wp9obqGFcmMCN2L9f","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"j6SdiNW8vZb9O-BUFZBft","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
