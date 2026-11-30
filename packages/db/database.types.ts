@@ -1629,6 +1629,42 @@ export type Database = {
         }
         Relationships: []
       }
+      training_maxes: {
+        Row: {
+          athlete_id: string
+          exercise_key: string | null
+          exercise_name: string
+          id: string
+          kg: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          athlete_id: string
+          exercise_name: string
+          id?: string
+          kg: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          athlete_id?: string
+          exercise_name?: string
+          id?: string
+          kg?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_maxes_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       water_tracking: {
         Row: {
           athlete_id: string

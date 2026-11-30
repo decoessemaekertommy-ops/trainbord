@@ -2,19 +2,20 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { type Target, clock, prescription, sections } from '@trainbord/core/workout';
+import { type LastTime, type Suggestion, suggestLoad } from '@trainbord/core/progression';
+import { type Target, prescription, sections } from '@trainbord/core/workout';
 import { type Kind, formatLabel, fullName, kindBorder, kinds } from '@/lib/data';
 import { useRole } from '@/lib/role';
 import { supabase } from '@/lib/supabase';
+import { DoneToggle, type LoggedSet, SetLogger } from './logger';
 
 // One session, readable at a glance: what, when, for whom, from which program, and per exercise the
 // target as big figures. Opened from the calendar by coach and athlete; prints cleanly for the gym floor.
 
-type Set = { position: number; reps: number | null; load_kg: number | null; duration_s: number | null; distance_m: number | null; completed: boolean };
-type Ex = { id: string; position: number; exercise_name: string; notes: string; target: Target; workout_sets: Set[] };
+type Ex = { id: string; position: number; exercise_name: string; notes: string; target: Target; workout_sets: LoggedSet[] };
 type Person = { first_name: string; last_name: string };
 type W = {
-  id: string; title: string; kind: Kind; format: string; status: string; scheduled_at: string | null; planned_minutes: number;
+  id: string; athlete_id: string; title: string; kind: Kind; format: string; status: string; scheduled_at: string | null; started_at: string | null; planned_minutes: number;
   group_id: string | null; notes: string; athletes: Person | null; workout_exercises: Ex[];
   plan_workouts: { plan_id: string; week: number; day: number | null; title: string; notes: string; plans: { title: string; duration_weeks: number | null } | null } | null;
 };
@@ -32,27 +33,60 @@ function Workout() {
   const coach = useRole() === 'coach';
   const [w, setW] = useState<W | null>(null);
   const [people, setPeople] = useState<string[]>([]);
+  const [sugg, setSugg] = useState<Map<string, Suggestion | null>>(new Map());
+  const [v, setV] = useState(0);   // bumped after a 1RM is saved: reload and recompute the weights
+  const [finishing, setFinishing] = useState(false);
+  const [loads, setLoads] = useState(0);   // set rows start over each time fresh data (and weights) arrive
   const [error, setError] = useState('');
 
   useEffect(() => {
     let live = true;
     (async () => {
       const { data, error } = await supabase.from('workouts')
-        .select('id, title, kind, format, status, scheduled_at, planned_minutes, group_id, notes, athletes(first_name, last_name), '
-          + 'workout_exercises(id, position, exercise_name, notes, target, workout_sets(position, reps, load_kg, duration_s, distance_m, completed)), '
+        .select('id, athlete_id, title, kind, format, status, scheduled_at, started_at, planned_minutes, group_id, notes, athletes(first_name, last_name), '
+          + 'workout_exercises(id, position, exercise_name, notes, target, workout_sets(id, position, kind, reps, load_kg, duration_s, distance_m, completed)), '
           + 'plan_workouts(plan_id, week, day, title, notes, plans(title, duration_weeks))')
         .eq('id', id).maybeSingle();
       if (!live) return;
       if (error || !data) return setError('This workout could not be found. It may have been deleted.');
       const wo = data as unknown as W;
+      const sug = await suggestions(wo);
+      if (!live) return;
+      setSugg(sug);
       setW(wo);
+      setLoads((n) => n + 1);
       if (wo.group_id) {
         const { data: all } = await supabase.from('workouts').select('athletes(first_name, last_name)').eq('group_id', wo.group_id);
         if (live) setPeople(((all ?? []) as unknown as { athletes: Person | null }[]).map((x) => fullName(x.athletes)).sort());
       } else setPeople([fullName(wo.athletes)]);
     })();
     return () => { live = false; };
-  }, [id]);
+  }, [id, v]);
+
+  // first logged set starts the workout; finishing it records PRs and feeds next time's weights
+  async function started() {
+    if (!w || w.status !== 'planned') return;
+    const at = new Date().toISOString();
+    const { error } = await supabase.from('workouts').update({ status: 'in_progress', started_at: at }).eq('id', w.id);
+    if (!error) setW({ ...w, status: 'in_progress', started_at: at });
+  }
+  async function finish() {
+    if (!w) return;
+    setFinishing(true);
+    const now = new Date();
+    const start = w.started_at ?? new Date(now.getTime() - w.planned_minutes * 60e3).toISOString();
+    const { error } = await supabase.from('workouts').update({ status: 'completed', started_at: start, ended_at: now.toISOString() }).eq('id', w.id);
+    setFinishing(false);
+    if (error) return setError('The workout could not be finished. Try again.');
+    setW({ ...w, status: 'completed', started_at: start });
+  }
+  async function saveOneRm(exercise: string, kg: number) {
+    if (!w) return 'Not loaded.';
+    const { error } = await supabase.from('training_maxes').upsert({ athlete_id: w.athlete_id, exercise_name: exercise, kg }, { onConflict: 'athlete_id,exercise_key' });
+    if (error) return 'The 1RM could not be saved. Try again.';
+    setV((x) => x + 1);
+    return null;
+  }
 
   if (error) return <p role="alert" className="text-danger">{error} <Link href="/app/calendar" className="underline">Back to the calendar</Link></p>;
   if (!w) return <p className="text-muted">Loading workout…</p>;
@@ -115,26 +149,41 @@ function Workout() {
         <section key={s.key} className="mt-10 break-inside-avoid">
           <h2 className="border-b border-line pb-2 text-xl uppercase text-muted">{SECTION[s.key]}</h2>
           <ol>
-            {s.items.map((e) => { no++; return <Row key={e.id} n={no} e={e} />; })}
+            {s.items.map((e) => {
+              no++;
+              const strength = !!(e.target.reps_max ?? e.target.reps_min);
+              return (
+                <Row key={e.id} n={no} e={e}>
+                  {strength
+                    ? <SetLogger workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets} suggestion={sugg.get(e.id) ?? null} onLogged={started} onOneRm={saveOneRm} />
+                    : <DoneToggle workoutId={w.id} exId={e.id} target={e.target} sets={e.workout_sets} onLogged={started} />}
+                </Row>
+              );
+            })}
           </ol>
         </section>
       ))}
+
+      {ex.length > 0 && (
+        <div className="mt-10 flex flex-wrap items-center gap-4 print:hidden">
+          {w.status === 'completed'
+            ? <p className="text-turf">Workout finished. The weights for next time are worked out from what was logged.</p>
+            : <button onClick={finish} disabled={finishing} className="btn btn-primary">{finishing ? 'Saving…' : 'Finish workout'}</button>}
+        </div>
+      )}
     </article>
   );
 }
 
-function Row({ n, e }: { n: number; e: Ex }) {
+function Row({ n, e, children }: { n: number; e: Ex; children?: React.ReactNode }) {
   const figs = prescription(e.target);
-  const done = [...e.workout_sets].filter((s) => s.completed).sort((a, b) => a.position - b.position);
   return (
     <li className="grid grid-cols-[2.5rem_1fr] gap-x-3 border-b border-line py-5 break-inside-avoid sm:grid-cols-[3rem_1fr_auto] sm:gap-x-5">
       <span className="figure pt-0.5 text-3xl text-muted" aria-hidden>{String(n).padStart(2, '0')}</span>
       <div className="min-w-0">
         <h3 className="font-sans text-lg leading-snug font-semibold tracking-normal">{e.exercise_name}</h3>
         {e.notes && <p className="mt-1 max-w-[60ch] text-sm text-muted">{e.notes}</p>}
-        {done.length > 0 && (
-          <p className="mt-2 text-sm text-turf">Logged: {done.map(logged).join(', ')}</p>
-        )}
+        {children}
       </div>
       {figs.length > 0 && (
         <dl className="col-start-2 mt-3 flex flex-wrap gap-x-6 gap-y-2 sm:col-start-3 sm:mt-0 sm:justify-end sm:text-right">
@@ -166,9 +215,39 @@ const mondayKey = (d: Date) => {
   return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-${String(m.getDate()).padStart(2, '0')}`;
 };
 
-/** One logged set: "60 kg × 8", "4:12 · 1 km", "45 s". */
-const logged = (s: Set) => {
-  const strength = [s.load_kg != null && `${s.load_kg} kg`, s.reps != null && `${s.reps}`].filter(Boolean).join(' × ');
-  const cardio = [s.duration_s != null && (s.duration_s < 60 ? `${s.duration_s} s` : clock(s.duration_s)), s.distance_m != null && (s.distance_m >= 1000 ? `${Math.round(s.distance_m / 100) / 10} km` : `${s.distance_m} m`)].filter(Boolean).join(' · ');
-  return [strength, cardio].filter(Boolean).join(' · ');
-};
+
+/** Suggested weight per strength exercise, from the last time this athlete did it and their 1RM. */
+async function suggestions(w: W): Promise<Map<string, Suggestion | null>> {
+  const out = new Map<string, Suggestion | null>();
+  const strength = w.workout_exercises.filter((e) => e.target.reps_max ?? e.target.reps_min);
+  if (!strength.length) return out;
+  const names = [...new Set(strength.map((e) => e.exercise_name))];
+  const keys = names.map((n) => n.trim().toLowerCase());
+  const before = w.started_at ?? w.scheduled_at ?? new Date().toISOString();
+  const [hist, maxes, prs] = await Promise.all([
+    supabase.from('workout_exercises')
+      .select('exercise_name, target, workouts!inner(id, athlete_id, started_at, scheduled_at), workout_sets(load_kg, reps, completed, kind)')
+      .eq('workouts.athlete_id', w.athlete_id).neq('workout_id', w.id).in('exercise_name', names).limit(400),
+    supabase.from('training_maxes').select('exercise_key, kg').eq('athlete_id', w.athlete_id).in('exercise_key', keys),
+    supabase.from('personal_records').select('exercise_name, value').eq('athlete_id', w.athlete_id).eq('metric', 'e1rm').in('exercise_name', names),
+  ]);
+  type H = { exercise_name: string; target: Target; workouts: { started_at: string | null; scheduled_at: string | null }; workout_sets: LastTime['sets'] };
+  const last = new Map<string, { at: string; t: LastTime }>();
+  for (const h of (hist.data ?? []) as unknown as H[]) {
+    const at = h.workouts.started_at ?? h.workouts.scheduled_at ?? '';
+    if (!at || at >= before || !h.workout_sets.some((s) => s.completed)) continue;
+    const k = h.exercise_name.trim().toLowerCase(), cur = last.get(k);
+    if (!cur || at > cur.at) last.set(k, { at, t: { target: h.target, sets: h.workout_sets } });
+  }
+  const oneRm = (k: string) => {
+    const tm = (maxes.data ?? []).find((m) => m.exercise_key === k)?.kg;
+    if (tm) return Number(tm);
+    const best = Math.max(0, ...(prs.data ?? []).filter((p) => p.exercise_name.trim().toLowerCase() === k).map((p) => Number(p.value)));
+    return best || null;
+  };
+  for (const e of strength) {
+    const k = e.exercise_name.trim().toLowerCase();
+    out.set(e.id, suggestLoad(e.exercise_name, e.target, last.get(k)?.t ?? null, oneRm(k)));
+  }
+  return out;
+}
