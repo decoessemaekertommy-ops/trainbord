@@ -68,3 +68,10 @@
   .enter, .enter-late { animation: none; }
   * { transition: none !important; }
 }
+
+/* printing a workout: light paper, no app chrome */
+@media print {
+  [data-theme] { --ground: #fff !important; --surface: #fff !important; --raised: #f2f2f2 !important; --ink: #000 !important; --muted: #555 !important; --line: #ccc !important; --ember: #000 !important; --turf: #000 !important; }
+  [data-theme] { display: block !important; min-height: 0 !important; }
+  main { max-width: none !important; padding: 0 !important; }
+}

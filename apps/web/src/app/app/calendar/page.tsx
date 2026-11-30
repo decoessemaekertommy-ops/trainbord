@@ -477,6 +477,7 @@ function SessionDialog({ u, coach, onClose, onChanged }: { u: Unit; coach: boole
       {ex.length ? (
         <ol className="mt-4 list-decimal space-y-1 pl-5">{ex.map((e) => <li key={e.position + e.exercise_name}>{e.exercise_name}</li>)}</ol>
       ) : <p className="mt-3 text-sm text-muted">{coach ? 'No exercises yet.' : 'Your coach has not added exercises yet.'}</p>}
+      <Link href={`/app/workout?id=${s.id}`} className="btn btn-primary mt-5 w-full">Open workout</Link>
       {coach && s.status === 'planned' && (
         <div className="mt-5 flex items-end gap-3">
           <Duration value={minutes} onChange={setMinutes} />

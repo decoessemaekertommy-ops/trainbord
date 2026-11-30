@@ -43,7 +43,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div data-theme="dark" className="min-h-dvh bg-ground text-ink lg:grid lg:grid-cols-[240px_1fr]">
-      <aside className="flex flex-col gap-6 border-line p-4 max-lg:border-b lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:p-5">
+      <aside className="print:hidden flex flex-col gap-6 border-line p-4 max-lg:border-b lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:p-5">
         <Link href="/app" aria-label="Trainbord, today"><Logo size={28} /></Link>
         <nav aria-label="App"><Nav role={role} /></nav>
         {session && (

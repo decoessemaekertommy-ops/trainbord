@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./nutrition": "./src/nutrition.ts",
     "./materials": "./src/materials.ts",
-    "./progress": "./src/progress.ts"
+    "./progress": "./src/progress.ts",
+    "./workout": "./src/workout.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"
