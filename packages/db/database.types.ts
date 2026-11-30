@@ -1798,6 +1798,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           ended_at: string | null
+          format: string
           external_id: string | null
           group_id: string | null
           id: string
@@ -1822,6 +1823,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           ended_at?: string | null
+          format?: string
           external_id?: string | null
           group_id?: string | null
           id?: string
@@ -1846,6 +1848,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           ended_at?: string | null
+          format?: string
           external_id?: string | null
           group_id?: string | null
           id?: string

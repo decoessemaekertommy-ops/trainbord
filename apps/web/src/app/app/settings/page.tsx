@@ -1,0 +1,225 @@
+'use client';
+import { MATERIAL_GROUPS, MATERIALS, type Material, WEIGHTS, defaultCount, storedCount } from '@trainbord/core/materials';
+import { useEffect, useState } from 'react';
+import { useRole } from '@/lib/role';
+import { supabase, userId } from '@/lib/supabase';
+
+type Profile = { first_name: string; last_name: string; phone: string; email: string };
+type Business = { business: string; city: string; vat: string; onboarded_at: string | null };
+
+export default function SettingsPage() {
+  const coach = useRole() === 'coach';
+  return (
+    <>
+      <title>Settings · Trainbord</title>
+      <h1 className="text-[clamp(40px,5vw,56px)]">Settings</h1>
+      <nav aria-label="On this page" className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+        <a href="#profile" className="underline-offset-4 hover:underline">Profile</a>
+        {coach && <a href="#material" className="underline-offset-4 hover:underline">Material</a>}
+        <a href="#account" className="underline-offset-4 hover:underline">Account</a>
+      </nav>
+      <div className="mt-8 space-y-12">
+        <ProfileSection coach={coach} />
+        {coach && <MaterialSection />}
+        <AccountSection />
+      </div>
+    </>
+  );
+}
+
+function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`h-${id}`} className="scroll-mt-6">
+      <h2 id={`h-${id}`} className="text-[28px]">{title}</h2>
+      {intro && <p className="mt-1 max-w-[70ch] text-muted">{intro}</p>}
+      <div className="mt-4 rounded-lg border border-line bg-surface p-5">{children}</div>
+    </section>
+  );
+}
+
+function Field({ label, ...input }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-semibold">{label}</span>
+      <input className="field" {...input} />
+    </label>
+  );
+}
+
+function ProfileSection({ coach }: { coach: boolean }) {
+  const [p, setP] = useState<Profile | null>(null);
+  const [b, setB] = useState<Business | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const me = await userId();
+      const [prof, ath, biz, sess] = await Promise.all([
+        supabase.from('profiles').select('first_name, last_name').eq('id', me).single(),
+        supabase.from('athletes').select('phone').eq('user_id', me).maybeSingle(),
+        coach ? supabase.from('trainer_profiles').select('business, city, vat, onboarded_at').eq('trainer_id', me).maybeSingle() : Promise.resolve({ data: null }),
+        supabase.auth.getSession(),
+      ]);
+      if (!live) return;
+      setP({ first_name: prof.data?.first_name ?? '', last_name: prof.data?.last_name ?? '', phone: ath.data?.phone ?? '', email: sess.data.session?.user.email ?? '' });
+      setB(biz.data ?? { business: '', city: '', vat: '', onboarded_at: null });
+    })();
+    return () => { live = false; };
+  }, [coach]);
+
+  async function save(f: FormData) {
+    const v = (k: string) => String(f.get(k) ?? '').trim();
+    const first = v('first_name'), last = v('last_name'), vat = v('vat').toUpperCase().replace(/\s+/g, '');
+    if (!first) return setMsg({ ok: false, t: 'Enter your first name.' });
+    if (vat && !/^(BE)?0?[01]\d{3}\.?\d{3}\.?\d{3}$/.test(vat)) return setMsg({ ok: false, t: 'The company number is not valid. Use the form BE0123.456.789, or leave it empty.' });
+    const me = await userId();
+    const results = await Promise.all([
+      supabase.from('profiles').update({ first_name: first, last_name: last }).eq('id', me),
+      supabase.from('athletes').update({ first_name: first, last_name: last, phone: v('phone') }).eq('user_id', me),
+      coach ? supabase.from('trainer_profiles').upsert({
+        trainer_id: me, first_name: first, last_name: last, phone: v('phone'), business: v('business'), city: v('city'), vat,
+        onboarded_at: b?.onboarded_at ?? new Date().toISOString(),
+      }, { onConflict: 'trainer_id' }) : Promise.resolve({ error: null }),
+    ]);
+    setMsg(results.some((r) => r.error) ? { ok: false, t: 'Not everything was saved. Try again.' } : { ok: true, t: 'Profile saved' });
+  }
+
+  return (
+    <Section id="profile" title="Profile" intro={coach ? 'Your name and contact details. Athletes see your name in their app.' : 'Your name and phone number. Your coach sees these.'}>
+      {!p ? <p className="text-muted">Loading…</p> : (
+        <form action={save} className="grid max-w-[640px] gap-4 sm:grid-cols-2">
+          <Field label="First name" name="first_name" defaultValue={p.first_name} autoComplete="given-name" maxLength={60} required />
+          <Field label="Last name" name="last_name" defaultValue={p.last_name} autoComplete="family-name" maxLength={60} />
+          <Field label="Phone" name="phone" type="tel" defaultValue={p.phone} autoComplete="tel" maxLength={30} />
+          <Field label="E-mail address" value={p.email} readOnly disabled />
+          {coach && b && (
+            <>
+              <Field label="Business name" name="business" defaultValue={b.business} autoComplete="organization" maxLength={100} />
+              <Field label="City" name="city" defaultValue={b.city} autoComplete="address-level2" maxLength={60} />
+              <Field label="Company number" name="vat" defaultValue={b.vat} placeholder="BE0123.456.789" maxLength={20} />
+            </>
+          )}
+          <div className="flex items-center gap-4 sm:col-span-2">
+            <button className="btn btn-primary">Save profile</button>
+            {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{msg.t}</p>}
+          </div>
+        </form>
+      )}
+    </Section>
+  );
+}
+
+function MaterialSection() {
+  const [mats, setMats] = useState<Record<string, number> | null>(null);
+  const [weights, setWeights] = useState<Record<string, string>>({});
+  const [base, setBase] = useState<{ first_name: string; last_name: string; onboarded_at: string | null } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const me = await userId();
+      const [tp, prof] = await Promise.all([
+        supabase.from('trainer_profiles').select('mats, weights, first_name, last_name, onboarded_at').eq('trainer_id', me).maybeSingle(),
+        supabase.from('profiles').select('first_name, last_name').eq('id', me).single(),
+      ]);
+      if (!live) return;
+      setMats((tp.data?.mats as Record<string, number> | null) ?? {});
+      setWeights((tp.data?.weights as Record<string, string> | null) ?? {});
+      setBase({ first_name: tp.data?.first_name || prof.data?.first_name || '', last_name: tp.data?.last_name || prof.data?.last_name || '', onboarded_at: tp.data?.onboarded_at ?? null });
+    })();
+    return () => { live = false; };
+  }, []);
+
+  const toggle = (m: Material) => setMats((x) => {
+    const n = { ...x };
+    if (n[m.k]) delete n[m.k]; else n[m.k] = storedCount(m, defaultCount(m));
+    return n;
+  });
+  const count = (m: Material, v: number) => setMats((x) => ({ ...x, [m.k]: storedCount(m, v) }));
+
+  async function save() {
+    if (!mats || !base) return;
+    setPending(true); setMsg(null);
+    // only keep weights for ticked items (plates are also needed for bars)
+    const w = Object.fromEntries(Object.entries(weights).filter(([k, v]) => v.trim() && (mats[k] || (k === 'plates' && mats.plates))).map(([k, v]) => [k, v.trim().slice(0, 300)]));
+    const { error } = await supabase.from('trainer_profiles').upsert({
+      trainer_id: await userId(), mats, weights: w, first_name: base.first_name, last_name: base.last_name,
+      onboarded_at: base.onboarded_at ?? new Date().toISOString(),
+    }, { onConflict: 'trainer_id' });
+    setPending(false);
+    setMsg(error ? { ok: false, t: 'The material could not be saved. Try again.' } : { ok: true, t: 'Material saved. The generator uses it from the next training you make.' });
+  }
+
+  const n = mats ? Object.keys(mats).length : 0;
+  return (
+    <Section id="material" title="Material" intro="What you have and how many. Personal, duo and group training start from this list; per training you can still change it.">
+      {!mats ? <p className="text-muted">Loading…</p> : (
+        <>
+          <div className="space-y-6">
+            {MATERIAL_GROUPS.map((g) => (
+              <fieldset key={g.k}>
+                <legend className="text-sm font-semibold text-muted">{g.n}</legend>
+                <ul className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {MATERIALS.filter((m) => m.g === g.k).map((m) => {
+                    const on = !!mats[m.k], wc = WEIGHTS[m.k];
+                    return (
+                      <li key={m.k} className={`rounded-md border px-3 py-2 ${on ? 'border-ember bg-ember-soft/40' : 'border-line bg-raised'}`}>
+                        <div className="flex min-h-9 items-center gap-3">
+                          <label className="flex flex-1 cursor-pointer items-center gap-2.5">
+                            <input type="checkbox" checked={on} onChange={() => toggle(m)} className="size-4 accent-[var(--ember)]" />
+                            <span className="leading-tight">{m.n}</span>
+                          </label>
+                          {on && !m.loc && (
+                            <input type="number" min={1} max={99} value={mats[m.k]} onChange={(e) => count(m, Number(e.target.value))}
+                              aria-label={`How many ${m.n}`} className="field min-h-9 w-16 px-2 text-center" />
+                          )}
+                        </div>
+                        {on && wc && (
+                          <label className="mt-2 block">
+                            <span className="mb-1 block text-xs text-muted">{wc.l}</span>
+                            <input value={weights[m.k] ?? ''} placeholder={wc.d} maxLength={300}
+                              onChange={(e) => setWeights((x) => ({ ...x, [m.k]: e.target.value }))} className="field min-h-9 text-sm" />
+                          </label>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </fieldset>
+            ))}
+          </div>
+          <div className="sticky bottom-0 -mx-5 -mb-5 mt-6 flex flex-wrap items-center gap-4 border-t border-line bg-surface px-5 py-4">
+            <button onClick={save} disabled={pending} className="btn btn-primary">{pending ? 'Saving…' : 'Save material'}</button>
+            <p className="text-sm text-muted">{n ? `${n} kinds of material ticked.` : 'Nothing ticked: trainings use no material.'}</p>
+            {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{msg.t}</p>}
+          </div>
+        </>
+      )}
+    </Section>
+  );
+}
+
+function AccountSection() {
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  async function password(f: FormData) {
+    const pw = String(f.get('password') ?? '');
+    if (pw.length < 10) return setMsg({ ok: false, t: 'Use a password of at least 10 characters.' });
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    setMsg(error ? { ok: false, t: error.code === 'weak_password' ? 'This password is too easy to guess. Choose another.' : error.code === 'same_password' ? 'That is already your password.' : 'The password could not be changed. Sign in again and retry.' } : { ok: true, t: 'Password changed' });
+  }
+  return (
+    <Section id="account" title="Account">
+      <form action={password} className="flex max-w-[640px] flex-wrap items-end gap-3">
+        <div className="min-w-[240px] flex-1"><Field label="New password" name="password" type="password" autoComplete="new-password" minLength={10} required /></div>
+        <button className="btn btn-quiet">Change password</button>
+      </form>
+      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`mt-3 text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{msg.t}</p>}
+      <div className="mt-6 border-t border-line pt-5">
+        <button onClick={() => supabase.auth.signOut()} className="btn btn-quiet">Sign out</button>
+      </div>
+    </Section>
+  );
+}

@@ -7,12 +7,13 @@ import type { Role } from '@/lib/role';
 const items = [
   { href: '/app', label: 'Home', athlete: true },
   { href: '/app/athletes', label: 'Athletes' },
-  { href: '/app/calendar', label: 'Calendar' },
+  { href: '/app/calendar', label: 'Calendar', athlete: true },
   { href: '/app/programs', label: 'Programs' },
   { href: '/app/check-ins', label: 'Check-ins' },
   { href: '/app/messages', label: 'Messages' },
   { href: '/app/nutrition', label: 'Nutrition', athlete: true },
   { href: '/app/generator', label: 'Generator' },
+  { href: '/app/settings', label: 'Settings', athlete: true },
 ];
 
 export function Nav({ role }: { role: Role }) {

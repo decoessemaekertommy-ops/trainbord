@@ -4,12 +4,12 @@ import { duration, kg, weekStart } from '@trainbord/core';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Thread } from '@/components/thread';
-import { type Kind, kindBar } from '@/lib/data';
+import { type Kind, formatLabel, kindBar } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
 import { supabase } from '@/lib/supabase';
 
 type Coach = { link: string; name: string };
-type Session = { id: string; title: string; kind: Kind; scheduled_at: string; planned_minutes: number };
+type Session = { id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number };
 type Program = { id: string; start_date: string; plans: { title: string; description: string; duration_weeks: number | null } | null };
 type Record = { exercise_name: string; metric: string; distance_m: number | null; value: number; achieved_at: string };
 type Data = { now: number; me: string; first: string; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[] };
@@ -42,7 +42,7 @@ export function AthleteHome() {
         const [self, links, sessions, programs, records] = await Promise.all([
           supabase.from('athletes').select('first_name').eq('id', me).single(),
           supabase.from('coach_athletes').select('id, coach_id').eq('athlete_id', me).neq('status', 'ended').order('created_at'),
-          supabase.from('workouts').select('id, title, kind, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'planned')
+          supabase.from('workouts').select('id, title, format, kind, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'planned')
             .gte('scheduled_at', today.toISOString()).order('scheduled_at').limit(8),
           supabase.from('plan_assignments').select('id, start_date, plans(title, description, duration_weeks)').eq('athlete_id', me).eq('status', 'active').order('start_date', { ascending: false }),
           supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', me).order('achieved_at', { ascending: false }).limit(60),
@@ -96,14 +96,17 @@ export function AthleteHome() {
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_400px]">
         <div className="space-y-10">
           <section aria-labelledby="h-sessions">
-            <h2 id="h-sessions" className="text-[28px]">Planned sessions</h2>
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 id="h-sessions" className="text-[28px]">Planned sessions</h2>
+              <Link href="/app/calendar" className="text-sm font-semibold underline underline-offset-4">Open my calendar</Link>
+            </div>
             {!d.sessions.length ? <p className="mt-3 text-muted">Nothing planned for the coming days.</p> : (
               <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
                 {d.sessions.map((s) => (
                   <li key={s.id} className="flex items-center gap-4 px-5 py-4">
                     <span className={`h-10 w-1 shrink-0 rounded-full ${kindBar[s.kind]}`} aria-hidden="true" />
                     <span className="w-24 shrink-0 text-sm tabular-nums text-muted">{day(s.scheduled_at)}<br />{time(s.scheduled_at)}</span>
-                    <span className="min-w-0 flex-1 truncate font-semibold">{s.title}</span>
+                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{s.title}</span><span className="block text-sm text-muted">{formatLabel(s.format)}</span></span>
                     <span className="text-sm tabular-nums text-muted">{s.planned_minutes} min</span>
                   </li>
                 ))}

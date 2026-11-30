@@ -42,3 +42,13 @@ export function waNumber(t: string) {
   if (d.startsWith('+')) d = d.slice(1); else if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '32' + d.slice(1);
   return d.length >= 9 ? d : '';
 }
+
+/** How a session is given. Duo and group sessions have one row per participant with a shared group_id. */
+export type Format = 'pt' | 'duo' | 'group' | 'jumpless';
+export const formats: { v: Format; l: string; short: string }[] = [
+  { v: 'pt', l: 'Personal training', short: 'PT' },
+  { v: 'duo', l: 'Duo training', short: 'Duo' },
+  { v: 'group', l: 'Group training', short: 'Group' },
+  { v: 'jumpless', l: 'Jumpless', short: 'Jumpless' },
+];
+export const formatLabel = (f: string) => formats.find((x) => x.v === f)?.l ?? 'Personal training';

@@ -91,7 +91,15 @@ select:hover{border-color:var(--soft2)}
 .mat label{min-width:0;font-size:14px;line-height:1.15;hyphens:auto;overflow-wrap:anywhere}
 .mat input[type=number]{width:44px}
 .mats{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-/* materials */
+/* materials: summary in the form, the full list in a pop-up */
+.msum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.msum p{margin:0;flex:1 1 220px;color:var(--mut)}.msum p b{color:var(--ink)}
+#mat-dlg{width:min(760px,calc(100vw - 24px));max-height:88dvh;padding:0 18px;border:1px solid var(--line);border-radius:var(--r3);background:var(--card);color:var(--ink)}
+#mat-dlg::backdrop{background:rgb(0 0 0/.55)}
+#mat-dlg .mats{grid-template-columns:repeat(auto-fill,minmax(205px,1fr))}
+#mat-dlg .md-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0 10px;background:var(--card)}
+#mat-dlg .md-head h2{margin:0;font-size:22px}
+#mat-dlg .md-foot{position:sticky;bottom:0;display:flex;justify-content:flex-end;padding:12px 0 14px;margin-top:12px;background:var(--card);border-top:1px solid var(--line)}
 .mg{font-size:13px;font-weight:600;color:var(--mut);margin:14px 0 6px}
 #mats .mg:first-child{margin-top:0}
 .mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}
@@ -706,8 +714,12 @@ body.rp-on{overflow:hidden}
   <fieldset id="fs-blocks"><legend>Blokken en trainingsvormen</legend><div id="blocks"></div>
     <button type="button" class="btn sec" id="addb" style="margin-top:10px">+ Blok toevoegen</button>
     <p class="hint">Elk blok heeft een eigen vorm en eigen oefeningen. Bij circuit, klassikaal en partner past de werktijd zich aan de kerntijd aan.</p></fieldset>
-  <fieldset id="fs-mats"><legend>Materiaal en aantal</legend><div id="mats"></div>
-    <p class="hint">Standaard staat hier het materiaal uit je profiel (account → Profiel en materiaal). Niets aangevinkt? Dan krijg je een training zonder materiaal.</p></fieldset>
+  <fieldset id="fs-mats"><legend>Materiaal</legend>
+    <div class="msum"><p id="mat-sum"></p><button type="button" class="btn sec" id="mat-open" aria-haspopup="dialog">Materiaal aanpassen</button></div>
+    <dialog id="mat-dlg" aria-labelledby="mat-t"><div class="md-head"><h2 id="mat-t">Materiaal voor deze training</h2><button type="button" class="ib" id="mat-x" aria-label="Sluiten">✕</button></div>
+      <p class="hint" style="margin-top:0">Je standaardmateriaal pas je aan in je instellingen. Wat je hier aanpast, geldt alleen voor deze training. Niets aangevinkt? Dan krijg je een training zonder materiaal.</p>
+      <div id="mats"></div>
+      <div class="md-foot"><button type="button" class="btn go" id="mat-ok">Klaar</button></div></dialog></fieldset>
   <fieldset><legend id="lg-inj">Blessures en beperkingen</legend><div id="people"></div>
     <button type="button" class="btn sec" id="addp">+ Persoon toevoegen</button>
     <label class="chk"><input type="checkbox" id="injall"> <span id="injall-t">Vervang deze oefeningen voor de hele groep</span></label>
@@ -1151,7 +1163,7 @@ function restore(){let o;try{o=JSON.parse(localStorage.getItem(KEY)||'null')}cat
   if(Array.isArray(o.raw))PEOPLE=o.raw.slice(0,20).map(p=>({name:String(p.name||''),t:String(p.t||'').replace(/[^kesprj]/g,'')}));
   $('#injall').checked=!!o.injallBox;
   for(const k of ['space','level']){const r=$(`#set [name=${k}][value="${o[k]}"]`);if(r)r.checked=true}
-  for(const m of MAT){const on=!!(o.mats&&o.mats[m.k]);$('#m-'+m.k).checked=on;$('#w-'+m.k).classList.toggle('on',on);if(on&&!m.loc)$('#q-'+m.k).value=o.mats[m.k]}}
+  for(const m of MAT){const on=!!(o.mats&&o.mats[m.k]);$('#m-'+m.k).checked=on;$('#w-'+m.k).classList.toggle('on',on);if(on&&!m.loc)$('#q-'+m.k).value=o.mats[m.k]}if(typeof matSum==='function')matSum()}
 
 const FICHE={
 'Box jump':{nv:'beginner',it:'laag–midden',mat:'stevige plyobox (30–50 cm)',
@@ -3384,7 +3396,16 @@ function togglePause(){if(!C.iv)return;if(C.paused){C.paused=false;C.end=perform
 /* ---------- events ---------- */
 let deb;const later=()=>{clearTimeout(deb);deb=setTimeout(run,120)};
 $('#set').addEventListener('submit',e=>e.preventDefault());
-$('#set').addEventListener('change',e=>{const m=e.target.id.match(/^m-(.+)/);if(m)$('#w-'+m[1]).classList.toggle('on',e.target.checked);later()});
+$('#set').addEventListener('change',e=>{const m=e.target.id.match(/^m-(.+)/);if(m)$('#w-'+m[1]).classList.toggle('on',e.target.checked);if(e.target.closest('#mats'))matSum();later()});
+/* materiaal: korte samenvatting in het formulier, aanpassen in een pop-up */
+function matSum(){const el=$('#mat-sum');if(!el)return;const on=MAT.filter(m=>$('#m-'+m.k)&&$('#m-'+m.k).checked);
+  el.innerHTML=on.length?`<b>${on.length} soort${on.length>1?'en':''}</b>: ${esc(on.slice(0,4).map(m=>m.n+(m.loc?'':' ('+$('#q-'+m.k).value+')')).join(', '))}${on.length>4?` en ${on.length-4} meer`:''}`:'Geen materiaal: de training gebruikt alleen lichaamsgewicht.'}
+$('#mat-open').addEventListener('click',()=>{$('#mat-dlg').showModal()});
+for(const id of ['#mat-x','#mat-ok'])$(id).addEventListener('click',()=>$('#mat-dlg').close());
+$('#mat-dlg').addEventListener('close',()=>{matSum();$('#mat-open').focus()});
+$('#mat-dlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+$('#mats').addEventListener('input',e=>{if(e.target.id&&e.target.id.startsWith('q-'))matSum()});
+matSum();
 $('#set').addEventListener('input',e=>{if(e.target.type==='number')later()});
 document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{const i=$('#'+b.dataset.for);i.value=Math.max(+i.min,Math.min(+i.max,(parseInt(i.value)||0)+ +b.dataset.step));later()}));
 $('#blocks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -3443,7 +3464,7 @@ $('#cls').addEventListener('input',e=>{if(e.target.id==='cls-ftp'){CLS.ftp=Math.
 function applyDefaults(){const M=MODES[MODE],d=M.def;CLS={...(M.opt||{})};
   $('#d-wu').value=d.wu;$('#d-k').value=d.k;$('#d-cd').value=d.cd;
   for(const k of ['space','level']){const r=$(`#set [name=${k}][value="${d[k]}"]`);if(r)r.checked=true}
-  for(const m of MAT){const q=d.mats[m.k];$('#m-'+m.k).checked=!!q;$('#w-'+m.k).classList.toggle('on',!!q);if(!m.loc)$('#q-'+m.k).value=q||(m.mach?2:6)}
+  for(const m of MAT){const q=d.mats[m.k];$('#m-'+m.k).checked=!!q;$('#w-'+m.k).classList.toggle('on',!!q);if(!m.loc)$('#q-'+m.k).value=q||(m.mach?2:6)}if(typeof matSum==='function')matSum();
   BL=JSON.parse(JSON.stringify(M.bl));PEOPLE=MODE==='pt'?[{name:'',t:''}]:[];$('#injall').checked=false}
 function setMode(m,push){if(!MODES[m])return;MODE=m;$('#cp').hidden=true;liveFlush();$('.fab').hidden=false;KEY=m==='groep'?'trainbord-v2':'trainbord-v2-'+m;
   for(const k in FORM)Object.assign(FORM[k],FORM0[k],(FORMX[m]||{})[k]||{});
@@ -3585,7 +3606,7 @@ async function profLoad(){if(window.__TB_TESTDB){const T=window.__TB_TESTDB;PROF
 function profCheck(){if(!PROF.row||!PROF.row.onboarded_at){profView($('#gate .gbox'),1,true);$('#gate').classList.add('on','wide');return}profMats()}
 /* materiaal uit het profiel als standaard in de generator zetten */
 function profMats(){const M=PROF.row&&PROF.row.mats;if(!M||typeof MAT==='undefined'||!$('#m-'+MAT[0].k))return;
-  for(const m of MAT){const q=M[m.k];const cb=$('#m-'+m.k);if(!cb)continue;cb.checked=!!q;const w=$('#w-'+m.k);w&&w.classList.toggle('on',!!q);if(q&&!m.loc){const i=$('#q-'+m.k);if(i)i.value=Math.max(1,Math.min(99,+q||1))}}}
+  for(const m of MAT){const q=M[m.k];const cb=$('#m-'+m.k);if(!cb)continue;cb.checked=!!q;const w=$('#w-'+m.k);w&&w.classList.toggle('on',!!q);if(q&&!m.loc){const i=$('#q-'+m.k);if(i)i.value=Math.max(1,Math.min(99,+q||1))}}if(typeof matSum==='function')matSum()}
 const PFD={};
 function profView(box,step,first){if(!box)return;const r=PROF.row||{},u=ACC.user||{},nm=((u.user_metadata&&u.user_metadata.name)||'').trim().split(/\s+/);
   if(!PFD.init){Object.assign(PFD,{init:1,first_name:r.first_name||nm[0]||'',last_name:r.last_name||nm.slice(1).join(' ')||'',phone:r.phone||'',business:r.business||'',vat:r.vat||'',city:r.city||'',specialties:(r.specialties||[]).slice(),mats:{...(r.mats||{})},w:{...(r.weights||{})}})}

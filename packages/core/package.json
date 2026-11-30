@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./nutrition": "./src/nutrition.ts"
+    "./nutrition": "./src/nutrition.ts",
+    "./materials": "./src/materials.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

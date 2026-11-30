@@ -48,3 +48,30 @@ select pg_temp.ok((select coach_response from check_ins) = '', 'athlete cannot w
 insert into messages (coach_athlete_id, body) select id, 'Hi Jana' from coach_athletes;
 select pg_temp.act('c4000000-0000-0000-0000-000000000001');
 select pg_temp.ok((select count(*) from messages where body = 'Hi Jana') = 1, 'coach receives the athlete''s message');
+
+-- group session: one row per participant, shared group_id; each athlete sees only their own row
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values ('a4000000-0000-0000-0000-000000000002', 'a5@trainbord.test', '{"first_name":"Ine","role":"athlete"}');
+select pg_temp.act('c4000000-0000-0000-0000-000000000001');
+select create_coached_athlete('Ine', 'Claes') as aid2 \gset
+insert into workouts (athlete_id, coach_id, title, format, group_id, scheduled_at)
+select a.id, auth.uid(), 'Bootcamp', 'group', 'e4000000-0000-0000-0000-000000000001', now() + interval '3 days'
+from athletes a join coach_athletes ca on ca.athlete_id = a.id where ca.coach_id = auth.uid();
+select pg_temp.ok((select count(*) from workouts where group_id = 'e4000000-0000-0000-0000-000000000001') = 2, 'coach plans one group session for two athletes');
+do $$ begin
+  insert into workouts (athlete_id, coach_id, title, format) values ((select athlete_id from coach_athletes limit 1), auth.uid(), 'x', 'yoga');
+  raise exception 'FAIL: unknown format accepted';
+exception when others then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok  only known session formats'; end $$;
+select pg_temp.act('a4000000-0000-0000-0000-000000000001');
+select pg_temp.ok((select count(*) from workouts where group_id = 'e4000000-0000-0000-0000-000000000001') = 1
+                  and (select format from workouts where title = 'Bootcamp') = 'group', 'athlete sees only their own row of the group session');
+
+-- settings: the coach saves material; nobody else can read it
+select pg_temp.act('c4000000-0000-0000-0000-000000000001');
+insert into trainer_profiles (trainer_id, first_name, last_name, mats, weights, onboarded_at)
+values (auth.uid(), 'Jana', 'Coach', '{"db": 4, "trap": 999}', '{"db": "2-20 per 2"}', now())
+on conflict (trainer_id) do update set mats = excluded.mats, weights = excluded.weights;
+update trainer_profiles set mats = '{"db": 6}' where trainer_id = auth.uid();
+select pg_temp.ok((select mats->>'db' from trainer_profiles) = '6', 'coach changes material in settings');
+select pg_temp.act('a4000000-0000-0000-0000-000000000001');
+select pg_temp.ok((select count(*) from trainer_profiles) = 0, 'athletes cannot read the coach''s material');
