@@ -16,6 +16,11 @@ insert into auth.users (id, email, raw_user_meta_data) values
 -- coach: athlete, program with a workout and items, assignment
 select pg_temp.act('c1000000-0000-0000-0000-000000000001');
 select create_coached_athlete('Lotte', 'Verbeke') as aid \gset
+-- the app inserts and reads the new id back in one request (insert … returning): must pass the select policy too
+insert into plans (title) values ('Returning check') returning id \gset ret_plan_
+insert into workouts (athlete_id, coach_id, title, scheduled_at) values (:'aid', auth.uid(), 'Returning check', now()) returning id \gset ret_wo_
+select pg_temp.ok(:'ret_plan_id' is not null and :'ret_wo_id' is not null, 'insert … returning works for plans and workouts');
+delete from workouts where id = :'ret_wo_id'; delete from plans where id = :'ret_plan_id';
 insert into plans (id, title, kind, duration_weeks) values ('d1000000-0000-0000-0000-000000000001', 'Strength 8 weeks', 'strength', 8);
 insert into plan_workouts (id, plan_id, title, week, day, kind) values ('d2000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000001', 'Lower body A', 1, 1, 'strength');
 insert into plan_items (plan_workout_id, position, exercise_id, exercise_name, sets, reps_min, reps_max, rest_s)
