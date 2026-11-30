@@ -1,11 +1,27 @@
 'use client';
-import { useActionState } from 'react';
-import { addAthlete } from './actions';
+import { useState } from 'react';
+import { supabase } from '@/lib/supabase';
 
-export function AddAthlete() {
-  const [state, action, pending] = useActionState(addAthlete, undefined);
+export function AddAthlete({ onAdded }: { onAdded: () => void }) {
+  const [msg, setMsg] = useState<{ error?: string; added?: string }>({});
+  const [pending, setPending] = useState(false);
+
+  async function add(form: FormData) {
+    const first = String(form.get('first_name') ?? '').trim();
+    const last = String(form.get('last_name') ?? '').trim();
+    const email = String(form.get('email') ?? '').trim();
+    if (!first) return setMsg({ error: 'Enter a first name.' });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setMsg({ error: 'That e-mail address does not look right.' });
+    setPending(true);
+    const { error } = await supabase.rpc('create_coached_athlete', { p_first_name: first, p_last_name: last, p_email: email });
+    setPending(false);
+    if (error) return setMsg({ error: 'The athlete could not be saved. Try again.' });
+    setMsg({ added: first });
+    onAdded();
+  }
+
   return (
-    <form action={action} key={state?.added} className="rounded-lg border border-line bg-surface p-5">
+    <form action={add} className="rounded-lg border border-line bg-surface p-5">
       <p className="font-semibold">Add an athlete</p>
       <p className="mt-1 text-sm text-muted">They don&apos;t need an account yet. You can invite them later.</p>
       <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_1fr_1.4fr_auto] sm:items-end">
@@ -14,8 +30,8 @@ export function AddAthlete() {
         <label><span className="mb-1.5 block text-sm">E-mail (optional)</span><input name="email" type="email" autoComplete="off" className="field" /></label>
         <button className="btn btn-primary" disabled={pending}>{pending ? 'Adding…' : 'Add athlete'}</button>
       </div>
-      <p aria-live="polite" className={`mt-3 text-sm ${state?.error ? 'text-danger' : 'text-muted'}`}>
-        {state?.error ?? (state?.added ? `${state.added} was added.` : '')}
+      <p aria-live="polite" className={`mt-3 text-sm ${msg.error ? 'text-danger' : 'text-muted'}`}>
+        {msg.error ?? (msg.added ? `${msg.added} was added.` : '')}
       </p>
     </form>
   );

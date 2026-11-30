@@ -21,7 +21,7 @@ const condensed = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+  metadataBase: new URL('https://decoessemaekertommy-ops.github.io/trainbord/v2/'),
   title: { default: 'Trainbord — coaching software for trainers and athletes', template: '%s · Trainbord' },
   description:
     'Plan strength, running and hybrid training, log every set and split, and follow progress. A web app for coaches and a phone app for their athletes.',

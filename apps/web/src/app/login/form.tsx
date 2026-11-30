@@ -1,18 +1,53 @@
 'use client';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { useActionState } from 'react';
-import { signIn, signUp } from './actions';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { basePath, supabase } from '@/lib/supabase';
 
 export function AuthForm() {
   const signup = useSearchParams().get('mode') === 'signup';
-  const [state, action, pending] = useActionState(signup ? signUp : signIn, undefined);
+  const router = useRouter();
+  const [error, setError] = useState('');
+  const [sent, setSent] = useState('');
+  const [pending, setPending] = useState(false);
 
-  if (state?.sent) {
+  // already signed in → straight to the app
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => data.session && router.replace('/app'));
+  }, [router]);
+
+  async function submit(form: FormData) {
+    const email = String(form.get('email') ?? '').trim();
+    const password = String(form.get('password') ?? '');
+    setError(''); setPending(true);
+    if (!signup) {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      setPending(false);
+      if (error) return setError(error.code === 'email_not_confirmed' ? 'Confirm your e-mail address first. The link is in your inbox.' : 'That e-mail address and password do not match.');
+      return router.replace('/app');
+    }
+    const firstName = String(form.get('first_name') ?? '').trim();
+    if (!firstName) { setPending(false); return setError('Enter your first name.'); }
+    if (password.length < 10) { setPending(false); return setError('Use a password of at least 10 characters.'); }
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { first_name: firstName, role: form.get('role') === 'athlete' ? 'athlete' : 'coach' },
+        emailRedirectTo: `${location.origin}${basePath}/app/`,
+      },
+    });
+    setPending(false);
+    if (error) return setError(error.code === 'weak_password' ? 'This password is too easy to guess or appeared in a data breach. Choose another.' : error.message);
+    if (data.session) return router.replace('/app');
+    setSent(email);
+  }
+
+  if (sent) {
     return (
       <div role="status">
         <h1 className="text-[44px]">Check your inbox</h1>
-        <p className="mt-4 text-muted">We sent a confirmation link to <span className="font-semibold text-ink">{state.sent}</span>. Open it on this device to finish creating your account.</p>
+        <p className="mt-4 text-muted">We sent a confirmation link to <span className="font-semibold text-ink">{sent}</span>. Open it on this device to finish creating your account.</p>
       </div>
     );
   }
@@ -20,7 +55,7 @@ export function AuthForm() {
   return (
     <>
       <h1 className="text-[44px]">{signup ? 'Create your account' : 'Sign in to Trainbord'}</h1>
-      <form action={action} className="mt-8 space-y-5" noValidate={false}>
+      <form action={submit} className="mt-8 space-y-5">
         {signup && (
           <>
             <fieldset>
@@ -39,7 +74,7 @@ export function AuthForm() {
         )}
         <Field label="E-mail address" name="email" type="email" autoComplete="email" />
         <Field label="Password" name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 10 : undefined} />
-        {state?.error && <p role="alert" className="text-sm font-medium text-danger">{state.error}</p>}
+        {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
         <button className="btn btn-primary w-full" disabled={pending}>
           {pending ? 'One moment…' : signup ? 'Create account' : 'Sign in'}
         </button>

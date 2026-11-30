@@ -26,6 +26,8 @@ De nieuwe versie staat naast de huidige app (die blijft via GitHub Pages draaien
 | `packages/core` | Gedeelde rekenlogica (e1RM, tempo, tijden) met tests |
 | `packages/db` | TypeScript-types van de Supabase-database |
 
+Publiceren op GitHub Pages: `scripts/publish-pages.sh` bouwt de web-app in `v2/`; commit en push naar `main`. Live op https://decoessemaekertommy-ops.github.io/trainbord/v2/
+
 Starten: `pnpm install`, dan `pnpm web` (http://localhost:3000) of `pnpm mobile` (Expo Go / simulator).
 Kopieer eerst `apps/web/.env.example` naar `apps/web/.env.local` en `apps/mobile/.env.example` naar `apps/mobile/.env.local`.
 Controleren: `pnpm typecheck`, `pnpm test`, `pnpm build`.

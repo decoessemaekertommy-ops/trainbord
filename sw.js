@@ -1,6 +1,6 @@
 /* Trainbord service worker: app-bestanden lokaal bewaren zodat de app ook zonder verbinding opent.
    Gegevens (Supabase) gaan hier niet door: die bewaart de app zelf, met een wachtrij voor offline wijzigingen. */
-const V='3f27da6e41',SHELL='tb-shell-'+V,MEDIA='tb-media-v1';
+const V='3f27da6e42',SHELL='tb-shell-'+V,MEDIA='tb-media-v1';
 const PRE=['./','index.html','supabase.js','oefeningen.json','manifest.webmanifest','fonts/fonts.css',
   'fonts/barlow-latin-400-normal.woff2','fonts/barlow-latin-500-normal.woff2','fonts/barlow-latin-600-normal.woff2','fonts/barlow-latin-700-normal.woff2',
   'fonts/barlow-condensed-latin-700-normal.woff2','fonts/barlow-condensed-latin-800-normal.woff2',
@@ -9,7 +9,7 @@ self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.add
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('tb-shell-')&&k!==SHELL).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const timeout=(p,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('timeout')),ms);p.then(r=>{clearTimeout(t);res(r)},e=>{clearTimeout(t);rej(e)})});
 async function trim(c,max){const ks=await c.keys();for(let i=0;i<ks.length-max;i++)await c.delete(ks[i])}
-self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin)return;
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||u.pathname.includes('/v2/'))return;/* v2 is een aparte app */
   /* pagina: eerst het netwerk (nieuwste versie), anders de bewaarde */
   if(r.mode==='navigate'){e.respondWith((async()=>{const c=await caches.open(SHELL);
       try{const n=await timeout(fetch(r),4000);if(n.ok&&(u.pathname.endsWith('/')||u.pathname.endsWith('index.html')))c.put('index.html',n.clone());return n}
