@@ -1110,6 +1110,10 @@ const WU2=[
 ['Duotikker op de knieën','m','In duo’s: probeer de knie van de ander aan te tikken','ke','p','l'],
 ['Spiegelen in duo','m','Eén leidt zijwaartse bewegingen, de ander volgt','ke','p','l'],
 ].map(a=>({n:a[0],f:a[1],q:a[2],x:a[3],ph:a[4],z:a[5],m:a[6]||'',duo:/duo/i.test(a[0]+a[2])}));
+/* opwarming en cooling-down doet iedereen tegelijk: genoeg materiaal voor elke deelnemer, behalve parcours in een rij
+   (kegels, ladders, minihorden: per 6 personen één parcours) en oefeningen in duo (één per duo) */
+const LANE={kegels:4,ladder:1,minih:5};
+function wuNeed(w,n){if(!w.m)return 0;if(LANE[w.m])return Math.ceil(n/6)*LANE[w.m];return w.duo?Math.ceil(n/2):n}
 const GAMES2=[
 ['Tikkertje met twee tikkers','','Getikt? 5 squats en je speelt weer mee. Elke minuut nieuwe tikkers.'],
 ['Kegelroof','kegels','Twee teams met elk een zone vol kegels. Steel er zoveel mogelijk, één kegel tegelijk.'],
@@ -3166,7 +3170,7 @@ function wuAlts(o,item,pool,usedA){if(o.injall)return[];return o.people.filter(p
 function buildWU(o,T){
   if(T<=0)return[];
   const sp=SPACE[o.space],ban=o.injall?o.people.map(p=>p.t).join(''):'',Z=wuZones(o),zmax=Math.max(1,Z.u,Z.l,Z.c),recent=new Set(wuRecent());
-  const okSp=w=>!(w.duo&&o.n<2)&&!(w.f==='r'&&sp.lv<2)&&!(w.f==='m'&&sp.lv<1)&&(!w.m||o.mats[w.m]>0);
+  const okSp=w=>!(w.duo&&o.n<2)&&!(w.f==='r'&&sp.lv<2)&&!(w.f==='m'&&sp.lv<1)&&(!w.m||(o.mats[w.m]||0)>=wuNeed(w,o.n));
   const ok=w=>okSp(w)&&!(ban&&hits(w,ban));
   const score=w=>Math.random()+(w.z?1.5*(Z[w.z]||0)/zmax:.6)+(w.m?.4:0)-(recent.has(w.n)?.9:0);
   const pickN=(arr,n,used)=>{const c=arr.filter(w=>!used.has(w.n)).map(w=>[score(w),w]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);const out=[];
@@ -3194,7 +3198,7 @@ function buildCD(o,T){
   const sp=SPACE[o.space],it=[],end=T>=120?60:0;let rest=T-end;
   const first=sp.lv>=2?{n:'Uitlopen en wandelen',q:'Hartslag rustig laten zakken'}:{n:'Rustig wandelen ter plaatse',q:'Diep in- en uitademen'};
   const f={...first,sec:Math.min(rest,T>=300?120:60)};it.push(f);rest-=f.sec;
-  const cx=rnd(CDX.filter(c=>c.m.every(a=>o.mats[a])&&!(o.injall&&hits(c,o.people.map(p=>p.t).join('')))));
+  const cx=rnd(CDX.filter(c=>c.m.every(a=>(o.mats[a]||0)>=o.n)&&!(o.injall&&hits(c,o.people.map(p=>p.t).join('')))));
   const cnt=Math.min(CD.length+cx.length,Math.floor(rest/45)),own=Math.min(CD.length,Math.ceil(cnt*.6));
   const pick=rnd(CD).slice(0,own);
   for(const c of CD.filter(c=>pick.includes(c)))it.push({n:c.n,q:c.q,img:c.img,sec:45});

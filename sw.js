@@ -1,6 +1,6 @@
 /* Trainbord service worker: app-bestanden lokaal bewaren zodat de app ook zonder verbinding opent.
    Gegevens (Supabase) gaan hier niet door: die bewaart de app zelf, met een wachtrij voor offline wijzigingen. */
-const V='7d14f3a5b0',SHELL='tb-shell-'+V,MEDIA='tb-media-v1';
+const V='8e25a4b6c1',SHELL='tb-shell-'+V,MEDIA='tb-media-v1';
 const PRE=['./','index.html','supabase.js','oefeningen.json','manifest.webmanifest','fonts/fonts.css',
   'fonts/barlow-latin-400-normal.woff2','fonts/barlow-latin-500-normal.woff2','fonts/barlow-latin-600-normal.woff2','fonts/barlow-latin-700-normal.woff2',
   'fonts/barlow-condensed-latin-700-normal.woff2','fonts/barlow-condensed-latin-800-normal.woff2',
