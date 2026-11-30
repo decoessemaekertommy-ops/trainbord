@@ -15,6 +15,8 @@ export function AuthForm({ invite }: { invite?: string } = {}) {
   const [error, setError] = useState('');
   const [sent, setSent] = useState('');
   const [pending, setPending] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState('');   // signed in before confirming: offer a new link
+  const redirect = () => (invite ? `${location.origin}${basePath}/join/?t=${invite}` : `${location.origin}${basePath}/app/`);
 
   // already signed in → straight to the app
   useEffect(() => {
@@ -24,11 +26,12 @@ export function AuthForm({ invite }: { invite?: string } = {}) {
   async function submit(form: FormData) {
     const email = String(form.get('email') ?? '').trim();
     const password = String(form.get('password') ?? '');
-    setError(''); setPending(true);
+    setError(''); setUnconfirmed(''); setPending(true);
     if (!signup) {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setPending(false);
-      if (error) return setError(error.code === 'email_not_confirmed' ? 'Confirm your e-mail address first. The link is in your inbox.' : 'That e-mail address and password do not match.');
+      if (error?.code === 'email_not_confirmed') { setUnconfirmed(email); return setError('Confirm your e-mail address first. The link is in your inbox.'); }
+      if (error) return setError('That e-mail address and password do not match.');
       return router.replace(next);
     }
     const firstName = String(form.get('first_name') ?? '').trim();
@@ -39,7 +42,7 @@ export function AuthForm({ invite }: { invite?: string } = {}) {
       password,
       options: {
         data: { first_name: firstName, role: invite || form.get('role') === 'athlete' ? 'athlete' : 'coach' },
-        emailRedirectTo: invite ? `${location.origin}${basePath}/join/?t=${invite}` : `${location.origin}${basePath}/app/`,
+        emailRedirectTo: redirect(),
       },
     });
     setPending(false);
@@ -53,6 +56,9 @@ export function AuthForm({ invite }: { invite?: string } = {}) {
       <div role="status">
         <h1 className="text-[44px]">Check your inbox</h1>
         <p className="mt-4 text-muted">We sent a confirmation link to <span className="font-semibold text-ink">{sent}</span>. Open it on this device to finish creating your account.</p>
+        <p className="mt-6 text-sm text-muted">Nothing arrived? Check your spam folder, or send it again.</p>
+        <Resend email={sent} redirect={redirect()} />
+        <button type="button" onClick={() => setSent('')} className="mt-4 block text-sm text-muted underline underline-offset-4 hover:text-ink">Wrong address? Start again</button>
       </div>
     );
   }
@@ -80,6 +86,7 @@ export function AuthForm({ invite }: { invite?: string } = {}) {
         <Field label="E-mail address" name="email" type="email" autoComplete="email" />
         <Field label="Password" name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 10 : undefined} />
         {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
+        {unconfirmed && <Resend email={unconfirmed} redirect={redirect()} />}
         <button className="btn btn-primary w-full" disabled={pending}>
           {pending ? 'One moment…' : signup ? 'Create account' : 'Sign in'}
         </button>
@@ -100,5 +107,34 @@ function Field({ label, ...input }: { label: string } & React.InputHTMLAttribute
       <span className="mb-2 block text-sm font-semibold">{label}</span>
       <input required className="field" {...input} />
     </label>
+  );
+}
+
+/** Sends the sign-up confirmation link again. Supabase allows one mail per address per minute, so the button waits. */
+function Resend({ email, redirect }: { email: string; redirect: string }) {
+  const [wait, setWait] = useState(0);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  useEffect(() => {
+    if (!wait) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+
+  async function send() {
+    setMsg(null); setWait(60);
+    const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirect } });
+    if (!error) return setMsg({ ok: true, t: `A new link is on its way to ${email}. Use the newest e-mail: older links no longer work.` });
+    if (error.code === 'over_email_send_rate_limit' || error.status === 429) return setMsg({ ok: false, t: 'Too many e-mails in a short time. Wait a minute and try again.' });
+    setWait(0);
+    setMsg({ ok: false, t: 'The e-mail could not be sent. Check the address and try again.' });
+  }
+
+  return (
+    <div className="mt-3">
+      <button type="button" onClick={send} disabled={wait > 0} className="btn btn-quiet w-full">
+        {wait > 0 ? `Send again in ${wait} s` : 'Send the confirmation e-mail again'}
+      </button>
+      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`mt-2 text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{msg.t}</p>}
+    </div>
   );
 }
