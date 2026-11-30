@@ -17,6 +17,7 @@ const paths: Record<string, React.ReactNode> = {
   athletes: <><circle cx="18" cy="15" r="6" /><path d="M7 40c0-7 5-12 11-12s11 5 11 12" /><circle cx="34" cy="17" r="4.5" /><path d="M31 27c6 0 10 4 10 11" /></>,
   programs: <><rect x="9" y="7" width="30" height="35" rx="4" className="!fill-none" /><path d="M16 17h16M16 25h16M16 33h10" /></>,
   checkins: <><rect x="7" y="9" width="34" height="30" rx="4" className="!fill-none" /><path d="M14 31l7-8 6 5 8-10" /><circle cx="35" cy="18" r="2" /></>,
+  nutrition: <><path d="M24 14c-6-6-16-2-16 8 0 10 8 20 12 20 2 0 3-1 4-1s2 1 4 1c4 0 12-10 12-20 0-10-10-14-16-8z" /><path d="M24 14c0-4 2-7 6-8" /></>,
   messages: <><path d="M8 12a4 4 0 0 1 4-4h24a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H20l-8 7v-7h0a4 4 0 0 1-4-4z" /></>,
 };
 

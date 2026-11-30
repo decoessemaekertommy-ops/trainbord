@@ -9,6 +9,7 @@ const items = [
   { href: '/app/programs', label: 'Programs' },
   { href: '/app/check-ins', label: 'Check-ins' },
   { href: '/app/messages', label: 'Messages' },
+  { href: '/app/nutrition', label: 'Nutrition' },
   { href: '/app/generator', label: 'Generator' },
 ];
 

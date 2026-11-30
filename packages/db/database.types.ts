@@ -560,6 +560,47 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_nutrition_goals: {
+        Row: {
+          athlete_id: string
+          carbs_g: number | null
+          created_at: string
+          fat_g: number | null
+          kcal: number | null
+          protein_g: number | null
+          valid_from: string
+          water_ml: number | null
+        }
+        Insert: {
+          athlete_id: string
+          carbs_g?: number | null
+          created_at?: string
+          fat_g?: number | null
+          kcal?: number | null
+          protein_g?: number | null
+          valid_from?: string
+          water_ml?: number | null
+        }
+        Update: {
+          athlete_id?: string
+          carbs_g?: number | null
+          created_at?: string
+          fat_g?: number | null
+          kcal?: number | null
+          protein_g?: number | null
+          valid_from?: string
+          water_ml?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_nutrition_goals_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercises: {
         Row: {
           category: string
@@ -613,6 +654,270 @@ export type Database = {
           secondary_muscles?: string[]
           slug?: string | null
           tracking?: Database["public"]["Enums"]["tracking_type"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      favorite_foods: {
+        Row: {
+          athlete_id: string
+          created_at: string
+          food_id: string
+        }
+        Insert: {
+          athlete_id: string
+          created_at?: string
+          food_id: string
+        }
+        Update: {
+          athlete_id?: string
+          created_at?: string
+          food_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "favorite_foods_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "favorite_foods_food_id_fkey"
+            columns: ["food_id"]
+            isOneToOne: false
+            referencedRelation: "foods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_diary: {
+        Row: {
+          athlete_id: string
+          created_at: string
+          day: string
+          id: string
+          notes: string
+        }
+        Insert: {
+          athlete_id: string
+          created_at?: string
+          day: string
+          id?: string
+          notes?: string
+        }
+        Update: {
+          athlete_id?: string
+          created_at?: string
+          day?: string
+          id?: string
+          notes?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_diary_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_diary_items: {
+        Row: {
+          amount: number
+          carbs_g: number | null
+          created_at: string
+          diary_id: string
+          fat_g: number | null
+          fiber_g: number | null
+          food_id: string
+          id: string
+          kcal: number | null
+          meal: Database["public"]["Enums"]["meal"]
+          protein_g: number | null
+          salt_g: number | null
+          sat_fat_g: number | null
+          sugars_g: number | null
+          unit: string
+        }
+        Insert: {
+          amount: number
+          carbs_g?: number | null
+          created_at?: string
+          diary_id: string
+          fat_g?: number | null
+          fiber_g?: number | null
+          food_id: string
+          id?: string
+          kcal?: number | null
+          meal: Database["public"]["Enums"]["meal"]
+          protein_g?: number | null
+          salt_g?: number | null
+          sat_fat_g?: number | null
+          sugars_g?: number | null
+          unit: string
+        }
+        Update: {
+          amount?: number
+          carbs_g?: number | null
+          created_at?: string
+          diary_id?: string
+          fat_g?: number | null
+          fiber_g?: number | null
+          food_id?: string
+          id?: string
+          kcal?: number | null
+          meal?: Database["public"]["Enums"]["meal"]
+          protein_g?: number | null
+          salt_g?: number | null
+          sat_fat_g?: number | null
+          sugars_g?: number | null
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_diary_items_diary_id_fkey"
+            columns: ["diary_id"]
+            isOneToOne: false
+            referencedRelation: "food_diary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "food_diary_items_food_id_fkey"
+            columns: ["food_id"]
+            isOneToOne: false
+            referencedRelation: "foods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_nutrients: {
+        Row: {
+          amount: number
+          food_id: string
+          nutrient: string
+          unit: string
+        }
+        Insert: {
+          amount: number
+          food_id: string
+          nutrient: string
+          unit: string
+        }
+        Update: {
+          amount?: number
+          food_id?: string
+          nutrient?: string
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_nutrients_food_id_fkey"
+            columns: ["food_id"]
+            isOneToOne: false
+            referencedRelation: "foods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_portions: {
+        Row: {
+          amount: number
+          food_id: string
+          id: string
+          label: string
+        }
+        Insert: {
+          amount: number
+          food_id: string
+          id?: string
+          label: string
+        }
+        Update: {
+          amount?: number
+          food_id?: string
+          id?: string
+          label?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "food_portions_food_id_fkey"
+            columns: ["food_id"]
+            isOneToOne: false
+            referencedRelation: "foods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      foods: {
+        Row: {
+          barcode: string | null
+          basis: string
+          brand: string | null
+          carbs_g: number | null
+          created_at: string
+          created_by: string | null
+          fat_g: number | null
+          fetched_at: string | null
+          fiber_g: number | null
+          id: string
+          kcal: number | null
+          name: string
+          protein_g: number | null
+          salt_g: number | null
+          sat_fat_g: number | null
+          serving_label: string | null
+          serving_size: number | null
+          source: Database["public"]["Enums"]["food_source"]
+          source_id: string | null
+          sugars_g: number | null
+          updated_at: string
+        }
+        Insert: {
+          barcode?: string | null
+          basis?: string
+          brand?: string | null
+          carbs_g?: number | null
+          created_at?: string
+          created_by?: string | null
+          fat_g?: number | null
+          fetched_at?: string | null
+          fiber_g?: number | null
+          id?: string
+          kcal?: number | null
+          name: string
+          protein_g?: number | null
+          salt_g?: number | null
+          sat_fat_g?: number | null
+          serving_label?: string | null
+          serving_size?: number | null
+          source: Database["public"]["Enums"]["food_source"]
+          source_id?: string | null
+          sugars_g?: number | null
+          updated_at?: string
+        }
+        Update: {
+          barcode?: string | null
+          basis?: string
+          brand?: string | null
+          carbs_g?: number | null
+          created_at?: string
+          created_by?: string | null
+          fat_g?: number | null
+          fetched_at?: string | null
+          fiber_g?: number | null
+          id?: string
+          kcal?: number | null
+          name?: string
+          protein_g?: number | null
+          salt_g?: number | null
+          sat_fat_g?: number | null
+          serving_label?: string | null
+          serving_size?: number | null
+          source?: Database["public"]["Enums"]["food_source"]
+          source_id?: string | null
+          sugars_g?: number | null
           updated_at?: string
         }
         Relationships: []
@@ -1324,6 +1629,38 @@ export type Database = {
         }
         Relationships: []
       }
+      water_tracking: {
+        Row: {
+          athlete_id: string
+          day: string
+          id: string
+          logged_at: string
+          ml: number
+        }
+        Insert: {
+          athlete_id: string
+          day: string
+          id?: string
+          logged_at?: string
+          ml: number
+        }
+        Update: {
+          athlete_id?: string
+          day?: string
+          id?: string
+          logged_at?: string
+          ml?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "water_tracking_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workout_exercises: {
         Row: {
           exercise_id: string | null
@@ -1586,10 +1923,38 @@ export type Database = {
           },
         ]
       }
+      nutrition_daily: {
+        Row: {
+          athlete_id: string | null
+          carbs_g: number | null
+          day: string | null
+          fat_g: number | null
+          fiber_g: number | null
+          items: number | null
+          items_without_kcal: number | null
+          kcal: number | null
+          protein_g: number | null
+          salt_g: number | null
+          sat_fat_g: number | null
+          sugars_g: number | null
+          water_ml: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       accept_client_invite: { Args: { p_token: string }; Returns: Json }
       accept_coach_invite: { Args: { p_token: string }; Returns: string }
+      add_diary_item: {
+        Args: {
+          p_amount: number
+          p_day: string
+          p_food: string
+          p_meal: Database["public"]["Enums"]["meal"]
+          p_unit: string
+        }
+        Returns: string
+      }
       create_client_invite: { Args: { p_client: string }; Returns: string }
       create_coach_invite: {
         Args: { p_email?: string; p_link: string }
@@ -1616,6 +1981,14 @@ export type Database = {
     }
     Enums: {
       coach_link_status: "invited" | "active" | "paused" | "ended"
+      food_source: "off" | "usda" | "custom"
+      meal:
+        | "breakfast"
+        | "morning_snack"
+        | "lunch"
+        | "afternoon_snack"
+        | "dinner"
+        | "evening_snack"
       set_kind: "warmup" | "working" | "drop" | "failure" | "amrap"
       tracking_type:
         | "weight_reps"
@@ -1762,6 +2135,15 @@ export const Constants = {
   public: {
     Enums: {
       coach_link_status: ["invited", "active", "paused", "ended"],
+      food_source: ["off", "usda", "custom"],
+      meal: [
+        "breakfast",
+        "morning_snack",
+        "lunch",
+        "afternoon_snack",
+        "dinner",
+        "evening_snack",
+      ],
       set_kind: ["warmup", "working", "drop", "failure", "amrap"],
       tracking_type: [
         "weight_reps",

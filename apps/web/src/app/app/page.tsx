@@ -51,6 +51,7 @@ export default function Home() {
     { href: '/app/programs', k: 'programs', t: 'Programs', s: c ? plural(c.programs, 'program') : '', badge: 0 },
     { href: '/app/check-ins', k: 'checkins', t: 'Check-ins', s: c ? (c.checkIns ? `${c.checkIns} to review` : 'All reviewed') : '', badge: c?.checkIns ?? 0 },
     { href: '/app/messages', k: 'messages', t: 'Messages', s: c ? (c.unread ? `${c.unread} unread` : 'No new messages') : '', badge: c?.unread ?? 0 },
+    { href: '/app/nutrition', k: 'nutrition', t: 'Nutrition', s: 'Food diary and water', badge: 0 },
   ];
 
   return (
@@ -70,7 +71,7 @@ export default function Home() {
       </div>
 
       <h2 className="mt-12 text-[28px]">Coaching</h2>
-      <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         {tiles.map((t) => (
           <li key={t.href}>
             <Link href={t.href} className="relative flex h-full min-h-[128px] sm:min-h-[150px] flex-col justify-between rounded-lg border border-line bg-surface p-5 transition hover:-translate-y-0.5 hover:border-muted">

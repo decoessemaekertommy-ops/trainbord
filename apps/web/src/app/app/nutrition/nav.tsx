@@ -1,0 +1,13 @@
+import Link from 'next/link';
+
+export function NutritionNav({ current }: { current: 'diary' | 'water' | 'goals' | 'stats' }) {
+  const links = [['diary', '/app/nutrition', 'Diary'], ['water', '/app/nutrition/water', 'Water'], ['stats', '/app/nutrition/stats', 'Statistics'], ['goals', '/app/nutrition/goals', 'Goals']];
+  return (
+    <nav aria-label="Nutrition" className="mt-4 inline-flex rounded-md border border-line p-1">
+      {links.map(([k, href, l]) => (
+        <Link key={k} href={href} aria-current={current === k ? 'page' : undefined}
+          className="min-h-9 rounded px-4 py-1.5 text-sm text-muted aria-[current=page]:bg-raised aria-[current=page]:font-semibold aria-[current=page]:text-ink">{l}</Link>
+      ))}
+    </nav>
+  );
+}

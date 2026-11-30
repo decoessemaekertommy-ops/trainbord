@@ -1,0 +1,108 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { Bars } from '@/components/nutrition-ui';
+import { isoDay } from '@/lib/data';
+import { fmt, goalsFor, myAthleteId } from '@/lib/nutrition';
+import { supabase } from '@/lib/supabase';
+import { NutritionNav } from '../nav';
+
+type Entry = { id: string; ml: number; logged_at: string };
+
+export default function WaterPage() {
+  const today = isoDay(new Date());
+  const [athleteId, setAthleteId] = useState('');
+  const [entries, setEntries] = useState<Entry[] | null>(null);
+  const [goal, setGoal] = useState<number | null>(null);
+  const [days, setDays] = useState<{ day: string; ml: number }[]>([]);
+  const [amount, setAmount] = useState('250');
+  const [unit, setUnit] = useState<'ml' | 'l'>('ml');
+  const [error, setError] = useState('');
+  const [v, setV] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      let me: string;
+      try { me = await myAthleteId(); } catch (e) { if (live) { setError((e as Error).message); setEntries([]); } return; }
+      const from = new Date(); from.setDate(from.getDate() - 13);
+      const [e, g, h] = await Promise.all([
+        supabase.from('water_tracking').select('id, ml, logged_at').eq('athlete_id', me).eq('day', today).order('logged_at'),
+        goalsFor(me, today),
+        supabase.from('nutrition_daily').select('day, water_ml').eq('athlete_id', me).gte('day', isoDay(from)).order('day'),
+      ]);
+      if (!live) return;
+      setAthleteId(me); setEntries(e.data ?? []); setGoal(g?.water_ml ?? null);
+      const by = new Map((h.data ?? []).map((r) => [r.day, r.water_ml ?? 0]));
+      setDays(Array.from({ length: 14 }, (_, i) => { const d = new Date(from); d.setDate(d.getDate() + i); const k = isoDay(d); return { day: k, ml: by.get(k) ?? 0 }; }));
+    })();
+    return () => { live = false; };
+  }, [today, v]);
+
+  async function add(ml: number) {
+    if (!Number.isFinite(ml) || ml < 1 || ml > 5000) return setError('Enter between 1 ml and 5 litres at a time.');
+    setError('');
+    const { error } = await supabase.from('water_tracking').insert({ athlete_id: athleteId, day: today, ml: Math.round(ml) });
+    if (error) return setError('The water could not be saved.');
+    setV((x) => x + 1);
+  }
+  async function remove(id: string) {
+    const { error } = await supabase.from('water_tracking').delete().eq('id', id);
+    if (error) return setError('It could not be removed.');
+    setV((x) => x + 1);
+  }
+
+  const drunk = (entries ?? []).reduce((a, x) => a + x.ml, 0);
+  const pct = goal ? Math.min(100, (drunk / goal) * 100) : 0;
+
+  return (
+    <>
+      <title>Water · Trainbord</title>
+      <h1 className="text-[clamp(40px,5vw,56px)]">Nutrition</h1>
+      <NutritionNav current="water" />
+
+      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+        <section className="rounded-lg border border-line bg-surface p-5">
+          <h2 className="text-2xl">Water today</h2>
+          {/* a glass that fills up */}
+          <div className="mt-5 flex items-end gap-6">
+            <div className="relative h-40 w-24 overflow-hidden rounded-b-2xl rounded-t-md border-2 border-line" role="progressbar" aria-label="Water today"
+              aria-valuenow={drunk} aria-valuemin={0} aria-valuemax={goal ?? undefined}>
+              <div className="absolute inset-x-0 bottom-0 bg-lane/80 transition-all duration-500" style={{ height: `${goal ? pct : Math.min(100, drunk / 30)}%` }} />
+            </div>
+            <div>
+              <p><span className="figure text-[56px] text-lane">{fmt(drunk / 1000, 2)}</span> <span className="text-muted">litre</span></p>
+              <p className="text-muted">{goal ? `${fmt(pct)} % of ${fmt(goal / 1000, 1)} l` : <>No water goal yet. <Link className="underline" href="/app/nutrition/goals">Set one</Link></>}</p>
+            </div>
+          </div>
+          <div className="mt-6 grid grid-cols-4 gap-2">
+            {[150, 250, 330, 500].map((ml) => <button key={ml} onClick={() => add(ml)} disabled={!athleteId} className="btn btn-quiet px-2">+{ml} ml</button>)}
+          </div>
+          <form onSubmit={(e) => { e.preventDefault(); add(Number(amount.replace(',', '.')) * (unit === 'l' ? 1000 : 1)); }} className="mt-3 flex gap-2">
+            <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" aria-label="Amount" className="field flex-1" />
+            <select value={unit} onChange={(e) => setUnit(e.target.value as 'ml' | 'l')} aria-label="Unit" className="field w-20"><option>ml</option><option>l</option></select>
+            <button className="btn btn-primary" disabled={!athleteId}>Add</button>
+          </form>
+          {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+          <ul className="mt-5 divide-y divide-line">
+            {(entries ?? []).map((e) => (
+              <li key={e.id} className="flex items-center justify-between py-2 text-sm">
+                <span className="tabular-nums text-muted">{new Date(e.logged_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+                <span className="tabular-nums">{fmt(e.ml)} ml</span>
+                <button onClick={() => remove(e.id)} className="text-muted hover:text-danger" aria-label={`Remove ${e.ml} ml`}>✕</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="rounded-lg border border-line bg-surface p-5">
+          <h2 className="text-2xl">Last 14 days</h2>
+          <div className="mt-6">
+            <Bars unit="l" goal={goal ? goal / 1000 : null} series={[{ name: 'Water', color: 'var(--lane)' }]}
+              data={days.map((d) => ({ label: new Date(`${d.day}T12:00`).toLocaleDateString('en-GB', { day: 'numeric' }), title: new Date(`${d.day}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), values: [d.ml / 1000] }))} />
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}
