@@ -52,7 +52,7 @@ function Editor() {
     if (!title) return;
     const week = Number(form.get('week')) || null, day = Number(form.get('day')) || null;
     const { error } = await supabase.from('plan_workouts').insert({
-      plan_id: id, title, week, day, kind: form.get('kind') as Kind,
+      plan_id: id, title, week, day, kind: form.get('kind') as Kind, est_minutes: Number(form.get('minutes')) || null,
       position: workouts.filter((w) => w.week === week && w.day === day).length,
     });
     fail(error); load();
@@ -131,7 +131,7 @@ function Editor() {
         </div>
       ))}
 
-      <form action={addWorkout} className="mt-6 grid gap-3 rounded-lg border border-dashed border-line p-5 sm:grid-cols-[2fr_90px_110px_140px_auto] sm:items-end">
+      <form action={addWorkout} className="mt-6 grid gap-3 rounded-lg border border-dashed border-line p-5 sm:grid-cols-[2fr_80px_100px_130px_110px_auto] sm:items-end">
         <label><span className="mb-1.5 block text-sm">New workout</span><input name="title" required maxLength={120} placeholder="e.g. Lower body A" className="field" /></label>
         <label><span className="mb-1.5 block text-sm">Week</span><input name="week" type="number" min={1} max={104} defaultValue={weeks.filter(Boolean).at(-1) || 1} className="field" /></label>
         <label><span className="mb-1.5 block text-sm">Day</span>
@@ -140,6 +140,7 @@ function Editor() {
         <label><span className="mb-1.5 block text-sm">Type</span>
           <select name="kind" defaultValue={plan.kind} className="field">{kinds.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}</select>
         </label>
+        <label><span className="mb-1.5 block text-sm">Minutes</span><input name="minutes" type="number" min={5} max={600} step={5} defaultValue={60} className="field" /></label>
         <button className="btn btn-primary">Add workout</button>
       </form>
 
@@ -168,7 +169,13 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
   return (
     <article className={`rounded-lg border border-line border-t-[3px] bg-surface ${kindBorder[w.kind]}`}>
       <header className="flex items-center justify-between gap-4 px-5 pt-4">
-        <p className="font-semibold">{w.day ? `${DAYS[w.day - 1]} · ` : ''}{w.title}</p>
+        <p className="font-semibold">{w.day ? `${DAYS[w.day - 1]} · ` : ''}{w.title}
+          <label className="ml-3 inline-flex items-center gap-1.5 text-sm font-normal text-muted">
+            <input aria-label="Duration in minutes" type="number" min={5} max={600} step={5} defaultValue={w.est_minutes ?? ''} placeholder="–"
+              onBlur={async (e) => onError((await supabase.from('plan_workouts').update({ est_minutes: Number(e.target.value) || null }).eq('id', w.id)).error)}
+              className="field min-h-8 w-16 px-2 text-sm" /> min
+          </label>
+        </p>
         <button onClick={async () => { if (confirm(`Delete "${w.title}"?`)) { onError((await supabase.from('plan_workouts').delete().eq('id', w.id)).error); onChange(); } }}
           className="text-sm text-muted hover:text-danger">Delete</button>
       </header>

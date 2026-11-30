@@ -10,14 +10,13 @@ import { supabase, userId } from '@/lib/supabase';
 
 type Athlete = { first_name: string; last_name: string; phone: string; email: string };
 type Session = {
-  id: string; title: string; kind: Kind; status: string; scheduled_at: string; ended_at: string | null; started_at: string | null;
+  id: string; title: string; kind: Kind; status: string; scheduled_at: string; ended_at: string | null; started_at: string | null; planned_minutes: number;
   athletes: Athlete | null; workout_exercises: { exercise_name: string; position: number }[];
 };
-type Template = { id: string; title: string; kind: Kind; plans: { title: string } | null };
+type Template = { id: string; title: string; kind: Kind; est_minutes: number | null; plans: { title: string } | null };
 type Ev = { s: Session; st: number; en: number; lane: number; lanes: number };
 
 const PX = 52;                       // pixels per hour
-const DUR = 60 * 60e3;               // default session length
 const HOURS = [...Array(24).keys()];
 const monday = (d: Date) => { const m = new Date(d); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; };
 const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -67,7 +66,7 @@ function Calendar() {
     let live = true;
     (async () => {
       const me = await userId();
-      const sel = 'id, title, kind, status, scheduled_at, started_at, ended_at, athletes(first_name, last_name, phone, email), workout_exercises(exercise_name, position)';
+      const sel = 'id, title, kind, status, scheduled_at, started_at, ended_at, planned_minutes, athletes(first_name, last_name, phone, email), workout_exercises(exercise_name, position)';
       const from = new Date(`${monKey}T00:00`);
       const t0 = new Date(); t0.setHours(0, 0, 0, 0); const tm = addDays(t0, 1);
       const [week, tom] = await Promise.all([
@@ -85,7 +84,7 @@ function Calendar() {
   useEffect(() => {
     (async () => {
       setAthletes(await myAthletes());
-      const { data } = await supabase.from('plan_workouts').select('id, title, kind, plans(title)').eq('owner_id', await userId()).order('week').order('day');
+      const { data } = await supabase.from('plan_workouts').select('id, title, kind, est_minutes, plans(title)').eq('owner_id', await userId()).order('week').order('day');
       setTemplates((data as Template[] | null) ?? []);
     })();
   }, []);
@@ -99,7 +98,7 @@ function Calendar() {
   const today = isoDay(new Date(now));
   const evs = (sessions ?? []).map((s) => {
     const st = new Date(s.scheduled_at).getTime();
-    const en = s.status === 'completed' && s.ended_at ? Math.max(new Date(s.ended_at).getTime(), st + 15 * 60e3) : st + DUR;
+    const en = s.status === 'completed' && s.ended_at ? Math.max(new Date(s.ended_at).getTime(), st + 15 * 60e3) : st + s.planned_minutes * 60e3;
     return { s, st, en };
   });
   const nPlan = evs.filter((e) => e.s.status === 'planned').length, nDone = evs.filter((e) => e.s.status === 'completed').length;
@@ -244,6 +243,7 @@ function Dialog({ title, onClose, children }: { title: string; onClose: () => vo
 function PlanDialog({ at, athletes, templates, onClose, onDone }: { at: string; athletes: AthleteOption[]; templates: Template[]; onClose: () => void; onDone: () => void }) {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  const [minutes, setMinutes] = useState(60);
 
   async function plan(form: FormData) {
     const athlete = String(form.get('athlete') ?? '');
@@ -254,7 +254,7 @@ function PlanDialog({ at, athletes, templates, onClose, onDone }: { at: string; 
     setPending(true); setError('');
     const { data: wo, error } = await supabase.from('workouts').insert({
       athlete_id: athlete, coach_id: await userId(), title, kind: (form.get('kind') as Kind) || tpl?.kind || 'strength',
-      scheduled_at: when.toISOString(), plan_workout_id: tpl?.id ?? null, source: 'coach',
+      scheduled_at: when.toISOString(), plan_workout_id: tpl?.id ?? null, source: 'coach', planned_minutes: clampMin(minutes),
     }).select('id').single();
     if (!error && wo && tpl) {
       // copy the program's exercises; the prescription becomes the target the athlete logs against
@@ -281,8 +281,10 @@ function PlanDialog({ at, athletes, templates, onClose, onDone }: { at: string; 
           </label>
           <label><span className="mb-1.5 block text-sm">Date</span><input name="date" type="date" required defaultValue={date} className="field" /></label>
           <label><span className="mb-1.5 block text-sm">Time</span><input name="time" type="time" required defaultValue={time} step={900} className="field" /></label>
+          <Duration value={minutes} onChange={setMinutes} />
           <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">From a program (optional)</span>
-            <select name="template" className="field"><option value="">Empty session</option>
+            <select name="template" className="field" onChange={(e) => { const t = templates.find((x) => x.id === e.target.value); if (t?.est_minutes) setMinutes(t.est_minutes); }}>
+              <option value="">Empty session</option>
               {templates.map((t) => <option key={t.id} value={t.id}>{t.plans ? `${t.plans.title}: ` : ''}{t.title}</option>)}
             </select>
           </label>
@@ -300,6 +302,13 @@ function PlanDialog({ at, athletes, templates, onClose, onDone }: { at: string; 
 
 function SessionDialog({ s, onClose, onDeleted }: { s: Session; onClose: () => void; onDeleted: () => void }) {
   const [error, setError] = useState('');
+  const [minutes, setMinutes] = useState(s.planned_minutes);
+  const [saved, setSaved] = useState('');
+  async function saveMinutes() {
+    const { error } = await supabase.from('workouts').update({ planned_minutes: clampMin(minutes) }).eq('id', s.id);
+    if (error) return setError('The duration could not be saved.');
+    setSaved('Saved'); onDeleted();   // reload the calendar so the block gets its new length
+  }
   const ex = [...s.workout_exercises].sort((a, b) => a.position - b.position);
   async function remove() {
     if (!confirm(`Delete "${s.title}" for ${fullName(s.athletes)}?`)) return;
@@ -309,13 +318,33 @@ function SessionDialog({ s, onClose, onDeleted }: { s: Session; onClose: () => v
   }
   return (
     <Dialog title={fullName(s.athletes)} onClose={onClose}>
-      <p className="text-muted">{new Date(s.scheduled_at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} · {hhmm(s.scheduled_at)} · {status(s.status)}</p>
+      <p className="text-muted">{new Date(s.scheduled_at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} · {hhmm(s.scheduled_at)}–{hhmm(new Date(s.scheduled_at).getTime() + s.planned_minutes * 60e3)} · {status(s.status)}</p>
       <p className="mt-3 text-xl font-semibold">{s.title}</p>
       {ex.length ? (
         <ol className="mt-3 list-decimal space-y-1 pl-5">{ex.map((e) => <li key={e.position + e.exercise_name}>{e.exercise_name}</li>)}</ol>
       ) : <p className="mt-2 text-sm text-muted">No exercises yet.</p>}
+      {s.status === 'planned' && (
+        <div className="mt-5 flex items-end gap-3">
+          <Duration value={minutes} onChange={setMinutes} />
+          <button onClick={saveMinutes} disabled={minutes === s.planned_minutes} className="btn btn-quiet">Save duration</button>
+          <span aria-live="polite" className="pb-3 text-sm text-muted">{saved}</span>
+        </div>
+      )}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       <button onClick={remove} className="btn btn-quiet mt-6 text-danger">Delete session</button>
     </Dialog>
+  );
+}
+
+const clampMin = (m: number) => Math.min(600, Math.max(5, Math.round(m) || 60));
+
+/** Planned length in minutes: common values to pick, any value from 5 to 600 allowed. */
+function Duration({ value, onChange }: { value: number; onChange: (m: number) => void }) {
+  return (
+    <label><span className="mb-1.5 block text-sm">Duration (min)</span>
+      <input type="number" min={5} max={600} step={5} required value={value} list="durations"
+        onChange={(e) => onChange(Number(e.target.value))} className="field" />
+      <datalist id="durations">{[30, 45, 60, 75, 90, 120, 150, 180].map((m) => <option key={m} value={m} />)}</datalist>
+    </label>
   );
 }

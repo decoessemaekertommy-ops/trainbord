@@ -1468,6 +1468,7 @@ export type Database = {
           notes: string
           paused_s: number
           plan_workout_id: string | null
+          planned_minutes: number
           rpe: number | null
           scheduled_at: string | null
           source: string
@@ -1491,6 +1492,7 @@ export type Database = {
           notes?: string
           paused_s?: number
           plan_workout_id?: string | null
+          planned_minutes?: number
           rpe?: number | null
           scheduled_at?: string | null
           source?: string
@@ -1514,6 +1516,7 @@ export type Database = {
           notes?: string
           paused_s?: number
           plan_workout_id?: string | null
+          planned_minutes?: number
           rpe?: number | null
           scheduled_at?: string | null
           source?: string
