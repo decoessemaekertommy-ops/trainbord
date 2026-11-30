@@ -94,17 +94,19 @@ select:hover{border-color:var(--soft2)}
 /* materials: summary in the form, the full list in a pop-up */
 .msum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 .msum p{margin:0;flex:1 1 220px;color:var(--mut)}.msum p b{color:var(--ink)}
-#mat-dlg{width:min(760px,calc(100vw - 24px));max-height:88dvh;padding:0 18px;border:1px solid var(--line);border-radius:var(--r3);background:var(--card);color:var(--ink)}
-#mat-dlg::backdrop{background:rgb(0 0 0/.55)}
+#mat-dlg,#must-dlg{width:min(760px,calc(100vw - 24px));max-height:88dvh;padding:0 18px;border:1px solid var(--line);border-radius:var(--r3);background:var(--card);color:var(--ink)}
+#mat-dlg::backdrop,#must-dlg::backdrop{background:rgb(0 0 0/.55)}
 .mchips{display:flex;flex-wrap:wrap;gap:6px}
 .mchip{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--soft);cursor:pointer;font-size:14px}
 .mchip:has(input:checked){border-color:var(--acc);background:var(--acc-soft);font-weight:600}
 .mchip:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
 .mchip input{accent-color:var(--acc);margin:0}
 #mat-dlg .mats{grid-template-columns:repeat(auto-fill,minmax(205px,1fr))}
-#mat-dlg .md-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0 10px;background:var(--card)}
-#mat-dlg .md-head h2{margin:0;font-size:22px}
-#mat-dlg .md-foot{position:sticky;bottom:0;display:flex;justify-content:flex-end;padding:12px 0 14px;margin-top:12px;background:var(--card);border-top:1px solid var(--line)}
+#must-dlg{width:min(560px,calc(100vw - 24px))}
+.bmust{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.bmust .btn{min-height:40px;font-size:15px;background:var(--card)}.bmust .bx{flex:1 1 160px}
+:is(#mat-dlg,#must-dlg) .md-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0 10px;background:var(--card)}
+:is(#mat-dlg,#must-dlg) .md-head h2{margin:0;font-size:22px}
+:is(#mat-dlg,#must-dlg) .md-foot{position:sticky;bottom:0;display:flex;justify-content:flex-end;padding:12px 0 14px;margin-top:12px;background:var(--card);border-top:1px solid var(--line)}
 .mg{font-size:13px;font-weight:600;color:var(--mut);margin:14px 0 6px}
 #mats .mg:first-child{margin-top:0}
 .mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}
@@ -718,11 +720,13 @@ body.rp-on{overflow:hidden}
   <fieldset id="fs-cls" hidden><legend id="cls-l">Les</legend><div id="cls"></div></fieldset>
   <fieldset id="fs-blocks"><legend>Blokken en trainingsvormen</legend><div id="blocks"></div>
     <button type="button" class="btn sec" id="addb" style="margin-top:10px">+ Blok toevoegen</button>
+    <dialog id="must-dlg" aria-labelledby="must-t"><div class="md-head"><h2 id="must-t">Zeker gebruiken</h2><button type="button" class="ib" id="must-x" aria-label="Sluiten">✕</button></div>
+      <p class="hint" style="margin-top:0" id="must-h"></p>
+      <div class="mchips" id="must" role="group" aria-labelledby="must-t"></div>
+      <div class="md-foot"><button type="button" class="btn go" id="must-ok">Klaar</button></div></dialog>
     <p class="hint">Elk blok heeft een eigen vorm en eigen oefeningen. Bij circuit, klassikaal en partner past de werktijd zich aan de kerntijd aan.</p></fieldset>
   <fieldset id="fs-mats"><legend>Materiaal</legend>
     <div class="msum"><p id="mat-sum"></p><button type="button" class="btn sec" id="mat-open" aria-haspopup="dialog">Materiaal aanpassen</button></div>
-    <div id="must-w" hidden><p class="mg">Deze materialen wil ik zeker gebruiken</p><div class="mchips" id="must" role="group" aria-label="Deze materialen wil ik zeker gebruiken"></div>
-      <p class="hint">Elk aangeduid materiaal komt in minstens één oefening van de kern.</p></div>
     <dialog id="mat-dlg" aria-labelledby="mat-t"><div class="md-head"><h2 id="mat-t">Materiaal voor deze training</h2><button type="button" class="ib" id="mat-x" aria-label="Sluiten">✕</button></div>
       <p class="hint" style="margin-top:0">Je standaardmateriaal pas je aan in je instellingen. Wat je hier aanpast, geldt alleen voor deze training. Niets aangevinkt? Dan krijg je een training zonder materiaal.</p>
       <div id="mats"></div>
@@ -1139,7 +1143,6 @@ function drawPeople(){$('#people').innerHTML=PEOPLE.map((p,i)=>`<div class="pers
   <div class="seg sm">${INJ.map(x=>`<label><input type="checkbox" data-pi="${i}" data-pt="${x.k}"${p.t.includes(x.k)?' checked':''}><span>${x.n}</span></label>`).join('')}</div></div>`).join('');
   $('#injall').closest('label').hidden=!PEOPLE.length}
 const DEF={matten:12,kegels:20,touw:6,kb:4};
-let MUST=new Set();   // materialen die zeker in de kern moeten
 $('#mats').innerHTML=MG.map(([g,gn])=>`<p class="mg">${gn}</p><div class="mats">${MAT.filter(m=>m.g===g).map(m=>`<div class="mat${DEF[m.k]?' on':''}" id="w-${m.k}"><label><input type="checkbox" id="m-${m.k}"${DEF[m.k]?' checked':''}>${esc(m.n)}</label><input type="number" id="q-${m.k}" min="1" max="99" value="${DEF[m.k]||(m.mach?2:6)}" aria-label="Aantal ${esc(m.n)}"${m.loc?' hidden':''}></div>`).join('')}</div>`).join('');
 
 let MODE='groep',KEY='trainbord-v2';
@@ -1169,22 +1172,22 @@ function exSel(b,i){const F=FORM[b.v],n=curN();
   return `<label class="bx">Oefeningen <select data-be="${i}" aria-label="Aantal oefeningen blok ${LET[i]}">${Array.from({length:F.emax-1},(_,k)=>k+2).map(k=>`<option${k===b.e?' selected':''}>${k}</option>`).join('')}</select></label>`}
 const fsOf=b=>{const f=(Array.isArray(b.fs)?b.fs:[b.f]).filter(k=>FOC[k]);return f.length?f:['full']};
 const fN=b=>fsOf(b).map(k=>FOC[k].n).join(' + ');
-function drawBlocks(){$('#blocks').innerHTML=BL.map((b,i)=>{const F=FORM[b.v];return `<div class="blk"><span class="bn" role="img" aria-label="Blok ${LET[i]}">${LET[i]}</span><select data-bv="${i}" aria-label="Trainingsvorm blok ${LET[i]}">${Object.entries(FORM).filter(([k])=>MODES[MODE].forms.includes(k)).map(([k,f])=>`<option value="${k}"${k===b.v?' selected':''}>${f.n}</option>`).join('')}</select><div class="stepper"><button type="button" data-br="${i}" data-d="-1" aria-label="Minder ${F.u} blok ${LET[i]}">−</button><output>${b.r}</output><button type="button" data-br="${i}" data-d="1" aria-label="Meer ${F.u} blok ${LET[i]}">+</button></div><span>${b.r===1&&F.u1?F.u1:F.u}</span>${exSel(b,i)}${BL.length>1?`<button type="button" class="ib" data-del="${i}" aria-label="Verwijder blok ${LET[i]}">✕</button>`:''}${wrSel(b,i)}<div class="gsel"><span class="bx">Focus (meerdere mogelijk)</span><div class="seg sm">${Object.entries(FOC).map(([k,f])=>`<label><input type="checkbox" data-bfi="${i}" data-fo="${k}"${fsOf(b).includes(k)?' checked':''}><span>${f.n}</span></label>`).join('')}</div></div><div class="gsel"><span class="bx">Doel (meerdere mogelijk)</span><div class="seg sm">${Object.entries(DOEL).map(([k,d])=>`<label><input type="checkbox" data-bgi="${i}" data-g="${k}"${b.gs.includes(k)?' checked':''}><span>${d.n}</span></label>`).join('')}</div></div><p class="hint bi">${F.info} ${fsOf(b).map(k=>FOC[k].n+': '+FOC[k].info.toLowerCase()).join('. ')}. ${b.gs.map(g=>DOEL[g].n+': '+DOEL[g].info.toLowerCase()).join('. ')}.</p></div>`}).join('');$('#addb').hidden=BL.length>=5}
+function drawBlocks(){$('#blocks').innerHTML=BL.map((b,i)=>{const F=FORM[b.v];return `<div class="blk"><span class="bn" role="img" aria-label="Blok ${LET[i]}">${LET[i]}</span><select data-bv="${i}" aria-label="Trainingsvorm blok ${LET[i]}">${Object.entries(FORM).filter(([k])=>MODES[MODE].forms.includes(k)).map(([k,f])=>`<option value="${k}"${k===b.v?' selected':''}>${f.n}</option>`).join('')}</select><div class="stepper"><button type="button" data-br="${i}" data-d="-1" aria-label="Minder ${F.u} blok ${LET[i]}">−</button><output>${b.r}</output><button type="button" data-br="${i}" data-d="1" aria-label="Meer ${F.u} blok ${LET[i]}">+</button></div><span>${b.r===1&&F.u1?F.u1:F.u}</span>${exSel(b,i)}${BL.length>1?`<button type="button" class="ib" data-del="${i}" aria-label="Verwijder blok ${LET[i]}">✕</button>`:''}${wrSel(b,i)}<div class="gsel"><span class="bx">Focus (meerdere mogelijk)</span><div class="seg sm">${Object.entries(FOC).map(([k,f])=>`<label><input type="checkbox" data-bfi="${i}" data-fo="${k}"${fsOf(b).includes(k)?' checked':''}><span>${f.n}</span></label>`).join('')}</div></div><div class="gsel"><span class="bx">Doel (meerdere mogelijk)</span><div class="seg sm">${Object.entries(DOEL).map(([k,d])=>`<label><input type="checkbox" data-bgi="${i}" data-g="${k}"${b.gs.includes(k)?' checked':''}><span>${d.n}</span></label>`).join('')}</div></div>${(()=>{const L=(b.must||[]).filter(matOn);return `<div class="bmust"><button type="button" class="btn sec" data-bmust="${i}" aria-haspopup="dialog">Zeker gebruiken${L.length?` (${L.length})`:''}</button><span class="bx">${L.length?esc(L.map(k=>MN[k].n).join(', ')):'Geen materiaal verplicht'}</span></div>`})()}<p class="hint bi">${F.info} ${fsOf(b).map(k=>FOC[k].n+': '+FOC[k].info.toLowerCase()).join('. ')}. ${b.gs.map(g=>DOEL[g].n+': '+DOEL[g].info.toLowerCase()).join('. ')}.</p></div>`}).join('');$('#addb').hidden=BL.length>=5}
 const num=(id)=>{const e=$('#'+id);return Math.max(+e.min,Math.min(+e.max,parseInt(e.value)||0))};
 function readOpts(){
   const v=k=>$(`#set [name=${k}]:checked`).value;
   const mats={};for(const m of MAT){if($('#m-'+m.k).checked)mats[m.k]=m.loc?999:Math.max(1,Math.min(99,parseInt($('#q-'+m.k).value)||1))}
-  return{mode:MODE,cls:{...CLS},n:curN(),wu:num('d-wu'),k:num('d-k'),cd:num('d-cd'),blocks:BL.map(b=>({v:b.v,r:b.r,e:b.e,w:b.w,z:b.z,f:fsOf(b)[0],fs:fsOf(b),gs:b.gs.slice()})),space:v('space'),level:v('level'),mats,must:[...MUST].filter(k=>mats[k]),
+  return{mode:MODE,cls:{...CLS},n:curN(),wu:num('d-wu'),k:num('d-k'),cd:num('d-cd'),blocks:BL.map(b=>({v:b.v,r:b.r,e:b.e,w:b.w,z:b.z,f:fsOf(b)[0],fs:fsOf(b),gs:b.gs.slice(),must:(b.must||[]).filter(k=>mats[k])})),space:v('space'),level:v('level'),mats,
     people:PEOPLE.map((p,i)=>({name:p.name.trim()||`Persoon ${i+1}`,t:p.t})).filter(p=>p.t),injall:(MODE==='pt'||$('#injall').checked)&&PEOPLE.some(p=>p.t)};
 }
 function save(o){try{localStorage.setItem(KEY,JSON.stringify({...o,raw:PEOPLE,injallBox:$('#injall').checked}))}catch(e){}}
 function restore(){let o;try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(!o)return;if(o.cls&&MODES[MODE].opt)CLS={...MODES[MODE].opt,...o.cls};
   $('#n').value=o.n;$('#d-wu').value=o.wu;$('#d-k').value=o.k;$('#d-cd').value=o.cd;const g0={algemeen:'uithouding',conditie:'cardio',kracht:'kracht',hyrox:'cardio'}[o.goal]||'uithouding',f0=FOC[o.focus]?o.focus:'full';
-  if(Array.isArray(o.blocks)&&o.blocks.length)BL=o.blocks.slice(0,5).map(b=>typeof b==='number'?{v:o.mode==='samen'?'klassikaal':'circuit',r:b,e:o.ex||4}:{v:FORM[b.v]?b.v:'circuit',e:Math.max(2,Math.min(10,+b.e||(FORM[b.v]&&FORM[b.v].e)||o.ex||4)),r:Math.max(FORM[FORM[b.v]?b.v:'circuit'].min,Math.min(FORM[FORM[b.v]?b.v:'circuit'].max,+b.r||3))});BL.forEach((b,k)=>{const ob=o.blocks[k]||{};b.f=FOC[ob.f]?ob.f:f0;b.fs=Array.isArray(ob.fs)&&ob.fs.filter(k=>FOC[k]).length?ob.fs.filter(k=>FOC[k]):[b.f];b.gs=Array.isArray(ob.gs)&&ob.gs.filter(g=>DOEL[g]).length?ob.gs.filter(g=>DOEL[g]):[DOEL[ob.g]?ob.g:g0];if(b.v==='circuit'&&!(+ob.e>=3&&+ob.e<=12))b.e=null;if(b.v==='tabata'&&![1,2,4].includes(+ob.e))b.e=2;b.w=+ob.w>=10&&+ob.w<=180?+ob.w:null;b.z=+ob.z>=0&&+ob.z<=180&&ob.z!==null&&ob.z!==''?+ob.z:null});
+  if(Array.isArray(o.blocks)&&o.blocks.length)BL=o.blocks.slice(0,5).map(b=>typeof b==='number'?{v:o.mode==='samen'?'klassikaal':'circuit',r:b,e:o.ex||4}:{v:FORM[b.v]?b.v:'circuit',e:Math.max(2,Math.min(10,+b.e||(FORM[b.v]&&FORM[b.v].e)||o.ex||4)),r:Math.max(FORM[FORM[b.v]?b.v:'circuit'].min,Math.min(FORM[FORM[b.v]?b.v:'circuit'].max,+b.r||3))});BL.forEach((b,k)=>{const ob=o.blocks[k]||{};b.must=Array.isArray(ob.must)?ob.must.filter(x=>MN[x]):[];b.f=FOC[ob.f]?ob.f:f0;b.fs=Array.isArray(ob.fs)&&ob.fs.filter(k=>FOC[k]).length?ob.fs.filter(k=>FOC[k]):[b.f];b.gs=Array.isArray(ob.gs)&&ob.gs.filter(g=>DOEL[g]).length?ob.gs.filter(g=>DOEL[g]):[DOEL[ob.g]?ob.g:g0];if(b.v==='circuit'&&!(+ob.e>=3&&+ob.e<=12))b.e=null;if(b.v==='tabata'&&![1,2,4].includes(+ob.e))b.e=2;b.w=+ob.w>=10&&+ob.w<=180?+ob.w:null;b.z=+ob.z>=0&&+ob.z<=180&&ob.z!==null&&ob.z!==''?+ob.z:null});
   if(Array.isArray(o.raw))PEOPLE=o.raw.slice(0,20).map(p=>({name:String(p.name||''),t:String(p.t||'').replace(/[^kesprj]/g,'')}));
   $('#injall').checked=!!o.injallBox;
   for(const k of ['space','level']){const r=$(`#set [name=${k}][value="${o[k]}"]`);if(r)r.checked=true}
-  for(const m of MAT){const on=!!(o.mats&&o.mats[m.k]);$('#m-'+m.k).checked=on;$('#w-'+m.k).classList.toggle('on',on);if(on&&!m.loc)$('#q-'+m.k).value=o.mats[m.k]}MUST=new Set(Array.isArray(o.must)?o.must:[]);if(typeof matSum==='function')matSum()}
+  for(const m of MAT){const on=!!(o.mats&&o.mats[m.k]);$('#m-'+m.k).checked=on;$('#w-'+m.k).classList.toggle('on',on);if(on&&!m.loc)$('#q-'+m.k).value=o.mats[m.k]}if(typeof matSum==='function')matSum()}
 
 const FICHE={
 "Pilatesring brug met knijpen":{nv:"beginner",it:"laag–midden",mat:"pilatesring, mat",b:["Lig op je rug, knieën gebogen, voeten heupbreed plat op de grond.", "Klem de pilatesring tussen je knieën, armen naast je lichaam."],v:["Duw je heupen omhoog tot knieën, heupen en schouders op één lijn liggen.", "Knijp boven de ring 2 tellen samen en laat hem rustig los.", "Rol wervel per wervel terug naar de grond."],t:["2 tellen omhoog, 2 tellen knijpen, 2 tellen terug."],a:["Span je bilspieren aan, niet je onderrug.", "Voeten blijven plat.", "Ribben laag houden."],d:"3 sets × 10–12 herhalingen.",r:"Zonder brug: liggend de ring samenknijpen.",p:"Brug op één been met de ring tussen de knieën."},
@@ -3106,20 +3109,19 @@ function choose(o,ctx,rem,used,cat,excl,strict){
   return best&&{ex:best.ex,use:best.use};
 }
 /* zeker te gebruiken materiaal: staat het nog in geen enkele oefening, vervang dan een oefening (eerst één zonder materiaal) door één die het wel gebruikt */
-function ensureMust(o,P0){P0.mustMiss=[];const must=o.must||[];
-  for(const k of must){if(!o.mats[k]||!MN[k])continue;
-    if(P0.blocks.some(b=>b.st.some(s=>s.use.includes(k))))continue;
-    const spots=[];P0.blocks.forEach(b=>b.st.forEach((s,i)=>spots.push({b,i,s})));
-    spots.sort((x,y)=>(x.s.use.length-y.s.use.length)||(y.i-x.i));
-    let done=false;
-    for(const sp of spots){if(sp.s.use.some(a=>must.includes(a)))continue;
-      const b=sp.b,others=b.st.filter((_,j)=>j!==sp.i),used=P0.blocks.flatMap(x=>x.st).filter(x=>x!==sp.s),rem=remFor(o,b.ctx,others);
-      const cx={...b.ctx,goal:sp.s.goal||b.ctx.goal,focus:sp.s.focus||b.ctx.focus,must:k};
-      const c=choose(o,cx,rem,used,null,null)||choose(o,{...cx,focus:'full'},rem,used,null,null);
-      if(c){c.goal=cx.goal;c.focus=sp.s.focus;b.st[sp.i]=c;done=true;break}}
-    if(!done)P0.mustMiss.push({n:MN[k].n,why:mustWhy(o,P0,k)})}}
+function ensureMust(o,P0){P0.mustMiss=[];
+  P0.blocks.forEach((b,bi)=>{const must=((o.blocks[bi]||{}).must||[]).filter(k=>o.mats[k]&&MN[k]);
+    for(const k of must){if(b.st.some(s=>s.use.includes(k)))continue;
+      const spots=b.st.map((s,i)=>({s,i})).sort((x,y)=>(x.s.use.length-y.s.use.length)||(y.i-x.i));
+      let done=false;
+      for(const sp of spots){if(sp.s.use.some(a=>must.includes(a)))continue;
+        const others=b.st.filter((_,j)=>j!==sp.i),used=P0.blocks.flatMap(x=>x.st).filter(x=>x!==sp.s),rem=remFor(o,b.ctx,others);
+        const cx={...b.ctx,goal:sp.s.goal||b.ctx.goal,focus:sp.s.focus||b.ctx.focus,must:k};
+        const c=choose(o,cx,rem,used,null,null)||choose(o,{...cx,focus:'full'},rem,used,null,null);
+        if(c){c.goal=cx.goal;c.focus=sp.s.focus;b.st[sp.i]=c;done=true;break}}
+      if(!done)P0.mustMiss.push({b:LET[bi],n:MN[k].n,why:mustWhy(o,b,k,must.length)})}})}
 /* waarom een verplicht materiaal er niet in kon: de eerste voorwaarde die alle oefeningen met dit materiaal tegenhoudt */
-function mustWhy(o,P0,k){const sp=SPACE[o.space],ban=o.injall?o.people.map(p=>p.t).join(''):'';
+function mustWhy(o,blk,k,nMust){const sp=SPACE[o.space],ban=o.injall?o.people.map(p=>p.t).join(''):'';
   let c=EX.filter(ex=>ex.m.some(g=>g.split('|').includes(k)));
   if(!c.length)return 'er zijn nog geen oefeningen met dit materiaal.';
   const spOk=ex=>!(ex.f.includes('r')&&sp.lv<2)&&!(ex.f.includes('m')&&sp.lv<1)&&!(ex.f.includes('o')&&o.space!=='buiten')&&!(ex.f.includes('w')&&!sp.w);
@@ -3127,13 +3129,12 @@ function mustWhy(o,P0,k){const sp=SPACE[o.space],ban=o.injall?o.people.map(p=>p.
     return `de oefeningen hebben meer ruimte nodig dan “${sp.n}”. Kies ${f.includes('o')?'Buiten':f.includes('r')?'Turnzaal of Buiten':f.includes('m')?'Turnzaal, Buiten of Fitnesszaal':'een ruimte met een muur'} bij Ruimte.`}
   c=n;n=c.filter(ex=>!(ex.lvl==='expert'&&o.level!=='gevorderd'));if(!n.length)return 'er zijn alleen oefeningen voor gevorderden. Zet Niveau op Gevorderd.';
   c=n;n=c.filter(ex=>!(ban&&hits(ex,ban)));if(!n.length)return `alle oefeningen botsen met de blessures die voor de hele groep gelden (${[...new Set(ban)].map(x=>INJN[x]).join(', ')}). Zet “Vervang deze oefeningen voor de hele groep” uit, of pas de blessures aan.`;
-  c=n;const B=P0.blocks.filter(b=>c.some(ex=>!(b.ctx.reps&&(isStatic(ex)||ex.f.includes('r')))));
-  if(!B.length)return 'in EMOM, AMRAP, piramide en estafette passen alleen oefeningen met herhalingen. Geef een ander blok een andere vorm, bv. Stations-circuit.';
+  c=n;const B=[blk].filter(b=>c.some(ex=>!(b.ctx.reps&&(isStatic(ex)||ex.f.includes('r')))));
+  if(!B.length)return `in ${FORM[blk.v].n} passen alleen oefeningen met herhalingen. Kies voor dit blok een andere vorm, bv. Stations-circuit.`;
   const have=o.mats[k]||0,need=Math.min(...B.map(b=>MN[k].mach&&b.ctx.mach1?1:b.ctx.need));
   if(have<need){const nb=B.find(b=>(MN[k].mach&&b.ctx.mach1?1:b.ctx.need)===need);
     return `je hebt er ${have}, maar in het blok “${FORM[nb.v].n}” doen ${need} mensen deze oefening tegelijk. Zet het aantal op minstens ${need} (Materiaal aanpassen), ${nb.v==='circuit'?'of zet meer stations in het circuit: dan staan er minder mensen per station.':'of kies voor dit blok Stations-circuit of A/B-wissel in duo’s: dan wisselen ze af en heb je er minder nodig.'}`}
-  const slots=P0.blocks.reduce((a,b)=>a+b.st.length,0);
-  if(slots<=(o.must||[]).length)return `je duidde ${(o.must||[]).length} materialen aan, maar de kern heeft maar ${slots} oefeningen. Voeg oefeningen of een blok toe, of duid minder materialen aan.`;
+  if(blk.st.length<nMust)return `je duidde ${nMust} materialen aan voor dit blok, maar het heeft maar ${blk.st.length} oefeningen. Zet meer oefeningen in het blok, of duid minder materialen aan.`;
   return 'het materiaal is al verdeeld over de andere oefeningen van een circuit. Verhoog het aantal, of voeg een oefening toe.'}
 function remFor(o,ctx,list){const rem={...o.mats};if(ctx.cum)for(const s of list)for(const a of s.use)rem[a]-=MN[a].mach?Math.min(rem[a],ctx.need):ctx.need;return rem}
 function ctxOf(o,P,b){const v=b.v;
@@ -3306,7 +3307,7 @@ function render(){
     <div class="actions"><button type="button" class="btn go" id="start">Start training</button><button type="button" class="btn sec" id="again">Nieuwe variant</button><button type="button" class="btn sec" id="copy">Kopieer als tekst</button><button type="button" class="btn sec" id="savew">Opslaan</button><button type="button" class="btn sec" id="towo">Als workout voor klanten</button></div></div>
   ${injNote?`<div class="part" style="padding-bottom:6px">${injNote}</div>`:''}
   ${P.wu.length?`<section class="part"><h3>Opwarming <small>${mmss(P.wuT)}</small></h3><ol class="list">${P.wu.map(li).join('')}</ol></section>`:''}
-  <section class="part"><h3>Kern <small>${mmss(P.kernT)}</small></h3>${P.blocks.length>1?`<p class="meta">${P.BB/60} min ombouwen en drinken tussen de blokken.</p>`:''}${P.relax?'<p class="warn">Niet genoeg geschikte oefeningen voor deze focus, blessures en dit materiaal. Sommige oefeningen passen daarom niet helemaal. Kies minder oefeningen of stations, voeg materiaal toe of zet "voor de hele groep" uit.</p>':''}${P.warn?`<p class="warn">${esc(P.warn)}</p>`:''}${P.mustMiss&&P.mustMiss.length?`<div class="warn"><b>Niet alle materialen die je zeker wil gebruiken, konden erin:</b><ul style="margin:6px 0 0;padding-left:20px">${P.mustMiss.map(m=>`<li><b>${esc(m.n)}</b>: ${esc(m.why)}</li>`).join('')}</ul></div>`:''}${blocksHTML}</section>
+  <section class="part"><h3>Kern <small>${mmss(P.kernT)}</small></h3>${P.blocks.length>1?`<p class="meta">${P.BB/60} min ombouwen en drinken tussen de blokken.</p>`:''}${P.relax?'<p class="warn">Niet genoeg geschikte oefeningen voor deze focus, blessures en dit materiaal. Sommige oefeningen passen daarom niet helemaal. Kies minder oefeningen of stations, voeg materiaal toe of zet "voor de hele groep" uit.</p>':''}${P.warn?`<p class="warn">${esc(P.warn)}</p>`:''}${P.mustMiss&&P.mustMiss.length?`<div class="warn"><b>Niet alle materialen die je zeker wil gebruiken, konden erin:</b><ul style="margin:6px 0 0;padding-left:20px">${P.mustMiss.map(m=>`<li><b>Blok ${m.b} · ${esc(m.n)}</b>: ${esc(m.why)}</li>`).join('')}</ul></div>`:''}${blocksHTML}</section>
 ${(()=>{const t=TH.active();return t?`<section class="part"><h3>${t.ic} Thema-uitdaging <small>optioneel</small></h3><p><b>${esc(t.chal[0])}</b>: ${esc(t.chal[1])}</p><p class="meta">Gebruik dit als afsluiter van de kern, in plaats van de laatste minuten van het laatste blok.</p></section>`:''})()}
   ${P.cd.length?`<section class="part"><h3>Cooling-down <small>${mmss(P.cdT)}</small></h3><ol class="list">${P.cd.map(li).join('')}</ol></section>`:''}
   <section class="part"><h3>Klaarzetten</h3>${(()=>{const m=matList(P);return m.length?`<ul class="mlist">${m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${P.blocks.length>1?'<p class="meta" style="margin-top:8px">Wat je maximaal nodig hebt voor één blok. Tussen de blokken bouw je om.</p>':''}`:'<p class="meta">Geen materiaal nodig.</p>'})()}</section>
@@ -3461,11 +3462,21 @@ function togglePause(){if(!C.iv)return;if(C.paused){C.paused=false;C.end=perform
 /* ---------- events ---------- */
 let deb;const later=()=>{clearTimeout(deb);deb=setTimeout(run,120)};
 $('#set').addEventListener('submit',e=>e.preventDefault());
-$('#set').addEventListener('change',e=>{const m=e.target.id.match(/^m-(.+)/);if(m)$('#w-'+m[1]).classList.toggle('on',e.target.checked);if(e.target.closest('#mats'))matSum();if(e.target.dataset.must){e.target.checked?MUST.add(e.target.dataset.must):MUST.delete(e.target.dataset.must)}later()});
+$('#set').addEventListener('change',e=>{const m=e.target.id.match(/^m-(.+)/);if(m)$('#w-'+m[1]).classList.toggle('on',e.target.checked);if(e.target.closest('#mats'))matSum();if(e.target.dataset.must!==undefined){const b=BL[MUSTB],k=e.target.dataset.must;if(b){b.must=(b.must||[]).filter(x=>x!==k);if(e.target.checked)b.must.push(k)}}later()});
+function matOn(k){const c=document.getElementById('m-'+k);return !!(c&&c.checked)}
+/* per blok: welke materialen zeker in dat blok moeten (pop-up) */
+let MUSTB=0;
+function openMust(i){MUSTB=i;const b=BL[i],on=MAT.filter(m=>matOn(m.k));$('#must-t').textContent=`Blok ${LET[i]}: zeker gebruiken`;
+  $('#must-h').textContent=on.length?`Elk aangeduid materiaal komt in minstens één oefening van blok ${LET[i]}.`:'Je hebt nog geen materiaal aangevinkt. Kies eerst je materiaal via “Materiaal aanpassen”.';
+  $('#must').innerHTML=on.map(m=>`<label class="mchip"><input type="checkbox" data-must="${m.k}"${(b.must||[]).includes(m.k)?' checked':''}>${esc(m.n)}</label>`).join('');
+  $('#must-dlg').showModal()}
+$('#blocks').addEventListener('click',e=>{const t=e.target.closest('[data-bmust]');if(t)openMust(+t.dataset.bmust)});
+for(const id of ['#must-x','#must-ok'])$(id).addEventListener('click',()=>$('#must-dlg').close());
+$('#must-dlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+$('#must-dlg').addEventListener('close',()=>{drawBlocks();const t=document.querySelector(`[data-bmust="${MUSTB}"]`);t&&t.focus()});
 /* materiaal: korte samenvatting in het formulier, aanpassen in een pop-up */
 function matSum(){const el=$('#mat-sum');if(!el)return;const on=MAT.filter(m=>$('#m-'+m.k)&&$('#m-'+m.k).checked);
-  for(const k of [...MUST])if(!on.some(m=>m.k===k))MUST.delete(k);
-  $('#must-w').hidden=!on.length;$('#must').innerHTML=on.map(m=>`<label class="mchip"><input type="checkbox" data-must="${m.k}"${MUST.has(m.k)?' checked':''}>${esc(m.n)}</label>`).join('');
+  if($('#blocks').childElementCount)drawBlocks();
   el.innerHTML=on.length?`<b>${on.length} soort${on.length>1?'en':''}</b>: ${esc(on.slice(0,4).map(m=>m.n+(m.loc?'':' ('+$('#q-'+m.k).value+')')).join(', '))}${on.length>4?` en ${on.length-4} meer`:''}`:'Geen materiaal: de training gebruikt alleen lichaamsgewicht.'}
 $('#mat-open').addEventListener('click',()=>{$('#mat-dlg').showModal()});
 for(const id of ['#mat-x','#mat-ok'])$(id).addEventListener('click',()=>$('#mat-dlg').close());
@@ -3475,7 +3486,7 @@ $('#mats').addEventListener('input',e=>{if(e.target.id&&e.target.id.startsWith('
 matSum();
 $('#set').addEventListener('input',e=>{if(e.target.type==='number')later()});
 document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{const i=$('#'+b.dataset.for);i.value=Math.max(+i.min,Math.min(+i.max,(parseInt(i.value)||0)+ +b.dataset.step));later()}));
-$('#blocks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+$('#blocks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.bmust!==undefined)return;
   if(b.dataset.br!==undefined){const i=+b.dataset.br,F=FORM[BL[i].v];BL[i].r=Math.max(F.min,Math.min(F.max,BL[i].r+ +b.dataset.d))}
   else if(b.dataset.del!==undefined){BL.splice(+b.dataset.del,1)}
   drawBlocks();later()});
