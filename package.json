@@ -1,0 +1,19 @@
+{
+  "name": "trainbord",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "web": "pnpm --filter @trainbord/web dev",
+    "mobile": "pnpm --filter @trainbord/mobile start",
+    "db:test": "tests/sql/run.sh",
+    "test": "turbo run test"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.13",
+    "typescript": "^5.9.0"
+  }
+}

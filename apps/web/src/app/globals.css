@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+/* Colours come from @trainbord/tokens (written into <head> by the root layout); Tailwind maps them to utilities. */
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-ember: var(--ember);
+  --color-ember-ink: var(--ember-ink);
+  --color-ember-soft: var(--ember-soft);
+  --color-lane: var(--lane);
+  --color-lane-soft: var(--lane-soft);
+  --color-turf: var(--turf);
+  --color-turf-soft: var(--turf-soft);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-text), system-ui, sans-serif;
+  --font-display: var(--font-condensed), var(--font-text), sans-serif;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+}
+
+@layer base {
+  html { color-scheme: light; }
+  [data-theme="dark"] { color-scheme: dark; }
+  body { background: var(--ground); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 800; line-height: 1; text-wrap: balance; letter-spacing: -0.005em; }
+  p { text-wrap: pretty; }
+  :focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; border-radius: 4px; }
+}
+
+/* scoreboard figures: condensed, tabular, tight */
+@utility figure {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+}
+
+/* buttons: one pair for the whole product */
+@utility btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 20px; border-radius: var(--radius-md);
+  font-weight: 600; font-size: 16px; white-space: nowrap; cursor: pointer;
+  transition: transform .12s ease, background-color .15s ease, border-color .15s ease;
+  &:hover { transform: translateY(-1px); }
+  &:active { transform: translateY(0) scale(.98); }
+  &:disabled { opacity: .5; cursor: default; transform: none; }
+}
+@utility btn-primary { background: var(--ember); color: #fff; &:hover { background: var(--ember-ink); } }
+@utility btn-quiet { border: 1px solid var(--line); background: var(--raised); color: var(--ink); &:hover { border-color: var(--muted); } }
+
+@utility field {
+  width: 100%; min-height: 44px; padding: 0 12px; border-radius: var(--radius-md);
+  border: 1px solid var(--line); background: var(--raised); color: var(--ink);
+  &:focus { outline: none; border-color: var(--ember); box-shadow: 0 0 0 3px var(--ember-soft); }
+}
+
+/* the one load moment: the hero product frame slides in once */
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.enter { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
+.enter-late { animation: rise .7s .15s cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .enter, .enter-late { animation: none; }
+  * { transition: none !important; }
+}
