@@ -24,3 +24,9 @@ export function pace(distanceM: number, movingS: number): string | null {
 export function kg(n: number | null | undefined, locale = 'en'): string {
   return n == null ? '–' : new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n);
 }
+
+/** Monday of the week that contains d, as local YYYY-MM-DD (check-ins are per ISO week). */
+export function weekStart(d: Date): string {
+  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-${String(m.getDate()).padStart(2, '0')}`;
+}

@@ -2,13 +2,15 @@
 import { useEffect, useState } from 'react';
 import { supabase, userId } from '@/lib/supabase';
 import { AddAthlete } from './add-form';
+import { InviteDialog } from './invite';
 
 const statusLabel = { active: 'Active', invited: 'Invited', paused: 'Paused', ended: 'Ended' } as const;
-type Row = { id: string; status: keyof typeof statusLabel; started_on: string; athletes: { first_name: string; last_name: string; email: string; user_id: string | null } | null };
+type Row = { id: string; status: keyof typeof statusLabel; started_on: string; athletes: { first_name: string; last_name: string; email: string; phone: string; user_id: string | null } | null };
 
 export default function AthletesPage() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState(false);
+  const [inviting, setInviting] = useState<Row | null>(null);
 
   const [v, setV] = useState(0);
   useEffect(() => {
@@ -16,7 +18,7 @@ export default function AthletesPage() {
     (async () => {
     const { data, error } = await supabase
       .from('coach_athletes')
-      .select('id, status, started_on, athletes(first_name, last_name, email, user_id)')
+      .select('id, status, started_on, athletes(first_name, last_name, email, phone, user_id)')
       .eq('coach_id', await userId())
       .neq('status', 'ended')
       .order('created_at', { ascending: false });
@@ -56,7 +58,11 @@ export default function AthletesPage() {
                     <span className="block font-semibold">{r.athletes ? `${r.athletes.first_name} ${r.athletes.last_name}`.trim() : '—'}</span>
                     {r.athletes?.email && <span className="block text-sm text-muted">{r.athletes.email}</span>}
                   </td>
-                  <td className="px-5 py-4 text-sm text-muted">{r.athletes?.user_id ? 'Connected' : 'Not invited yet'}</td>
+                  <td className="px-5 py-4 text-sm text-muted">
+                    {r.athletes?.user_id ? 'Connected' : (
+                      <button onClick={() => setInviting(r)} className="btn btn-quiet min-h-9 px-3 text-sm">Invite</button>
+                    )}
+                  </td>
                   <td className="px-5 py-4 text-sm">{statusLabel[r.status]}</td>
                   <td className="px-5 py-4 text-sm tabular-nums text-muted">
                     {new Date(r.started_on).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -66,6 +72,10 @@ export default function AthletesPage() {
             </tbody>
           </table>
         </div>
+      )}
+      {inviting && (
+        <InviteDialog link={inviting.id} name={`${inviting.athletes?.first_name ?? ''} ${inviting.athletes?.last_name ?? ''}`.trim()}
+          email={inviting.athletes?.email ?? ''} phone={inviting.athletes?.phone ?? ''} onClose={() => setInviting(null)} />
       )}
     </>
   );

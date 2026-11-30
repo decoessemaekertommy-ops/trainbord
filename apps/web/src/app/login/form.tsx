@@ -4,8 +4,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { basePath, supabase } from '@/lib/supabase';
 
-export function AuthForm() {
-  const signup = useSearchParams().get('mode') === 'signup';
+/** Sign in or sign up. With `invite`, the account is always an athlete one and the flow returns to the invite page. */
+export function AuthForm({ invite }: { invite?: string } = {}) {
+  const mode = useSearchParams().get('mode');
+  // invited people are usually new: they start on sign-up
+  const signup = invite ? mode !== 'signin' : mode === 'signup';
+  const next = invite ? `/join?t=${invite}` : '/app';
+  const toggle = invite ? `/join?t=${invite}&mode=${signup ? 'signin' : 'signup'}` : signup ? '/login' : '/login?mode=signup';
   const router = useRouter();
   const [error, setError] = useState('');
   const [sent, setSent] = useState('');
@@ -13,8 +18,8 @@ export function AuthForm() {
 
   // already signed in → straight to the app
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => data.session && router.replace('/app'));
-  }, [router]);
+    if (!invite) supabase.auth.getSession().then(({ data }) => data.session && router.replace('/app'));
+  }, [router, invite]);
 
   async function submit(form: FormData) {
     const email = String(form.get('email') ?? '').trim();
@@ -24,7 +29,7 @@ export function AuthForm() {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setPending(false);
       if (error) return setError(error.code === 'email_not_confirmed' ? 'Confirm your e-mail address first. The link is in your inbox.' : 'That e-mail address and password do not match.');
-      return router.replace('/app');
+      return router.replace(next);
     }
     const firstName = String(form.get('first_name') ?? '').trim();
     if (!firstName) { setPending(false); return setError('Enter your first name.'); }
@@ -33,13 +38,13 @@ export function AuthForm() {
       email,
       password,
       options: {
-        data: { first_name: firstName, role: form.get('role') === 'athlete' ? 'athlete' : 'coach' },
-        emailRedirectTo: `${location.origin}${basePath}/app/`,
+        data: { first_name: firstName, role: invite || form.get('role') === 'athlete' ? 'athlete' : 'coach' },
+        emailRedirectTo: invite ? `${location.origin}${basePath}/join/?t=${invite}` : `${location.origin}${basePath}/app/`,
       },
     });
     setPending(false);
     if (error) return setError(error.code === 'weak_password' ? 'This password is too easy to guess or appeared in a data breach. Choose another.' : error.message);
-    if (data.session) return router.replace('/app');
+    if (data.session) return router.replace(next);
     setSent(email);
   }
 
@@ -54,11 +59,11 @@ export function AuthForm() {
 
   return (
     <>
-      <h1 className="text-[44px]">{signup ? 'Create your account' : 'Sign in to Trainbord'}</h1>
+      <h1 className="text-[44px]">{signup ? 'Create your account' : invite ? 'Sign in to accept' : 'Sign in to Trainbord'}</h1>
       <form action={submit} className="mt-8 space-y-5">
         {signup && (
           <>
-            <fieldset>
+            {!invite && <fieldset>
               <legend className="mb-2 text-sm font-semibold">I am</legend>
               <div className="grid grid-cols-2 gap-2">
                 {[['coach', 'A coach'], ['athlete', 'An athlete']].map(([v, l]) => (
@@ -68,7 +73,7 @@ export function AuthForm() {
                   </label>
                 ))}
               </div>
-            </fieldset>
+            </fieldset>}
             <Field label="First name" name="first_name" autoComplete="given-name" />
           </>
         )}
@@ -81,7 +86,7 @@ export function AuthForm() {
       </form>
       <p className="mt-6 text-sm text-muted">
         {signup ? 'Already have an account? ' : 'New to Trainbord? '}
-        <Link className="font-semibold text-ink underline underline-offset-4" href={signup ? '/login' : '/login?mode=signup'}>
+        <Link className="font-semibold text-ink underline underline-offset-4" href={toggle}>
           {signup ? 'Sign in' : 'Create an account'}
         </Link>
       </p>

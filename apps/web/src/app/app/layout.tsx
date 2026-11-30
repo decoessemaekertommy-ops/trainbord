@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Logo } from '@/components/logo';
+import { acceptInvite, pendingInvite } from '@/lib/invite';
+import { type Role, RoleContext } from '@/lib/role';
 import { supabase } from '@/lib/supabase';
 import { Nav } from './nav';
 
@@ -11,6 +13,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
   const [name, setName] = useState('');
+  const [role, setRole] = useState<Role>(null);
+  const [joinError, setJoinError] = useState('');
+  const [profileError, setProfileError] = useState(false);
 
   useEffect(() => {
     // the confirmation link lands here with the session in the URL; supabase-js reads it before getSession resolves
@@ -21,15 +26,26 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!session) return;
-    supabase.from('profiles').select('first_name, last_name').eq('id', session.user.id).single()
-      .then(({ data }) => setName([data?.first_name, data?.last_name].filter(Boolean).join(' ')));
+    let live = true;
+    (async () => {
+      // an invite opened before sign-up is accepted here, once the account exists
+      const token = pendingInvite();
+      const err = token ? await acceptInvite(token) : '';
+      const { data } = await supabase.from('profiles').select('first_name, last_name, is_coach').eq('id', session.user.id).single();
+      if (!live) return;
+      setJoinError(err);
+      if (!data) return setProfileError(true);
+      setName([data?.first_name, data?.last_name].filter(Boolean).join(' '));
+      setRole(data?.is_coach ? 'coach' : 'athlete');
+    })();
+    return () => { live = false; };
   }, [session]);
 
   return (
     <div data-theme="dark" className="min-h-dvh bg-ground text-ink lg:grid lg:grid-cols-[240px_1fr]">
       <aside className="flex flex-col gap-6 border-line p-4 max-lg:border-b lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:p-5">
         <Link href="/app" aria-label="Trainbord, today"><Logo size={28} /></Link>
-        <nav aria-label="App"><Nav /></nav>
+        <nav aria-label="App"><Nav role={role} /></nav>
         {session && (
           <div className="mt-auto border-t border-line pt-4 text-sm max-lg:hidden">
             <p className="truncate font-semibold">{name || session.user.email}</p>
@@ -39,7 +55,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         )}
       </aside>
       <main className="mx-auto w-full max-w-[1080px] px-5 py-8 sm:px-8 lg:py-12">
-        {session ? children : <p className="text-muted">Loading…</p>}
+        {joinError && <p role="alert" className="mb-6 rounded-md border border-danger/40 px-4 py-3 text-sm text-danger">Your coach&apos;s invite could not be accepted: {joinError}</p>}
+        {profileError ? <p role="alert" className="text-danger">Your profile could not be loaded. Check your connection and reload the page.</p>
+          : session && role ? <RoleContext value={role}>{children}</RoleContext> : <p className="text-muted">Loading…</p>}
       </main>
     </div>
   );

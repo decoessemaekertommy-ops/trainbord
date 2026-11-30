@@ -35,3 +35,14 @@ Licences: Open Food Facts data is ODbL (attribution shown in the app); USDA Food
 ## Barcode
 Camera via the browser's BarcodeDetector where available, otherwise ZXing; a code can also be typed.
 Not found → "Add it yourself" with the barcode filled in.
+
+## NEVO 2025/9.0 (RIVM)
+
+- 2,328 Dutch foods from NEVO-online 2025/9.0, stored as `foods.source = 'nevo'` with `source_id` = NEVO code.
+- Values are copied unchanged, per 100 g (or 100 ml for the products NEVO lists that way). Empty cells stay NULL.
+- One derived value: `salt_g = sodium_mg × 2.5 / 1000` (EU label rule). Sodium itself is kept in `food_nutrients`.
+- Search ranks own foods first, then NEVO, then Open Food Facts and USDA. Every word must match.
+- Conditions of use: the screens that show calculated nutrition carry the required line
+  "Based on data from NEVO online version 2025/9.0, RIVM, Bilthoven and other data sources". Using NEVO data
+  must stay free of charge for end users. The dataset itself is not in this repo.
+- Reload or update: `python3 scripts/nevo-to-sql.py NEVO2025_v9.0.csv out/` and run the files in order (idempotent upserts).

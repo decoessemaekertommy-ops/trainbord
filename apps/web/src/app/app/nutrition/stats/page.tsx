@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Bars } from '@/components/nutrition-ui';
 import { isoDay } from '@/lib/data';
-import { MEALS, type Meal, fmt, goalsFor, myAthleteId } from '@/lib/nutrition';
+import { ATTRIBUTION, MEALS, type Meal, fmt, goalsFor, myAthleteId } from '@/lib/nutrition';
 import { supabase } from '@/lib/supabase';
 import { NutritionNav } from '../nav';
 
@@ -148,6 +148,7 @@ export default function StatsPage() {
           </div>
         </section>
       </div>
+      <p className="mt-4 text-xs text-muted">{ATTRIBUTION}</p>
     </>
   );
 }

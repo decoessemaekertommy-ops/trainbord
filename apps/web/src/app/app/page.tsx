@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ModeIcon, modes } from '@/components/modes';
 import { fullName, myAthletes } from '@/lib/data';
+import { useRole } from '@/lib/role';
 import { supabase, userId } from '@/lib/supabase';
+import { AthleteHome } from './athlete-home';
 
 type Next = { title: string; scheduled_at: string; athletes: { first_name: string; last_name: string } | null } | null;
 type Counts = { name: string; athletes: number; today: number; next: Next; programs: number; checkIns: number; unread: number };
@@ -12,6 +14,10 @@ const greeting = (h: number) => (h < 6 ? 'Good night' : h < 12 ? 'Good morning' 
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 export default function Home() {
+  return useRole() === 'athlete' ? <AthleteHome /> : <CoachHome />;
+}
+
+function CoachHome() {
   const [c, setC] = useState<Counts | null>(null);
 
   useEffect(() => {

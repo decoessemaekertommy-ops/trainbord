@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { type AthleteOption, type Kind, fullName, isoDay, kindBorder, kinds, myAthletes } from '@/lib/data';
+import { type AthleteOption, type Kind, fullName, isoDay, kindBorder, kinds, myAthletes, waNumber } from '@/lib/data';
 import { supabase, userId } from '@/lib/supabase';
 
 // Same agenda as the original Trainbord app: 24-hour week grid that opens around the current hour,
@@ -33,12 +33,6 @@ function lanes(list: Omit<Ev, 'lane' | 'lanes'>[]): Ev[] {
 }
 
 /** Belgian numbers without country code become +32, like the original app. */
-function waNumber(t: string) {
-  let d = t.replace(/[^\d+]/g, '');
-  if (d.startsWith('+')) d = d.slice(1); else if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '32' + d.slice(1);
-  return d.length >= 9 ? d : '';
-}
-
 export default function Page() {
   return <Suspense fallback={<p className="text-muted">Loading calendar…</p>}><Calendar /></Suspense>;
 }

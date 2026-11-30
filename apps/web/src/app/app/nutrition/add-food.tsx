@@ -8,22 +8,11 @@ const LABEL: Record<(typeof NUTRIENTS)[number], [string, string]> = {
   kcal: ['Calories', 'kcal'], protein_g: ['Protein', 'g'], carbs_g: ['Carbohydrates', 'g'], fat_g: ['Fat', 'g'],
   sat_fat_g: ['Saturated fat', 'g'], sugars_g: ['Sugars', 'g'], fiber_g: ['Fibre', 'g'], salt_g: ['Salt', 'g'],
 };
-const SOURCE = { off: 'Open Food Facts', usda: 'USDA', custom: 'Your food' } as const;
+const SOURCE = { nevo: 'NEVO (RIVM)', off: 'Open Food Facts', usda: 'USDA', custom: 'Your food' } as const;
 
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { ref.current?.showModal(); }, []);
-  return (
-    <dialog ref={ref} onClose={onClose} aria-label={title}
-      className="m-auto max-h-[92dvh] w-[min(640px,calc(100vw-24px))] rounded-lg border border-line bg-surface p-0 text-ink backdrop:bg-black/60">
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-5 py-3">
-        <h2 className="text-2xl">{title}</h2>
-        <button onClick={() => ref.current?.close()} className="grid size-9 place-items-center rounded-md text-muted hover:bg-raised" aria-label="Close">✕</button>
-      </div>
-      <div className="p-5">{children}</div>
-    </dialog>
-  );
-}
+import { Modal } from '@/components/modal';
+
+export { Modal };
 
 type Tab = 'search' | 'recent' | 'favorites' | 'scan' | 'own';
 
@@ -108,7 +97,7 @@ function Search({ onPick }: { onPick: (f: Food) => void }) {
       {state.error && <p role="alert" className="mt-3 text-sm text-danger">{state.error}</p>}
       {state.note && <p className="mt-3 text-sm text-muted">{state.note}</p>}
       <div className="mt-3">
-        {foods && <FoodList foods={foods} onPick={onPick} empty={state.loading ? 'Searching Open Food Facts and USDA…' : 'Nothing found. Try another word, or add it as your own food.'} />}
+        {foods && <FoodList foods={foods} onPick={onPick} empty={state.loading ? 'Searching NEVO, Open Food Facts and USDA…' : 'Nothing found. Try another word, or add it as your own food.'} />}
       </div>
     </>
   );

@@ -1981,7 +1981,7 @@ export type Database = {
     }
     Enums: {
       coach_link_status: "invited" | "active" | "paused" | "ended"
-      food_source: "off" | "usda" | "custom"
+      food_source: "off" | "usda" | "custom" | "nevo"
       meal:
         | "breakfast"
         | "morning_snack"
@@ -2135,7 +2135,7 @@ export const Constants = {
   public: {
     Enums: {
       coach_link_status: ["invited", "active", "paused", "ended"],
-      food_source: ["off", "usda", "custom"],
+      food_source: ["off", "usda", "custom", "nevo"],
       meal: [
         "breakfast",
         "morning_snack",

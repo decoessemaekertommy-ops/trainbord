@@ -35,3 +35,10 @@ export const fullName = (a: { first_name: string; last_name: string } | null) =>
 
 /** Local date as YYYY-MM-DD (not UTC). */
 export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Phone number as wa.me wants it (digits, country code; Belgian 0… → 32…). '' when unusable. */
+export function waNumber(t: string) {
+  let d = t.replace(/[^\d+]/g, '');
+  if (d.startsWith('+')) d = d.slice(1); else if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '32' + d.slice(1);
+  return d.length >= 9 ? d : '';
+}

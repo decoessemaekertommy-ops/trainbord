@@ -1,4 +1,4 @@
-:HL["/trainbord/v2/_next/static/chunks/34utwmaq2uu4u.css","style"]
+:HL["/trainbord/v2/_next/static/chunks/074-ftejolm9y.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"5cYJX_bfpH-WNtdf_CAKi","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"ZuwP5R_dn_n-bKH7XhCXJ","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

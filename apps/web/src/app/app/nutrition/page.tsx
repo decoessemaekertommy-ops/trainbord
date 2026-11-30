@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { CalorieRing, Progress } from '@/components/nutrition-ui';
 import { isoDay } from '@/lib/data';
-import { FOOD_COLS, type Food, type Goals, type Item, MEALS, type Meal, fmt, goalsFor, myAthleteId } from '@/lib/nutrition';
+import { ATTRIBUTION, FOOD_COLS, type Food, type Goals, type Item, MEALS, type Meal, fmt, goalsFor, myAthleteId } from '@/lib/nutrition';
 import { supabase } from '@/lib/supabase';
 import { AddFood, Amount, Modal } from './add-food';
 import { NutritionNav } from './nav';
@@ -164,6 +164,7 @@ function Dashboard() {
         <p className="font-semibold">Day total</p>
         <p className="tabular-nums"><b className="figure text-2xl">{fmt(kcal.value)}</b> kcal · Protein {fmt(t('protein_g').value)} g · Carbs {fmt(t('carbs_g').value)} g · Fat {fmt(t('fat_g').value)} g</p>
       </section>
+      <p className="mt-4 text-xs text-muted">{ATTRIBUTION}</p>
 
       {adding && <AddFood day={day} meal={adding} athleteId={athleteId} onClose={() => setAdding(null)} onAdded={() => { setAdding(null); reload(); }} />}
       {editing && (

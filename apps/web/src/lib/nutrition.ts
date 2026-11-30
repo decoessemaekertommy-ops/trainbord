@@ -30,10 +30,14 @@ export async function lookup(params: { q?: string; barcode?: string }): Promise<
   return data;
 }
 
-/** Foods already in the cache or made by the user, by name (fast, no external call). */
+const RANK: Record<Food['source'], number> = { custom: 0, nevo: 1, off: 2, usda: 3 };
+
+/** Foods in the database (NEVO, cached OFF/USDA, the user's own), every word must match. No external call. */
 export async function searchLocal(q: string): Promise<Food[]> {
-  const { data } = await supabase.from('foods').select(FOOD_COLS).ilike('name', `%${q}%`).order('source').limit(20);
-  return data ?? [];
+  let query = supabase.from('foods').select(FOOD_COLS);
+  for (const w of q.split(/\s+/).filter(Boolean).slice(0, 5)) query = query.ilike('name', `%${w.replace(/[%_]/g, '')}%`);
+  const { data } = await query.limit(40);
+  return (data ?? []).sort((a, b) => RANK[a.source] - RANK[b.source] || a.name.length - b.name.length).slice(0, 25);
 }
 
 /** Goals that apply on a day: the newest row with valid_from on or before that day. */
@@ -54,4 +58,5 @@ export async function myAthleteId(): Promise<string> {
 export const fmt = (n: number | null | undefined, decimals = 0) =>
   n == null ? '–' : new Intl.NumberFormat('en-GB', { maximumFractionDigits: decimals }).format(n);
 
-export const ATTRIBUTION = 'Food data: Open Food Facts (ODbL) and USDA FoodData Central (public domain).';
+/** Required wording of the NEVO conditions of use, plus the other sources. */
+export const ATTRIBUTION = 'Based on data from NEVO online version 2025/9.0, RIVM, Bilthoven and other data sources: Open Food Facts (ODbL) and USDA FoodData Central (public domain).';
