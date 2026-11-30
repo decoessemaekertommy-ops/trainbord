@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase, userId } from '@/lib/supabase';
 import { AddAthlete } from './add-form';
 
@@ -10,23 +10,28 @@ export default function AthletesPage() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState(false);
 
-  const load = useCallback(async () => {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    let live = true;
+    (async () => {
     const { data, error } = await supabase
       .from('coach_athletes')
       .select('id, status, started_on, athletes(first_name, last_name, email, user_id)')
       .eq('coach_id', await userId())
       .neq('status', 'ended')
       .order('created_at', { ascending: false });
+    if (!live) return;
     setError(!!error);
     setRows((data as Row[] | null) ?? []);
-  }, []);
-  useEffect(() => { load(); }, [load]);
+    })();
+    return () => { live = false; };
+  }, [v]);
 
   return (
     <>
       <title>Athletes · Trainbord</title>
       <h1 className="text-[clamp(40px,5vw,56px)]">Athletes</h1>
-      <div className="mt-8"><AddAthlete onAdded={load} /></div>
+      <div className="mt-8"><AddAthlete onAdded={() => setV((x) => x + 1)} /></div>
       {error ? (
         <p role="alert" className="mt-8 text-danger">Your athletes could not be loaded. Reload the page to try again.</p>
       ) : !rows ? (

@@ -1,0 +1,242 @@
+'use client';
+import type { Database } from '@trainbord/db';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { type AthleteOption, type Kind, isoDay, kindBorder, kinds, myAthletes } from '@/lib/data';
+import { supabase } from '@/lib/supabase';
+
+type Plan = Database['public']['Tables']['plans']['Row'];
+type Item = Database['public']['Tables']['plan_items']['Row'];
+type Workout = Database['public']['Tables']['plan_workouts']['Row'] & { plan_items: Item[] };
+type Assignment = { id: string; status: string; start_date: string; athlete_id: string; athletes: { first_name: string; last_name: string } | null };
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+export default function Page() {
+  return <Suspense fallback={<p className="text-muted">Loading program…</p>}><Editor /></Suspense>;
+}
+
+function Editor() {
+  const id = useSearchParams().get('id') ?? '';
+  const router = useRouter();
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [workouts, setWorkouts] = useState<Workout[]>([]);
+  const [assigned, setAssigned] = useState<Assignment[]>([]);
+  const [athletes, setAthletes] = useState<AthleteOption[]>([]);
+  const [error, setError] = useState('');
+
+  const [v, setV] = useState(0);
+  const load = () => setV((x) => x + 1);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+    const [p, w, a] = await Promise.all([
+      supabase.from('plans').select('*').eq('id', id).single(),
+      supabase.from('plan_workouts').select('*, plan_items(*)').eq('plan_id', id)
+        .order('week', { nullsFirst: false }).order('day', { nullsFirst: false }).order('position').order('position', { referencedTable: 'plan_items' }),
+      supabase.from('plan_assignments').select('id, status, start_date, athlete_id, athletes(first_name, last_name)').eq('plan_id', id).eq('status', 'active'),
+    ]);
+    if (!live) return;
+    if (p.error) return setError('This program could not be found.');
+    setPlan(p.data); setWorkouts((w.data as Workout[] | null) ?? []); setAssigned((a.data as Assignment[] | null) ?? []);
+    setAthletes(await myAthletes());
+    })();
+    return () => { live = false; };
+  }, [id, v]);
+
+  const fail = (e: unknown) => e && setError('That change could not be saved. Try again.');
+  const savePlan = async (patch: Partial<Plan>) => { setPlan((p) => p && { ...p, ...patch }); fail((await supabase.from('plans').update(patch).eq('id', id)).error); };
+
+  async function addWorkout(form: FormData) {
+    const title = String(form.get('title') ?? '').trim();
+    if (!title) return;
+    const week = Number(form.get('week')) || null, day = Number(form.get('day')) || null;
+    const { error } = await supabase.from('plan_workouts').insert({
+      plan_id: id, title, week, day, kind: form.get('kind') as Kind,
+      position: workouts.filter((w) => w.week === week && w.day === day).length,
+    });
+    fail(error); load();
+  }
+
+  async function assign(form: FormData) {
+    const athlete = String(form.get('athlete') ?? '');
+    if (!athlete) return;
+    const { error } = await supabase.from('plan_assignments').insert({ plan_id: id, athlete_id: athlete, start_date: String(form.get('start')) });
+    fail(error); load();
+  }
+
+  async function archive() {
+    if (!confirm('Archive this program? Athletes who follow it keep their history.')) return;
+    const { error } = await supabase.from('plans').update({ archived_at: new Date().toISOString() }).eq('id', id);
+    if (!error) router.push('/app/programs'); else fail(error);
+  }
+
+  if (error && !plan) return <p role="alert" className="text-danger">{error}</p>;
+  if (!plan) return <p className="text-muted">Loading program…</p>;
+  const weeks = [...new Set(workouts.map((w) => w.week ?? 0))];
+  const unassigned = athletes.filter((a) => !assigned.some((x) => x.athlete_id === a.athlete));
+
+  return (
+    <>
+      <title>{`${plan.title} · Trainbord`}</title>
+      <Link href="/app/programs" className="text-sm text-muted underline underline-offset-4 hover:text-ink">All programs</Link>
+      <input aria-label="Program name" defaultValue={plan.title} maxLength={120}
+        onBlur={(e) => e.target.value.trim() && e.target.value !== plan.title && savePlan({ title: e.target.value.trim() })}
+        className="mt-3 w-full rounded-md bg-transparent font-display text-[clamp(36px,4.5vw,52px)] font-extrabold leading-none outline-none focus:bg-surface" />
+      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_160px_110px]">
+        <textarea aria-label="Description" defaultValue={plan.description} rows={2} maxLength={2000} placeholder="What this program is for, who it suits"
+          onBlur={(e) => e.target.value !== plan.description && savePlan({ description: e.target.value })} className="field py-2.5" />
+        <select aria-label="Type" value={plan.kind} onChange={(e) => savePlan({ kind: e.target.value as Kind })} className="field">
+          {kinds.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}
+        </select>
+        <input aria-label="Weeks" type="number" min={1} max={104} defaultValue={plan.duration_weeks ?? ''} placeholder="Weeks"
+          onBlur={(e) => savePlan({ duration_weeks: Number(e.target.value) || null })} className="field" />
+      </div>
+      {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+
+      {/* athletes */}
+      <section className="mt-10 rounded-lg border border-line bg-surface p-5">
+        <h2 className="text-2xl">Athletes on this program</h2>
+        {assigned.length ? (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {assigned.map((a) => (
+              <li key={a.id} className="flex items-center gap-2 rounded-md bg-raised py-1.5 pl-3 pr-1.5 text-sm">
+                {a.athletes ? `${a.athletes.first_name} ${a.athletes.last_name}`.trim() : 'Athlete'}
+                <span className="text-muted">from {new Date(a.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+                <button onClick={async () => { fail((await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', a.id)).error); load(); }}
+                  className="rounded px-1.5 text-muted hover:text-danger" aria-label="Stop this program for this athlete">✕</button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-2 text-sm text-muted">Nobody follows this program yet.</p>}
+        {unassigned.length > 0 && (
+          <form action={assign} className="mt-4 grid gap-3 sm:grid-cols-[1fr_180px_auto] sm:items-end">
+            <label><span className="mb-1.5 block text-sm">Athlete</span>
+              <select name="athlete" className="field">{unassigned.map((a) => <option key={a.athlete} value={a.athlete}>{a.name}</option>)}</select>
+            </label>
+            <label><span className="mb-1.5 block text-sm">Starts on</span><input name="start" type="date" defaultValue={isoDay(new Date())} className="field" /></label>
+            <button className="btn btn-quiet">Assign program</button>
+          </form>
+        )}
+      </section>
+
+      {/* workouts */}
+      <h2 className="mt-12 text-[32px]">Workouts</h2>
+      {weeks.map((wk) => (
+        <div key={wk} className="mt-6">
+          <h3 className="text-xl text-muted">{wk ? `Week ${wk}` : 'Any week'}</h3>
+          <div className="mt-3 space-y-4">
+            {workouts.filter((w) => (w.week ?? 0) === wk).map((w) => <WorkoutCard key={w.id} w={w} onChange={load} onError={fail} />)}
+          </div>
+        </div>
+      ))}
+
+      <form action={addWorkout} className="mt-6 grid gap-3 rounded-lg border border-dashed border-line p-5 sm:grid-cols-[2fr_90px_110px_140px_auto] sm:items-end">
+        <label><span className="mb-1.5 block text-sm">New workout</span><input name="title" required maxLength={120} placeholder="e.g. Lower body A" className="field" /></label>
+        <label><span className="mb-1.5 block text-sm">Week</span><input name="week" type="number" min={1} max={104} defaultValue={weeks.filter(Boolean).at(-1) || 1} className="field" /></label>
+        <label><span className="mb-1.5 block text-sm">Day</span>
+          <select name="day" className="field"><option value="">Any</option>{DAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select>
+        </label>
+        <label><span className="mb-1.5 block text-sm">Type</span>
+          <select name="kind" defaultValue={plan.kind} className="field">{kinds.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}</select>
+        </label>
+        <button className="btn btn-primary">Add workout</button>
+      </form>
+
+      <button onClick={archive} className="mt-12 text-sm text-muted underline underline-offset-4 hover:text-danger">Archive program</button>
+    </>
+  );
+}
+
+function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => void; onError: (e: unknown) => void }) {
+  const run = w.kind === 'run';
+  const save = async (itemId: string, patch: Partial<Item>) => onError((await supabase.from('plan_items').update(patch).eq('id', itemId)).error);
+  const num = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')));
+
+  async function addItem(form: FormData) {
+    const name = String(form.get('exercise') ?? '').trim();
+    if (!name) return;
+    const { data: ex } = await supabase.from('exercises').select('id').ilike('name', name).limit(1).maybeSingle();
+    const { error } = await supabase.from('plan_items').insert({
+      plan_workout_id: w.id, position: w.plan_items.length, exercise_id: ex?.id ?? null, exercise_name: name,
+      ...(run ? { distance_m: 5000 } : { sets: 3, reps_min: 8, reps_max: 12, rest_s: 90 }),
+    });
+    onError(error); onChange();
+  }
+
+  const cell = 'field min-h-9 px-2 text-sm tabular-nums';
+  return (
+    <article className={`rounded-lg border border-line border-t-[3px] bg-surface ${kindBorder[w.kind]}`}>
+      <header className="flex items-center justify-between gap-4 px-5 pt-4">
+        <p className="font-semibold">{w.day ? `${DAYS[w.day - 1]} · ` : ''}{w.title}</p>
+        <button onClick={async () => { if (confirm(`Delete "${w.title}"?`)) { onError((await supabase.from('plan_workouts').delete().eq('id', w.id)).error); onChange(); } }}
+          className="text-sm text-muted hover:text-danger">Delete</button>
+      </header>
+      <div className="overflow-x-auto px-5 pb-4">
+        <table className="mt-3 w-full min-w-[620px] text-left text-sm">
+          <thead className="text-muted">
+            <tr>
+              <th className="pb-2 font-medium">Exercise</th>
+              {run ? (<><th className="w-28 pb-2 font-medium">Distance (km)</th><th className="w-28 pb-2 font-medium">Time (min)</th><th className="w-28 pb-2 font-medium">Pace (s/km)</th></>)
+                : (<><th className="w-16 pb-2 font-medium">Sets</th><th className="w-28 pb-2 font-medium">Reps</th><th className="w-24 pb-2 font-medium">Load (kg)</th><th className="w-24 pb-2 font-medium">Rest (s)</th></>)}
+              <th className="pb-2 font-medium">Notes</th><th className="w-8" />
+            </tr>
+          </thead>
+          <tbody>
+            {w.plan_items.map((it) => (
+              <tr key={it.id} className="border-t border-line">
+                <td className="py-2 pr-2 font-medium">{it.exercise_name}</td>
+                {run ? (
+                  <>
+                    <td className="py-2 pr-2"><input aria-label="Distance in km" className={cell} defaultValue={it.distance_m != null ? it.distance_m / 1000 : ''} onBlur={(e) => { const v = num(e.target.value); save(it.id, { distance_m: v == null ? null : v * 1000 }); }} /></td>
+                    <td className="py-2 pr-2"><input aria-label="Time in minutes" className={cell} defaultValue={it.duration_s != null ? it.duration_s / 60 : ''} onBlur={(e) => { const v = num(e.target.value); save(it.id, { duration_s: v == null ? null : Math.round(v * 60) }); }} /></td>
+                    <td className="py-2 pr-2"><input aria-label="Pace in seconds per km" className={cell} defaultValue={it.pace_s_per_km ?? ''} onBlur={(e) => save(it.id, { pace_s_per_km: num(e.target.value) })} /></td>
+                  </>
+                ) : (
+                  <>
+                    <td className="py-2 pr-2"><input aria-label="Sets" className={cell} defaultValue={it.sets ?? ''} onBlur={(e) => save(it.id, { sets: num(e.target.value) })} /></td>
+                    <td className="py-2 pr-2"><input aria-label="Reps, e.g. 8-12" className={cell} defaultValue={it.reps_min == null ? '' : it.reps_max && it.reps_max !== it.reps_min ? `${it.reps_min}-${it.reps_max}` : String(it.reps_min)}
+                      onBlur={(e) => { const [a, b] = e.target.value.split(/[-–]/).map((x) => num(x)); save(it.id, { reps_min: a ?? null, reps_max: b ?? a ?? null }); }} /></td>
+                    <td className="py-2 pr-2"><input aria-label="Load in kg" className={cell} defaultValue={it.load_kg ?? ''} onBlur={(e) => save(it.id, { load_kg: num(e.target.value) })} /></td>
+                    <td className="py-2 pr-2"><input aria-label="Rest in seconds" className={cell} defaultValue={it.rest_s ?? ''} onBlur={(e) => save(it.id, { rest_s: num(e.target.value) })} /></td>
+                  </>
+                )}
+                <td className="py-2 pr-2"><input aria-label="Notes" className={`${cell} w-full`} defaultValue={it.notes} maxLength={1000} onBlur={(e) => e.target.value !== it.notes && save(it.id, { notes: e.target.value })} /></td>
+                <td className="py-2 text-right">
+                  <button aria-label={`Remove ${it.exercise_name}`} className="text-muted hover:text-danger"
+                    onClick={async () => { onError((await supabase.from('plan_items').delete().eq('id', it.id)).error); onChange(); }}>✕</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <form action={addItem} className="mt-3 flex gap-2">
+          <ExerciseInput key={w.plan_items.length} />
+          <button className="btn btn-quiet min-h-9 px-3 text-sm">Add exercise</button>
+        </form>
+      </div>
+    </article>
+  );
+}
+
+/** Text input with suggestions from the exercise library; any name is allowed. */
+function ExerciseInput() {
+  const [q, setQ] = useState('');
+  const [list, setList] = useState<string[]>([]);
+  const [id] = useState(() => `ex-${Math.random().toString(36).slice(2, 8)}`);
+  useEffect(() => {
+    if (q.trim().length < 2) return;
+    const t = setTimeout(async () => {
+      const { data } = await supabase.from('exercises').select('name').ilike('name', `%${q.trim()}%`).order('name').limit(15);
+      setList((data ?? []).map((x) => x.name));
+    }, 200);
+    return () => clearTimeout(t);
+  }, [q]);
+  return (
+    <>
+      <input name="exercise" list={id} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search 1,800+ exercises or type your own"
+        aria-label="Exercise" maxLength={120} className="field min-h-9 flex-1 text-sm" />
+      <datalist id={id}>{(q.trim().length < 2 ? [] : list).map((n) => <option key={n} value={n} />)}</datalist>
+    </>
+  );
+}

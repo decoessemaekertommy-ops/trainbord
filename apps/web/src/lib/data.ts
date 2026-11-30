@@ -1,0 +1,37 @@
+'use client';
+import type { Database } from '@trainbord/db';
+import { supabase, userId } from './supabase';
+
+export type Kind = Database['public']['Enums']['workout_kind'];
+export const kinds: { v: Kind; l: string }[] = [
+  { v: 'strength', l: 'Strength' }, { v: 'run', l: 'Run' }, { v: 'hybrid', l: 'Hybrid' },
+  { v: 'conditioning', l: 'Conditioning' }, { v: 'mobility', l: 'Mobility' }, { v: 'other', l: 'Other' },
+];
+export const kindBar: Record<Kind, string> = {
+  strength: 'bg-ember', run: 'bg-lane', hybrid: 'bg-turf', conditioning: 'bg-ember', mobility: 'bg-turf', other: 'bg-muted',
+};
+export const kindBorder: Record<Kind, string> = {
+  strength: 'border-ember', run: 'border-lane', hybrid: 'border-turf', conditioning: 'border-ember', mobility: 'border-turf', other: 'border-muted',
+};
+
+export type AthleteOption = { link: string; athlete: string; name: string };
+
+/** The coach's active athletes, for pickers. */
+export async function myAthletes(): Promise<AthleteOption[]> {
+  const { data } = await supabase
+    .from('coach_athletes')
+    .select('id, athlete_id, athletes(first_name, last_name)')
+    .eq('coach_id', await userId())
+    .in('status', ['active', 'paused'])
+    .order('created_at');
+  return (data ?? []).map((r) => ({
+    link: r.id,
+    athlete: r.athlete_id,
+    name: r.athletes ? `${r.athletes.first_name} ${r.athletes.last_name}`.trim() : 'Athlete',
+  }));
+}
+
+export const fullName = (a: { first_name: string; last_name: string } | null) => (a ? `${a.first_name} ${a.last_name}`.trim() : 'Athlete');
+
+/** Local date as YYYY-MM-DD (not UTC). */
+export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
