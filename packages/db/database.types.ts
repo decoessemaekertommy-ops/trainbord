@@ -1,0 +1,1784 @@
+// Generated from Supabase project trainbord. Do not edit by hand.
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  public: {
+    Tables: {
+      athletes: {
+        Row: {
+          birth_date: string | null
+          created_at: string
+          created_by: string | null
+          email: string
+          first_name: string
+          height_cm: number | null
+          id: string
+          last_name: string
+          phone: string
+          photo_path: string | null
+          sex: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          birth_date?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string
+          first_name: string
+          height_cm?: number | null
+          id?: string
+          last_name?: string
+          phone?: string
+          photo_path?: string | null
+          sex?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          birth_date?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string
+          first_name?: string
+          height_cm?: number | null
+          id?: string
+          last_name?: string
+          phone?: string
+          photo_path?: string | null
+          sex?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      body_metrics: {
+        Row: {
+          athlete_id: string
+          body_fat_pct: number | null
+          created_at: string
+          created_by: string | null
+          extra: Json
+          hrv_ms: number | null
+          id: string
+          measured_on: string
+          resting_hr: number | null
+          sleep_h: number | null
+          weight_kg: number | null
+        }
+        Insert: {
+          athlete_id: string
+          body_fat_pct?: number | null
+          created_at?: string
+          created_by?: string | null
+          extra?: Json
+          hrv_ms?: number | null
+          id?: string
+          measured_on?: string
+          resting_hr?: number | null
+          sleep_h?: number | null
+          weight_kg?: number | null
+        }
+        Update: {
+          athlete_id?: string
+          body_fat_pct?: number | null
+          created_at?: string
+          created_by?: string | null
+          extra?: Json
+          hrv_ms?: number | null
+          id?: string
+          measured_on?: string
+          resting_hr?: number | null
+          sleep_h?: number | null
+          weight_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "body_metrics_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cal_feeds: {
+        Row: {
+          created_at: string
+          duration_min: number
+          token: string
+          trainer_id: string
+        }
+        Insert: {
+          created_at?: string
+          duration_min?: number
+          token: string
+          trainer_id: string
+        }
+        Update: {
+          created_at?: string
+          duration_min?: number
+          token?: string
+          trainer_id?: string
+        }
+        Relationships: []
+      }
+      check_ins: {
+        Row: {
+          answers: Json
+          athlete_id: string
+          bodyweight_kg: number | null
+          coach_athlete_id: string
+          coach_response: string
+          created_at: string
+          energy: number | null
+          id: string
+          motivation: number | null
+          nutrition_adherence: number | null
+          questions: string
+          reviewed_at: string | null
+          sleep_quality: number | null
+          soreness: number | null
+          stress: number | null
+          struggles: string
+          submitted_at: string | null
+          training_adherence: number | null
+          updated_at: string
+          week_start: string
+          wins: string
+        }
+        Insert: {
+          answers?: Json
+          athlete_id: string
+          bodyweight_kg?: number | null
+          coach_athlete_id: string
+          coach_response?: string
+          created_at?: string
+          energy?: number | null
+          id?: string
+          motivation?: number | null
+          nutrition_adherence?: number | null
+          questions?: string
+          reviewed_at?: string | null
+          sleep_quality?: number | null
+          soreness?: number | null
+          stress?: number | null
+          struggles?: string
+          submitted_at?: string | null
+          training_adherence?: number | null
+          updated_at?: string
+          week_start: string
+          wins?: string
+        }
+        Update: {
+          answers?: Json
+          athlete_id?: string
+          bodyweight_kg?: number | null
+          coach_athlete_id?: string
+          coach_response?: string
+          created_at?: string
+          energy?: number | null
+          id?: string
+          motivation?: number | null
+          nutrition_adherence?: number | null
+          questions?: string
+          reviewed_at?: string | null
+          sleep_quality?: number | null
+          soreness?: number | null
+          stress?: number | null
+          struggles?: string
+          submitted_at?: string | null
+          training_adherence?: number | null
+          updated_at?: string
+          week_start?: string
+          wins?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "check_ins_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "check_ins_coach_athlete_id_fkey"
+            columns: ["coach_athlete_id"]
+            isOneToOne: false
+            referencedRelation: "coach_athletes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_invites: {
+        Row: {
+          client_id: string
+          created_at: string
+          expires_at: string
+          token: string
+          trainer_id: string
+          used_at: string | null
+          used_by: string | null
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          expires_at?: string
+          token: string
+          trainer_id: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          expires_at?: string
+          token?: string
+          trainer_id?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_invites_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_links: {
+        Row: {
+          client_id: string
+          email: string
+          linked_at: string
+          trainer_id: string
+          user_id: string
+        }
+        Insert: {
+          client_id: string
+          email?: string
+          linked_at?: string
+          trainer_id: string
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          email?: string
+          linked_at?: string
+          trainer_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_links_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: true
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clients: {
+        Row: {
+          birth_date: string | null
+          consent_at: string | null
+          created_at: string
+          email: string
+          first_name: string
+          goals: string[]
+          id: string
+          last_name: string
+          measures: Json
+          notes: Json
+          phone: string
+          photo: string
+          program_id: string | null
+          sex: string
+          start_date: string
+          status: string
+          template_ids: string[]
+          trainer_id: string
+          updated_at: string
+        }
+        Insert: {
+          birth_date?: string | null
+          consent_at?: string | null
+          created_at?: string
+          email?: string
+          first_name: string
+          goals?: string[]
+          id?: string
+          last_name: string
+          measures?: Json
+          notes?: Json
+          phone?: string
+          photo?: string
+          program_id?: string | null
+          sex?: string
+          start_date?: string
+          status?: string
+          template_ids?: string[]
+          trainer_id?: string
+          updated_at?: string
+        }
+        Update: {
+          birth_date?: string | null
+          consent_at?: string | null
+          created_at?: string
+          email?: string
+          first_name?: string
+          goals?: string[]
+          id?: string
+          last_name?: string
+          measures?: Json
+          notes?: Json
+          phone?: string
+          photo?: string
+          program_id?: string | null
+          sex?: string
+          start_date?: string
+          status?: string
+          template_ids?: string[]
+          trainer_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clients_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coach_athletes: {
+        Row: {
+          athlete_id: string
+          coach_id: string
+          created_at: string
+          ended_at: string | null
+          goals: string[]
+          id: string
+          shares_independent_training: boolean
+          started_on: string
+          status: Database["public"]["Enums"]["coach_link_status"]
+          tags: string[]
+          updated_at: string
+        }
+        Insert: {
+          athlete_id: string
+          coach_id?: string
+          created_at?: string
+          ended_at?: string | null
+          goals?: string[]
+          id?: string
+          shares_independent_training?: boolean
+          started_on?: string
+          status?: Database["public"]["Enums"]["coach_link_status"]
+          tags?: string[]
+          updated_at?: string
+        }
+        Update: {
+          athlete_id?: string
+          coach_id?: string
+          created_at?: string
+          ended_at?: string | null
+          goals?: string[]
+          id?: string
+          shares_independent_training?: boolean
+          started_on?: string
+          status?: Database["public"]["Enums"]["coach_link_status"]
+          tags?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coach_athletes_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coach_invites: {
+        Row: {
+          coach_athlete_id: string
+          coach_id: string
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          token_hash: string
+          used_at: string | null
+          used_by: string | null
+        }
+        Insert: {
+          coach_athlete_id: string
+          coach_id: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          token_hash: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          coach_athlete_id?: string
+          coach_id?: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          token_hash?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coach_invites_coach_athlete_id_fkey"
+            columns: ["coach_athlete_id"]
+            isOneToOne: false
+            referencedRelation: "coach_athletes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coach_notes: {
+        Row: {
+          athlete_id: string
+          body: string
+          coach_id: string
+          created_at: string
+          id: string
+          pinned: boolean
+          updated_at: string
+        }
+        Insert: {
+          athlete_id: string
+          body: string
+          coach_id?: string
+          created_at?: string
+          id?: string
+          pinned?: boolean
+          updated_at?: string
+        }
+        Update: {
+          athlete_id?: string
+          body?: string
+          coach_id?: string
+          created_at?: string
+          id?: string
+          pinned?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coach_notes_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coach_profiles: {
+        Row: {
+          bio: string
+          business: string
+          city: string
+          country: string
+          created_at: string
+          equipment: Json
+          phone: string
+          specialties: string[]
+          updated_at: string
+          user_id: string
+          vat: string
+        }
+        Insert: {
+          bio?: string
+          business?: string
+          city?: string
+          country?: string
+          created_at?: string
+          equipment?: Json
+          phone?: string
+          specialties?: string[]
+          updated_at?: string
+          user_id?: string
+          vat?: string
+        }
+        Update: {
+          bio?: string
+          business?: string
+          city?: string
+          country?: string
+          created_at?: string
+          equipment?: Json
+          phone?: string
+          specialties?: string[]
+          updated_at?: string
+          user_id?: string
+          vat?: string
+        }
+        Relationships: []
+      }
+      custom_exercises: {
+        Row: {
+          category: string
+          id: string
+          name: string
+          trainer_id: string
+        }
+        Insert: {
+          category?: string
+          id?: string
+          name: string
+          trainer_id?: string
+        }
+        Update: {
+          category?: string
+          id?: string
+          name?: string
+          trainer_id?: string
+        }
+        Relationships: []
+      }
+      exercises: {
+        Row: {
+          category: string
+          created_at: string
+          equipment: string[]
+          id: string
+          instructions: Json
+          is_unilateral: boolean
+          media: Json
+          modality: string
+          name: string
+          names: Json
+          owner_id: string | null
+          primary_muscles: string[]
+          secondary_muscles: string[]
+          slug: string | null
+          tracking: Database["public"]["Enums"]["tracking_type"]
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          equipment?: string[]
+          id?: string
+          instructions?: Json
+          is_unilateral?: boolean
+          media?: Json
+          modality?: string
+          name: string
+          names?: Json
+          owner_id?: string | null
+          primary_muscles?: string[]
+          secondary_muscles?: string[]
+          slug?: string | null
+          tracking?: Database["public"]["Enums"]["tracking_type"]
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          equipment?: string[]
+          id?: string
+          instructions?: Json
+          is_unilateral?: boolean
+          media?: Json
+          modality?: string
+          name?: string
+          names?: Json
+          owner_id?: string | null
+          primary_muscles?: string[]
+          secondary_muscles?: string[]
+          slug?: string | null
+          tracking?: Database["public"]["Enums"]["tracking_type"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      messages: {
+        Row: {
+          attachments: Json
+          body: string
+          coach_athlete_id: string
+          created_at: string
+          id: string
+          read_at: string | null
+          sender_id: string | null
+        }
+        Insert: {
+          attachments?: Json
+          body: string
+          coach_athlete_id: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id?: string | null
+        }
+        Update: {
+          attachments?: Json
+          body?: string
+          coach_athlete_id?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_coach_athlete_id_fkey"
+            columns: ["coach_athlete_id"]
+            isOneToOne: false
+            referencedRelation: "coach_athletes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      personal_records: {
+        Row: {
+          achieved_at: string
+          athlete_id: string
+          created_at: string
+          distance_m: number | null
+          exercise_id: string | null
+          exercise_name: string
+          id: string
+          metric: string
+          value: number
+          workout_id: string
+          workout_set_id: string | null
+        }
+        Insert: {
+          achieved_at: string
+          athlete_id: string
+          created_at?: string
+          distance_m?: number | null
+          exercise_id?: string | null
+          exercise_name: string
+          id?: string
+          metric: string
+          value: number
+          workout_id: string
+          workout_set_id?: string | null
+        }
+        Update: {
+          achieved_at?: string
+          athlete_id?: string
+          created_at?: string
+          distance_m?: number | null
+          exercise_id?: string | null
+          exercise_name?: string
+          id?: string
+          metric?: string
+          value?: number
+          workout_id?: string
+          workout_set_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_records_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "personal_records_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "personal_records_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "exercise_history"
+            referencedColumns: ["workout_id"]
+          },
+          {
+            foreignKeyName: "personal_records_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "personal_records_workout_set_id_fkey"
+            columns: ["workout_set_id"]
+            isOneToOne: false
+            referencedRelation: "exercise_history"
+            referencedColumns: ["set_id"]
+          },
+          {
+            foreignKeyName: "personal_records_workout_set_id_fkey"
+            columns: ["workout_set_id"]
+            isOneToOne: false
+            referencedRelation: "workout_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plan_assignments: {
+        Row: {
+          assigned_by: string | null
+          athlete_id: string
+          created_at: string
+          id: string
+          plan_id: string
+          start_date: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_by?: string | null
+          athlete_id: string
+          created_at?: string
+          id?: string
+          plan_id: string
+          start_date?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_by?: string | null
+          athlete_id?: string
+          created_at?: string
+          id?: string
+          plan_id?: string
+          start_date?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_assignments_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_assignments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plan_items: {
+        Row: {
+          distance_m: number | null
+          duration_s: number | null
+          exercise_id: string | null
+          exercise_name: string
+          group_label: string | null
+          id: string
+          load_kg: number | null
+          load_pct_1rm: number | null
+          notes: string
+          pace_s_per_km: number | null
+          plan_workout_id: string
+          position: number
+          reps_max: number | null
+          reps_min: number | null
+          rest_s: number | null
+          rpe: number | null
+          sets: number | null
+        }
+        Insert: {
+          distance_m?: number | null
+          duration_s?: number | null
+          exercise_id?: string | null
+          exercise_name: string
+          group_label?: string | null
+          id?: string
+          load_kg?: number | null
+          load_pct_1rm?: number | null
+          notes?: string
+          pace_s_per_km?: number | null
+          plan_workout_id: string
+          position?: number
+          reps_max?: number | null
+          reps_min?: number | null
+          rest_s?: number | null
+          rpe?: number | null
+          sets?: number | null
+        }
+        Update: {
+          distance_m?: number | null
+          duration_s?: number | null
+          exercise_id?: string | null
+          exercise_name?: string
+          group_label?: string | null
+          id?: string
+          load_kg?: number | null
+          load_pct_1rm?: number | null
+          notes?: string
+          pace_s_per_km?: number | null
+          plan_workout_id?: string
+          position?: number
+          reps_max?: number | null
+          reps_min?: number | null
+          rest_s?: number | null
+          rpe?: number | null
+          sets?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_items_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_items_plan_workout_id_fkey"
+            columns: ["plan_workout_id"]
+            isOneToOne: false
+            referencedRelation: "plan_workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plan_workouts: {
+        Row: {
+          created_at: string
+          day: number | null
+          est_minutes: number | null
+          id: string
+          kind: Database["public"]["Enums"]["workout_kind"]
+          notes: string
+          owner_id: string
+          plan_id: string | null
+          position: number
+          title: string
+          updated_at: string
+          week: number | null
+        }
+        Insert: {
+          created_at?: string
+          day?: number | null
+          est_minutes?: number | null
+          id?: string
+          kind?: Database["public"]["Enums"]["workout_kind"]
+          notes?: string
+          owner_id?: string
+          plan_id?: string | null
+          position?: number
+          title: string
+          updated_at?: string
+          week?: number | null
+        }
+        Update: {
+          created_at?: string
+          day?: number | null
+          est_minutes?: number | null
+          id?: string
+          kind?: Database["public"]["Enums"]["workout_kind"]
+          notes?: string
+          owner_id?: string
+          plan_id?: string | null
+          position?: number
+          title?: string
+          updated_at?: string
+          week?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_workouts_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          description: string
+          duration_weeks: number | null
+          id: string
+          kind: Database["public"]["Enums"]["workout_kind"]
+          owner_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          description?: string
+          duration_weeks?: number | null
+          id?: string
+          kind?: Database["public"]["Enums"]["workout_kind"]
+          owner_id?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          description?: string
+          duration_weeks?: number | null
+          id?: string
+          kind?: Database["public"]["Enums"]["workout_kind"]
+          owner_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_path: string | null
+          created_at: string
+          first_name: string
+          id: string
+          is_coach: boolean
+          last_name: string
+          locale: string
+          onboarded_at: string | null
+          timezone: string
+          units: Database["public"]["Enums"]["unit_system"]
+          updated_at: string
+        }
+        Insert: {
+          avatar_path?: string | null
+          created_at?: string
+          first_name?: string
+          id: string
+          is_coach?: boolean
+          last_name?: string
+          locale?: string
+          onboarded_at?: string | null
+          timezone?: string
+          units?: Database["public"]["Enums"]["unit_system"]
+          updated_at?: string
+        }
+        Update: {
+          avatar_path?: string | null
+          created_at?: string
+          first_name?: string
+          id?: string
+          is_coach?: boolean
+          last_name?: string
+          locale?: string
+          onboarded_at?: string | null
+          timezone?: string
+          units?: Database["public"]["Enums"]["unit_system"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      programs: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          name: string
+          trainer_id: string
+          updated_at: string
+          workouts: Json
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+          trainer_id?: string
+          updated_at?: string
+          workouts?: Json
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          trainer_id?: string
+          updated_at?: string
+          workouts?: Json
+        }
+        Relationships: []
+      }
+      run_metrics: {
+        Row: {
+          avg_cadence: number | null
+          avg_hr: number | null
+          avg_pace_s_per_km: number | null
+          calories: number | null
+          device: string
+          distance_m: number
+          elapsed_time_s: number | null
+          elevation_gain_m: number | null
+          max_hr: number | null
+          moving_time_s: number
+          route_polyline: string | null
+          splits: Json
+          workout_id: string
+        }
+        Insert: {
+          avg_cadence?: number | null
+          avg_hr?: number | null
+          avg_pace_s_per_km?: number | null
+          calories?: number | null
+          device?: string
+          distance_m: number
+          elapsed_time_s?: number | null
+          elevation_gain_m?: number | null
+          max_hr?: number | null
+          moving_time_s: number
+          route_polyline?: string | null
+          splits?: Json
+          workout_id: string
+        }
+        Update: {
+          avg_cadence?: number | null
+          avg_hr?: number | null
+          avg_pace_s_per_km?: number | null
+          calories?: number | null
+          device?: string
+          distance_m?: number
+          elapsed_time_s?: number | null
+          elevation_gain_m?: number | null
+          max_hr?: number | null
+          moving_time_s?: number
+          route_polyline?: string | null
+          splits?: Json
+          workout_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "run_metrics_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: true
+            referencedRelation: "exercise_history"
+            referencedColumns: ["workout_id"]
+          },
+          {
+            foreignKeyName: "run_metrics_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: true
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_workouts: {
+        Row: {
+          id: string
+          injall: boolean
+          minutes: number | null
+          mode: string
+          name: string
+          options: Json
+          people: Json
+          saved_at: string
+          snapshot: string
+          trainer_id: string
+        }
+        Insert: {
+          id?: string
+          injall?: boolean
+          minutes?: number | null
+          mode: string
+          name: string
+          options?: Json
+          people?: Json
+          saved_at?: string
+          snapshot: string
+          trainer_id?: string
+        }
+        Update: {
+          id?: string
+          injall?: boolean
+          minutes?: number | null
+          mode?: string
+          name?: string
+          options?: Json
+          people?: Json
+          saved_at?: string
+          snapshot?: string
+          trainer_id?: string
+        }
+        Relationships: []
+      }
+      sessions: {
+        Row: {
+          client_ids: string[]
+          created_at: string
+          ended_at: string | null
+          exercises: Json
+          id: string
+          logged_by: string
+          name: string
+          pause_at: string | null
+          paused_ms: number
+          planned_at: string | null
+          program_id: string | null
+          started_at: string | null
+          status: string
+          template_id: string | null
+          trainer_id: string
+          updated_at: string
+          workout_index: number | null
+        }
+        Insert: {
+          client_ids: string[]
+          created_at?: string
+          ended_at?: string | null
+          exercises?: Json
+          id?: string
+          logged_by?: string
+          name?: string
+          pause_at?: string | null
+          paused_ms?: number
+          planned_at?: string | null
+          program_id?: string | null
+          started_at?: string | null
+          status: string
+          template_id?: string | null
+          trainer_id?: string
+          updated_at?: string
+          workout_index?: number | null
+        }
+        Update: {
+          client_ids?: string[]
+          created_at?: string
+          ended_at?: string | null
+          exercises?: Json
+          id?: string
+          logged_by?: string
+          name?: string
+          pause_at?: string | null
+          paused_ms?: number
+          planned_at?: string | null
+          program_id?: string | null
+          started_at?: string | null
+          status?: string
+          template_id?: string | null
+          trainer_id?: string
+          updated_at?: string
+          workout_index?: number | null
+        }
+        Relationships: []
+      }
+      set_logs: {
+        Row: {
+          client_id: string
+          exercise_name: string
+          exercise_pos: number
+          id: number
+          kg: number
+          performed_at: string
+          reps: number
+          rpe: number | null
+          session_id: string
+          set_no: number
+          set_type: string
+          trainer_id: string
+        }
+        Insert: {
+          client_id: string
+          exercise_name: string
+          exercise_pos: number
+          id?: never
+          kg: number
+          performed_at: string
+          reps: number
+          rpe?: number | null
+          session_id: string
+          set_no: number
+          set_type?: string
+          trainer_id: string
+        }
+        Update: {
+          client_id?: string
+          exercise_name?: string
+          exercise_pos?: number
+          id?: never
+          kg?: number
+          performed_at?: string
+          reps?: number
+          rpe?: number | null
+          session_id?: string
+          set_no?: number
+          set_type?: string
+          trainer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "set_logs_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "set_logs_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      templates: {
+        Row: {
+          created_at: string
+          description: string
+          exercises: Json
+          id: string
+          name: string
+          trainer_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          exercises?: Json
+          id?: string
+          name: string
+          trainer_id?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          exercises?: Json
+          id?: string
+          name?: string
+          trainer_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      trainer_profiles: {
+        Row: {
+          business: string
+          city: string
+          created_at: string
+          first_name: string
+          last_name: string
+          mats: Json
+          onboarded_at: string | null
+          phone: string
+          specialties: string[]
+          trainer_id: string
+          updated_at: string
+          vat: string
+          weights: Json
+        }
+        Insert: {
+          business?: string
+          city?: string
+          created_at?: string
+          first_name?: string
+          last_name?: string
+          mats?: Json
+          onboarded_at?: string | null
+          phone?: string
+          specialties?: string[]
+          trainer_id?: string
+          updated_at?: string
+          vat?: string
+          weights?: Json
+        }
+        Update: {
+          business?: string
+          city?: string
+          created_at?: string
+          first_name?: string
+          last_name?: string
+          mats?: Json
+          onboarded_at?: string | null
+          phone?: string
+          specialties?: string[]
+          trainer_id?: string
+          updated_at?: string
+          vat?: string
+          weights?: Json
+        }
+        Relationships: []
+      }
+      workout_exercises: {
+        Row: {
+          exercise_id: string | null
+          exercise_name: string
+          group_label: string | null
+          id: string
+          notes: string
+          position: number
+          target: Json
+          workout_id: string
+        }
+        Insert: {
+          exercise_id?: string | null
+          exercise_name: string
+          group_label?: string | null
+          id?: string
+          notes?: string
+          position?: number
+          target?: Json
+          workout_id: string
+        }
+        Update: {
+          exercise_id?: string | null
+          exercise_name?: string
+          group_label?: string | null
+          id?: string
+          notes?: string
+          position?: number
+          target?: Json
+          workout_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_exercises_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workout_exercises_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "exercise_history"
+            referencedColumns: ["workout_id"]
+          },
+          {
+            foreignKeyName: "workout_exercises_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workout_sets: {
+        Row: {
+          completed: boolean
+          completed_at: string | null
+          distance_m: number | null
+          duration_s: number | null
+          e1rm_kg: number | null
+          id: string
+          kind: Database["public"]["Enums"]["set_kind"]
+          load_kg: number | null
+          position: number
+          reps: number | null
+          rir: number | null
+          rpe: number | null
+          workout_exercise_id: string
+          workout_id: string
+        }
+        Insert: {
+          completed?: boolean
+          completed_at?: string | null
+          distance_m?: number | null
+          duration_s?: number | null
+          e1rm_kg?: number | null
+          id?: string
+          kind?: Database["public"]["Enums"]["set_kind"]
+          load_kg?: number | null
+          position?: number
+          reps?: number | null
+          rir?: number | null
+          rpe?: number | null
+          workout_exercise_id: string
+          workout_id: string
+        }
+        Update: {
+          completed?: boolean
+          completed_at?: string | null
+          distance_m?: number | null
+          duration_s?: number | null
+          e1rm_kg?: number | null
+          id?: string
+          kind?: Database["public"]["Enums"]["set_kind"]
+          load_kg?: number | null
+          position?: number
+          reps?: number | null
+          rir?: number | null
+          rpe?: number | null
+          workout_exercise_id?: string
+          workout_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_sets_workout_exercise_id_fkey"
+            columns: ["workout_exercise_id"]
+            isOneToOne: false
+            referencedRelation: "workout_exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workout_sets_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "exercise_history"
+            referencedColumns: ["workout_id"]
+          },
+          {
+            foreignKeyName: "workout_sets_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workouts: {
+        Row: {
+          assignment_id: string | null
+          athlete_id: string
+          coach_feedback: string
+          coach_id: string | null
+          created_at: string
+          created_by: string | null
+          ended_at: string | null
+          external_id: string | null
+          group_id: string | null
+          id: string
+          kind: Database["public"]["Enums"]["workout_kind"]
+          notes: string
+          paused_s: number
+          plan_workout_id: string | null
+          rpe: number | null
+          scheduled_at: string | null
+          source: string
+          started_at: string | null
+          status: Database["public"]["Enums"]["workout_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          assignment_id?: string | null
+          athlete_id: string
+          coach_feedback?: string
+          coach_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          ended_at?: string | null
+          external_id?: string | null
+          group_id?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["workout_kind"]
+          notes?: string
+          paused_s?: number
+          plan_workout_id?: string | null
+          rpe?: number | null
+          scheduled_at?: string | null
+          source?: string
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["workout_status"]
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          assignment_id?: string | null
+          athlete_id?: string
+          coach_feedback?: string
+          coach_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          ended_at?: string | null
+          external_id?: string | null
+          group_id?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["workout_kind"]
+          notes?: string
+          paused_s?: number
+          plan_workout_id?: string | null
+          rpe?: number | null
+          scheduled_at?: string | null
+          source?: string
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["workout_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workouts_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "plan_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workouts_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workouts_plan_workout_id_fkey"
+            columns: ["plan_workout_id"]
+            isOneToOne: false
+            referencedRelation: "plan_workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      exercise_history: {
+        Row: {
+          athlete_id: string | null
+          distance_m: number | null
+          duration_s: number | null
+          e1rm_kg: number | null
+          exercise_id: string | null
+          exercise_name: string | null
+          kind: Database["public"]["Enums"]["set_kind"] | null
+          load_kg: number | null
+          performed_at: string | null
+          reps: number | null
+          rpe: number | null
+          set_id: string | null
+          set_position: number | null
+          volume_kg: number | null
+          workout_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_exercises_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workouts_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Functions: {
+      accept_client_invite: { Args: { p_token: string }; Returns: Json }
+      accept_coach_invite: { Args: { p_token: string }; Returns: string }
+      create_client_invite: { Args: { p_client: string }; Returns: string }
+      create_coach_invite: {
+        Args: { p_email?: string; p_link: string }
+        Returns: string
+      }
+      create_coached_athlete: {
+        Args: {
+          p_email?: string
+          p_first_name: string
+          p_goals?: string[]
+          p_last_name?: string
+        }
+        Returns: string
+      }
+      delete_my_account: { Args: never; Returns: undefined }
+      portal_data: { Args: never; Returns: Json }
+      portal_log_session: { Args: { p: Json }; Returns: string }
+      portal_me: { Args: never; Returns: Json }
+      reset_cal_feed: { Args: never; Returns: string }
+      set_coach_sharing: {
+        Args: { p_link: string; p_share: boolean }
+        Returns: undefined
+      }
+    }
+    Enums: {
+      coach_link_status: "invited" | "active" | "paused" | "ended"
+      set_kind: "warmup" | "working" | "drop" | "failure" | "amrap"
+      tracking_type:
+        | "weight_reps"
+        | "reps"
+        | "time"
+        | "distance"
+        | "distance_time"
+        | "weight_time"
+        | "weight_distance"
+      unit_system: "metric" | "imperial"
+      workout_kind:
+        | "strength"
+        | "run"
+        | "hybrid"
+        | "conditioning"
+        | "mobility"
+        | "other"
+      workout_status: "planned" | "in_progress" | "completed" | "skipped"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      coach_link_status: ["invited", "active", "paused", "ended"],
+      set_kind: ["warmup", "working", "drop", "failure", "amrap"],
+      tracking_type: [
+        "weight_reps",
+        "reps",
+        "time",
+        "distance",
+        "distance_time",
+        "weight_time",
+        "weight_distance",
+      ],
+      unit_system: ["metric", "imperial"],
+      workout_kind: [
+        "strength",
+        "run",
+        "hybrid",
+        "conditioning",
+        "mobility",
+        "other",
+      ],
+      workout_status: ["planned", "in_progress", "completed", "skipped"],
+    },
+  },
+} as const

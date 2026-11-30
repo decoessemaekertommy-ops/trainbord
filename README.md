@@ -8,3 +8,9 @@ Trainingen op maat, groepslessen en een coachplatform voor personal trainers: kl
 
 ## Tabellen
 `clients`, `programs`, `templates`, `custom_exercises`, `sessions`, `saved_workouts` en `set_logs` (één rij per afgewerkte set per klant, automatisch bijgehouden door een trigger op `sessions`).
+
+## Database (v2)
+- Alle migraties staan in `supabase/migrations/` (ook die van vóór v2), in dezelfde volgorde als op het Supabase-project.
+- Het nieuwe datamodel (sporters, coaches, workouts, runs, PR's, check-ins, berichten) staat beschreven in `docs/datamodel.md`.
+- Testen: `PGHOST=… PGPORT=… PGUSER=postgres tests/sql/run.sh` bouwt een lege database op met alle migraties en draait de scenario's.
+- TypeScript-types: `packages/db/database.types.ts` (gegenereerd uit Supabase).
