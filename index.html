@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Trainbord: trainingen op maat, klantenbeheer en progressie voor personal trainers.">
 <title>Trainbord</title>
-<meta name="theme-color" content="#121212"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Trainbord"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#121212"><script>if(/[?&]embed\b/.test(location.search))document.documentElement.classList.add('embed')</script><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Trainbord"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link href="fonts/fonts.css" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
 <style>
@@ -660,6 +660,8 @@ body.rp-on{overflow:hidden}
   .rp-page h2{break-after:avoid}.rp-charts figure,.rp-kpi,.rp-tb tr,.rp-msg,.rp-ft{break-inside:avoid}
   .rp-band{fill:#fbf1ec!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rp-in{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* embed: generator only, shown inside the v2 app */
+.embed header.top,.embed #home,.embed #cp,.embed #homeb{display:none!important}
 </style>
 </head>
 <body>
@@ -4663,6 +4665,9 @@ let EXREADY=false;
 TH.apply();
 $('#out').innerHTML='<p class="meta">Oefeningen laden…</p>';
 const EXP=(window.fetch?fetch('oefeningen.json'):Promise.reject()).then(r=>r.ok?r.json():[]).then(d=>{if(Array.isArray(d))addEx(d)}).catch(()=>{}).finally(()=>{EXREADY=true;if(!$('#app').hidden)run()});
+/* embed (in de v2-app): blijf in het gekozen deel, geen startscherm of coachplatform */
+const EMBED=document.documentElement.classList.contains('embed');
+if(EMBED){goHome=()=>{};coGo=()=>toast('Gebruik hiervoor het menu links in de coach-app.');showCoach=()=>{}}
 {const h=location.hash.slice(1);if(isCoachHash(h))showCoach(h);else if(MODES[h]&&h!=='pilates'){setMode(h,false)}else goHome(false)}
 accInit();
 window.__tb={SBMAP,CO,coGo,hist,prsOf,suggest,loadsFor,loadsKey,wParse,met,clientPRs,progState,libSearch,ACC,snapP,reviveP,openSaved,TH,LES,get CI(){return CI},openItem,AT,ANP,AMAP,DOEL,FOC,focusOk,C,setSeg,addEx,generate,readOpts,FICHE,ficheOf,ficheHTML,openFiche,closeFiche,EX,timeline:()=>timeline(),get P(){return P}};

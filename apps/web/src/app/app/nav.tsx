@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const items = [
-  { href: '/app', label: 'Today' },
+  { href: '/app', label: 'Home' },
   { href: '/app/athletes', label: 'Athletes' },
   { href: '/app/calendar', label: 'Calendar' },
   { href: '/app/programs', label: 'Programs' },
