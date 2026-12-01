@@ -1,0 +1,67 @@
+'use client';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { Logo } from '@/components/logo';
+import { pendingInvite } from '@/lib/invite';
+import { supabase } from '@/lib/supabase';
+
+// Landing page of the password-reset e-mail: the link signs the person in for this one purpose,
+// here they choose a new password and continue (to a pending invite if there is one).
+
+export default function ResetPage() {
+  const router = useRouter();
+  const [ready, setReady] = useState<boolean | null>(null);
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (s || e === 'PASSWORD_RECOVERY') setReady(true); });
+    supabase.auth.getSession().then(({ data: d }) => { if (d.session) setReady(true); });
+    // the link carries its session in the URL; give the client a moment to read it before calling it expired
+    const t = setTimeout(() => setReady((r) => r ?? false), 2500);
+    return () => { data.subscription.unsubscribe(); clearTimeout(t); };
+  }, []);
+
+  async function save(form: FormData) {
+    const pw = String(form.get('password') ?? ''), again = String(form.get('again') ?? '');
+    if (pw.length < 10) return setError('Use a password of at least 10 characters.');
+    if (pw !== again) return setError('The two passwords are not the same.');
+    setPending(true); setError('');
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    setPending(false);
+    if (error) return setError(error.code === 'weak_password' ? 'This password is too easy to guess or appeared in a data breach. Choose another.'
+      : error.code === 'same_password' ? 'Choose a password that differs from your old one.' : 'The password could not be saved. Open the link from the e-mail again.');
+    const invite = pendingInvite();
+    router.replace(invite ? `/join?t=${invite}` : '/app');
+  }
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-[400px] flex-col px-6 py-8">
+      <Link href="/" aria-label="Trainbord home"><Logo size={30} /></Link>
+      <div className="my-auto py-12">
+        {ready === null && <p role="status" className="text-muted">One moment…</p>}
+        {ready === false && (
+          <div role="alert">
+            <h1 className="text-[44px]">This link has expired</h1>
+            <p className="mt-4 text-muted">Reset links work once and for a limited time. Ask for a new one and open the newest e-mail.</p>
+            <Link href="/login?mode=forgot" className="btn btn-primary mt-8 w-full">Send a new link</Link>
+          </div>
+        )}
+        {ready && (
+          <>
+            <h1 className="text-[44px]">Choose a new password</h1>
+            <form action={save} className="mt-8 space-y-5">
+              <label className="block"><span className="mb-2 block text-sm font-semibold">New password</span>
+                <input name="password" type="password" required minLength={10} autoComplete="new-password" className="field" /></label>
+              <label className="block"><span className="mb-2 block text-sm font-semibold">Repeat the new password</span>
+                <input name="again" type="password" required minLength={10} autoComplete="new-password" className="field" /></label>
+              {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
+              <button className="btn btn-primary w-full" disabled={pending}>{pending ? 'Saving…' : 'Save and sign in'}</button>
+            </form>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

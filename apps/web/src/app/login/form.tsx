@@ -16,6 +16,7 @@ export function AuthForm({ invite }: { invite?: string } = {}) {
   const [sent, setSent] = useState('');
   const [pending, setPending] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState('');   // signed in before confirming: offer a new link
+  const [forgot, setForgot] = useState(mode === 'forgot');
   const redirect = () => (invite ? `${location.origin}${basePath}/join/?t=${invite}` : `${location.origin}${basePath}/app/`);
 
   // already signed in → straight to the app
@@ -46,10 +47,16 @@ export function AuthForm({ invite }: { invite?: string } = {}) {
       },
     });
     setPending(false);
+    // Supabase answers a sign-up for an address that already has an account with a stand-in user and sends nothing
+    if (!error && data.user && data.user.identities?.length === 0) {
+      return setError('An account with this e-mail address already exists. Sign in instead, or reset your password if you forgot it.');
+    }
     if (error) return setError(error.code === 'weak_password' ? 'This password is too easy to guess or appeared in a data breach. Choose another.' : error.message);
     if (data.session) return router.replace(next);
     setSent(email);
   }
+
+  if (forgot) return <Forgot onBack={() => setForgot(false)} />;
 
   if (sent) {
     return (
@@ -85,6 +92,11 @@ export function AuthForm({ invite }: { invite?: string } = {}) {
         )}
         <Field label="E-mail address" name="email" type="email" autoComplete="email" />
         <Field label="Password" name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 10 : undefined} />
+        {!signup && (
+          <button type="button" onClick={() => { setForgot(true); setError(''); }} className="-mt-2 text-sm text-muted underline underline-offset-4 hover:text-ink">
+            Forgot your password?
+          </button>
+        )}
         {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
         {unconfirmed && <Resend email={unconfirmed} redirect={redirect()} />}
         <button className="btn btn-primary w-full" disabled={pending}>
@@ -136,5 +148,40 @@ function Resend({ email, redirect }: { email: string; redirect: string }) {
       </button>
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={`mt-2 text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{msg.t}</p>}
     </div>
+  );
+}
+
+/** Sends a password-reset link. The answer is the same whether or not the address has an account. */
+function Forgot({ onBack }: { onBack: () => void }) {
+  const [sent, setSent] = useState('');
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+  async function send(form: FormData) {
+    const email = String(form.get('email') ?? '').trim();
+    setPending(true); setError('');
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}${basePath}/reset/` });
+    setPending(false);
+    if (error && (error.code === 'over_email_send_rate_limit' || error.status === 429)) return setError('Too many e-mails in a short time. Wait a minute and try again.');
+    if (error) return setError('The e-mail could not be sent. Check the address and try again.');
+    setSent(email);
+  }
+  if (sent) return (
+    <div role="status">
+      <h1 className="text-[44px]">Check your inbox</h1>
+      <p className="mt-4 text-muted">If <span className="font-semibold text-ink">{sent}</span> has a Trainbord account, a link to choose a new password is on its way. Open it on this device.</p>
+      <button type="button" onClick={onBack} className="btn btn-quiet mt-8 w-full">Back to sign in</button>
+    </div>
+  );
+  return (
+    <>
+      <h1 className="text-[44px]">Reset your password</h1>
+      <p className="mt-4 text-muted">Enter the e-mail address of your account. We send you a link to choose a new password.</p>
+      <form action={send} className="mt-8 space-y-5">
+        <Field label="E-mail address" name="email" type="email" autoComplete="email" />
+        {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
+        <button className="btn btn-primary w-full" disabled={pending}>{pending ? 'Sending…' : 'Send reset link'}</button>
+      </form>
+      <button type="button" onClick={onBack} className="mt-6 text-sm text-muted underline underline-offset-4 hover:text-ink">Back to sign in</button>
+    </>
   );
 }
