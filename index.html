@@ -3320,10 +3320,17 @@ ${(()=>{const t=TH.active();return t?`<section class="part"><h3>${t.ic} Thema-ui
 function run(){const o=readOpts();save(o);if(MODES[o.mode]&&MODES[o.mode].cls){P={o,cls:LES.gen(o),wu:[],cd:[],blocks:[],wuT:o.wu*60,kernT:o.k*60,cdT:o.cd*60};renderCls()}else{P=generate(o);render()}$('#fab-t').textContent=`${Math.round((P.wuT+P.kernT+P.cdT)/60)} min`;
   $('#tot').textContent=`Totaal: ${o.wu+o.k+o.cd} min`;
 }
+/* andere oefening: gebruikt de huidige een materiaal dat zeker moet, dan gebruikt de nieuwe dat materiaal ook */
 function swap(bi,i){const b=P.blocks[bi],list=b.st.filter((_,j)=>j!==i),cur=b.st[i];
   const others=P.blocks.flatMap((x,k)=>k===bi?[]:x.st),rem=remFor(P.o,b.ctx,list);
-  const cx={...b.ctx,goal:cur.goal||b.ctx.goal,focus:cur.focus||b.ctx.focus};
-  const c=choose(P.o,cx,rem,others.concat(list),cur.ex.c,cur.ex.id)||choose(P.o,cx,rem,others.concat(list),null,cur.ex.id)||choose(P.o,cx,rem,list,null,cur.ex.id);
+  const must=((P.o.blocks[bi]||{}).must||[]).filter(k=>P.o.mats[k]&&MN[k]),keep=cur.use.filter(k=>must.includes(k));
+  const base={...b.ctx,goal:cur.goal||b.ctx.goal,focus:cur.focus||b.ctx.focus};
+  const pick=cx=>choose(P.o,cx,rem,others.concat(list),cur.ex.c,cur.ex.id)||choose(P.o,cx,rem,others.concat(list),null,cur.ex.id)||choose(P.o,cx,rem,list,null,cur.ex.id)
+    ||(keep.length?choose(P.o,{...cx,focus:'full'},rem,list,null,cur.ex.id):null);
+  let c=null,cx=base;
+  for(const k of keep){cx={...base,must:k};c=pick(cx);if(c)break}
+  if(keep.length&&!c){toast(`Geen andere oefening met ${keep.map(k=>MN[k].n).join(' of ')} mogelijk. De oefening blijft staan.`);return}
+  if(!keep.length)c=pick(cx);
   if(c){c.goal=cx.goal;c.focus=cx.focus;b.st[i]=c;render();toast(`Blok ${LET[bi]}, oefening ${exLabel(b,i)}: ${c.ex.n}`)}else toast('Geen andere oefening mogelijk met dit materiaal')}
 
 function clsTitle(P){const o=P.o,nm=MODES[o.mode].n;return `${nm}: ${P.cls.type.toLowerCase()}`}
