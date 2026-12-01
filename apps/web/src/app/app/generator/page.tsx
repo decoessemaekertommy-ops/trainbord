@@ -8,13 +8,15 @@ import { basePath } from '@/lib/supabase';
 // shortcut: runs the proven generator of the current Trainbord app (same site, same login) in a frame, in its
 // embed mode (no home screen, no coach platform), so the coach stays in the chosen part. Port to @trainbord/core later.
 
+const OWN = { k: 'own', n: 'Build your own workout', d: 'Choose personal, duo or group, add your own exercises in blocks and run it with the timer.' };
+
 export default function Page() {
   return <Suspense fallback={<p className="text-muted">Loading…</p>}><Generator /></Suspense>;
 }
 
 function Generator() {
   const mode = useSearchParams().get('m') ?? '';
-  const current = modes.find((m) => m.k === mode);
+  const current = mode === OWN.k ? OWN : modes.find((m) => m.k === mode);
   const legacy = basePath ? basePath.replace(/\/v2$/, '') + '/' : null;
 
   if (!current) {
@@ -33,6 +35,11 @@ function Generator() {
             </li>
           ))}
         </ul>
+        <Link href={`/app/generator?m=${OWN.k}`} className="mt-3 flex items-center gap-4 rounded-lg border border-dashed border-muted bg-surface p-5 transition hover:-translate-y-0.5 hover:border-ember">
+          <ModeIcon k={OWN.k} />
+          <span className="min-w-0 flex-1"><span className="block font-semibold">{OWN.n}</span><span className="mt-1 block text-sm text-muted">{OWN.d}</span></span>
+          <span className="hidden text-sm font-semibold sm:block">Start building</span>
+        </Link>
       </>
     );
   }

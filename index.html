@@ -701,6 +701,46 @@ body.rp-on{overflow:hidden}
 #finder .fd-list small{display:block;color:var(--mut);font-size:14px}
 #finder .fd-list img,#finder .fd-ph{flex:none;width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--soft)}
 #finder .fd-list .fd-lv{margin-left:auto;flex:none;font-size:13px;color:var(--mut)}
+
+/* zelf een training maken */
+#own{display:block;max-width:1000px;margin:0 auto;padding:24px max(4vw,16px) 96px}
+#own[hidden]{display:none}
+#own h2{margin:0 0 4px}
+#own .ow-types{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+#own .ow-types button{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+#own .ow-types button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#own .ow-row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+#own label.ow-f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+#own .ow-f input,#own .ow-f select,#own .ow-in{min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:16px}
+#own .ow-f input[type=number]{display:block;width:84px;height:42px;text-align:left}
+#own .ow-title{width:100%;max-width:520px;font-size:20px;font-weight:600}
+#own .ow-blk{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+#own .ow-bh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#own .ow-bh h3{margin:0;font-size:20px}
+#own .ow-help{margin:6px 0 0;font-size:14px;color:var(--mut)}
+#own ol.ow-items{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}
+#own ol.ow-items>li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+#own .ow-no{font-weight:700;color:var(--mut)}
+#own .ow-name{font-weight:600;background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+#own .ow-name.free{text-decoration:none;cursor:default}
+#own .ow-det{grid-column:2/4;display:flex;flex-wrap:wrap;gap:8px}
+#own .ow-det input{min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font:inherit;font-size:15px}
+#own .ow-det .ow-reps{width:150px}#own .ow-det .ow-note{flex:1 1 200px}
+#own .ow-act{display:flex;gap:2px}
+#own .ow-act button,#own .ow-x{min-width:38px;min-height:38px;border:0;border-radius:8px;background:none;color:var(--mut);font-size:17px;cursor:pointer}
+#own .ow-act button:hover,#own .ow-x:hover{background:var(--soft);color:var(--ink)}
+#own .ow-add{position:relative;margin-top:12px;max-width:520px}
+#own .ow-add input{width:100%}
+#own .ow-sug{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);list-style:none;margin:0;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 12px 30px rgba(0,0,0,.25)}
+#own .ow-sug button{display:block;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#own .ow-sug button:hover,#own .ow-sug button.on{background:var(--soft)}
+#own .ow-sug small{color:var(--mut)}
+#own .ow-sum{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:22px;padding:14px 0;background:var(--bg);border-top:1px solid var(--line)}
+#own .ow-sum b{margin-right:auto}
+#own .ow-saved{margin-top:28px}
+#own .ow-saved ul{list-style:none;margin:8px 0 0;padding:0}
+#own .ow-saved li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+#own .ow-saved li button:first-child{flex:1;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:6px 0}
 </style>
 </head>
 <body>
@@ -763,6 +803,23 @@ body.rp-on{overflow:hidden}
 <div id="out" aria-live="polite"></div>
 </main>
 
+<main id="own" hidden aria-labelledby="ow-t">
+  <h2 id="ow-t">Zelf een training maken</h2>
+  <p class="hint" style="margin:0">Kies het soort training, zet je oefeningen in blokken en start met de timer.</p>
+  <div class="ow-types" role="group" aria-label="Soort training" id="ow-types"></div>
+  <input class="ow-in ow-title" id="ow-title" maxlength="80" placeholder="Naam van de training, bv. Full body dinsdag" aria-label="Naam van de training">
+  <div class="ow-row" style="margin-top:14px">
+    <label class="ow-f">Opwarming (min)<input type="number" id="ow-wu" min="0" max="30"></label>
+    <label class="ow-f">Cooldown (min)<input type="number" id="ow-cd" min="0" max="30"></label>
+  </div>
+  <div id="ow-blocks"></div>
+  <p><button type="button" class="btn sec" id="ow-addb">+ Blok toevoegen</button></p>
+  <div class="ow-sum"><b id="ow-tot"></b>
+    <button type="button" class="btn sec" id="ow-save">Opslaan</button>
+    <button type="button" class="btn sec" id="ow-print">Afdrukken</button>
+    <button type="button" class="btn go" id="ow-start">Start met timer</button></div>
+  <section class="ow-saved" id="ow-saved" aria-labelledby="ow-st"></section>
+</main>
 <main id="finder" hidden aria-labelledby="fd-t">
   <h2 id="fd-t">Oefeningen zoeken</h2>
   <p class="hint" style="margin:0">Duid aan wat je zoekt. Klik op een oefening voor de uitvoering, met animatie of video.</p>
@@ -3411,7 +3468,7 @@ let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on
 
 /* ---------- coachmodus ---------- */
 const C={T:[],i:0,end:0,left:0,paused:false,iv:null,ac:null,snd:true,beep:-1,wl:null};
-function timeline(){if(P.cls)return LES.timeline(P);const T=[],o=P.o;
+function timeline(){if(P&&P.own)return owTimeline();if(P.cls)return LES.timeline(P);const T=[],o=P.o;
   const sub=s=>[[s.ex.q,s.ex.e&&'Makkelijker: '+s.ex.e,s.ex.h&&'Moeilijker: '+s.ex.h].filter(Boolean).join(' · '),...altsOf(o,s.ex).map(x=>'Aangepast: '+altTxt(x,s.ex))].filter(Boolean).join(' · ');
   const list=(b,f)=>b.st.map((s,i)=>`${exLabel(b,i)}. ${f(s)} ${s.ex.n}`).join(' · ');
   P.wu.forEach(x=>T.push({p:'wu',lab:'Opwarming',sec:x.sec,title:x.n,sub:[x.q,...(x.alts||[]).map(a=>`Aangepast: ${a.name}: ${a.game?'meedoen op wandeltempo of scheidsrechter':a.a.n}`)].filter(Boolean).join(' · ')}));
@@ -3592,7 +3649,7 @@ function applyDefaults(){const M=MODES[MODE],d=M.def;CLS={...(M.opt||{})};
   for(const k of ['space','level']){const r=$(`#set [name=${k}][value="${d[k]}"]`);if(r)r.checked=true}
   for(const m of MAT){const q=d.mats[m.k];$('#m-'+m.k).checked=!!q;$('#w-'+m.k).classList.toggle('on',!!q);if(!m.loc)$('#q-'+m.k).value=q||(m.mach?2:6)}if(typeof matSum==='function')matSum();
   BL=JSON.parse(JSON.stringify(M.bl));PEOPLE=MODE==='pt'?[{name:'',t:''}]:[];$('#injall').checked=false}
-function setMode(m,push){if(!MODES[m])return;MODE=m;$('#cp').hidden=true;$('#finder').hidden=true;$('#finder').hidden=true;liveFlush();$('.fab').hidden=false;KEY=m==='groep'?'trainbord-v2':'trainbord-v2-'+m;
+function setMode(m,push){if(!MODES[m])return;MODE=m;$('#cp').hidden=true;$('#finder').hidden=true;$('#own').hidden=true;$('#finder').hidden=true;liveFlush();$('.fab').hidden=false;KEY=m==='groep'?'trainbord-v2':'trainbord-v2-'+m;
   for(const k in FORM)Object.assign(FORM[k],FORM0[k],(FORMX[m]||{})[k]||{});
   applyDefaults();restore();if(typeof profMats==='function')profMats();
   if(MODE==='pt')PEOPLE=[{name:(PEOPLE[0]&&PEOPLE[0].name)||'',t:(PEOPLE[0]&&PEOPLE[0].t)||''}];
@@ -3609,11 +3666,11 @@ function setMode(m,push){if(!MODES[m])return;MODE=m;$('#cp').hidden=true;$('#fin
   try{localStorage.setItem('trainbord-mode',m)}catch(e){}
   if(push!==false)try{history.pushState({m},'', '#'+m)}catch(e){}
   if(EXREADY&&!NORUN)run();window.scrollTo(0,0)}
-function goHome(push){$('#home').hidden=false;$('#finder').hidden=true;$('#cp').hidden=true;liveFlush();$('#app').hidden=true;$('#homeb').hidden=true;document.body.dataset.mode='';$('#sub').textContent='Kies wat je hebt, krijg een training op maat en geef ze meteen met de timer.';$('.fab').hidden=true;
+function goHome(push){$('#home').hidden=false;$('#finder').hidden=true;$('#own').hidden=true;$('#cp').hidden=true;liveFlush();$('#app').hidden=true;$('#homeb').hidden=true;document.body.dataset.mode='';$('#sub').textContent='Kies wat je hebt, krijg een training op maat en geef ze meteen met de timer.';$('.fab').hidden=true;
   if(push!==false)try{history.pushState({},'','#')}catch(e){}}
 $('#home').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b){$('.fab').hidden=false;setMode(b.dataset.mode)}});
 $('#homeb').addEventListener('click',()=>goHome());
-window.addEventListener('popstate',()=>{const h=location.hash.slice(1);$('#finder').hidden=h!=='finder';if(h==='finder'){showFinder();return}if(isCoachHash(h)){showCoach(h);return}$('#cp').hidden=true;if(MODES[h]&&h!=='pilates'){$('.fab').hidden=false;setMode(h,false)}else goHome(false)});
+window.addEventListener('popstate',()=>{const h=location.hash.slice(1);$('#finder').hidden=h!=='finder';$('#own').hidden=h!=='own';if(h==='own'){showOwn();return}if(h==='finder'){showFinder();return}if(isCoachHash(h)){showCoach(h);return}$('#cp').hidden=true;if(MODES[h]&&h!=='pilates'){$('.fab').hidden=false;setMode(h,false)}else goHome(false)});
 function openThemes(){ficheBack=document.activeElement;const cur=TH.mode(),now=TH.active();
   const opt=(v,ic,n,sub)=>`<label><input type="radio" name="th" value="${v}"${cur===v?' checked':''}><span class="th-ic">${ic}</span><span><b>${esc(n)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span></label>`;
   $('#fi-body').innerHTML=`<h3 id="fi-t">Thema</h3><p>Een thema geeft de app een eigen kleur en versiering, thema-spelletjes in de opwarming, een muziektip en een optionele thema-uitdaging.</p>
@@ -4846,17 +4903,108 @@ function fdRun(){FD.q=$('#fd-q').value.trim();
     return `<li><button type="button" data-fdi="${k}">${PH[e.en||e.n]?`<img src="ph/${PH[e.en||e.n]}-0.webp" alt="" loading="lazy" width="56" height="56">`:''}<span><b>${esc(e.n)}</b><small>${esc([mu,'materiaal: '+matTxt(e)].filter(Boolean).join(' · '))}</small></span><span class="fd-lv">${esc(FD_LV[e.lvl]||'Beginner')}</span></button></li>`}).join('')
     :'<li><p style="padding:12px 16px;margin:0">Geen oefeningen gevonden. Zet een paar filters uit.</p></li>';
   $('#fd-more').hidden=FDR.length<=FD.max;$('#fd-more').textContent=`Toon meer (${FDR.length-FD.max} over)`}
-function showFinder(){for(const id of ['#home','#app','#cp'])$(id).hidden=true;$('.fab')&&($('.fab').hidden=true);$('#finder').hidden=false;document.body.dataset.mode='finder';
+function showFinder(){for(const id of ['#home','#app','#cp','#own'])$(id).hidden=true;$('.fab')&&($('.fab').hidden=true);$('#finder').hidden=false;document.body.dataset.mode='finder';
   $('#homeb').hidden=EMBED;if(!matchMedia('(min-width:860px)').matches)$('#fd-fbox').open=false;fdFilters();EXP.then(()=>{fdFilters();fdRun()});fdRun()}
 $('#finder').addEventListener('change',e=>{const t=e.target.closest('[data-fd]');if(!t)return;const S=FD.sel[t.dataset.fd];t.checked?S.add(t.value):S.delete(t.value);FD.max=60;fdRun()});
 $('#fd-q').addEventListener('input',()=>{FD.max=60;fdRun()});
 $('#fd-clear').addEventListener('click',()=>{for(const S of Object.values(FD.sel))S.clear();$('#fd-q').value='';FD.max=60;fdFilters();fdRun();$('#fd-q').focus()});
 $('#fd-more').addEventListener('click',()=>{FD.max+=60;fdRun()});
 $('#fd-list').addEventListener('click',e=>{const b=e.target.closest('[data-fdi]');if(b)openFiche(FDR[+b.dataset.fdi])});
+/* zelf een training maken: blokken met eigen oefeningen; zelfde timer als de generator */
+const OWT={pt:{n:'Personal training',v:['sets','circuit']},duo:{n:'Duo',v:['duo','sets','circuit']},groep:{n:'Groep',v:['circuit','stations']}};
+const OWV={sets:{n:'Sets × herhalingen',h:'Elke oefening een aantal sets na elkaar, met rust tussen de sets.'},
+  circuit:{n:'Circuit op tijd',h:'Alle oefeningen na elkaar op tijd, dan opnieuw voor het aantal rondes.'},
+  duo:{n:'Duo: om de beurt',h:'Partner A werkt terwijl B rust of een houding aanhoudt, daarna wisselen.'},
+  stations:{n:'Stations',h:'Iedereen start aan een ander station. Na elke ronde schuift iedereen één station door.'}};
+const owNew=v=>({v,r:3,w:v==='sets'?45:40,rest:v==='sets'?90:20,rr:60,items:[]});
+let OWN=(()=>{try{const x=JSON.parse(localStorage.getItem('trainbord.own')||'null');if(x&&x.blocks)return x}catch(e){}return{type:'pt',title:'',wu:5,cd:5,blocks:[owNew('sets')]}})();
+const owSave=()=>{try{localStorage.setItem('trainbord.own',JSON.stringify(OWN))}catch(e){}};
+const owEx=n=>EX.concat(CDX).find(e=>e.n===n)||null;
+function owFind(q){q=fdNorm(q.trim());if(!q)return[];const w=q.split(/\s+/),seen=new Set(),out=[];
+  for(const e of EX.concat(CDX)){if(seen.has(e.n))continue;const h=fdNorm(e.n+' '+(e.en||''));if(w.every(x=>h.includes(x))){seen.add(e.n);out.push(e)}}
+  return out.sort((a,b)=>(FICHE[a.n]?0:1)-(FICHE[b.n]?0:1)||a.n.length-b.n.length).slice(0,8)}
+function owSecs(b){const n=b.items.length;if(!n)return 0;
+  if(b.v==='sets')return n*b.r*b.w+n*Math.max(0,b.r-1)*b.rest+(n-1)*b.rest;
+  if(b.v==='duo')return b.r*n*(2*b.w+b.rest)+(b.r-1)*b.rr;
+  if(b.v==='stations')return b.r*(b.w+b.rest);
+  return b.r*(n*b.w+(n-1)*b.rest)+(b.r-1)*b.rr}
+function owTotal(){return (OWN.wu+OWN.cd)*60+OWN.blocks.reduce((a,b)=>a+owSecs(b),0)}
+function owBlockHTML(b,bi){const T=OWT[OWN.type],f=(k,l,min,max,st)=>`<label class="ow-f">${l}<input type="number" min="${min}" max="${max}" step="${st||1}" value="${b[k]}" data-owb="${bi}" data-k="${k}"></label>`;
+  const fields=b.v==='sets'?f('r','Sets',1,10)+f('w','Tijd per set (s)',10,300,5)+f('rest','Rust tussen sets (s)',0,600,15)
+    :b.v==='duo'?f('r','Rondes',1,10)+f('w','Werken per beurt (s)',10,300,5)+f('rest','Wissel (s)',0,120,5)+f('rr','Rust tussen rondes (s)',0,600,15)
+    :b.v==='stations'?f('r','Rondes (aantal keer doorschuiven)',1,30)+f('w','Werken per station (s)',10,600,5)+f('rest','Doorschuiven (s)',5,120,5)
+    :f('r','Rondes',1,10)+f('w','Werken (s)',10,300,5)+f('rest','Rust tussen oefeningen (s)',0,120,5)+f('rr','Rust tussen rondes (s)',0,600,15);
+  const repsPh=b.v==='sets'?'bv. 10 of 8 per been':'bv. max of 15';
+  return `<section class="ow-blk" aria-label="Blok ${LET[bi]||bi+1}"><div class="ow-bh"><h3>Blok ${LET[bi]||bi+1}</h3>
+    <label class="ow-f" style="flex-direction:row;align-items:center;gap:8px">Vorm <select data-owb="${bi}" data-k="v">${T.v.map(v=>`<option value="${v}"${v===b.v?' selected':''}>${OWV[v].n}</option>`).join('')}</select></label>
+    ${OWN.blocks.length>1?`<button type="button" class="ow-x" data-owdel="${bi}" aria-label="Blok ${LET[bi]||bi+1} verwijderen">✕</button>`:''}</div>
+    <p class="ow-help">${OWV[b.v].h}</p><div class="ow-row" style="margin-top:10px">${fields}</div>
+    ${b.items.length?`<ol class="ow-items">${b.items.map((it,ii)=>{const ex=owEx(it.n);return `<li><span class="ow-no">${ii+1}</span>
+      <button type="button" class="ow-name${ex?'':' free'}" data-owfi="${bi}:${ii}"${ex?'':' tabindex="-1"'}>${esc(it.n)}</button>
+      <span class="ow-act"><button type="button" data-owmv="${bi}:${ii}:-1" aria-label="Omhoog"${ii?'':' disabled'}>↑</button><button type="button" data-owmv="${bi}:${ii}:1" aria-label="Omlaag"${ii<b.items.length-1?'':' disabled'}>↓</button><button type="button" data-owrm="${bi}:${ii}" aria-label="${esc(it.n)} verwijderen">✕</button></span>
+      <span class="ow-det"><input class="ow-reps" value="${esc(it.reps||'')}" placeholder="${repsPh}" aria-label="Herhalingen ${esc(it.n)}" data-owit="${bi}:${ii}" data-k="reps" maxlength="30"><input class="ow-note" value="${esc(it.note||'')}" placeholder="Opmerking of gewicht, bv. 16 kg" aria-label="Opmerking ${esc(it.n)}" data-owit="${bi}:${ii}" data-k="note" maxlength="120"></span></li>`}).join('')}</ol>`:'<p class="ow-help" style="margin-top:12px">Nog geen oefeningen. Zoek hieronder.</p>'}
+    <div class="ow-add"><input class="ow-in" type="search" placeholder="Oefening toevoegen: zoek, bv. squat of plank" aria-label="Oefening toevoegen aan blok ${LET[bi]||bi+1}" data-owq="${bi}" autocomplete="off"></div></section>`}
+function owRender(){$('#ow-types').innerHTML=Object.entries(OWT).map(([k,t])=>`<button type="button" data-owt="${k}" aria-pressed="${k===OWN.type}">${t.n}</button>`).join('');
+  $('#ow-title').value=OWN.title;$('#ow-wu').value=OWN.wu;$('#ow-cd').value=OWN.cd;
+  $('#ow-blocks').innerHTML=OWN.blocks.map(owBlockHTML).join('');$('#ow-addb').hidden=OWN.blocks.length>=5;owSum();owSavedList()}
+function owSum(){const n=OWN.blocks.reduce((a,b)=>a+b.items.length,0);$('#ow-tot').textContent=`${n} ${n===1?'oefening':'oefeningen'} · ongeveer ${Math.round(owTotal()/60)} min`;$('#ow-start').disabled=!n;owSave()}
+function owAddItem(bi,n){OWN.blocks[bi].items.push({n,reps:OWN.blocks[bi].v==='sets'?'10':'',note:''});owRender();const q=$(`[data-owq="${bi}"]`);q&&q.focus()}
+function owSug(inp){const bi=+inp.dataset.owq,box=inp.parentElement;box.querySelector('.ow-sug')?.remove();const v=inp.value.trim();if(!v)return;
+  const r=owFind(v);box.insertAdjacentHTML('beforeend',`<ul class="ow-sug" role="listbox">${r.map((e,k)=>`<li><button type="button" data-owpick="${bi}" data-n="${esc(e.n)}"${k?'':' class="on"'}>${esc(e.n)} <small>${esc(matTxt(e))}</small></button></li>`).join('')}<li><button type="button" data-owpick="${bi}" data-n="${esc(v)}"${r.length?'':' class="on"'}>+ “${esc(v)}” als eigen oefening</button></li></ul>`)}
+function owTimeline(){const T=[],sub=it=>[it.note,owEx(it.n)?.q].filter(Boolean).join(' · ');
+  if(OWN.wu)T.push({p:'wu',lab:'Opwarming',sec:OWN.wu*60,title:'Opwarming',sub:'Rustig opbouwen: losmaken, mobiliseren en een paar versnellingen.'});
+  OWN.blocks.forEach((b,bi)=>{const L=`Blok ${LET[bi]||bi+1}`,its=b.items,rest=(sec,nx)=>sec>0&&T.push({p:'rest',lab:'Rust',sec,title:'Rust',sub:nx?'Volgende: '+nx:''});
+    if(!its.length)return;
+    if(b.v==='sets')its.forEach((it,ii)=>{for(let s=1;s<=b.r;s++){T.push({p:'work',lab:`${L} · set ${s}/${b.r}`,sec:b.w,title:`${it.reps?it.reps+' × ':''}${it.n}`,sub:sub(it),ex:owEx(it.n)});
+      const last=ii===its.length-1&&s===b.r;if(!last)rest(b.rest,s<b.r?it.n:its[ii+1].n)}});
+    else if(b.v==='duo'){const A='Partner A',B='Partner B';for(let r=1;r<=b.r;r++){its.forEach((it,ii)=>{
+      T.push({p:'work',lab:`${L} · ronde ${r}/${b.r}`,sec:b.w,title:`${A}: ${it.reps?it.reps+' ':''}${it.n}`,sub:`${B} rust of houdt een plank aan.`+(it.note?' · '+it.note:''),ex:owEx(it.n)});
+      rest(b.rest,`${B}: ${it.n}`);
+      T.push({p:'work',lab:`${L} · ronde ${r}/${b.r}`,sec:b.w,title:`${B}: ${it.reps?it.reps+' ':''}${it.n}`,sub:`${A} rust of houdt een plank aan.`+(it.note?' · '+it.note:''),ex:owEx(it.n)});
+      if(ii<its.length-1)rest(b.rest,its[ii+1].n)});if(r<b.r)rest(b.rr,'ronde '+(r+1))}}
+    else if(b.v==='stations'){for(let r=1;r<=b.r;r++){T.push({p:'work',lab:`${L} · ronde ${r}/${b.r}`,sec:b.w,title:'Werken aan je station',sub:its.map((it,k)=>`${k+1}. ${it.reps?it.reps+' ':''}${it.n}`).join(' · '),exs:its.map(it=>owEx(it.n)).filter(Boolean)});
+      if(r<b.r)T.push({p:'rest',lab:'Doorschuiven',sec:b.rest,title:'Doorschuiven naar het volgende station',sub:''})}}
+    else for(let r=1;r<=b.r;r++){its.forEach((it,ii)=>{T.push({p:'work',lab:`${L} · ronde ${r}/${b.r}`,sec:b.w,title:`${it.reps?it.reps+' ':''}${it.n}`,sub:sub(it),ex:owEx(it.n)});
+      if(ii<its.length-1)rest(b.rest,its[ii+1].n)});if(r<b.r)rest(b.rr,'ronde '+(r+1))}
+  });
+  if(OWN.cd)T.push({p:'cd',lab:'Cooldown',sec:OWN.cd*60,title:'Cooldown en stretchen',sub:'Rustig uitbollen en de gewerkte spieren 30 s per kant stretchen.'});
+  return T}
+function owSaved(){try{return JSON.parse(localStorage.getItem('trainbord.own.saved')||'[]')}catch(e){return[]}}
+function owSavedList(){const L=owSaved();$('#ow-saved').innerHTML=L.length?`<h3 id="ow-st" style="margin:0">Opgeslagen trainingen</h3><ul>${L.map((x,k)=>`<li><button type="button" data-owload="${k}"><b>${esc(x.title)}</b> <small style="color:var(--mut)">· ${esc(OWT[x.data.type]?.n||'')} · ${new Date(x.at).toLocaleDateString('nl-BE')}</small></button><button type="button" class="ow-x" data-owdl="${k}" aria-label="${esc(x.title)} verwijderen">✕</button></li>`).join('')}</ul>`:''}
+function owPrint(){const w=window.open('','_blank');if(!w){toast('Sta pop-ups toe om af te drukken.');return}
+  const rows=OWN.blocks.map((b,bi)=>`<h2>Blok ${LET[bi]||bi+1} · ${OWV[b.v].n}</h2><p>${b.v==='sets'?`${b.r} sets, ${b.rest} s rust`:b.v==='stations'?`${b.r} rondes van ${b.w} s, ${b.rest} s doorschuiven`:`${b.r} rondes, ${b.w} s werken, ${b.rest} s rust`}</p><ol>${b.items.map(it=>`<li><b>${esc(it.n)}</b>${it.reps?' · '+esc(it.reps):''}${it.note?' · '+esc(it.note):''}</li>`).join('')}</ol>`).join('');
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(OWN.title||'Training')}</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:720px;margin:32px auto;padding:0 16px}h1{margin:0}h2{margin:24px 0 4px;font-size:18px}p{margin:0;color:#555}li{margin:4px 0}</style><h1>${esc(OWN.title||'Training')}</h1><p>${esc(OWT[OWN.type].n)} · ongeveer ${Math.round(owTotal()/60)} min${OWN.wu?` · opwarming ${OWN.wu} min`:''}${OWN.cd?` · cooldown ${OWN.cd} min`:''}</p>${rows}`);
+  w.document.close();w.focus();w.print()}
+function showOwn(){for(const id of ['#home','#app','#cp','#finder'])$(id).hidden=true;$('.fab')&&($('.fab').hidden=true);$('#own').hidden=false;document.body.dataset.mode='own';$('#homeb').hidden=EMBED;owRender();EXP.then(owRender)}
+$('#own').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.owt){OWN.type=d.owt;OWN.blocks=OWN.blocks.map(b=>OWT[d.owt].v.includes(b.v)?b:{...owNew(OWT[d.owt].v[0]),items:b.items});owRender();return}
+  if(d.owdel!==undefined){OWN.blocks.splice(+d.owdel,1);owRender();return}
+  if(d.owrm){const[bi,ii]=d.owrm.split(':').map(Number);OWN.blocks[bi].items.splice(ii,1);owRender();return}
+  if(d.owmv){const[bi,ii,dx]=d.owmv.split(':').map(Number),a=OWN.blocks[bi].items;[a[ii],a[ii+dx]]=[a[ii+dx],a[ii]];owRender();return}
+  if(d.owfi){const[bi,ii]=d.owfi.split(':').map(Number),ex=owEx(OWN.blocks[bi].items[ii].n);if(ex)openFiche(ex);return}
+  if(d.owpick!==undefined){owAddItem(+d.owpick,d.n);return}
+  if(d.owload!==undefined){const x=owSaved()[+d.owload];if(x){OWN=JSON.parse(JSON.stringify(x.data));owRender();toast(`“${x.title}” geladen`);window.scrollTo(0,0)}return}
+  if(d.owdl!==undefined){const L=owSaved();L.splice(+d.owdl,1);localStorage.setItem('trainbord.own.saved',JSON.stringify(L));owSavedList();return}
+  if(t.id==='ow-addb'){const v=OWN.blocks.at(-1)?.v||OWT[OWN.type].v[0];OWN.blocks.push(owNew(v));owRender();return}
+  if(t.id==='ow-save'){const title=OWN.title.trim()||'Eigen training';const L=owSaved().filter(x=>x.title!==title);L.unshift({title,at:Date.now(),data:JSON.parse(JSON.stringify(OWN))});
+    try{localStorage.setItem('trainbord.own.saved',JSON.stringify(L.slice(0,30)));toast(`“${title}” opgeslagen op dit toestel`)}catch(err){toast('Opslaan lukte niet.')}owSavedList();return}
+  if(t.id==='ow-print'){owPrint();return}
+  if(t.id==='ow-start'){P={own:1,o:{}};startCoach();return}});
+$('#own').addEventListener('input',e=>{const t=e.target,d=t.dataset;
+  if(t.id==='ow-title'){OWN.title=t.value;owSave();return}
+  if(t.id==='ow-wu'||t.id==='ow-cd'){OWN[t.id==='ow-wu'?'wu':'cd']=Math.max(0,Math.min(30,+t.value||0));owSum();return}
+  if(d.owit){const[bi,ii]=d.owit.split(':').map(Number);OWN.blocks[bi].items[ii][d.k]=t.value;owSave();return}
+  if(d.owb!==undefined&&d.k!=='v'){OWN.blocks[+d.owb][d.k]=Math.max(+t.min||0,Math.min(+t.max||999,+t.value||0));owSum();return}
+  if(d.owq!==undefined)owSug(t)});
+$('#own').addEventListener('change',e=>{const d=e.target.dataset;if(d.owb!==undefined&&d.k==='v'){const b=OWN.blocks[+d.owb];Object.assign(b,{...owNew(e.target.value),items:b.items});owRender()}});
+$('#own').addEventListener('keydown',e=>{const t=e.target;if(t.dataset.owq===undefined)return;const L=[...t.parentElement.querySelectorAll('.ow-sug button')];if(!L.length)return;
+  let k=L.findIndex(b=>b.classList.contains('on'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();L[k]?.classList.remove('on');k=(k+(e.key==='ArrowDown'?1:-1)+L.length)%L.length;L[k].classList.add('on')}
+  else if(e.key==='Enter'){e.preventDefault();(L[k]||L[0]).click()}else if(e.key==='Escape'){t.value='';t.parentElement.querySelector('.ow-sug')?.remove()}});
 /* embed (in de v2-app): blijf in het gekozen deel, geen startscherm of coachplatform */
 const EMBED=document.documentElement.classList.contains('embed');
 if(EMBED){goHome=()=>{};coGo=()=>toast('Gebruik hiervoor het menu links in de coach-app.');showCoach=()=>{}}
-{const h=location.hash.slice(1);if(h==='finder')showFinder();else if(isCoachHash(h))showCoach(h);else if(MODES[h]&&h!=='pilates'){setMode(h,false)}else goHome(false)}
+{const h=location.hash.slice(1);if(h==='own')showOwn();else if(h==='finder')showFinder();else if(isCoachHash(h))showCoach(h);else if(MODES[h]&&h!=='pilates'){setMode(h,false)}else goHome(false)}
 accInit();
 window.__tb={SBMAP,CO,coGo,hist,prsOf,suggest,loadsFor,loadsKey,wParse,met,clientPRs,progState,libSearch,ACC,snapP,reviveP,openSaved,TH,LES,get CI(){return CI},openItem,AT,ANP,AMAP,DOEL,FOC,focusOk,C,setSeg,addEx,generate,readOpts,FICHE,ficheOf,ficheHTML,openFiche,closeFiche,EX,timeline:()=>timeline(),get P(){return P}};
 }

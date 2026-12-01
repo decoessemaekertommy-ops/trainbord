@@ -14,6 +14,7 @@ const paths: Record<string, React.ReactNode> = {
   groep: <><circle cx="10" cy="14" r="4" /><circle cx="24" cy="11" r="4.5" /><circle cx="38" cy="14" r="4" /><path d="M10 20v10M24 17v12M38 20v10M10 30l-4 8M10 30l4 8M24 29l-5 10M24 29l5 10M38 30l-4 8M38 30l4 8" /></>,
   spinning: <><circle cx="20" cy="10" r="4.5" /><path d="M20 16l6 9-8 3M26 25l6 2M14 22l6 6" /><circle cx="34" cy="36" r="7" className="!fill-none !stroke-ember" /><circle cx="16" cy="36" r="4" className="!fill-none !stroke-ember" /><path d="M16 36l10-12h8" /></>,
   swissjump: <><circle cx="24" cy="9" r="5" /><path d="M24 15v12M16 18l8 3 8-3M24 27l-6 7M24 27l6 7M8 40h32M12 40l-3 5M36 40l3 5" /></>,
+  own: <><path d="M12 36l18-18 6 6-18 18h-6z" /><path d="M27 21l6 6" /><path d="M34 10v8M30 14h8" className="!stroke-ember" /></>,
   finder: <><circle cx="21" cy="21" r="12" className="!fill-none !stroke-ember" /><path d="M30 30l10 10M15 21h12" /></>,
   calendar: <><rect x="7" y="10" width="34" height="31" rx="4" className="!fill-none" /><path d="M7 19h34M16 6v8M32 6v8" /><circle cx="17" cy="28" r="2" /><circle cx="24" cy="28" r="2" /><circle cx="31" cy="28" r="2" /><circle cx="17" cy="35" r="2" /></>,
   athletes: <><circle cx="18" cy="15" r="6" /><path d="M7 40c0-7 5-12 11-12s11 5 11 12" /><circle cx="34" cy="17" r="4.5" /><path d="M31 27c6 0 10 4 10 11" /></>,
