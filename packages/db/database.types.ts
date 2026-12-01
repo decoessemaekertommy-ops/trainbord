@@ -1289,6 +1289,8 @@ export type Database = {
       }
       plans: {
         Row: {
+          goal: string
+          sessions_per_week: number
           archived_at: string | null
           created_at: string
           description: string
@@ -1300,6 +1302,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          goal?: string
+          sessions_per_week?: number
           archived_at?: string | null
           created_at?: string
           description?: string
@@ -1311,6 +1315,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          goal?: string
+          sessions_per_week?: number
           archived_at?: string | null
           created_at?: string
           description?: string

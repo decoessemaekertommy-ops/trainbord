@@ -1,22 +1,33 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { type Kind, kindBar, kinds } from '@/lib/data';
+import { useEffect, useMemo, useState } from 'react';
+import { GOALS, type Kind, goalLabel, kindBar, kinds } from '@/lib/data';
 import { supabase, userId } from '@/lib/supabase';
 
-type Plan = { id: string; title: string; kind: Kind; duration_weeks: number | null; plan_workouts: { count: number }[]; plan_assignments: { status: string }[] };
+type Plan = { id: string; title: string; description: string; kind: Kind; goal: string; sessions_per_week: number; duration_weeks: number | null; plan_workouts: { count: number }[]; plan_assignments: { status: string }[] };
+const PER_WEEK = [[2, '2×'], [3, '3×'], [4, '4×'], [5, '5× or more']] as const;
+const words = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 export default function ProgramsPage() {
   const router = useRouter();
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  const [q, setQ] = useState('');
+  const [per, setPer] = useState(0);
+  const [goal, setGoal] = useState('');
+  const shown = useMemo(() => (plans ?? []).filter((p) => {
+    if (per && (per === 5 ? p.sessions_per_week < 5 : p.sessions_per_week !== per)) return false;
+    if (goal && p.goal !== goal) return false;
+    const hay = words(`${p.title} ${p.description} ${goalLabel(p.goal)}`);
+    return words(q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+  }), [plans, q, per, goal]);
 
   useEffect(() => {
     (async () => {
       const { data, error } = await supabase.from('plans')
-        .select('id, title, kind, duration_weeks, plan_workouts(count), plan_assignments(status)')
+        .select('id, title, description, kind, goal, sessions_per_week, duration_weeks, plan_workouts(count), plan_assignments(status)')
         .eq('owner_id', await userId()).is('archived_at', null).order('updated_at', { ascending: false });
       if (error) setError('Your programs could not be loaded. Reload the page to try again.');
       setPlans((data as Plan[] | null) ?? []);
@@ -54,8 +65,19 @@ export default function ProgramsPage() {
       {!plans ? <p className="mt-8 text-muted">Loading programs…</p> : !plans.length ? (
         <p className="mt-8 text-muted">No programs yet. Create your first one above.</p>
       ) : (
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2">
-          {plans.map((p) => {
+        <>
+        <div className="mt-10 space-y-3">
+          <label className="block max-w-md">
+            <span className="sr-only">Search programs</span>
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search programs, e.g. marathon, thuis, kracht" className="field" />
+          </label>
+          <Chips label="Sessions per week" value={per} set={setPer} options={[[0, 'Any'], ...PER_WEEK]} />
+          <Chips label="Goal" value={goal} set={setGoal} options={[['', 'Any'], ...GOALS]} />
+        </div>
+        <p className="mt-4 text-sm text-muted" aria-live="polite">{shown.length} of {plans.length} programs</p>
+        {!shown.length && <p className="mt-4">No program matches. <button className="underline underline-offset-4" onClick={() => { setQ(''); setPer(0); setGoal(''); }}>Clear the filters</button></p>}
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+          {shown.map((p) => {
             const active = p.plan_assignments.filter((a) => a.status === 'active').length;
             const n = p.plan_workouts[0]?.count ?? 0;
             return (
@@ -65,7 +87,7 @@ export default function ProgramsPage() {
                   <span className="min-w-0">
                     <span className="block truncate text-lg font-semibold">{p.title}</span>
                     <span className="mt-1 block text-sm text-muted">
-                      {[p.duration_weeks && `${p.duration_weeks} weeks`, `${n} ${n === 1 ? 'workout' : 'workouts'}`, `${active} ${active === 1 ? 'athlete' : 'athletes'}`].filter(Boolean).join(' · ')}
+                      {[goalLabel(p.goal), p.sessions_per_week > 0 && `${p.sessions_per_week}× per week`, p.duration_weeks && `${p.duration_weeks} weeks`, !p.sessions_per_week && `${n} ${n === 1 ? 'workout' : 'workouts'}`, `${active} ${active === 1 ? 'athlete' : 'athletes'}`].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                 </Link>
@@ -73,7 +95,20 @@ export default function ProgramsPage() {
             );
           })}
         </ul>
+        </>
       )}
     </>
+  );
+}
+
+function Chips<T extends string | number>({ label, value, set, options }: { label: string; value: T; set: (v: T) => void; options: readonly (readonly [T, string])[] }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
+      <span className="mr-1 w-36 text-sm text-muted max-sm:w-full">{label}</span>
+      {options.map(([v, l]) => (
+        <button key={String(v)} type="button" aria-pressed={v === value} onClick={() => set(v)}
+          className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
+      ))}
+    </div>
   );
 }

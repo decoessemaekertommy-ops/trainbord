@@ -15,6 +15,7 @@ for f in supabase/migrations/*.sql; do
            insert into public.trainer_profiles (trainer_id, first_name) values ('f0000000-0000-0000-0000-000000000001', 'Tommy');"
     seeded=1
   fi
+  [[ "$f" == *_cron.sql ]] && continue   # pg_cron / pg_net only exist on Supabase
   $P -f "$f"
 done
 $P -c "select count(*) as library_exercises from public.exercises where owner_id is null"

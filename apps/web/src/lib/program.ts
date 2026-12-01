@@ -1,0 +1,50 @@
+'use client';
+import type { Kind } from './data';
+import { supabase, userId } from './supabase';
+
+// Athletes doing an assigned program on their own: start a program workout as a session they can log.
+
+export type PlanWorkout = { id: string; week: number; day: number | null; position: number; title: string; kind: Kind; est_minutes: number | null; notes: string };
+export type Assignment = { id: string; plan_id: string; start_date: string; assigned_by: string | null };
+export type Linked = { id: string; plan_workout_id: string | null; status: string; scheduled_at: string | null };
+
+/**
+ * Opens the session for this program workout, or creates it first: the program's exercises become its targets.
+ * The coach who assigned the program is set as its coach, so they see it and can follow up.
+ */
+export async function startProgramWorkout(a: Assignment, pw: PlanWorkout, existing?: Linked): Promise<string> {
+  if (existing && existing.status !== 'skipped') return existing.id;
+  const me = await userId();
+  const { data: athlete } = await supabase.from('athletes').select('id').eq('user_id', me).single();
+  if (!athlete) throw new Error('Your athlete profile was not found. Sign out and in again.');
+  const { data: wo, error } = await supabase.from('workouts').insert({
+    athlete_id: athlete.id, coach_id: a.assigned_by && a.assigned_by !== me ? a.assigned_by : null,
+    title: pw.title, kind: pw.kind, format: 'pt', source: 'coach', scheduled_at: new Date().toISOString(),
+    planned_minutes: pw.est_minutes ?? 45, plan_workout_id: pw.id, assignment_id: a.id,
+  }).select('id').single();
+  if (error || !wo) throw new Error('The workout could not be started. Check your connection and try again.');
+  const { data: items } = await supabase.from('plan_items').select('*').eq('plan_workout_id', pw.id).order('position');
+  if (items?.length) {
+    const { error: exErr } = await supabase.from('workout_exercises').insert(items.map((it) => ({
+      workout_id: wo.id, position: it.position, exercise_id: it.exercise_id, exercise_name: it.exercise_name, group_label: it.group_label, notes: it.notes,
+      target: Object.fromEntries(Object.entries({ sets: it.sets, reps_min: it.reps_min, reps_max: it.reps_max, load_kg: it.load_kg, load_pct_1rm: it.load_pct_1rm, rpe: it.rpe, rest_s: it.rest_s, duration_s: it.duration_s, distance_m: it.distance_m, pace_s_per_km: it.pace_s_per_km }).filter(([, x]) => x != null)),
+    })));
+    if (exErr) {
+      await supabase.from('workouts').delete().eq('id', wo.id);   // no half-made session left behind
+      throw new Error('The workout could not be started. Check your connection and try again.');
+    }
+  }
+  return wo.id;
+}
+
+/** The session that counts for each program workout: completed beats in progress beats planned; skipped last. */
+export function sessionFor(linked: Linked[]): Map<string, Linked> {
+  const rank: Record<string, number> = { completed: 4, in_progress: 3, planned: 2, skipped: 1 };
+  const m = new Map<string, Linked>();
+  for (const l of linked) {
+    if (!l.plan_workout_id) continue;
+    const had = m.get(l.plan_workout_id);
+    if (!had || (rank[l.status] ?? 0) > (rank[had.status] ?? 0)) m.set(l.plan_workout_id, l);
+  }
+  return m;
+}

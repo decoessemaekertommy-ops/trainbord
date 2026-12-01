@@ -2,16 +2,20 @@
 import type { Database } from '@trainbord/db';
 import { duration, kg, weekStart } from '@trainbord/core';
 import Link from 'next/link';
+import { byProgramOrder } from '@trainbord/core/progress';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Thread } from '@/components/thread';
 import { HomeWorkouts } from './home-workouts';
 import { type Kind, formatLabel, kindBar } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
+import { type Linked, type PlanWorkout, sessionFor, startProgramWorkout } from '@/lib/program';
 import { supabase } from '@/lib/supabase';
 
 type Coach = { link: string; name: string };
 type Session = { id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number };
-type Program = { id: string; start_date: string; plans: { title: string; description: string; duration_weeks: number | null } | null };
+type Program = { id: string; plan_id: string; start_date: string; assigned_by: string | null; plans: { title: string; description: string; duration_weeks: number | null } | null;
+  workouts: PlanWorkout[]; linked: Linked[] };
 type Record = { exercise_name: string; metric: string; distance_m: number | null; value: number; achieved_at: string };
 type Data = { now: number; me: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[] };
 
@@ -30,6 +34,9 @@ function recordLabel(r: Record) {
 }
 
 export function AthleteHome() {
+  const router = useRouter();
+  const [busy, setBusy] = useState('');
+  const [startErr, setStartErr] = useState('');
   const [d, setD] = useState<Data | null>(null);
   const [error, setError] = useState('');
   const [active, setActive] = useState(0);
@@ -45,9 +52,14 @@ export function AthleteHome() {
           supabase.from('coach_athletes').select('id, coach_id').eq('athlete_id', me).neq('status', 'ended').order('created_at'),
           supabase.from('workouts').select('id, title, format, kind, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'planned')
             .gte('scheduled_at', today.toISOString()).order('scheduled_at').limit(8),
-          supabase.from('plan_assignments').select('id, start_date, plans(title, description, duration_weeks)').eq('athlete_id', me).eq('status', 'active').order('start_date', { ascending: false }),
+          supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, plans(title, description, duration_weeks)').eq('athlete_id', me).eq('status', 'active').order('start_date', { ascending: false }),
           supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', me).order('achieved_at', { ascending: false }).limit(60),
         ]);
+        const assigns = programs.data ?? [];
+        const [pws, linked] = assigns.length ? await Promise.all([
+          supabase.from('plan_workouts').select('id, plan_id, week, day, position, title, kind, est_minutes, notes').in('plan_id', assigns.map((a) => a.plan_id)),
+          supabase.from('workouts').select('id, plan_workout_id, status, scheduled_at, assignment_id').in('assignment_id', assigns.map((a) => a.id)),
+        ]) : [{ data: [] }, { data: [] }];
         const coachIds = (links.data ?? []).map((l) => l.coach_id);
         const names = coachIds.length ? (await supabase.from('profiles').select('id, first_name, last_name').in('id', coachIds)).data ?? [] : [];
         // records are only written when beaten, so the newest per exercise and metric is the current best
@@ -60,7 +72,9 @@ export function AthleteHome() {
             const p = names.find((n) => n.id === l.coach_id);
             return { link: l.id, name: p ? `${p.first_name} ${p.last_name}`.trim() || 'Your coach' : 'Your coach' };
           }),
-          sessions: (sessions.data ?? []) as Session[], programs: (programs.data ?? []) as Program[], records: best.slice(0, 6),
+          sessions: (sessions.data ?? []) as Session[], records: best.slice(0, 6),
+          programs: assigns.map((a) => ({ ...a, workouts: ((pws.data ?? []) as (PlanWorkout & { plan_id: string })[]).filter((w) => w.plan_id === a.plan_id).sort(byProgramOrder),
+            linked: ((linked.data ?? []) as (Linked & { assignment_id: string })[]).filter((l) => l.assignment_id === a.id) })) as Program[],
         });
       } catch (e) {
         if (live) setError(e instanceof Error ? e.message : 'Your home screen could not be loaded.');
@@ -130,20 +144,32 @@ export function AthleteHome() {
           <section aria-labelledby="h-program">
             <h2 id="h-program" className="text-[28px]">Program</h2>
             {!d.programs.length ? <p className="mt-3 text-muted">No program assigned right now.</p> : d.programs.map((p) => {
-              const week = Math.floor((d.now - new Date(p.start_date).getTime()) / (7 * 864e5)) + 1;
-              const weeks = p.plans?.duration_weeks;
+              const by = sessionFor(p.linked);
+              const done = p.workouts.filter((w) => by.get(w.id)?.status === 'completed').length;
+              const next = p.workouts.find((w) => !['completed', 'skipped'].includes(by.get(w.id)?.status ?? ''));
+              const perWeek = p.workouts.filter((w) => w.week === p.workouts[0]?.week).length;
+              async function start(w: PlanWorkout) {
+                setBusy(w.id); setStartErr('');
+                try { router.push(`/app/workout?id=${await startProgramWorkout(p, w, by.get(w.id))}`); }
+                catch (e) { setBusy(''); setStartErr((e as Error).message); }
+              }
               return (
                 <article key={p.id} className="mt-4 rounded-lg border border-line bg-surface p-5">
                   <p className="text-xl font-semibold">{p.plans?.title ?? 'Program'}</p>
                   <p className="mt-1 text-sm text-muted">
-                    {week < 1 ? `Starts ${day(p.start_date)}` : weeks ? `Week ${Math.min(week, weeks)} of ${weeks}` : `Week ${week}`}
+                    {[p.plans?.duration_weeks && `${p.plans.duration_weeks} weeks`, perWeek && `${perWeek}× per week`, `${done} of ${p.workouts.length} done`].filter(Boolean).join(' · ')}
                   </p>
-                  {weeks && week >= 1 && (
-                    <div className="mt-3 h-1.5 rounded-full bg-raised" aria-hidden="true">
-                      <div className="h-full rounded-full bg-turf" style={{ width: `${Math.min(100, (week / weeks) * 100)}%` }} />
+                  <div className="mt-3 h-1.5 rounded-full bg-raised" aria-hidden="true">
+                    <div className="h-full rounded-full bg-turf" style={{ width: `${p.workouts.length ? (done / p.workouts.length) * 100 : 0}%` }} />
+                  </div>
+                  {next ? (
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-raised px-4 py-3">
+                      <p><span className="text-sm text-muted">Next · week {next.week}</span><br /><span className="font-semibold">{next.title}</span>{next.est_minutes ? <span className="text-muted"> · {next.est_minutes} min</span> : null}</p>
+                      <button onClick={() => start(next)} disabled={!!busy} className="btn btn-primary">{busy === next.id ? 'Starting…' : by.get(next.id) ? 'Continue' : 'Start workout'}</button>
                     </div>
-                  )}
-                  {p.plans?.description && <p className="mt-3 whitespace-pre-wrap text-muted">{p.plans.description}</p>}
+                  ) : <p className="mt-4 font-semibold">Program finished. Well done!</p>}
+                  {startErr && <p role="alert" className="mt-2 text-sm text-danger">{startErr}</p>}
+                  <Link href={`/app/program?a=${p.id}`} className="mt-3 inline-block text-sm font-semibold underline underline-offset-4">See all weeks and workouts</Link>
                 </article>
               );
             })}

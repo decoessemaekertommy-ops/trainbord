@@ -52,3 +52,10 @@ export const formats: { v: Format; l: string; short: string }[] = [
   { v: 'jumpless', l: 'Jumpless', short: 'Jumpless' },
 ];
 export const formatLabel = (f: string) => formats.find((x) => x.v === f)?.l ?? 'Personal training';
+
+/** What a program is for, for search and filters on Programs. */
+export const GOALS = [
+  ['strength', 'Strength'], ['muscle', 'Muscle'], ['running', 'Running'], ['hyrox', 'Hyrox'],
+  ['fat_loss', 'Fat loss & fitness'], ['core_mobility', 'Core & mobility'], ['team_sport', 'Team sport'],
+] as const;
+export const goalLabel = (g: string) => GOALS.find(([k]) => k === g)?.[1] ?? '';
