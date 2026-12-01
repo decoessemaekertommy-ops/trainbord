@@ -6,11 +6,15 @@ import { basePath, supabase } from '@/lib/supabase';
 
 /** Sign in or sign up. With `invite`, the account is always an athlete one and the flow returns to the invite page. */
 export function AuthForm({ invite }: { invite?: string } = {}) {
-  const mode = useSearchParams().get('mode');
+  const params = useSearchParams();
+  const mode = params.get('mode');
+  // who is signing in: invited people are always athletes; otherwise the choice at the top of the page
+  const role: 'athlete' | 'coach' = invite || params.get('as') === 'athlete' ? 'athlete' : 'coach';
   // invited people are usually new: they start on sign-up
   const signup = invite ? mode !== 'signin' : mode === 'signup';
   const next = invite ? `/join?t=${invite}` : '/app';
-  const toggle = invite ? `/join?t=${invite}&mode=${signup ? 'signin' : 'signup'}` : signup ? '/login' : '/login?mode=signup';
+  const as = role === 'athlete' ? 'as=athlete' : 'as=trainer';
+  const toggle = invite ? `/join?t=${invite}&mode=${signup ? 'signin' : 'signup'}` : signup ? `/login?${as}` : `/login?mode=signup&${as}`;
   const router = useRouter();
   const [error, setError] = useState('');
   const [sent, setSent] = useState('');
@@ -18,6 +22,16 @@ export function AuthForm({ invite }: { invite?: string } = {}) {
   const [unconfirmed, setUnconfirmed] = useState('');   // signed in before confirming: offer a new link
   const [forgot, setForgot] = useState(mode === 'forgot');
   const redirect = () => (invite ? `${location.origin}${basePath}/join/?t=${invite}` : `${location.origin}${basePath}/app/`);
+
+  // remember athlete/trainer on this device; without a choice in the URL, open on the last one
+  useEffect(() => {
+    if (invite) return;
+    const as = params.get('as');
+    try {
+      if (as) localStorage.setItem('trainbord.as', as);
+      else if (localStorage.getItem('trainbord.as') === 'athlete') router.replace(`/login?${mode ? `mode=${mode}&` : ''}as=athlete`);
+    } catch {}
+  }, [params, mode, invite, router]);
 
   // already signed in → straight to the app
   useEffect(() => {
@@ -42,7 +56,7 @@ export function AuthForm({ invite }: { invite?: string } = {}) {
       email,
       password,
       options: {
-        data: { first_name: firstName, role: invite || form.get('role') === 'athlete' ? 'athlete' : 'coach' },
+        data: { first_name: firstName, role },
         emailRedirectTo: redirect(),
       },
     });
@@ -72,21 +86,22 @@ export function AuthForm({ invite }: { invite?: string } = {}) {
 
   return (
     <>
-      <h1 className="text-[44px]">{signup ? 'Create your account' : invite ? 'Sign in to accept' : 'Sign in to Trainbord'}</h1>
+      {!invite && <RoleTabs role={role} signup={signup} />}
+      <h1 className="text-[44px]">
+        {invite ? (signup ? 'Create your account' : 'Sign in to accept')
+          : role === 'athlete' ? (signup ? 'Create an athlete account' : 'Sign in as athlete')
+          : signup ? 'Create a trainer account' : 'Sign in as trainer'}
+      </h1>
+      {!invite && (
+        <p className="mt-3 text-muted">
+          {role === 'athlete'
+            ? signup ? 'Got an invite link from your trainer? Open that link instead: it connects you straight away.' : 'See your sessions, log your weights and follow your program.'
+            : signup ? 'Plan sessions, build programs and follow your clients.' : 'Plan sessions, build programs and follow your clients.'}
+        </p>
+      )}
       <form action={submit} className="mt-8 space-y-5">
         {signup && (
           <>
-            {!invite && <fieldset>
-              <legend className="mb-2 text-sm font-semibold">I am</legend>
-              <div className="grid grid-cols-2 gap-2">
-                {[['coach', 'A coach'], ['athlete', 'An athlete']].map(([v, l]) => (
-                  <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md border border-line bg-raised px-3 has-checked:border-ember has-checked:bg-ember-soft">
-                    <input type="radio" name="role" value={v} defaultChecked={v === 'coach'} className="accent-[var(--ember)]" />
-                    {l}
-                  </label>
-                ))}
-              </div>
-            </fieldset>}
             <Field label="First name" name="first_name" autoComplete="given-name" />
           </>
         )}
@@ -183,5 +198,22 @@ function Forgot({ onBack }: { onBack: () => void }) {
       </form>
       <button type="button" onClick={onBack} className="mt-6 text-sm text-muted underline underline-offset-4 hover:text-ink">Back to sign in</button>
     </>
+  );
+}
+
+/** Athlete or trainer: the first choice on the sign-in page, kept in the URL so links and reloads keep it. */
+function RoleTabs({ role, signup }: { role: 'athlete' | 'coach'; signup: boolean }) {
+  const tabs = [['athlete', 'Athlete'], ['coach', 'Trainer']] as const;
+  return (
+    <nav aria-label="I am" className="mb-8 grid grid-cols-2 gap-1 rounded-lg border border-line bg-raised p-1">
+      {tabs.map(([v, l]) => (
+        <Link key={v} href={`/login?${signup ? 'mode=signup&' : ''}as=${v === 'athlete' ? 'athlete' : 'trainer'}`} replace
+          aria-current={role === v ? 'page' : undefined}
+          className={`flex min-h-12 items-center justify-center rounded-md text-base font-semibold transition-colors ${
+            role === v ? 'bg-ember text-white shadow-sm' : 'text-muted hover:text-ink'}`}>
+          {l}
+        </Link>
+      ))}
+    </nav>
   );
 }
