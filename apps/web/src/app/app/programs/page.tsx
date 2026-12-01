@@ -6,7 +6,7 @@ import { GOALS, type Kind, goalLabel, kindBar, kinds } from '@/lib/data';
 import { supabase, userId } from '@/lib/supabase';
 
 type Plan = { id: string; title: string; description: string; kind: Kind; goal: string; sessions_per_week: number; duration_weeks: number | null; plan_workouts: { count: number }[]; plan_assignments: { status: string }[] };
-const PER_WEEK = [[2, '2×'], [3, '3×'], [4, '4×'], [5, '5× or more']] as const;
+const PER_WEEK = [[1, '1×'], [2, '2×'], [3, '3×'], [4, '4×'], [5, '5× or more']] as const;
 const words = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 export default function ProgramsPage() {
