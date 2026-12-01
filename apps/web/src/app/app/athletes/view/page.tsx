@@ -77,6 +77,7 @@ function AthleteView() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/app/calendar" className="btn btn-primary">Plan a session</Link>
+          <Link href={`/app/progress?c=${d.link.id}`} className="btn btn-quiet">Progress</Link>
           {a.user_id && <Link href={`/app/messages?c=${d.link.id}`} className="btn btn-quiet">Message</Link>}
         </div>
       </header>
