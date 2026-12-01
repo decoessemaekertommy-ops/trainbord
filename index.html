@@ -677,6 +677,29 @@ body.rp-on{overflow:hidden}
 }
 /* embed: generator only, shown inside the v2 app */
 .embed header.top,.embed #home,.embed #cp,.embed #homeb{display:none!important}
+
+/* oefeningenzoeker */
+#finder{display:block;max-width:1100px;margin:0 auto;padding:24px max(4vw,16px) 72px}
+#finder[hidden]{display:none}
+#finder h2{margin:0 0 4px}
+#finder .fd-q{width:100%;max-width:520px;min-height:48px;margin:14px 0 6px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:17px}
+#finder .fd-grid{display:grid;gap:8px 28px;align-items:start}
+#finder .fd-fbox>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card)}
+#finder .fd-f{margin-top:14px}
+@media(min-width:860px){#finder .fd-grid{grid-template-columns:minmax(0,380px) minmax(0,1fr)}#finder .fd-fbox>summary{display:none}#finder .fd-bar{margin-top:14px}}
+
+#finder .fd-f>b{display:block;margin-bottom:6px;font-size:14px}
+#finder details.fd-f>summary{cursor:pointer;font-weight:600;font-size:14px;margin-bottom:6px}
+#finder .fd-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:20px 0 8px}
+#finder .fd-n{font-weight:600}
+#finder .fd-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+#finder .fd-list li+li{border-top:1px solid var(--line)}
+#finder .fd-list button{display:flex;width:100%;gap:12px;align-items:center;padding:12px 16px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#finder .fd-list button:hover{background:var(--soft)}
+#finder .fd-list b{display:block}
+#finder .fd-list small{display:block;color:var(--mut);font-size:14px}
+#finder .fd-list img,#finder .fd-ph{flex:none;width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--soft)}
+#finder .fd-list .fd-lv{margin-left:auto;flex:none;font-size:13px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -737,6 +760,20 @@ body.rp-on{overflow:hidden}
     <p class="hint" id="inj-h">Staat dit uit, dan krijgt alleen die persoon per station een aangepaste oefening.</p></fieldset>
 </form>
 <div id="out" aria-live="polite"></div>
+</main>
+
+<main id="finder" hidden aria-labelledby="fd-t">
+  <h2 id="fd-t">Oefeningen zoeken</h2>
+  <p class="hint" style="margin:0">Duid aan wat je zoekt. Klik op een oefening voor de uitvoering, met animatie of video.</p>
+  <input type="search" class="fd-q" id="fd-q" placeholder="Zoek op naam, bv. squat, plank, kettlebell" aria-label="Zoek een oefening">
+  <div class="fd-grid">
+    <details class="fd-fbox" id="fd-fbox" open><summary id="fd-fs">Filters</summary><div id="fd-filters"></div></details>
+    <div class="fd-res">
+      <div class="fd-bar"><span class="fd-n" id="fd-n" aria-live="polite"></span><button type="button" class="btn sec" id="fd-clear" hidden>Alles wissen</button></div>
+      <ul class="fd-list" id="fd-list"></ul>
+      <p><button type="button" class="btn sec" id="fd-more" hidden>Toon meer</button></p>
+    </div>
+  </div>
 </main>
 
 <div class="fab"><span id="fab-t"></span><button type="button" class="btn go" id="start2">Start training</button></div>
@@ -3555,7 +3592,7 @@ function applyDefaults(){const M=MODES[MODE],d=M.def;CLS={...(M.opt||{})};
   for(const k of ['space','level']){const r=$(`#set [name=${k}][value="${d[k]}"]`);if(r)r.checked=true}
   for(const m of MAT){const q=d.mats[m.k];$('#m-'+m.k).checked=!!q;$('#w-'+m.k).classList.toggle('on',!!q);if(!m.loc)$('#q-'+m.k).value=q||(m.mach?2:6)}if(typeof matSum==='function')matSum();
   BL=JSON.parse(JSON.stringify(M.bl));PEOPLE=MODE==='pt'?[{name:'',t:''}]:[];$('#injall').checked=false}
-function setMode(m,push){if(!MODES[m])return;MODE=m;$('#cp').hidden=true;liveFlush();$('.fab').hidden=false;KEY=m==='groep'?'trainbord-v2':'trainbord-v2-'+m;
+function setMode(m,push){if(!MODES[m])return;MODE=m;$('#cp').hidden=true;$('#finder').hidden=true;$('#finder').hidden=true;liveFlush();$('.fab').hidden=false;KEY=m==='groep'?'trainbord-v2':'trainbord-v2-'+m;
   for(const k in FORM)Object.assign(FORM[k],FORM0[k],(FORMX[m]||{})[k]||{});
   applyDefaults();restore();if(typeof profMats==='function')profMats();
   if(MODE==='pt')PEOPLE=[{name:(PEOPLE[0]&&PEOPLE[0].name)||'',t:(PEOPLE[0]&&PEOPLE[0].t)||''}];
@@ -3572,11 +3609,11 @@ function setMode(m,push){if(!MODES[m])return;MODE=m;$('#cp').hidden=true;liveFlu
   try{localStorage.setItem('trainbord-mode',m)}catch(e){}
   if(push!==false)try{history.pushState({m},'', '#'+m)}catch(e){}
   if(EXREADY&&!NORUN)run();window.scrollTo(0,0)}
-function goHome(push){$('#home').hidden=false;$('#cp').hidden=true;liveFlush();$('#app').hidden=true;$('#homeb').hidden=true;document.body.dataset.mode='';$('#sub').textContent='Kies wat je hebt, krijg een training op maat en geef ze meteen met de timer.';$('.fab').hidden=true;
+function goHome(push){$('#home').hidden=false;$('#finder').hidden=true;$('#cp').hidden=true;liveFlush();$('#app').hidden=true;$('#homeb').hidden=true;document.body.dataset.mode='';$('#sub').textContent='Kies wat je hebt, krijg een training op maat en geef ze meteen met de timer.';$('.fab').hidden=true;
   if(push!==false)try{history.pushState({},'','#')}catch(e){}}
 $('#home').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b){$('.fab').hidden=false;setMode(b.dataset.mode)}});
 $('#homeb').addEventListener('click',()=>goHome());
-window.addEventListener('popstate',()=>{const h=location.hash.slice(1);if(isCoachHash(h)){showCoach(h);return}$('#cp').hidden=true;if(MODES[h]&&h!=='pilates'){$('.fab').hidden=false;setMode(h,false)}else goHome(false)});
+window.addEventListener('popstate',()=>{const h=location.hash.slice(1);$('#finder').hidden=h!=='finder';if(h==='finder'){showFinder();return}if(isCoachHash(h)){showCoach(h);return}$('#cp').hidden=true;if(MODES[h]&&h!=='pilates'){$('.fab').hidden=false;setMode(h,false)}else goHome(false)});
 function openThemes(){ficheBack=document.activeElement;const cur=TH.mode(),now=TH.active();
   const opt=(v,ic,n,sub)=>`<label><input type="radio" name="th" value="${v}"${cur===v?' checked':''}><span class="th-ic">${ic}</span><span><b>${esc(n)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span></label>`;
   $('#fi-body').innerHTML=`<h3 id="fi-t">Thema</h3><p>Een thema geeft de app een eigen kleur en versiering, thema-spelletjes in de opwarming, een muziektip en een optionele thema-uitdaging.</p>
@@ -4775,10 +4812,51 @@ let EXREADY=false;
 TH.apply();
 $('#out').innerHTML='<p class="meta">Oefeningen laden…</p>';
 const EXP=(window.fetch?fetch('oefeningen.json'):Promise.reject()).then(r=>r.ok?r.json():[]).then(d=>{if(Array.isArray(d))addEx(d)}).catch(()=>{}).finally(()=>{EXREADY=true;if(!$('#app').hidden)run()});
+/* oefeningenzoeker: filters op spiergroep, doel, materiaal en niveau; klik = fiche */
+const FD={sel:{mu:new Set(),g:new Set(),m:new Set(),lv:new Set()},q:'',max:60};
+const FD_LV={beginner:'Beginner',intermediate:'Gemiddeld',expert:'Gevorderd'};
+const FD_MATG={basis:'Basis',gew:'Gewichten',ophang:'Banden en ophanging',balans:'Balans en herstel',cardio:'Cardiotoestellen',fit:'Fitnesszaal',gym:'Turnzaal',buiten:'Buiten'};
+function fdNorm(t){return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')}
+function fdAll(){const seen=new Set();return EX.concat(CDX).filter(e=>!seen.has(e.n)&&seen.add(e.n))}
+function fdMats(e){return e.m.flatMap(g=>g.split('|'))}
+function fdChips(key,list){return `<div class="seg sm">${list.map(([v,n])=>`<label><input type="checkbox" data-fd="${key}" value="${esc(v)}"${FD.sel[key].has(v)?' checked':''}><span>${esc(n)}</span></label>`).join('')}</div>`}
+function fdFilters(){const all=fdAll(),used=new Set(all.flatMap(fdMats));
+  const mus=Object.entries(MUSN).filter(([k])=>k!=='neck').concat([['cardio','Cardio']]);
+  const groups=Object.entries(FD_MATG).map(([g,n])=>[n,MAT.filter(m=>m.g===g&&used.has(m.k)).map(m=>[m.k,m.n])]).filter(([,l])=>l.length);
+  $('#fd-filters').innerHTML=`<div class="fd-f"><b>Spiergroep</b>${fdChips('mu',mus)}</div>
+  <div class="fd-f"><b>Doel</b>${fdChips('g',Object.values(DOEL).map(d=>[d.t,d.n]))}</div>
+  <div class="fd-f"><b>Niveau</b>${fdChips('lv',Object.entries(FD_LV))}</div>
+  <div class="fd-f"><b>Materiaal</b>${fdChips('m',[['-','Zonder materiaal']])}</div>
+  ${groups.map(([n,l])=>`<details class="fd-f"${l.some(([k])=>FD.sel.m.has(k))?' open':''}><summary>${esc(n)}</summary>${fdChips('m',l)}</details>`).join('')}`}
+function fdMatch(e){const S=FD.sel,mu=(e.mu||[]).concat(e.mu2||[]);
+  if(S.mu.size&&!mu.some(m=>S.mu.has(m)))return false;
+  if(S.g.size&&![...(e.g||'')].some(c=>S.g.has(c)))return false;
+  if(S.lv.size&&!S.lv.has(e.lvl||'beginner'))return false;
+  if(S.m.size){const m=fdMats(e);if(!(S.m.has('-')&&!m.length)&&!m.some(k=>S.m.has(k)))return false}
+  if(FD.q){const h=fdNorm(e.n+' '+mu.map(m=>MUSN[m]||'').join(' ')+' '+matTxt(e));if(!fdNorm(FD.q).split(/\s+/).filter(Boolean).every(w=>h.includes(w)))return false}
+  return true}
+let FDR=[];
+function fdRun(){FD.q=$('#fd-q').value.trim();
+  const own=e=>FICHE[e.n]||VID[e.n]?0:e.imp?2:1;
+  FDR=fdAll().filter(fdMatch).sort((a,b)=>own(a)-own(b)||a.n.localeCompare(b.n,'nl'));
+  const any=FD.q||Object.values(FD.sel).some(x=>x.size);
+  const nSel=Object.values(FD.sel).reduce((a,x)=>a+x.size,0);$('#fd-fs').textContent=nSel?`Filters (${nSel} aangeduid)`:'Filters';
+  $('#fd-n').textContent=`${FDR.length} ${FDR.length===1?'oefening':'oefeningen'}`;$('#fd-clear').hidden=!any;
+  $('#fd-list').innerHTML=FDR.length?FDR.slice(0,FD.max).map((e,k)=>{const mu=(e.mu||[]).map(m=>MUSN[m]||(m==='cardio'?'Cardio':'')).filter(Boolean).join(', ');
+    return `<li><button type="button" data-fdi="${k}">${PH[e.n]?`<img src="ph/${PH[e.n]}-0.webp" alt="" loading="lazy" width="56" height="56">`:''}<span><b>${esc(e.n)}</b><small>${esc([mu,'materiaal: '+matTxt(e)].filter(Boolean).join(' · '))}</small></span><span class="fd-lv">${esc(FD_LV[e.lvl]||'Beginner')}</span></button></li>`}).join('')
+    :'<li><p style="padding:12px 16px;margin:0">Geen oefeningen gevonden. Zet een paar filters uit.</p></li>';
+  $('#fd-more').hidden=FDR.length<=FD.max;$('#fd-more').textContent=`Toon meer (${FDR.length-FD.max} over)`}
+function showFinder(){for(const id of ['#home','#app','#cp'])$(id).hidden=true;$('.fab')&&($('.fab').hidden=true);$('#finder').hidden=false;document.body.dataset.mode='finder';
+  $('#homeb').hidden=EMBED;if(!matchMedia('(min-width:860px)').matches)$('#fd-fbox').open=false;fdFilters();EXP.then(()=>{fdFilters();fdRun()});fdRun()}
+$('#finder').addEventListener('change',e=>{const t=e.target.closest('[data-fd]');if(!t)return;const S=FD.sel[t.dataset.fd];t.checked?S.add(t.value):S.delete(t.value);FD.max=60;fdRun()});
+$('#fd-q').addEventListener('input',()=>{FD.max=60;fdRun()});
+$('#fd-clear').addEventListener('click',()=>{for(const S of Object.values(FD.sel))S.clear();$('#fd-q').value='';FD.max=60;fdFilters();fdRun();$('#fd-q').focus()});
+$('#fd-more').addEventListener('click',()=>{FD.max+=60;fdRun()});
+$('#fd-list').addEventListener('click',e=>{const b=e.target.closest('[data-fdi]');if(b)openFiche(FDR[+b.dataset.fdi])});
 /* embed (in de v2-app): blijf in het gekozen deel, geen startscherm of coachplatform */
 const EMBED=document.documentElement.classList.contains('embed');
 if(EMBED){goHome=()=>{};coGo=()=>toast('Gebruik hiervoor het menu links in de coach-app.');showCoach=()=>{}}
-{const h=location.hash.slice(1);if(isCoachHash(h))showCoach(h);else if(MODES[h]&&h!=='pilates'){setMode(h,false)}else goHome(false)}
+{const h=location.hash.slice(1);if(h==='finder')showFinder();else if(isCoachHash(h))showCoach(h);else if(MODES[h]&&h!=='pilates'){setMode(h,false)}else goHome(false)}
 accInit();
 window.__tb={SBMAP,CO,coGo,hist,prsOf,suggest,loadsFor,loadsKey,wParse,met,clientPRs,progState,libSearch,ACC,snapP,reviveP,openSaved,TH,LES,get CI(){return CI},openItem,AT,ANP,AMAP,DOEL,FOC,focusOk,C,setSeg,addEx,generate,readOpts,FICHE,ficheOf,ficheHTML,openFiche,closeFiche,EX,timeline:()=>timeline(),get P(){return P}};
 }
