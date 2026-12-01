@@ -3,7 +3,9 @@ import type { Database } from '@trainbord/db';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { type AthleteOption, GOALS, type Kind, isoDay, kindBorder, kinds, myAthletes } from '@/lib/data';
+import { programMd } from '@trainbord/core/obsidian';
+import { ObsidianButton } from '@/components/obsidian';
+import { type AthleteOption, GOALS, type Kind, goalLabel, isoDay, kindBorder, kinds, myAthletes } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
 
 type Plan = Database['public']['Tables']['plans']['Row'];
@@ -79,7 +81,15 @@ function Editor() {
   return (
     <>
       <title>{`${plan.title} · Trainbord`}</title>
-      <Link href="/app/programs" className="text-sm text-muted underline underline-offset-4 hover:text-ink">All programs</Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/app/programs" className="text-sm text-muted underline underline-offset-4 hover:text-ink">All programs</Link>
+        <ObsidianButton small sub="Programs" title={plan.title} build={() => programMd({
+          title: plan.title, description: plan.description, goal: goalLabel(plan.goal) || undefined, weeks: plan.duration_weeks, perWeek: plan.sessions_per_week || undefined,
+          athletes: assigned.filter((a) => a.status === 'active').map((a) => `${a.athletes?.first_name ?? ''} ${a.athletes?.last_name ?? ''}`.trim()),
+          workouts: workouts.filter((w) => w.week != null).map((w) => ({ week: w.week!, day: w.day, title: w.title, kind: w.kind, minutes: w.est_minutes, notes: w.notes,
+            items: [...w.plan_items].sort((a, b) => a.position - b.position).map((i) => ({ name: i.exercise_name, target: i, notes: i.notes })) })),
+        })} />
+      </div>
       <input aria-label="Program name" defaultValue={plan.title} maxLength={120}
         onBlur={(e) => e.target.value.trim() && e.target.value !== plan.title && savePlan({ title: e.target.value.trim() })}
         className="mt-3 w-full rounded-md bg-transparent font-display text-[clamp(36px,4.5vw,52px)] font-extrabold leading-none outline-none focus:bg-surface" />

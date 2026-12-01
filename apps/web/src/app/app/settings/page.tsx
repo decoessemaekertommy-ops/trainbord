@@ -1,6 +1,7 @@
 'use client';
 import { MATERIAL_GROUPS, MATERIALS, type Material, WEIGHTS, defaultCount, storedCount } from '@trainbord/core/materials';
 import { useEffect, useState } from 'react';
+import { ObsidianSettings } from '@/components/obsidian-settings';
 import { Reminders } from '@/components/reminders';
 import { SportProfileForm } from '@/components/sport-profile';
 import { useRole } from '@/lib/role';
@@ -21,6 +22,7 @@ export default function SettingsPage() {
         {coach && <a href="#material" className="underline-offset-4 hover:underline">Material</a>}
         {!coach && <a href="#sport" className="underline-offset-4 hover:underline">Sport profile</a>}
         {!coach && <a href="#reminders" className="underline-offset-4 hover:underline">Reminders</a>}
+        <a href="#obsidian" className="underline-offset-4 hover:underline">Obsidian</a>
         <a href="#account" className="underline-offset-4 hover:underline">Account</a>
       </nav>
       <div className="mt-8 space-y-12">
@@ -32,6 +34,9 @@ export default function SettingsPage() {
             <Reminders />
           </Section>
         )}
+        <Section id="obsidian" title="Obsidian" intro="Send workouts, programs and athlete overviews to your Obsidian vault as notes.">
+          <ObsidianSettings />
+        </Section>
         <AccountSection />
       </div>
     </>

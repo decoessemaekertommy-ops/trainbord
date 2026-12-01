@@ -11,7 +11,8 @@
     "./workout": "./src/workout.ts",
     "./progression": "./src/progression.ts",
     "./home-workouts": "./src/home-workouts.ts",
-    "./stats": "./src/stats.ts"
+    "./stats": "./src/stats.ts",
+    "./obsidian": "./src/obsidian.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

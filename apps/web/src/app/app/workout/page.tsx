@@ -3,10 +3,12 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { type LastTime, type Suggestion, describeLast, suggestLoad } from '@trainbord/core/progression';
+import { workoutMd } from '@trainbord/core/obsidian';
 import { type Target, prescription, sections } from '@trainbord/core/workout';
 import { type Kind, formatLabel, fullName, kindBorder, kinds } from '@/lib/data';
 import { useRole } from '@/lib/role';
 import { supabase } from '@/lib/supabase';
+import { ObsidianButton } from '@/components/obsidian';
 import { DoneToggle, type LoggedSet, SetLogger } from './logger';
 
 // One session, readable at a glance: what, when, for whom, from which program, and per exercise the
@@ -21,6 +23,8 @@ type W = {
   plan_workouts: { plan_id: string; week: number; day: number | null; title: string; notes: string; plans: { title: string; duration_weeks: number | null } | null } | null;
 };
 
+/** local time as 2026-12-01T18:05, for notes */
+const localStamp = (iso: string | null) => { if (!iso) return null; const d = new Date(iso), p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const SECTION = { warmup: 'Warm-up', main: 'Main part', cooldown: 'Cool-down' } as const;
 const STATUS: Record<string, string> = { planned: 'Planned', in_progress: 'In progress', completed: 'Done', skipped: 'Skipped' };
@@ -111,7 +115,17 @@ function Workout() {
     <article className="max-w-[860px] pb-24">
       <div className="flex items-center justify-between gap-4 print:hidden">
         <Link href={start ? `/app/calendar?w=${mondayKey(start)}` : '/app/calendar'} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← Calendar</Link>
-        <button onClick={() => window.print()} className="btn btn-quiet min-h-9 px-3 text-sm">Print</button>
+        <span className="flex flex-wrap items-center justify-end gap-2">
+          <ObsidianButton small sub="Workouts" title={`${(w.started_at ?? w.scheduled_at ?? '').slice(0, 10)} ${w.title}${w.athletes ? ' - ' + fullName(w.athletes) : ''}`.trim()}
+            build={() => workoutMd({
+              title: w.title, kind: kinds.find((k) => k.v === w.kind)?.l ?? w.kind, date: localStamp(w.started_at ?? w.scheduled_at), status: STATUS[w.status] ?? w.status,
+              athlete: w.athletes ? fullName(w.athletes) : people.join(', ') || undefined, minutes: w.planned_minutes,
+              program: pw?.plans ? `${pw.plans.title}, week ${pw.week}` : undefined, programNote: pw?.notes || undefined, notes: w.notes,
+              exercises: [...ex].sort((a, b) => a.position - b.position).map((e) => ({ name: e.exercise_name, target: e.target, notes: e.notes, skipped: e.skipped,
+                sets: [...e.workout_sets].sort((a, b) => a.position - b.position) })),
+            })} />
+          <button onClick={() => window.print()} className="btn btn-quiet min-h-9 px-3 text-sm">Print</button>
+        </span>
       </div>
 
       <header className={`mt-6 border-l-4 pl-5 ${kindBorder[w.kind]}`}>
