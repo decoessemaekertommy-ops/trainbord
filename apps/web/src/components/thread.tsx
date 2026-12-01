@@ -39,7 +39,8 @@ export function Thread({ link, name, onRead, back, empty = 'No messages yet. Say
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [link]);
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs]);
+  // keep the newest message in view by scrolling the message list only, never the page around it
+  useEffect(() => { const box = end.current?.parentElement; if (box) box.scrollTop = box.scrollHeight; }, [msgs]);
 
   async function send() {
     const body = text.trim();

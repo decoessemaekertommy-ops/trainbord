@@ -9,7 +9,8 @@
     "./materials": "./src/materials.ts",
     "./progress": "./src/progress.ts",
     "./workout": "./src/workout.ts",
-    "./progression": "./src/progression.ts"
+    "./progression": "./src/progression.ts",
+    "./home-workouts": "./src/home-workouts.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

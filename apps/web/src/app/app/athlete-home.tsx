@@ -4,6 +4,7 @@ import { duration, kg, weekStart } from '@trainbord/core';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Thread } from '@/components/thread';
+import { HomeWorkouts } from './home-workouts';
 import { type Kind, formatLabel, kindBar } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
 import { supabase } from '@/lib/supabase';
@@ -93,8 +94,8 @@ export function AthleteHome() {
         </div>
       )}
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_400px]">
-        <div className="space-y-10">
+      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="min-w-0 space-y-10">
           <section aria-labelledby="h-sessions">
             <div className="flex items-baseline justify-between gap-4">
               <h2 id="h-sessions" className="text-[28px]">Planned sessions</h2>
@@ -103,16 +104,20 @@ export function AthleteHome() {
             {!d.sessions.length ? <p className="mt-3 text-muted">Nothing planned for the coming days.</p> : (
               <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
                 {d.sessions.map((s) => (
-                  <li key={s.id} className="flex items-center gap-4 px-5 py-4">
-                    <span className={`h-10 w-1 shrink-0 rounded-full ${kindBar[s.kind]}`} aria-hidden="true" />
-                    <span className="w-24 shrink-0 text-sm tabular-nums text-muted">{day(s.scheduled_at)}<br />{time(s.scheduled_at)}</span>
-                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{s.title}</span><span className="block text-sm text-muted">{formatLabel(s.format)}</span></span>
-                    <span className="text-sm tabular-nums text-muted">{s.planned_minutes} min</span>
+                  <li key={s.id}>
+                    <Link href={`/app/workout?id=${s.id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-raised">
+                      <span className={`h-10 w-1 shrink-0 rounded-full ${kindBar[s.kind]}`} aria-hidden="true" />
+                      <span className="w-24 shrink-0 text-sm tabular-nums text-muted">{day(s.scheduled_at)}<br />{time(s.scheduled_at)}</span>
+                      <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{s.title}</span><span className="block text-sm text-muted">{formatLabel(s.format)}</span></span>
+                      <span className="text-sm tabular-nums text-muted">{s.planned_minutes} min</span>
+                    </Link>
                   </li>
                 ))}
               </ul>
             )}
           </section>
+
+          <HomeWorkouts athleteId={d.me} />
 
           <section aria-labelledby="h-program">
             <h2 id="h-program" className="text-[28px]">Program</h2>
@@ -152,7 +157,7 @@ export function AthleteHome() {
           </section>
         </div>
 
-        <div className="space-y-10">
+        <div className="min-w-0 space-y-10">
           {coach ? (
             <>
               <section aria-labelledby="h-checkin">
@@ -236,13 +241,13 @@ function CheckIn({ link, athlete, coach }: { link: string; athlete: string; coac
         <fieldset key={k}>
           <legend className="text-sm font-semibold">{label}</legend>
           <div className="mt-2 flex items-center gap-1.5">
-            <span className="w-16 text-xs text-muted">{lo}</span>
+            <span className="min-w-0 flex-1 text-xs text-muted">{lo}</span>
             {[1, 2, 3, 4, 5].map((n) => (
-              <label key={n} className="grid size-10 cursor-pointer place-items-center rounded-md border border-line bg-raised text-sm font-semibold has-checked:border-ember has-checked:bg-ember has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-ember">
+              <label key={n} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-md border border-line bg-raised text-sm font-semibold has-checked:border-ember has-checked:bg-ember has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-ember">
                 <input type="radio" name={k} value={n} defaultChecked={row?.[k] === n} className="sr-only" />{n}
               </label>
             ))}
-            <span className="w-16 text-right text-xs text-muted">{hi}</span>
+            <span className="min-w-0 flex-1 text-right text-xs text-muted">{hi}</span>
           </div>
         </fieldset>
       ))}
