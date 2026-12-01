@@ -15,6 +15,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_generations: {
+        Row: {
+          athlete_id: string | null
+          created_at: string
+          draft: Json | null
+          error: string | null
+          id: string
+          input_tokens: number | null
+          model: string
+          output_tokens: number | null
+          request: Json
+          saved_plan_id: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          athlete_id?: string | null
+          created_at?: string
+          draft?: Json | null
+          error?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string
+          output_tokens?: number | null
+          request?: Json
+          saved_plan_id?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          athlete_id?: string | null
+          created_at?: string
+          draft?: Json | null
+          error?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string
+          output_tokens?: number | null
+          request?: Json
+          saved_plan_id?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       athletes: {
         Row: {
           birth_date: string | null
