@@ -1,7 +1,9 @@
 'use client';
 import { MATERIAL_GROUPS, MATERIALS, type Material, WEIGHTS, defaultCount, storedCount } from '@trainbord/core/materials';
 import { useEffect, useState } from 'react';
+import { SportProfileForm } from '@/components/sport-profile';
 import { useRole } from '@/lib/role';
+import { SPORT_COLUMNS, type SportProfile } from '@/lib/sport';
 import { supabase, userId } from '@/lib/supabase';
 
 type Profile = { first_name: string; last_name: string; phone: string; email: string };
@@ -16,11 +18,13 @@ export default function SettingsPage() {
       <nav aria-label="On this page" className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
         <a href="#profile" className="underline-offset-4 hover:underline">Profile</a>
         {coach && <a href="#material" className="underline-offset-4 hover:underline">Material</a>}
+        {!coach && <a href="#sport" className="underline-offset-4 hover:underline">Sport profile</a>}
         <a href="#account" className="underline-offset-4 hover:underline">Account</a>
       </nav>
       <div className="mt-8 space-y-12">
         <ProfileSection coach={coach} />
         {coach && <MaterialSection />}
+        {!coach && <SportSection />}
         <AccountSection />
       </div>
     </>
@@ -220,6 +224,23 @@ function AccountSection() {
       <div className="mt-6 border-t border-line pt-5">
         <button onClick={() => supabase.auth.signOut()} className="btn btn-quiet">Sign out</button>
       </div>
+    </Section>
+  );
+}
+
+function SportSection() {
+  const [d, setD] = useState<{ id: string; p: SportProfile } | null>(null);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const { data } = await supabase.from('athletes').select(`id, ${SPORT_COLUMNS}`).eq('user_id', await userId()).single();
+      if (live && data) { const { id, ...p } = data as unknown as SportProfile & { id: string }; setD({ id, p }); }
+    })();
+    return () => { live = false; };
+  }, []);
+  return (
+    <Section id="sport" title="Sport profile" intro="What you train for and what fits your week. Your coach uses this to plan your training.">
+      {!d ? <p className="text-muted">Loading…</p> : <SportProfileForm athleteId={d.id} initial={d.p} />}
     </Section>
   );
 }

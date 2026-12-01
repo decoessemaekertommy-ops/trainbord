@@ -1,0 +1,23 @@
+// The words for an athlete's sport profile, shared by the profile form, the coach's athlete page and the AI assistant.
+
+export const SPORTS = [
+  ['strength', 'Strength training'], ['running', 'Running'], ['hyrox', 'Hyrox'], ['cycling', 'Cycling'], ['swimming', 'Swimming'],
+  ['triathlon', 'Triathlon'], ['team_sport', 'Team sport'], ['fitness', 'General fitness'], ['other', 'Other'],
+] as const;
+export const LEVELS = [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']] as const;
+export const EQUIPMENT = [
+  ['gym', 'Full gym'], ['home', 'Training at home'], ['dumbbells', 'Dumbbells'], ['kettlebell', 'Kettlebell'], ['bands', 'Resistance bands'],
+  ['pull_up_bar', 'Pull-up bar'], ['bike', 'Bike or home trainer'], ['pool', 'Swimming pool'], ['track', 'Running track or route'],
+] as const;
+export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+const find = (list: readonly (readonly [string, string])[], v: string) => list.find(([k]) => k === v)?.[1] ?? '';
+export const sportLabel = (v: string) => find(SPORTS, v);
+export const levelLabel = (v: string) => find(LEVELS, v);
+export const equipmentLabel = (v: string) => find(EQUIPMENT, v) || v;
+export const daysLabel = (d: number[]) => [...d].sort().map((x) => DAYS[x - 1]).join(', ');
+
+export type SportProfile = {
+  sport: string; level: string; goal: string; training_days: number[]; session_minutes: number | null; equipment: string[]; limitations: string;
+};
+export const SPORT_COLUMNS = 'sport, level, goal, training_days, session_minutes, equipment, limitations';

@@ -1,0 +1,92 @@
+'use client';
+import { useState } from 'react';
+import { DAYS, EQUIPMENT, LEVELS, SPORTS, type SportProfile } from '@/lib/sport';
+import { supabase } from '@/lib/supabase';
+
+/** Edit an athlete's sport profile: sport, level, goal, training days, session length, equipment, limitations. */
+export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: string; initial: SportProfile; onSaved?: (p: SportProfile) => void }) {
+  const [p, setP] = useState<SportProfile>(initial);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const [pending, setPending] = useState(false);
+  const set = (x: Partial<SportProfile>) => { setP((o) => ({ ...o, ...x })); setMsg(null); };
+  const flip = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+
+  async function save() {
+    if (p.session_minutes != null && (p.session_minutes < 10 || p.session_minutes > 300)) return setMsg({ ok: false, t: 'A session lasts between 10 and 300 minutes.' });
+    setPending(true);
+    // only the sport-profile columns, whatever else the caller's object carries
+    const row: SportProfile = {
+      sport: p.sport, level: p.level, goal: p.goal.trim().slice(0, 300), training_days: [...p.training_days].sort(),
+      session_minutes: p.session_minutes, equipment: p.equipment, limitations: p.limitations.trim().slice(0, 500),
+    };
+    const { data, error } = await supabase.from('athletes').update(row).eq('id', athleteId).select('id');
+    setPending(false);
+    if (error || !data?.length) return setMsg({ ok: false, t: error ? 'The sport profile could not be saved. Try again.' : 'Only the athlete can change this profile once they have an account.' });
+    setMsg({ ok: true, t: 'Sport profile saved' });
+    onSaved?.(row);
+  }
+
+  const chip = (on: boolean) => `flex min-h-10 cursor-pointer items-center rounded-md border px-3 text-sm font-semibold ${on ? 'border-ember bg-ember-soft' : 'border-line bg-raised hover:border-ink'}`;
+  return (
+    <form action={save} className="grid max-w-[720px] gap-6">
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold">Main sport</legend>
+        <div className="flex flex-wrap gap-2">
+          {SPORTS.map(([v, l]) => (
+            <label key={v} className={chip(p.sport === v)}>
+              <input type="radio" name="sport" checked={p.sport === v} onChange={() => set({ sport: v })} className="sr-only" />{l}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold">Experience</legend>
+        <div className="flex flex-wrap gap-2">
+          {LEVELS.map(([v, l]) => (
+            <label key={v} className={chip(p.level === v)}>
+              <input type="radio" name="level" checked={p.level === v} onChange={() => set({ level: v })} className="sr-only" />{l}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="block">
+        <span className="mb-1.5 block text-sm font-semibold">Main goal</span>
+        <input value={p.goal} onChange={(e) => set({ goal: e.target.value })} maxLength={300} placeholder="e.g. run a half marathon under 1:45, or 10 kg heavier squat" className="field" />
+      </label>
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold">Days you can train</legend>
+        <div className="flex flex-wrap gap-2">
+          {DAYS.map((d, i) => (
+            <label key={d} className={`${chip(p.training_days.includes(i + 1))} w-14 justify-center`}>
+              <input type="checkbox" checked={p.training_days.includes(i + 1)} onChange={() => set({ training_days: flip(p.training_days, i + 1) })} className="sr-only" />{d}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="block max-w-[220px]">
+        <span className="mb-1.5 block text-sm font-semibold">Time per session (minutes)</span>
+        <input type="number" inputMode="numeric" min={10} max={300} step={5} value={p.session_minutes ?? ''}
+          onChange={(e) => set({ session_minutes: e.target.value ? Number(e.target.value) : null })} placeholder="60" className="field" />
+      </label>
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold">Equipment you have</legend>
+        <div className="flex flex-wrap gap-2">
+          {EQUIPMENT.map(([v, l]) => (
+            <label key={v} className={chip(p.equipment.includes(v))}>
+              <input type="checkbox" checked={p.equipment.includes(v)} onChange={() => set({ equipment: flip(p.equipment, v) })} className="sr-only" />{l}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="block">
+        <span className="mb-1.5 block text-sm font-semibold">Injuries or limitations</span>
+        <textarea value={p.limitations} onChange={(e) => set({ limitations: e.target.value })} maxLength={500} rows={2}
+          placeholder="Anything your coach should take into account, e.g. a sore knee when squatting deep" className="field min-h-20 py-2.5" />
+      </label>
+      <div className="flex items-center gap-4">
+        <button className="btn btn-primary" disabled={pending}>{pending ? 'Saving…' : 'Save sport profile'}</button>
+        {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{msg.t}</p>}
+      </div>
+    </form>
+  );
+}

@@ -13,7 +13,7 @@ type Coach = { link: string; name: string };
 type Session = { id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number };
 type Program = { id: string; start_date: string; plans: { title: string; description: string; duration_weeks: number | null } | null };
 type Record = { exercise_name: string; metric: string; distance_m: number | null; value: number; achieved_at: string };
-type Data = { now: number; me: string; first: string; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[] };
+type Data = { now: number; me: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[] };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -41,7 +41,7 @@ export function AthleteHome() {
         const me = await myAthleteId();
         const today = new Date(); today.setHours(0, 0, 0, 0);
         const [self, links, sessions, programs, records] = await Promise.all([
-          supabase.from('athletes').select('first_name').eq('id', me).single(),
+          supabase.from('athletes').select('first_name, sport').eq('id', me).single(),
           supabase.from('coach_athletes').select('id, coach_id').eq('athlete_id', me).neq('status', 'ended').order('created_at'),
           supabase.from('workouts').select('id, title, format, kind, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'planned')
             .gte('scheduled_at', today.toISOString()).order('scheduled_at').limit(8),
@@ -55,7 +55,7 @@ export function AthleteHome() {
         const best = (records.data ?? []).filter((r) => { const k = `${r.exercise_name}|${r.metric}|${r.distance_m}`; return !seen.has(k) && !!seen.add(k); });
         if (!live) return;
         setD({
-          now: Date.now(), me, first: self.data?.first_name ?? '',
+          now: Date.now(), me, first: self.data?.first_name ?? '', noProfile: !self.data?.sport,
           coaches: (links.data ?? []).map((l) => {
             const p = names.find((n) => n.id === l.coach_id);
             return { link: l.id, name: p ? `${p.first_name} ${p.last_name}`.trim() || 'Your coach' : 'Your coach' };
@@ -116,6 +116,14 @@ export function AthleteHome() {
               </ul>
             )}
           </section>
+
+          {d.noProfile && (
+            <section className="rounded-lg border border-line bg-surface p-5">
+              <h2 className="text-[28px]">Tell us how you train</h2>
+              <p className="mt-2 text-muted">Your sport, goal, the days you can train and the equipment you have. Your coach plans with it.</p>
+              <Link href="/app/settings#sport" className="btn btn-primary mt-4">Fill in your sport profile</Link>
+            </section>
+          )}
 
           <HomeWorkouts athleteId={d.me} />
 

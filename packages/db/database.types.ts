@@ -21,6 +21,13 @@ export type Database = {
           created_at: string
           created_by: string | null
           email: string
+          equipment: string[]
+          goal: string
+          level: string
+          limitations: string
+          session_minutes: number | null
+          sport: string
+          training_days: number[]
           first_name: string
           height_cm: number | null
           id: string
@@ -36,6 +43,13 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           email?: string
+          equipment?: string[]
+          goal?: string
+          level?: string
+          limitations?: string
+          session_minutes?: number | null
+          sport?: string
+          training_days?: number[]
           first_name: string
           height_cm?: number | null
           id?: string
@@ -51,6 +65,13 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           email?: string
+          equipment?: string[]
+          goal?: string
+          level?: string
+          limitations?: string
+          session_minutes?: number | null
+          sport?: string
+          training_days?: number[]
           first_name?: string
           height_cm?: number | null
           id?: string
