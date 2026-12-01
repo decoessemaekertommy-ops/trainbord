@@ -1,6 +1,7 @@
 'use client';
 import { MATERIAL_GROUPS, MATERIALS, type Material, WEIGHTS, defaultCount, storedCount } from '@trainbord/core/materials';
 import { useEffect, useState } from 'react';
+import { Reminders } from '@/components/reminders';
 import { SportProfileForm } from '@/components/sport-profile';
 import { useRole } from '@/lib/role';
 import { SPORT_COLUMNS, type SportProfile } from '@/lib/sport';
@@ -19,12 +20,18 @@ export default function SettingsPage() {
         <a href="#profile" className="underline-offset-4 hover:underline">Profile</a>
         {coach && <a href="#material" className="underline-offset-4 hover:underline">Material</a>}
         {!coach && <a href="#sport" className="underline-offset-4 hover:underline">Sport profile</a>}
+        {!coach && <a href="#reminders" className="underline-offset-4 hover:underline">Reminders</a>}
         <a href="#account" className="underline-offset-4 hover:underline">Account</a>
       </nav>
       <div className="mt-8 space-y-12">
         <ProfileSection coach={coach} />
         {coach && <MaterialSection />}
         {!coach && <SportSection />}
+        {!coach && (
+          <Section id="reminders" title="Reminders" intro="A notification for your weekly check-in and on days you have a session planned.">
+            <Reminders />
+          </Section>
+        )}
         <AccountSection />
       </div>
     </>

@@ -20,12 +20,17 @@ const condensed = localFont({
   ],
 });
 
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://decoessemaekertommy-ops.github.io/trainbord/v2/'),
   title: { default: 'Trainbord — coaching software for trainers and athletes', template: '%s · Trainbord' },
   description:
     'Plan strength, running and hybrid training, log every set and split, and follow progress. A web app for coaches and a phone app for their athletes.',
   openGraph: { siteName: 'Trainbord', type: 'website' },
+  manifest: `${BASE}/manifest.webmanifest`,
+  icons: { icon: `${BASE}/icon-192.png`, apple: `${BASE}/apple-touch-icon.png` },
+  appleWebApp: { capable: true, title: 'Trainbord', statusBarStyle: 'black-translucent' },
 };
 
 export const viewport: Viewport = { themeColor: '#0D0F12' };

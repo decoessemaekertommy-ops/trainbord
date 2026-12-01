@@ -1695,6 +1695,69 @@ export type Database = {
         }
         Relationships: []
       }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          device: string
+          endpoint: string
+          id: string
+          p256dh: string
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          device?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          user_id?: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          device?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reminder_settings: {
+        Row: {
+          checkin_dow: number
+          checkin_hour: number
+          checkin_on: boolean
+          tz: string
+          updated_at: string
+          user_id: string
+          workout_hour: number
+          workout_on: boolean
+        }
+        Insert: {
+          checkin_dow?: number
+          checkin_hour?: number
+          checkin_on?: boolean
+          tz?: string
+          updated_at?: string
+          user_id?: string
+          workout_hour?: number
+          workout_on?: boolean
+        }
+        Update: {
+          checkin_dow?: number
+          checkin_hour?: number
+          checkin_on?: boolean
+          tz?: string
+          updated_at?: string
+          user_id?: string
+          workout_hour?: number
+          workout_on?: boolean
+        }
+        Relationships: []
+      }
       training_maxes: {
         Row: {
           athlete_id: string
