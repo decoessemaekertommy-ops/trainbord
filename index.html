@@ -3126,8 +3126,10 @@ function avail(ex,o,rem,need,mach1){
   for(const g of ex.m){let ok=null;for(const a of g.split('|')){const have=rem[a]||0;if(MN[a].mach&&mach1?have>=1:have>=need){ok=a;break}}if(!ok)return null;use.push(ok)}
   return use;
 }
+/* kies een oefening: eerst alles wat past (focus, materiaal, ruimte, niveau, blessures, verplicht materiaal),
+   dan zo nauw mogelijk op doel en spiergroep van deze plek, en daarbinnen heeft elke oefening een even grote kans */
 function choose(o,ctx,rem,used,cat,excl,strict){
-  const gt=DOEL[ctx.goal].t,F=FOC[ctx.focus];let best=null;
+  const gt=DOEL[ctx.goal].t,C=[];
   const ban=o.injall?o.people.map(p=>p.t).join(''):'';
   for(const ex of ctx.goal==='mobiliteit'?EX.concat(CDX):EX){
     if(used.some(u=>u.ex.id===ex.id)||ex.id===excl)continue;
@@ -3137,17 +3139,14 @@ function choose(o,ctx,rem,used,cat,excl,strict){
     if(ctx.reps&&(isStatic(ex)||ex.f.includes('r')))continue;
     const use=avail(ex,o,rem,ctx.need,ctx.mach1);if(!use)continue;
     if(ctx.must&&!use.includes(ctx.must))continue;
-    let sc=Math.random()*2;
-    if(cat&&((ex.mu||[]).includes(cat)||ex.c===cat))sc+=4;
-    if((ex.g||'').includes(gt))sc+=4;else if((ex.g||'').includes('m')&&!(ex.g||'').includes('u'))sc-=4;
-    if(F.pref&&F.pref.test(ex.n))sc+=3;
-    if(use.length)sc+=1.5;
-    sc+=ex.imp?(ex.mc?.5:-.5):1.5;
-    if(ex.lvl==='intermediate'&&o.level==='beginner')sc-=1;
-    if(o.level==='beginner'&&ex.f.includes('m'))sc-=.5;
-    if(!best||sc>best.sc)best={ex,use,sc};
+    C.push({ex,use});
   }
-  return best&&{ex:best.ex,use:best.use};
+  if(!C.length)return null;
+  let L=C;const narrow=f=>{const n=L.filter(f);if(n.length)L=n};
+  if(gt!=='m')narrow(c=>!((c.ex.g||'').includes('m')&&!(c.ex.g||'').includes('u')));
+  narrow(c=>(c.ex.g||'').includes(gt));
+  if(cat)narrow(c=>(c.ex.mu||[]).includes(cat)||c.ex.c===cat);
+  return L[Math.floor(Math.random()*L.length)];
 }
 /* zeker te gebruiken materiaal: staat het nog in geen enkele oefening, vervang dan een oefening (eerst één zonder materiaal) door één die het wel gebruikt */
 function ensureMust(o,P0){P0.mustMiss=[];
