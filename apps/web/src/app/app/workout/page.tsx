@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { type LastTime, type Suggestion, suggestLoad } from '@trainbord/core/progression';
+import { type LastTime, type Suggestion, describeLast, suggestLoad } from '@trainbord/core/progression';
 import { type Target, prescription, sections } from '@trainbord/core/workout';
 import { type Kind, formatLabel, fullName, kindBorder, kinds } from '@/lib/data';
 import { useRole } from '@/lib/role';
@@ -12,7 +12,8 @@ import { DoneToggle, type LoggedSet, SetLogger } from './logger';
 // One session, readable at a glance: what, when, for whom, from which program, and per exercise the
 // target as big figures. Opened from the calendar by coach and athlete; prints cleanly for the gym floor.
 
-type Ex = { id: string; position: number; exercise_name: string; notes: string; target: Target; workout_sets: LoggedSet[] };
+type Ex = { id: string; position: number; exercise_name: string; notes: string; skipped: boolean; target: Target; workout_sets: LoggedSet[] };
+type Help = { sug: Suggestion | null; last: string };
 type Person = { first_name: string; last_name: string };
 type W = {
   id: string; athlete_id: string; title: string; kind: Kind; format: string; status: string; scheduled_at: string | null; started_at: string | null; planned_minutes: number;
@@ -22,7 +23,7 @@ type W = {
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const SECTION = { warmup: 'Warm-up', main: 'Main part', cooldown: 'Cool-down' } as const;
-const STATUS: Record<string, string> = { planned: 'Planned', in_progress: 'Running', completed: 'Done', skipped: 'Skipped' };
+const STATUS: Record<string, string> = { planned: 'Planned', in_progress: 'In progress', completed: 'Done', skipped: 'Skipped' };
 
 export default function Page() {
   return <Suspense fallback={<p className="text-muted">Loading workout…</p>}><Workout /></Suspense>;
@@ -33,7 +34,8 @@ function Workout() {
   const coach = useRole() === 'coach';
   const [w, setW] = useState<W | null>(null);
   const [people, setPeople] = useState<string[]>([]);
-  const [sugg, setSugg] = useState<Map<string, Suggestion | null>>(new Map());
+  const [sugg, setSugg] = useState<Map<string, Help>>(new Map());
+  const [rest, setRest] = useState<{ end: number; total: number } | null>(null);
   const [v, setV] = useState(0);   // bumped after a 1RM is saved: reload and recompute the weights
   const [finishing, setFinishing] = useState(false);
   const [loads, setLoads] = useState(0);   // set rows start over each time fresh data (and weights) arrive
@@ -44,7 +46,7 @@ function Workout() {
     (async () => {
       const { data, error } = await supabase.from('workouts')
         .select('id, athlete_id, title, kind, format, status, scheduled_at, started_at, planned_minutes, group_id, notes, athletes(first_name, last_name), '
-          + 'workout_exercises(id, position, exercise_name, notes, target, workout_sets(id, position, kind, reps, load_kg, duration_s, distance_m, completed)), '
+          + 'workout_exercises(id, position, exercise_name, notes, skipped, target, workout_sets(id, position, kind, reps, load_kg, duration_s, distance_m, completed)), '
           + 'plan_workouts(plan_id, week, day, title, notes, plans(title, duration_weeks))')
         .eq('id', id).maybeSingle();
       if (!live) return;
@@ -80,6 +82,12 @@ function Workout() {
     if (error) return setError('The workout could not be finished. Try again.');
     setW({ ...w, status: 'completed', started_at: start });
   }
+  async function skip(e: Ex, on: boolean) {
+    if (!w) return;
+    const { error } = await supabase.from('workout_exercises').update({ skipped: on }).eq('id', e.id);
+    if (error) return setError('The exercise could not be skipped. Try again.');
+    setW({ ...w, workout_exercises: w.workout_exercises.map((x) => (x.id === e.id ? { ...x, skipped: on } : x)) });
+  }
   async function saveOneRm(exercise: string, kg: number) {
     if (!w) return 'Not loaded.';
     const { error } = await supabase.from('training_maxes').upsert({ athlete_id: w.athlete_id, exercise_name: exercise, kg }, { onConflict: 'athlete_id,exercise_key' });
@@ -100,7 +108,7 @@ function Workout() {
   let no = 0;
 
   return (
-    <article className="max-w-[860px]">
+    <article className="max-w-[860px] pb-24">
       <div className="flex items-center justify-between gap-4 print:hidden">
         <Link href={start ? `/app/calendar?w=${mondayKey(start)}` : '/app/calendar'} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← Calendar</Link>
         <button onClick={() => window.print()} className="btn btn-quiet min-h-9 px-3 text-sm">Print</button>
@@ -126,10 +134,9 @@ function Workout() {
         )}
       </header>
 
-      {(pw?.notes || w.notes) && (
+      {pw?.notes && (
         <div className="mt-6 space-y-2 rounded-md bg-raised px-5 py-4">
           {pw?.notes && <p>{pw.notes}</p>}
-          {w.notes && <p>{w.notes}</p>}
         </div>
       )}
 
@@ -154,15 +161,24 @@ function Workout() {
               const strength = !!(e.target.reps_max ?? e.target.reps_min);
               return (
                 <Row key={e.id} n={no} e={e}>
-                  {strength
-                    ? <SetLogger workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets} suggestion={sugg.get(e.id) ?? null} onLogged={started} onOneRm={saveOneRm} />
+                  {e.skipped ? null : strength
+                    ? <SetLogger workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets}
+                        suggestion={sugg.get(e.id)?.sug ?? null} last={sugg.get(e.id)?.last} onLogged={started} onOneRm={saveOneRm}
+                        onRest={(sec) => setRest({ end: Date.now() + sec * 1000, total: sec })} />
                     : <DoneToggle workoutId={w.id} exId={e.id} target={e.target} sets={e.workout_sets} onLogged={started} />}
+                  {w.status !== 'completed' && (
+                    <button onClick={() => skip(e, !e.skipped)} className="mt-3 block text-sm text-muted underline underline-offset-4 hover:text-ink print:hidden">
+                      {e.skipped ? 'Undo skip' : 'Skip exercise'}
+                    </button>
+                  )}
                 </Row>
               );
             })}
           </ol>
         </section>
       ))}
+
+      <Notes key={`${w.id}-${loads}`} id={w.id} initial={w.notes} />
 
       {ex.length > 0 && (
         <div className="mt-10 flex flex-wrap items-center gap-4 print:hidden">
@@ -171,6 +187,7 @@ function Workout() {
             : <button onClick={finish} disabled={finishing} className="btn btn-primary">{finishing ? 'Saving…' : 'Finish workout'}</button>}
         </div>
       )}
+      {rest && <RestTimer key={rest.end} end={rest.end} total={rest.total} onDone={() => setRest(null)} onAdd={(s) => setRest({ end: rest.end + s * 1000, total: rest.total + s })} />}
     </article>
   );
 }
@@ -181,7 +198,8 @@ function Row({ n, e, children }: { n: number; e: Ex; children?: React.ReactNode 
     <li className="grid grid-cols-[2.5rem_1fr] gap-x-3 border-b border-line py-5 break-inside-avoid sm:grid-cols-[3rem_1fr_auto] sm:gap-x-5">
       <span className="figure pt-0.5 text-3xl text-muted" aria-hidden>{String(n).padStart(2, '0')}</span>
       <div className="min-w-0">
-        <h3 className="font-sans text-lg leading-snug font-semibold tracking-normal">{e.exercise_name}</h3>
+        <h3 className={`font-sans text-lg leading-snug font-semibold tracking-normal ${e.skipped ? 'text-muted line-through' : ''}`}>{e.exercise_name}</h3>
+        {e.skipped && <p className="mt-1 text-sm text-muted">Skipped</p>}
         {e.notes && <p className="mt-1 max-w-[60ch] text-sm text-muted">{e.notes}</p>}
         {children}
       </div>
@@ -217,8 +235,8 @@ const mondayKey = (d: Date) => {
 
 
 /** Suggested weight per strength exercise, from the last time this athlete did it and their 1RM. */
-async function suggestions(w: W): Promise<Map<string, Suggestion | null>> {
-  const out = new Map<string, Suggestion | null>();
+async function suggestions(w: W): Promise<Map<string, Help>> {
+  const out = new Map<string, Help>();
   const strength = w.workout_exercises.filter((e) => e.target.reps_max ?? e.target.reps_min);
   if (!strength.length) return out;
   const names = [...new Set(strength.map((e) => e.exercise_name))];
@@ -247,7 +265,57 @@ async function suggestions(w: W): Promise<Map<string, Suggestion | null>> {
   };
   for (const e of strength) {
     const k = e.exercise_name.trim().toLowerCase();
-    out.set(e.id, suggestLoad(e.exercise_name, e.target, last.get(k)?.t ?? null, oneRm(k)));
+    const prev = last.get(k)?.t ?? null;
+    out.set(e.id, { sug: suggestLoad(e.exercise_name, e.target, prev, oneRm(k)), last: prev ? describeLast(prev.sets) : '' });
   }
   return out;
+}
+
+/** Workout notes for athlete and coach, saved when the field is left. */
+function Notes({ id, initial }: { id: string; initial: string }) {
+  const [text, setText] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const [state, setState] = useState('');
+  async function save() {
+    if (text === saved) return;
+    setState('Saving…');
+    const { error } = await supabase.from('workouts').update({ notes: text.slice(0, 2000) }).eq('id', id);
+    if (error) return setState('Not saved. Try again.');
+    setSaved(text); setState('Saved');
+  }
+  return (
+    <label className="mt-10 block print:hidden">
+      <span className="mb-2 flex justify-between text-sm font-semibold">Notes <span className="font-normal text-muted" aria-live="polite">{state}</span></span>
+      <textarea value={text} onChange={(e) => { setText(e.target.value); setState(''); }} onBlur={save} rows={3} maxLength={2000}
+        placeholder="How did it go? Anything your coach should know?" className="field min-h-24 py-3" />
+    </label>
+  );
+}
+
+/** Counts the rest down after a set, at the bottom of the screen; vibrates at zero where the phone allows. */
+function RestTimer({ end, total, onDone, onAdd }: { end: number; total: number; onDone: () => void; onAdd: (s: number) => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  const left = Math.max(0, Math.ceil((end - now) / 1000));
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (left > 0) return;
+    try { navigator.vibrate?.([200, 100, 200]); } catch {}
+    const t = setTimeout(onDone, 1500);
+    return () => clearTimeout(t);
+  }, [left, onDone]);
+  return (
+    <div role="timer" aria-live="polite" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur print:hidden">
+      <div className="mx-auto flex max-w-[860px] items-center gap-4">
+        <p className="figure w-20 text-3xl tabular-nums">{left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Go'}</p>
+        <div className="h-1.5 flex-1 rounded-full bg-raised" aria-hidden="true">
+          <div className="h-full rounded-full bg-ember transition-[width] duration-200" style={{ width: `${(1 - left / total) * 100}%` }} />
+        </div>
+        <button onClick={() => onAdd(15)} className="btn btn-quiet min-h-10 px-3 text-sm">+15 s</button>
+        <button onClick={onDone} className="btn btn-quiet min-h-10 px-3 text-sm">Skip rest</button>
+      </div>
+    </div>
+  );
 }

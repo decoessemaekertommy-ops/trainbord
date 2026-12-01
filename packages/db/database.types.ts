@@ -1705,6 +1705,7 @@ export type Database = {
           id: string
           notes: string
           position: number
+          skipped: boolean
           target: Json
           workout_id: string
         }
@@ -1715,6 +1716,7 @@ export type Database = {
           id?: string
           notes?: string
           position?: number
+          skipped?: boolean
           target?: Json
           workout_id: string
         }
@@ -1725,6 +1727,7 @@ export type Database = {
           id?: string
           notes?: string
           position?: number
+          skipped?: boolean
           target?: Json
           workout_id?: string
         }

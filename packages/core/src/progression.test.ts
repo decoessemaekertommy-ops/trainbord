@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { roundTo, step, suggestLoad } from './progression.ts';
+import { describeLast, roundTo, step, suggestLoad } from './progression.ts';
 
 const sets = (load: number, reps: number[]) => reps.map((r) => ({ load_kg: load, reps: r, completed: true, kind: 'working' }));
 
@@ -62,4 +62,11 @@ test('no history, bodyweight or time-based exercises → no number', () => {
   const s = suggestLoad('Bench press', { sets: 3, reps_min: 8, reps_max: 10 }, { target: { sets: 3, reps_min: 8, reps_max: 10 },
     sets: [{ load_kg: 40, reps: 10, completed: true, kind: 'warmup' }, ...sets(60, [10, 10, 10]), { load_kg: 100, reps: 1, completed: false, kind: 'working' }] }, null);
   assert.equal(s?.kg, 62.5);
+});
+
+test('last time reads as load × reps, sets at the same load grouped', () => {
+  assert.equal(describeLast(sets(60, [10, 10, 9])), '60 kg × 10, 10, 9');
+  assert.equal(describeLast([...sets(60, [10]), ...sets(62.5, [8, 8])]), '60 kg × 10 · 62,5 kg × 8, 8');
+  assert.equal(describeLast([{ load_kg: null, reps: 12, completed: true }, { load_kg: 0, reps: 10, completed: true }]), '12, 10 reps');
+  assert.equal(describeLast([{ load_kg: 40, reps: 10, completed: true, kind: 'warmup' }, { load_kg: 60, reps: 5, completed: false }]), '');
 });

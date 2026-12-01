@@ -13,9 +13,9 @@ type Row = { id?: string; position: number; kg: string; reps: string; completed:
 const kgText = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','));
 const parse = (v: string) => { const n = Number(v.replace(',', '.').trim()); return v.trim() === '' || Number.isNaN(n) ? null : n; };
 
-export function SetLogger({ workoutId, exId, name, target, sets, suggestion, onLogged, onOneRm }: {
+export function SetLogger({ workoutId, exId, name, target, sets, suggestion, last, onLogged, onRest, onOneRm }: {
   workoutId: string; exId: string; name: string; target: Target; sets: LoggedSet[]; suggestion: Suggestion | null;
-  onLogged: () => void; onOneRm: (exercise: string, kg: number) => Promise<string | null>;
+  last?: string; onLogged: () => void; onRest?: (seconds: number) => void; onOneRm: (exercise: string, kg: number) => Promise<string | null>;
 }) {
   const repsTarget = target.reps_max ?? target.reps_min ?? null;
   const [rows, setRows] = useState<Row[]>(() => {
@@ -42,6 +42,7 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, onL
     if (res.error) { patch(i, { saving: false }); return setError('This set could not be saved. Check your connection and try again.'); }
     patch(i, { saving: false, completed: done, id: res.data.id });
     onLogged();
+    if (done && target.rest_s) onRest?.(target.rest_s);
   }
 
   const addSet = () => setRows((r) => [...r, { position: (r.at(-1)?.position ?? -1) + 1, kg: r.at(-1)?.kg ?? kgText(suggestion?.kg), reps: '', completed: false }]);
@@ -55,6 +56,7 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, onL
 
   return (
     <div className="mt-4">
+      {last && <p className="text-sm text-muted">Last time: <span className="font-semibold text-ink">{last}</span></p>}
       {suggestion && suggestion.kind !== 'need1rm' && (
         <p className={`text-sm ${suggestion.kind === 'up' ? 'text-turf' : suggestion.kind === 'down' ? 'text-ember' : 'text-muted'}`}>
           {suggestion.kg != null && <span className="font-semibold">{suggestion.kind === 'up' ? '↑ ' : suggestion.kind === 'down' ? '↓ ' : ''}{kgText(suggestion.kg)} kg · </span>}{suggestion.why}

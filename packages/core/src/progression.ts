@@ -58,3 +58,15 @@ export function suggestLoad(name: string, t: Target, last: LastTime | null, oneR
     : `${kind === 'up' ? 'Heavier' : 'Lighter'} than last time (${kgs(top)}): ${hi} reps${t.rpe ? ` at RPE ${t.rpe}` : ''} instead of ${lastHi}${last.target.rpe ? ` at RPE ${last.target.rpe}` : ''}`;
   return { kind, kg, why };
 }
+
+/** Last time, readable: "60 kg × 10, 10, 9" (sets at the same load grouped), or "12, 10, 8 reps" without load. */
+export function describeLast(sets: DoneSet[]): string {
+  const done = sets.filter((s) => s.completed && s.kind !== 'warmup' && (s.reps ?? 0) > 0);
+  if (!done.length) return '';
+  const groups: { kg: number | null; reps: number[] }[] = [];
+  for (const s of done) {
+    const kg = (s.load_kg ?? 0) > 0 ? s.load_kg! : null, g = groups.at(-1);
+    if (g && g.kg === kg) g.reps.push(s.reps!); else groups.push({ kg, reps: [s.reps!] });
+  }
+  return groups.map((g) => (g.kg != null ? `${kgs(g.kg)} × ${g.reps.join(', ')}` : `${g.reps.join(', ')} reps`)).join(' · ');
+}
