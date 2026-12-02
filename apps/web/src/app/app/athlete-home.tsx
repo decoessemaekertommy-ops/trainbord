@@ -3,6 +3,7 @@ import type { Database } from '@trainbord/db';
 import { duration, kg, weekStart } from '@trainbord/core';
 import Link from 'next/link';
 import { byProgramOrder } from '@trainbord/core/progress';
+import { ProgressRing } from '@/components/magic';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Thread } from '@/components/thread';
@@ -94,7 +95,7 @@ export function AthleteHome() {
       <p className="text-muted">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <h1 className="mt-1 text-[clamp(44px,6vw,72px)]">Hi{d.first ? `, ${d.first}` : ''}</h1>
 
-      <div className="mt-8 rounded-lg bg-ember px-6 py-5 text-lg text-white">
+      <div className="mt-8 rounded-lg bg-ink px-6 py-5 text-lg text-ground">
         {next ? <p><span className="font-semibold">Next session:</span> {next.title}, {day(next.scheduled_at)} at {time(next.scheduled_at)}, {next.planned_minutes} min</p>
           : <p>{coach ? 'No sessions planned yet. Your coach will add them here.' : 'You are not connected to a coach yet. Open the invite link your coach sent you.'}</p>}
       </div>
@@ -155,12 +156,14 @@ export function AthleteHome() {
               }
               return (
                 <article key={p.id} className="mt-4 rounded-lg border border-line bg-surface p-5">
-                  <p className="text-xl font-semibold">{p.plans?.title ?? 'Program'}</p>
-                  <p className="mt-1 text-sm text-muted">
-                    {[p.plans?.duration_weeks && `${p.plans.duration_weeks} weeks`, perWeek && `${perWeek}× per week`, `${done} of ${p.workouts.length} done`].filter(Boolean).join(' · ')}
-                  </p>
-                  <div className="mt-3 h-1.5 rounded-full bg-raised" aria-hidden="true">
-                    <div className="h-full rounded-full bg-turf" style={{ width: `${p.workouts.length ? (done / p.workouts.length) * 100 : 0}%` }} />
+                  <div className="flex items-center gap-4">
+                    <ProgressRing value={done} max={p.workouts.length} label="Workouts done" />
+                    <div>
+                      <p className="text-xl font-semibold">{p.plans?.title ?? 'Program'}</p>
+                      <p className="mt-1 text-sm text-muted">
+                        {[p.plans?.duration_weeks && `${p.plans.duration_weeks} weeks`, perWeek && `${perWeek}× per week`, `${done} of ${p.workouts.length} done`].filter(Boolean).join(' · ')}
+                      </p>
+                    </div>
                   </div>
                   {next ? (
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-raised px-4 py-3">

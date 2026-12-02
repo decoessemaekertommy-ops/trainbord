@@ -42,8 +42,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [session]);
 
   return (
-    <div data-theme="dark" className="min-h-dvh bg-ground text-ink lg:grid lg:grid-cols-[240px_1fr]">
-      <aside className="print:hidden flex flex-col gap-6 border-line p-4 max-lg:border-b lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:p-5">
+    <div className="min-h-dvh bg-ground text-ink lg:grid lg:grid-cols-[240px_1fr] lg:bg-[linear-gradient(to_right,#14213D_240px,transparent_240px)]">
+      {/* the navy rail: the one dark block of the app; the page itself stays light */}
+      <aside data-theme="dark" className="print:hidden flex flex-col gap-6 bg-surface p-4 text-ink lg:sticky lg:top-0 lg:h-dvh lg:p-5">
         <Link href="/app" aria-label="Trainbord, today"><Logo size={28} /></Link>
         <nav aria-label="App"><Nav role={role} /></nav>
         {session && (

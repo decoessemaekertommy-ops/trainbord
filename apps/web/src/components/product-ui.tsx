@@ -49,7 +49,7 @@ export function CoachFrame() {
 function Stat({ value, unit, label, kind }: { value: string; unit?: string; label: string; kind: Kind }) {
   return (
     <div className="bg-surface p-4">
-      <p className="figure text-[clamp(28px,3.4vw,44px)]">
+      <p className="figure text-[clamp(24px,2.6vw,36px)]">
         {value}
         {unit && <span className="ml-1 text-lg text-muted">{unit}</span>}
       </p>

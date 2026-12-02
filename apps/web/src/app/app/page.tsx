@@ -67,13 +67,13 @@ function CoachHome() {
       <h1 className="mt-1 text-[clamp(44px,6vw,72px)]">{greeting(now.getHours())}{c?.name ? `, ${c.name}` : ''}</h1>
 
       {/* next up: the one thing to know right now */}
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ember px-6 py-5 text-white">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ink px-6 py-5 text-ground">
         {c?.next ? (
           <p className="text-lg"><span className="font-semibold">Next up:</span> {fullName(c.next.athletes)}, {c.next.title}, {when(c.next.scheduled_at)}</p>
         ) : (
           <p className="text-lg">{c ? (c.athletes ? 'No sessions coming up. Plan the next one.' : 'Start by adding your first athlete.') : 'Loading your day…'}</p>
         )}
-        {c && <Link href={c.athletes ? '/app/calendar' : '/app/athletes'} className="btn bg-white text-[#101318] hover:bg-white/90">{c.athletes ? 'Open calendar' : 'Add an athlete'}</Link>}
+        {c && <Link href={c.athletes ? '/app/calendar' : '/app/athletes'} className="btn btn-volt">{c.athletes ? 'Open calendar' : 'Add an athlete'}</Link>}
       </div>
 
       <h2 className="mt-12 text-[28px]">Coaching</h2>

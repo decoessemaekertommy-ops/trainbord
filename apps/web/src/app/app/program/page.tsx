@@ -83,9 +83,9 @@ function Program() {
       </div>
 
       {next ? (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ember px-6 py-5 text-white">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ink px-6 py-5 text-ground">
           <p className="text-lg"><span className="font-semibold">Next:</span> week {next.week}{next.day ? `, ${DAY[next.day - 1]}` : ''} · {next.title}{next.est_minutes ? ` · ${next.est_minutes} min` : ''}</p>
-          <button onClick={() => start(next)} disabled={!!busy} className="btn bg-white text-[#111418] hover:bg-white/90">
+          <button onClick={() => start(next)} disabled={!!busy} className="btn btn-volt">
             {busy === next.id ? 'Starting…' : by.get(next.id) ? 'Continue' : 'Start workout'}
           </button>
         </div>

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
+import { NumberTicker } from '@/components/magic';
 import { CoachFrame, PhoneLog, SharingCard, WeekLanes } from '@/components/product-ui';
 
 const wrap = 'mx-auto w-full max-w-[1200px] px-5 sm:px-8';
@@ -31,7 +32,7 @@ export default function Home() {
         <section className="overflow-hidden">
           <div className={`${wrap} grid items-center gap-12 pb-20 pt-14 lg:grid-cols-[minmax(0,11fr)_minmax(0,13fr)] lg:pt-20`}>
             <div className="enter">
-              <h1 className="text-[clamp(44px,5vw,72px)]">Coaching software for personal trainers and the athletes they train</h1>
+              <h1 className="text-[clamp(40px,4.4vw,64px)]">Coaching software for personal trainers and the athletes they train</h1>
               <p className="mt-6 max-w-[34rem] text-lg text-muted">
                 Plan strength, running and hybrid training, log every set and every split, and see progress
                 the moment it happens. Coaches work on the web, athletes train from their phone.
@@ -104,9 +105,9 @@ export default function Home() {
               <div className="min-w-[720px]"><WeekLanes /></div>
             </div>
             <dl className="mt-12 grid gap-8 border-t border-line pt-10 sm:grid-cols-3">
-              <Total value="12.4" unit="t" label="lifted this week" color="text-ember" />
-              <Total value="38" unit="km" label="run this week" color="text-lane" />
-              <Total value="5:12" unit="/km" label="average easy pace" color="text-turf" />
+              <Total value={12.4} decimals={1} unit="t" label="lifted this week" color="text-ember" />
+              <Total value={38} unit="km" label="run this week" color="text-lane" />
+              <Total value={312} pace unit="/km" label="average easy pace" color="text-turf" />
             </dl>
           </div>
         </section>
@@ -193,12 +194,12 @@ export default function Home() {
   );
 }
 
-function Total({ value, unit, label, color }: { value: string; unit: string; label: string; color: string }) {
+function Total({ value, decimals = 0, pace: isPace, unit, label, color }: { value: number; decimals?: number; pace?: boolean; unit: string; label: string; color: string }) {
   return (
     <div>
       <dt className="sr-only">{label}</dt>
       <dd>
-        <span className={`figure text-[clamp(56px,7vw,96px)] ${color}`}>{value}</span>
+        <NumberTicker value={value} decimals={decimals} as={isPace ? 'pace' : undefined} className={`figure text-[clamp(56px,7vw,96px)] ${color}`} />
         <span className="ml-2 text-xl text-muted">{unit}</span>
         <span className="mt-2 block text-muted">{label}</span>
       </dd>

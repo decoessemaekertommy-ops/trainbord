@@ -4,20 +4,10 @@ import { cssVars } from '@trainbord/tokens';
 import './globals.css';
 
 const text = localFont({
+  src: '../fonts/archivo-latin-wdth-normal.woff2',   // one variable file: weight 100–900, width 62–125%
   variable: '--font-text',
-  src: [
-    { path: '../fonts/barlow-latin-400-normal.woff2', weight: '400' },
-    { path: '../fonts/barlow-latin-500-normal.woff2', weight: '500' },
-    { path: '../fonts/barlow-latin-600-normal.woff2', weight: '600' },
-    { path: '../fonts/barlow-latin-700-normal.woff2', weight: '700' },
-  ],
-});
-const condensed = localFont({
-  variable: '--font-condensed',
-  src: [
-    { path: '../fonts/barlow-condensed-latin-700-normal.woff2', weight: '700' },
-    { path: '../fonts/barlow-condensed-latin-800-normal.woff2', weight: '800' },
-  ],
+  weight: '100 900',
+  display: 'swap',
 });
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -33,13 +23,13 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Trainbord', statusBarStyle: 'black-translucent' },
 };
 
-export const viewport: Viewport = { themeColor: '#0D0F12' };
+export const viewport: Viewport = { themeColor: '#F3F5F1' };
 
 const themeCss = `:root{${cssVars('light')}}[data-theme=dark]{${cssVars('dark')}}`;
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${text.variable} ${condensed.variable} h-full`}>
+    <html lang="en" className={`${text.variable} h-full`}>
       <head>
         <style dangerouslySetInnerHTML={{ __html: themeCss }} />
       </head>

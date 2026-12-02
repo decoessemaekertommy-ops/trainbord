@@ -25,7 +25,7 @@ export function Nav({ role }: { role: Role }) {
       {items.filter((i) => (role === 'coach' && i.coach !== false) || (role === 'athlete' && i.athlete)).map((i) => (
         <li key={i.href}>
           <Link href={i.href} aria-current={(i.href === '/app' ? path === '/app' : path.startsWith(i.href)) ? 'page' : undefined}
-            className="flex min-h-10 items-center whitespace-nowrap rounded-md px-3 text-muted hover:bg-raised hover:text-ink aria-[current=page]:bg-raised aria-[current=page]:font-semibold aria-[current=page]:text-ink">
+            className="flex min-h-10 items-center whitespace-nowrap rounded-md px-3 text-muted hover:bg-raised hover:text-ink aria-[current=page]:bg-volt aria-[current=page]:font-semibold aria-[current=page]:text-volt-ink">
             {i.label}
           </Link>
         </li>
