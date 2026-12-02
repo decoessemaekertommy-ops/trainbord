@@ -14,6 +14,7 @@ const items: { href: string; label: string; athlete?: boolean; coach?: boolean }
   { href: '/app/check-ins', label: 'Check-ins' },
   { href: '/app/messages', label: 'Messages' },
   { href: '/app/nutrition', label: 'Nutrition', athlete: true },
+  { href: '/app/news', label: 'News', athlete: true },
   { href: '/app/generator', label: 'Generator' },
   { href: '/app/settings', label: 'Settings', athlete: true },
 ];

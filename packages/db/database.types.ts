@@ -1072,6 +1072,90 @@ export type Database = {
           },
         ]
       }
+      news_items: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          image_url: string | null
+          lang: string
+          published_at: string
+          source_id: string
+          summary: string
+          title: string
+          url: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          lang: string
+          published_at: string
+          source_id: string
+          summary?: string
+          title: string
+          url: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          lang?: string
+          published_at?: string
+          source_id?: string
+          summary?: string
+          title?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "news_items_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "news_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      news_sources: {
+        Row: {
+          active: boolean
+          category: string
+          exclude: string | null
+          feed_url: string
+          id: string
+          lang: string
+          last_error: string | null
+          last_ok_at: string | null
+          name: string
+          site_url: string
+        }
+        Insert: {
+          active?: boolean
+          category: string
+          feed_url: string
+          id: string
+          lang: string
+          last_error?: string | null
+          last_ok_at?: string | null
+          name: string
+          site_url: string
+        }
+        Update: {
+          active?: boolean
+          category?: string
+          feed_url?: string
+          id?: string
+          lang?: string
+          last_error?: string | null
+          last_ok_at?: string | null
+          name?: string
+          site_url?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           attachments: Json
@@ -2207,6 +2291,10 @@ export type Database = {
       accept_client_invite: { Args: { p_token: string }; Returns: Json }
       accept_coach_invite: { Args: { p_token: string }; Returns: string }
       book_class: { Args: { p_class: string }; Returns: Json }
+      news_mix: {
+        Args: { p_lang?: string; p_offset?: number; p_limit?: number }
+        Returns: { id: string; url: string; title: string; summary: string; image_url: string | null; published_at: string; category: string; lang: string; source_name: string }[]
+      }
       cancel_booking: { Args: { p_class: string; p_athlete?: string }; Returns: Json }
       add_diary_item: {
         Args: {

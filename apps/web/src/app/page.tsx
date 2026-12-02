@@ -19,6 +19,7 @@ export default function Home() {
             <li><a className="hover:text-ink" href="#athletes">For athletes</a></li>
             <li><a className="hover:text-ink" href="#hybrid">Hybrid training</a></li>
             <li><a className="hover:text-ink" href="#faq">Questions</a></li>
+            <li><Link className="hover:text-ink" href="/news">News</Link></li>
           </ul>
           <div className="flex items-center gap-2">
             <Link href="/login" className="btn btn-quiet max-sm:hidden">Sign in</Link>
