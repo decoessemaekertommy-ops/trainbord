@@ -988,6 +988,90 @@ export type Database = {
         }
         Relationships: []
       }
+      group_classes: {
+        Row: {
+          booked: number
+          capacity: number
+          coach_id: string
+          created_at: string
+          ends_at: string
+          format: string
+          id: string
+          info: string
+          location: string
+          starts_at: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          booked?: number
+          capacity: number
+          coach_id?: string
+          created_at?: string
+          ends_at: string
+          format: string
+          id?: string
+          info?: string
+          location?: string
+          starts_at: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          booked?: number
+          capacity?: number
+          coach_id?: string
+          created_at?: string
+          ends_at?: string
+          format?: string
+          id?: string
+          info?: string
+          location?: string
+          starts_at?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      class_bookings: {
+        Row: {
+          athlete_id: string
+          class_id: string
+          created_at: string
+          id: string
+          workout_id: string | null
+        }
+        Insert: {
+          athlete_id: string
+          class_id: string
+          created_at?: string
+          id?: string
+          workout_id?: string | null
+        }
+        Update: {
+          athlete_id?: string
+          class_id?: string
+          created_at?: string
+          id?: string
+          workout_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_bookings_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_bookings_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "group_classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           attachments: Json
@@ -2122,6 +2206,8 @@ export type Database = {
     Functions: {
       accept_client_invite: { Args: { p_token: string }; Returns: Json }
       accept_coach_invite: { Args: { p_token: string }; Returns: string }
+      book_class: { Args: { p_class: string }; Returns: Json }
+      cancel_booking: { Args: { p_class: string; p_athlete?: string }; Returns: Json }
       add_diary_item: {
         Args: {
           p_amount: number

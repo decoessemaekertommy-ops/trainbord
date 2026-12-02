@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { programMd } from '@trainbord/core/obsidian';
 import { ObsidianButton } from '@/components/obsidian';
 import { isoDay, kindBar } from '@/lib/data';
-import { type Assignment, type Linked, type PlanWorkout, sessionFor, startProgramWorkout } from '@/lib/program';
+import { type Assignment, type Linked, type PlanWorkout, sessionFor, startProgramWorkout, suggestedDay } from '@/lib/program';
 import { supabase } from '@/lib/supabase';
 
 // An athlete's assigned program: every week and workout, what is done, and a Start button for each workout.
@@ -95,7 +95,7 @@ function Program() {
       {d.plan.description && <p className="mt-6 max-w-[70ch] whitespace-pre-wrap text-muted">{d.plan.description}</p>}
 
       <h2 className="mt-10 text-[28px]">Weeks</h2>
-      <p className="mt-1 text-sm text-muted">Do the workouts in order when you can. Doing one on another day is fine.</p>
+      <p className="mt-1 text-sm text-muted">Your program is in your <Link href="/app/calendar" className="underline underline-offset-4">calendar</Link>: plan each workout on a day and time that suit you, or start it right away. Doing them in order works best.</p>
       <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Week">
         {weeks.map((wk) => {
           const list = d.workouts.filter((w) => w.week === wk);
@@ -118,8 +118,11 @@ function Program() {
               <span className="w-10 shrink-0 text-sm text-muted">{w.day ? DAY[w.day - 1] : ''}</span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{w.title}</span>
-                <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, label].filter(Boolean).join(' · ')}</span>
+                <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, label, s?.status === 'planned' && s.scheduled_at && new Date(s.scheduled_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ')}</span>
               </span>
+              {(!s || s.status === 'skipped') && (
+                <Link href={`/app/calendar?w=${isoDay(suggestedDay(d.a.start_date, w))}`} className="btn btn-quiet">Plan</Link>
+              )}
               {s?.status === 'completed'
                 ? <Link href={`/app/workout?id=${s.id}`} className="btn btn-quiet">View</Link>
                 : <button onClick={() => start(w)} disabled={!!busy} className="btn btn-quiet">{busy === w.id ? 'Starting…' : s && s.status !== 'skipped' ? 'Continue' : 'Start'}</button>}

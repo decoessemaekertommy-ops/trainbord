@@ -1,0 +1,232 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { Modal } from '@/components/modal';
+import { type ClassFormat, classFormats, classTitle, fullName, isoDay } from '@/lib/data';
+import { bookingError } from '@/lib/classes';
+import { useRole } from '@/lib/role';
+import { supabase } from '@/lib/supabase';
+
+// Group classes: group training, spinning and Swiss Jump.
+// Coaches publish a class with a time, place and number of places; only their own athletes see it and book a place.
+// A booking puts the class in the athlete's calendar and in the coach's; the free places update live.
+
+type Cls = { id: string; format: ClassFormat; title: string; starts_at: string; ends_at: string; location: string; capacity: number; booked: number; info: string };
+type Booking = { class_id: string; athlete_id: string; created_at: string; athletes: { first_name: string; last_name: string } | null };
+const SEL = 'id, format, title, starts_at, ends_at, location, capacity, booked, info';
+const hhmm = (t: string) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const dayLabel = (t: string) => new Date(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+export default function Page() {
+  const coach = useRole() === 'coach';
+  const [list, setList] = useState<Cls[] | null>(null);
+  const [past, setPast] = useState(false);
+  const [bookings, setBookings] = useState<Booking[]>([]);   // coach: who booked; athlete: own bookings
+  const [edit, setEdit] = useState<Cls | 'new' | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const [v, setV] = useState(0);
+  const reload = () => setV((x) => x + 1);
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const now = new Date(), from = new Date(now.getTime() - 30 * 864e5);
+      let q = supabase.from('group_classes').select(SEL);
+      q = past ? q.gte('starts_at', from.toISOString()).lt('starts_at', now.toISOString()).order('starts_at', { ascending: false })
+        : q.gte('ends_at', now.toISOString()).order('starts_at');
+      const { data, error } = await q.limit(100);
+      const ids = (data ?? []).map((c) => c.id);
+      const b = ids.length
+        ? await supabase.from('class_bookings').select('class_id, athlete_id, created_at, athletes(first_name, last_name)').in('class_id', ids).order('created_at')
+        : { data: [] };
+      if (!live) return;
+      if (error) setError('The classes could not be loaded. Reload the page to try again.');
+      setList((data as Cls[] | null) ?? []);
+      setBookings((b.data as Booking[] | null) ?? []);
+    })();
+    return () => { live = false; };
+  }, [past, v]);
+
+  // places taken change live while someone else books
+  useEffect(() => {
+    const ch = supabase.channel('classes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'group_classes' }, () => setV((x) => x + 1))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'class_bookings' }, () => setV((x) => x + 1)).subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, []);
+
+  async function rpc(id: string, fn: 'book_class' | 'cancel_booking', args: Record<string, string>) {
+    setBusy(id); setError('');
+    const { error } = await supabase.rpc(fn, args as never);
+    setBusy('');
+    if (error) setError(bookingError(error.message));
+    reload();
+  }
+  async function remove(c: Cls) {
+    const n = c.booked ? ` ${c.booked} booked athlete${c.booked > 1 ? 's lose' : ' loses'} their place.` : '';
+    if (!confirm(`Delete ${classTitle(c)} on ${dayLabel(c.starts_at)}?${n}`)) return;
+    const { error } = await supabase.from('group_classes').delete().eq('id', c.id);
+    if (error) setError('The class could not be deleted.');
+    reload();
+  }
+
+  // group by day
+  const days = new Map<string, Cls[]>();
+  for (const c of list ?? []) { const k = isoDay(new Date(c.starts_at)); days.set(k, [...(days.get(k) ?? []), c]); }
+
+  return (
+    <>
+      <title>Classes · Trainbord</title>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[clamp(40px,5vw,56px)]">Classes</h1>
+          <p className="mt-1 max-w-[62ch] text-muted">
+            {coach ? 'Group training, spinning and Swiss Jump. Your athletes see the classes you publish here and book a place themselves.'
+              : 'Group training, spinning and Swiss Jump from your coach. Book a place and the class goes into your calendar.'}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/app/calendar" className="btn btn-quiet">Calendar</Link>
+          {coach && <button className="btn btn-primary" onClick={() => setEdit('new')}>New class</button>}
+        </div>
+      </div>
+
+      <div className="mt-6 flex gap-1.5" role="tablist" aria-label="Which classes">
+        {[[false, 'Coming up'], [true, 'Past 30 days']].map(([p, l]) => (
+          <button key={String(p)} role="tab" aria-selected={past === p} onClick={() => setPast(p as boolean)}
+            className={`min-h-10 rounded-md border px-3 text-sm ${past === p ? 'border-ink bg-ink text-surface' : 'border-line bg-surface hover:border-muted'}`}>{l as string}</button>
+        ))}
+      </div>
+      {error && <p role="alert" className="mt-4 text-danger">{error}</p>}
+
+      {list === null ? <p className="mt-6 text-muted">Loading classes…</p>
+        : !list.length ? (
+          <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4 text-muted">
+            {past ? 'No classes in the past 30 days.' : coach ? 'No classes planned. Publish one with New class.' : 'Your coach has no classes planned right now. New ones appear here.'}
+          </p>
+        ) : (
+          <div className="mt-6 space-y-8">
+            {[...days].map(([k, cs]) => (
+              <section key={k} aria-label={dayLabel(cs[0].starts_at)}>
+                <h2 className="text-xl">{dayLabel(cs[0].starts_at)}</h2>
+                <ul className="mt-3 grid gap-3 lg:grid-cols-2">
+                  {cs.map((c) => {
+                    const who = bookings.filter((b) => b.class_id === c.id);
+                    const mine = !coach && who.length > 0;    // an athlete only sees their own booking
+                    const left = c.capacity - c.booked, started = new Date(c.starts_at).getTime() <= Date.now();
+                    return (
+                      <li key={c.id} id={`c-${c.id}`} className="rounded-lg border border-line bg-surface p-5 target:border-ember">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <p className="text-lg font-semibold">{classTitle(c)}</p>
+                            <p className="text-sm text-muted">
+                              {hhmm(c.starts_at)}–{hhmm(c.ends_at)}{c.location ? ` · ${c.location}` : ''}{c.title ? ` · ${classFormats.find((f) => f.v === c.format)?.l}` : ''}
+                            </p>
+                          </div>
+                          {mine && <span className="rounded-full bg-turf/20 px-3 py-1 text-sm font-semibold text-turf">Booked</span>}
+                        </div>
+                        <div className="mt-4">
+                          <div className="h-2 rounded-full bg-raised" aria-hidden="true">
+                            <div className={`h-full rounded-full ${left ? 'bg-ember' : 'bg-muted'}`} style={{ width: `${(c.booked / c.capacity) * 100}%` }} />
+                          </div>
+                          <p className="mt-1 text-sm text-muted" aria-live="polite">{c.booked} of {c.capacity} places taken · {left ? `${left} free` : 'full'}</p>
+                        </div>
+                        {c.info && <p className="mt-3 whitespace-pre-wrap text-sm">{c.info}</p>}
+
+                        {coach && (
+                          <>
+                            <h3 className="mt-4 text-sm font-semibold">Booked ({who.length})</h3>
+                            {who.length ? (
+                              <ul className="mt-1 divide-y divide-line rounded-md border border-line">
+                                {who.map((b) => (
+                                  <li key={b.athlete_id} className="flex min-h-10 items-center justify-between gap-3 px-3 text-sm">
+                                    <span>{fullName(b.athletes)}</span>
+                                    <button disabled={!!busy} onClick={() => confirm(`Remove ${fullName(b.athletes)} from this class?`) && rpc(c.id, 'cancel_booking', { p_class: c.id, p_athlete: b.athlete_id })}
+                                      className="text-muted underline underline-offset-4 hover:text-danger">Remove</button>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : <p className="mt-1 text-sm text-muted">Nobody yet.</p>}
+                            <div className="mt-4 flex gap-2">
+                              <button className="btn btn-quiet" onClick={() => setEdit(c)}>Edit</button>
+                              <button className="btn btn-quiet text-danger" onClick={() => remove(c)}>Delete</button>
+                            </div>
+                          </>
+                        )}
+                        {!coach && !started && (
+                          <div className="mt-4">
+                            {mine
+                              ? <button className="btn btn-quiet" disabled={busy === c.id} onClick={() => confirm('Cancel your booking? Your place goes to someone else.') && rpc(c.id, 'cancel_booking', { p_class: c.id })}>{busy === c.id ? 'Cancelling…' : 'Cancel my booking'}</button>
+                              : left > 0
+                                ? <button className="btn btn-primary" disabled={busy === c.id} onClick={() => rpc(c.id, 'book_class', { p_class: c.id })}>{busy === c.id ? 'Booking…' : 'Book my place'}</button>
+                                : <p className="text-sm font-semibold text-muted">Full</p>}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
+        )}
+
+      {edit && <ClassForm c={edit === 'new' ? null : edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); reload(); }} />}
+    </>
+  );
+}
+
+function ClassForm({ c, onClose, onDone }: { c: Cls | null; onClose: () => void; onDone: () => void }) {
+  const [tomorrow] = useState(() => new Date(Date.now() + 864e5));
+  const [format, setFormat] = useState<ClassFormat>(c?.format ?? 'group');
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+
+  async function save(form: FormData) {
+    const day = String(form.get('day')), start = new Date(`${day}T${form.get('start')}`), end = new Date(`${day}T${form.get('end')}`);
+    if (!(end > start)) return setError('The end time must be after the start time.');
+    if (!c && start.getTime() <= Date.now()) return setError('Choose a moment in the future.');
+    const capacity = Number(form.get('capacity'));
+    if (c && capacity < c.booked) return setError(`${c.booked} athletes already booked. The number of places cannot be lower.`);
+    const row = {
+      format, title: String(form.get('title') ?? '').trim(), starts_at: start.toISOString(), ends_at: end.toISOString(),
+      location: String(form.get('location') ?? '').trim(), capacity, info: String(form.get('info') ?? '').trim(),
+    };
+    setPending(true); setError('');
+    const { error } = c ? await supabase.from('group_classes').update(row).eq('id', c.id) : await supabase.from('group_classes').insert(row);
+    setPending(false);
+    if (error) return setError(error.message.includes('capacity') ? 'The number of places cannot be lower than the bookings.' : 'The class could not be saved. Check the fields and try again.');
+    onDone();
+  }
+
+  return (
+    <Modal title={c ? 'Edit class' : 'New class'} onClose={onClose}>
+      <form action={save} className="grid gap-4 sm:grid-cols-2">
+        <fieldset className="sm:col-span-2">
+          <legend className="mb-1.5 text-sm">Type</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {classFormats.map((f) => (
+              <label key={f.v} className="flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-line bg-raised px-2 text-center text-sm font-semibold has-checked:border-ember has-checked:bg-ember-soft has-focus-visible:ring-2 has-focus-visible:ring-ember">
+                <input type="radio" name="format" value={f.v} checked={format === f.v} onChange={() => setFormat(f.v)} className="sr-only" />{f.l}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Title <span className="text-muted">(optional)</span></span>
+          <input name="title" maxLength={120} defaultValue={c?.title} placeholder={classFormats.find((f) => f.v === format)?.l} className="field" /></label>
+        <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Date</span>
+          <input name="day" type="date" required defaultValue={isoDay(c ? new Date(c.starts_at) : tomorrow)} className="field" /></label>
+        <label><span className="mb-1.5 block text-sm">Start</span><input name="start" type="time" required step={300} defaultValue={c ? hhmm(c.starts_at) : '19:00'} className="field" /></label>
+        <label><span className="mb-1.5 block text-sm">End</span><input name="end" type="time" required step={300} defaultValue={c ? hhmm(c.ends_at) : '20:00'} className="field" /></label>
+        <label><span className="mb-1.5 block text-sm">Location</span><input name="location" maxLength={120} defaultValue={c?.location} placeholder="e.g. Studio 2" className="field" /></label>
+        <label><span className="mb-1.5 block text-sm">Places</span><input name="capacity" type="number" required min={Math.max(1, c?.booked ?? 1)} max={200} defaultValue={c?.capacity ?? 12} className="field" /></label>
+        <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Extra information <span className="text-muted">(optional)</span></span>
+          <textarea name="info" maxLength={2000} rows={3} defaultValue={c?.info} placeholder="What to bring, level, where to meet…" className="field" /></label>
+        {c && c.booked > 0 && <p className="text-sm text-muted sm:col-span-2">{c.booked} athletes booked. A new time moves the class in their calendars.</p>}
+        {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
+        <button className="btn btn-primary sm:col-span-2" disabled={pending}>{pending ? 'Saving…' : c ? 'Save changes' : 'Publish class'}</button>
+      </form>
+    </Modal>
+  );
+}

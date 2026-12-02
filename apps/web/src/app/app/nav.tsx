@@ -8,6 +8,7 @@ const items: { href: string; label: string; athlete?: boolean; coach?: boolean }
   { href: '/app', label: 'Home', athlete: true },
   { href: '/app/athletes', label: 'Athletes' },
   { href: '/app/calendar', label: 'Calendar', athlete: true },
+  { href: '/app/classes', label: 'Classes', athlete: true },
   { href: '/app/progress', label: 'Progress', athlete: true, coach: false },
   { href: '/app/programs', label: 'Programs' },
   { href: '/app/check-ins', label: 'Check-ins' },

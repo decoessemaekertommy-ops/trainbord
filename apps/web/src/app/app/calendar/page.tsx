@@ -4,24 +4,34 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { byProgramOrder, programProgress, programWeek, workoutLabel } from '@trainbord/core/progress';
 import { Modal } from '@/components/modal';
-import { type AthleteOption, type Format, type Kind, formatLabel, formats, fullName, isoDay, kindBorder, kinds, myAthletes, waNumber } from '@/lib/data';
+import { type AthleteOption, type Format, type Kind, classTitle, formatLabel, formats, fullName, isoDay, kindBorder, kinds, myAthletes, waNumber } from '@/lib/data';
+import { bookingError } from '@/lib/classes';
+import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, sessionFor, startProgramWorkout, suggestedDay } from '@/lib/program';
 import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
 import { supabase, userId } from '@/lib/supabase';
 
 // Same agenda as the original Trainbord app: 24-hour week grid that opens around the current hour,
 // tap an empty hour to plan, overlapping sessions side by side, a list per day on phones, reminders for tomorrow.
-// Coaches see everything they planned; athletes see the same sessions (their own rows), read-only and live.
+// Coaches see everything they planned; athletes see the same sessions (their own rows), live.
+// Athletes also see their program: open program workouts sit on their suggested day until the athlete plans them
+// at a moment that suits them. PT, duo and group sessions are planned by the coach only; group classes are
+// published on the Classes page and booked by the athletes, and show up here once booked (or open to book).
 
 type Athlete = { first_name: string; last_name: string; phone: string; email: string };
 type Session = {
-  id: string; group_id: string | null; format: string; title: string; kind: Kind; status: string; scheduled_at: string;
+  id: string; athlete_id: string; plan_workout_id: string | null; group_id: string | null; format: string; title: string; kind: Kind; status: string; scheduled_at: string;
   ended_at: string | null; started_at: string | null; planned_minutes: number;
   athletes: Athlete | null; workout_exercises: { exercise_name: string; position: number }[];
   plan_workouts: { week: number; day: number | null; title: string; plans: { title: string; duration_weeks: number | null } | null } | null;
 };
-/** One block in the calendar: a single session, or all rows of a duo/group session. */
-type Unit = { key: string; s: Session; all: Session[] };
+/** A group class the coach published (group training, spinning, Swiss Jump). */
+type Cls = { id: string; format: string; title: string; starts_at: string; ends_at: string; location: string; capacity: number; booked: number; info: string };
+/** One block in the calendar: a single session, or all rows of a duo/group session. A class nobody booked has no rows (all = []). */
+type Unit = { key: string; s: Session; all: Session[]; cls?: Cls };
+/** A program workout the athlete has not planned yet. */
+type Todo = { a: Assignment; pw: PlanWorkout; plan: string; day: string };
+type Mine = { assigns: (Assignment & { plans: { title: string; duration_weeks: number | null } | null })[]; workouts: PlanWorkout[]; linked: (Linked & { assignment_id: string | null })[] };
 type Template = { id: string; plan_id: string; week: number; day: number | null; position: number; title: string; kind: Kind; est_minutes: number | null };
 type PlanRow = { id: string; title: string; duration_weeks: number | null };
 type Assign = { id: string; athlete_id: string; plan_id: string; start_date: string };
@@ -32,7 +42,7 @@ type Ev = { u: Unit; st: number; en: number; lane: number; lanes: number };
 
 const PX = 52;                       // pixels per hour
 const HOURS = [...Array(24).keys()];
-const SEL = 'id, group_id, format, title, kind, status, scheduled_at, started_at, ended_at, planned_minutes, athletes(first_name, last_name, phone, email), workout_exercises(exercise_name, position), plan_workouts(week, day, title, plans(title, duration_weeks))';
+const SEL = 'id, athlete_id, plan_workout_id, group_id, format, title, kind, status, scheduled_at, started_at, ended_at, planned_minutes, athletes(first_name, last_name, phone, email), workout_exercises(exercise_name, position), plan_workouts(week, day, title, plans(title, duration_weeks))';
 const monday = (d: Date) => { const m = new Date(d); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; };
 const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const hhmm = (t: number | string | Date) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -47,16 +57,26 @@ function lanes(list: Omit<Ev, 'lane' | 'lanes'>[]): Ev[] {
   return out;
 }
 
-/** Rows of one duo or group session (same group_id) become one block. */
-function units(list: Session[]): Unit[] {
+/** Rows of one duo or group session (same group_id) become one block; a class shows even before anyone booked it. */
+function units(list: Session[], classes: Cls[]): Unit[] {
   const by = new Map<string, Session[]>();
   for (const s of list) { const k = s.group_id ?? s.id; by.set(k, [...(by.get(k) ?? []), s]); }
-  return [...by].map(([key, all]) => ({ key, s: all[0], all }));
+  const cl = new Map(classes.map((c) => [c.id, c]));
+  const out: Unit[] = [...by].map(([key, all]) => ({ key, s: all[0], all, cls: cl.get(key) }));
+  for (const c of classes) if (!by.has(c.id)) out.push({ key: c.id, all: [], cls: c, s: classSession(c) });
+  return out;
 }
+const classMinutes = (c: Cls) => Math.round((new Date(c.ends_at).getTime() - new Date(c.starts_at).getTime()) / 60e3);
+const classSession = (c: Cls): Session => ({
+  id: c.id, athlete_id: '', plan_workout_id: null, group_id: c.id, format: c.format, title: classTitle(c), kind: 'conditioning', status: 'planned',
+  scheduled_at: c.starts_at, started_at: null, ended_at: null, planned_minutes: classMinutes(c), athletes: null, workout_exercises: [], plan_workouts: null,
+});
 
 /** Who is in it, as short as fits a calendar block. */
 function who(u: Unit, coach: boolean) {
-  if (!coach) return formatLabel(u.s.format);
+  if (u.cls) return `${classTitle(u.cls)} · ${u.cls.booked}/${u.cls.capacity}`;
+  if (!coach) return u.s.format === 'self' ? u.s.title : formatLabel(u.s.format);
+  if (u.s.format === 'self') return `${u.s.athletes?.first_name ?? 'Athlete'} (own)`;
   if (u.s.format === 'pt') return u.s.athletes?.first_name ?? 'Athlete';
   if (u.all.length <= 2) return u.all.map((x) => x.athletes?.first_name ?? 'Athlete').join(' & ');
   return `${formats.find((f) => f.v === u.s.format)?.short ?? 'Group'} · ${u.all.length}`;
@@ -74,6 +94,10 @@ function Calendar() {
   const monKey = isoDay(mon);
   const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
   const [sessions, setSessions] = useState<Session[] | null>(null);
+  const [classes, setClasses] = useState<Cls[]>([]);
+  const [mine, setMine] = useState<Mine | null>(null);           // athlete: their programs
+  const [showOwn, setShowOwn] = useState(false);                // coach: also show the athletes' own training
+  const [planOwn, setPlanOwn] = useState<{ at: string; todo?: Todo } | null>(null);   // athlete plans a program workout
   const [tomorrow, setTomorrow] = useState<Session[]>([]);
   const [athletes, setAthletes] = useState<AthleteOption[]>([]);
   const [programs, setPrograms] = useState<Programs>({ plans: [], templates: [], assigns: [], links: [] });
@@ -93,22 +117,47 @@ function Calendar() {
       const [col, id] = coach ? ['coach_id', await userId()] : ['athlete_id', await myAthleteId().catch(() => '')];
       const from = new Date(`${monKey}T00:00`);
       const t0 = new Date(); t0.setHours(0, 0, 0, 0); const tm = addDays(t0, 1);
-      const [week, tom] = await Promise.all([
-        supabase.from('workouts').select(SEL).eq(col, id).gte('scheduled_at', from.toISOString()).lt('scheduled_at', addDays(from, 7).toISOString()).order('scheduled_at'),
-        coach ? supabase.from('workouts').select(SEL).eq(col, id).eq('status', 'planned').gte('scheduled_at', tm.toISOString()).lt('scheduled_at', addDays(tm, 1).toISOString()).order('scheduled_at')
+      let wq = supabase.from('workouts').select(SEL).eq(col, id).gte('scheduled_at', from.toISOString()).lt('scheduled_at', addDays(from, 7).toISOString());
+      if (coach && !showOwn) wq = wq.neq('format', 'self');
+      const [week, tom, cls] = await Promise.all([
+        wq.order('scheduled_at'),
+        coach ? supabase.from('workouts').select(SEL).eq(col, id).neq('format', 'self').eq('status', 'planned').gte('scheduled_at', tm.toISOString()).lt('scheduled_at', addDays(tm, 1).toISOString()).order('scheduled_at')
           : Promise.resolve({ data: [] }),
+        // classes: the coach's own; for an athlete the classes of their coaches (row-level security decides)
+        supabase.from('group_classes').select('id, format, title, starts_at, ends_at, location, capacity, booked, info')
+          .gte('starts_at', from.toISOString()).lt('starts_at', addDays(from, 7).toISOString()).order('starts_at'),
       ]);
       if (!live) return;
       if (week.error) setError('The calendar could not be loaded. Reload the page to try again.');
       setSessions((week.data as Session[] | null) ?? []);
+      setClasses((cls.data as Cls[] | null) ?? []);
       setTomorrow((tom.data as Session[] | null) ?? []);
     })();
     return () => { live = false; };
-  }, [monKey, v, coach]);
+  }, [monKey, v, coach, showOwn]);
+
+  // athlete: active programs, their workouts and which of them are planned or done
+  useEffect(() => {
+    if (coach) return;
+    let live = true;
+    (async () => {
+      const { data: assigns } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, plans(title, duration_weeks)').eq('status', 'active');
+      const list = (assigns ?? []) as Mine['assigns'];
+      if (!list.length) { if (live) setMine({ assigns: [], workouts: [], linked: [] }); return; }
+      const [w, l] = await Promise.all([
+        supabase.from('plan_workouts').select('id, plan_id, week, day, position, title, kind, est_minutes, notes').in('plan_id', list.map((a) => a.plan_id)),
+        supabase.from('workouts').select('id, plan_workout_id, assignment_id, status, scheduled_at').in('assignment_id', list.map((a) => a.id)),
+      ]);
+      if (live) setMine({ assigns: list, workouts: ((w.data ?? []) as (PlanWorkout & { plan_id: string })[]).sort(byProgramOrder), linked: (l.data ?? []) as Mine['linked'] });
+    })();
+    return () => { live = false; };
+  }, [coach, v]);
 
   // the coach's and the athlete's calendars are the same rows: changes on either side show up live
   useEffect(() => {
-    const ch = supabase.channel('calendar').on('postgres_changes', { event: '*', schema: 'public', table: 'workouts' }, () => setV((x) => x + 1)).subscribe();
+    const ch = supabase.channel('calendar')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'workouts' }, () => setV((x) => x + 1))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'group_classes' }, () => setV((x) => x + 1)).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, []);
 
@@ -143,12 +192,37 @@ function Calendar() {
   }, [monKey]);
 
   const today = isoDay(new Date(now));
-  const evs = units(sessions ?? []).map((u) => {
+  // athlete: program workouts not planned yet, on the day they fall on by default
+  const todos: Todo[] = [];
+  for (const a of mine?.assigns ?? []) {
+    const ws = (mine!.workouts as (PlanWorkout & { plan_id: string })[]).filter((w) => w.plan_id === a.plan_id);
+    const by = sessionFor(mine!.linked.filter((l) => l.assignment_id === a.id));
+    for (const pw of ws) {
+      const st = by.get(pw.id)?.status;
+      if (!st || st === 'skipped') todos.push({ a, pw, plan: a.plans?.title ?? 'Program', day: isoDay(suggestedDay(a.start_date, pw)) });
+    }
+  }
+  const behind = todos.filter((t) => t.day < monKey);
+  const todoOn = (key: string) => todos.filter((t) => t.day === key);
+  const progressOf = (a: Mine['assigns'][number]) => {
+    const ws = (mine?.workouts as (PlanWorkout & { plan_id: string })[] | undefined ?? []).filter((w) => w.plan_id === a.plan_id);
+    const by = sessionFor((mine?.linked ?? []).filter((l) => l.assignment_id === a.id));
+    return { total: ws.length, done: ws.filter((w) => by.get(w.id)?.status === 'completed').length, planned: ws.filter((w) => ['planned', 'in_progress'].includes(by.get(w.id)?.status ?? '')).length };
+  };
+  const todoChip = (t: Todo) => (
+    <button key={t.pw.id} type="button" onClick={() => setPlanOwn({ at: `${t.day < today ? today : t.day}T18:00`, todo: t })}
+      aria-label={`Not planned yet: ${t.plan}, ${t.pw.title}. Choose when.`}
+      className={`block w-full rounded-md border border-dashed border-line px-2 py-1 text-left text-xs hover:border-ember ${kindBorder[t.pw.kind]}`}>
+      <b className="block truncate">{t.pw.title}</b><span className="block truncate text-muted">Plan it</span>
+    </button>
+  );
+
+  const evs = units(sessions ?? [], classes).map((u) => {
     const s = u.s, st = new Date(s.scheduled_at).getTime();
     const en = s.status === 'completed' && s.ended_at ? Math.max(new Date(s.ended_at).getTime(), st + 15 * 60e3) : st + s.planned_minutes * 60e3;
     return { u, st, en };
   });
-  const nPlan = evs.filter((e) => e.u.s.status === 'planned').length, nDone = evs.filter((e) => e.u.s.status === 'completed').length;
+  const nPlan = evs.filter((e) => e.u.s.status === 'planned' && e.u.all.length).length, nDone = evs.filter((e) => e.u.s.status === 'completed').length;
   const last = days[6];
   const range = `${mon.toLocaleDateString('en-GB', { day: 'numeric', month: mon.getMonth() === last.getMonth() ? undefined : 'short' })} – ${last.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`;
   const go = (d: Date) => router.push(`/app/calendar?w=${isoDay(d)}`);
@@ -157,6 +231,8 @@ function Calendar() {
     return isoDay(d) >= monKey && isoDay(d) <= isoDay(last) ? `${isoDay(d)}T${String(d.getHours()).padStart(2, '0')}:00` : `${monKey}T09:00`;
   };
 
+  // a class the athlete has not booked (yet): shown dashed, with a Book button in its dialog
+  const openClass = (u: Unit) => !!u.cls && u.all.length === 0;
   const evButton = (e: Ev, grid: boolean) => {
     const top = (e.st - new Date(e.st).setHours(0, 0, 0, 0)) / 36e5 * PX;
     const style = grid ? { top, height: Math.max(26, (e.en - e.st) / 36e5 * PX - 3), left: `calc(${(100 * e.lane) / e.lanes}% + 2px)`, width: `calc(${100 / e.lanes}% - 4px)` } : undefined;
@@ -164,7 +240,7 @@ function Calendar() {
     return (
       <button key={e.u.key} type="button" onClick={() => setOpen(e.u)} style={style}
         aria-label={`${status(s.status)}: ${hhmm(e.st)} to ${hhmm(e.en)}, ${formatLabel(s.format)}, ${coach ? e.u.all.map((x) => fullName(x.athletes)).join(', ') + ', ' : ''}${s.title}`}
-        className={`${grid ? 'absolute z-10 overflow-hidden' : 'block w-full'} rounded-md border-l-[3px] bg-raised px-2 py-1 text-left text-xs transition hover:brightness-125 ${kindBorder[s.kind]} ${s.status === 'completed' ? 'opacity-60' : ''}`}>
+        className={`${grid ? 'absolute z-10 overflow-hidden' : 'block w-full'} rounded-md border-l-[3px] px-2 py-1 text-left text-xs transition hover:brightness-125 ${kindBorder[s.kind]} ${s.status === 'completed' ? 'opacity-60' : ''} ${openClass(e.u) ? 'border border-dashed bg-surface' : 'bg-raised'}`}>
         <b className="block truncate text-[13px]">{label}</b>
         <span className="block truncate text-muted">{hhmm(e.st)}{grid ? '' : ` – ${hhmm(e.en)}`} · {s.title}</span>
       </button>
@@ -186,9 +262,49 @@ function Calendar() {
           <label><span className="sr-only">Go to date</span>
             <input type="date" value={monKey} onChange={(e) => e.target.value && go(new Date(`${e.target.value}T12:00`))} className="field w-auto" />
           </label>
+          {coach && <Link className="btn btn-quiet" href="/app/classes">Classes</Link>}
           {coach && <button className="btn btn-primary" onClick={() => setPlanAt(nextSlot())}>Plan session</button>}
         </div>
       </div>
+      {coach && (
+        <label className="mt-3 inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm text-muted">
+          <input type="checkbox" checked={showOwn} onChange={(e) => setShowOwn(e.target.checked)} className="size-4 accent-[var(--ember)]" />
+          Also show the training athletes plan themselves (programs, home workouts)
+        </label>
+      )}
+      {!coach && mine && mine.assigns.length > 0 && (
+        <section className="mt-6 rounded-lg border border-line bg-surface p-5" aria-labelledby="h-prog">
+          <h2 id="h-prog" className="text-2xl">My programs</h2>
+          <p className="mt-1 text-sm text-muted">Your program is in your calendar. Dashed blocks are not planned yet: choose a day and time that suit you.</p>
+          <ul className="mt-3 space-y-3">
+            {mine.assigns.map((a) => {
+              const p = progressOf(a), late = behind.filter((t) => t.a.id === a.id);
+              return (
+                <li key={a.id}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Link href={`/app/program?a=${a.id}`} className="font-semibold underline-offset-4 hover:underline">{a.plans?.title ?? 'Program'}</Link>
+                    <span className="text-sm text-muted">{p.done} of {p.total} done{p.planned ? ` · ${p.planned} planned` : ''} · {p.total - p.done - p.planned} still to plan</span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 rounded-full bg-raised" aria-hidden="true"><div className="h-full rounded-full bg-turf" style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} /></div>
+                  {late.length > 0 && (
+                    <div className="mt-2">
+                      <p className="text-sm">From earlier weeks, not planned yet:</p>
+                      <div className="mt-1 flex flex-wrap gap-2">
+                        {late.slice(0, 6).map((t) => (
+                          <button key={t.pw.id} onClick={() => setPlanOwn({ at: `${today}T18:00`, todo: t })} className="btn btn-quiet min-h-9 px-3 text-sm">
+                            Week {t.pw.week} · {t.pw.title}
+                          </button>
+                        ))}
+                        {late.length > 6 && <span className="self-center text-sm text-muted">+{late.length - 6} more</span>}
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       {error && <p role="alert" className="mt-4 text-danger">{error}</p>}
 
       {coach && tomorrow.length > 0 && (
@@ -216,18 +332,25 @@ function Calendar() {
       )}
 
       <p className="mt-6 text-sm text-muted max-md:hidden">
-        {coach ? 'Click an empty hour to plan a session there. Click a session to see it.' : 'Your coach plans your sessions. Changes appear here right away. Click a session to see it.'}
+        {coach ? 'Click an empty hour to plan a session there. Click a session to see it. Dashed blocks are classes nobody booked yet.'
+          : 'Click an empty hour to plan a program workout there. Your coach plans PT and duo sessions; you book classes yourself (dashed blocks).'}
       </p>
 
       {/* week grid (tablet and desktop) */}
       <div ref={scroller} className="mt-3 h-[min(70dvh,760px)] overflow-y-auto rounded-lg border border-line max-md:hidden">
         <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))]">
-          <div className="sticky top-0 z-20 border-b border-line bg-ground" />
+          <div className="sticky top-0 z-20 h-11 border-b border-line bg-ground" />
           {days.map((d) => (
-            <div key={isoDay(d)} className={`sticky top-0 z-20 border-b border-l border-line bg-ground py-2 text-center ${isoDay(d) === today ? 'text-ember' : ''}`}>
+            <div key={isoDay(d)} className={`sticky top-0 z-20 flex h-11 items-center justify-center gap-1 border-b border-l border-line bg-ground text-center ${isoDay(d) === today ? 'text-ember' : ''}`}>
               <span className="text-xs text-muted">{d.toLocaleDateString('en-GB', { weekday: 'short' })}</span> <b className="figure text-xl">{d.getDate()}</b>
             </div>
           ))}
+          {!coach && todos.some((t) => t.day >= monKey && t.day <= isoDay(last)) && (
+            <>
+              <div className="sticky top-11 z-20 border-b border-line bg-ground py-2 pr-2 text-right text-xs text-muted">To plan</div>
+              {days.map((d) => <div key={isoDay(d)} className="sticky top-11 z-20 space-y-1 border-b border-l border-line bg-ground p-1">{todoOn(isoDay(d)).map(todoChip)}</div>)}
+            </>
+          )}
           <div>{HOURS.map((h) => <span key={h} style={{ height: PX }} className="block pr-2 text-right text-xs tabular-nums text-muted">{String(h).padStart(2, '0')}:00</span>)}</div>
           {days.map((d) => {
             const key = isoDay(d);
@@ -237,9 +360,10 @@ function Calendar() {
                 {HOURS.map((h) => {
                   const at = new Date(d); at.setHours(h, 0, 0, 0);
                   const past = at.getTime() + 36e5 <= now;
-                  return past || !coach
+                  const hour = `${key}T${String(h).padStart(2, '0')}:00`;
+                  return past
                     ? <div key={h} style={{ height: PX }} className="border-t border-line/60" aria-hidden="true" />
-                    : <button key={h} type="button" style={{ height: PX }} onClick={() => setPlanAt(`${key}T${String(h).padStart(2, '0')}:00`)}
+                    : <button key={h} type="button" style={{ height: PX }} onClick={() => (coach ? setPlanAt(hour) : setPlanOwn({ at: hour }))}
                         aria-label={`Plan on ${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} at ${String(h).padStart(2, '0')}:00`}
                         className="block w-full border-t border-line/60 hover:bg-raised" />;
                 })}
@@ -259,10 +383,12 @@ function Calendar() {
             <li key={key} className={`rounded-lg border p-3 ${key === today ? 'border-ember' : 'border-line'}`}>
               <div className="flex items-center justify-between">
                 <b>{d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</b>
-                {coach && key >= today && <button className="btn btn-quiet min-h-9 px-3 text-sm" onClick={() => setPlanAt(`${key}T09:00`)}>+ Plan</button>}
+                {key >= today && <button className="btn btn-quiet min-h-9 px-3 text-sm" onClick={() => (coach ? setPlanAt(`${key}T09:00`) : setPlanOwn({ at: `${key}T18:00` }))}>+ Plan</button>}
               </div>
               <div className="mt-2 space-y-1.5">
-                {dayEv.length ? dayEv.map((e) => evButton({ ...e, lane: 0, lanes: 1 }, false)) : <p className="text-sm text-muted">Nothing planned</p>}
+                {dayEv.map((e) => evButton({ ...e, lane: 0, lanes: 1 }, false))}
+                {!coach && todoOn(key).map(todoChip)}
+                {!dayEv.length && !(!coach && todoOn(key).length) && <p className="text-sm text-muted">Nothing planned</p>}
               </div>
             </li>
           );
@@ -271,6 +397,7 @@ function Calendar() {
 
       {planAt && <PlanDialog at={planAt} athletes={athletes} programs={programs} onClose={() => setPlanAt(null)} onDone={() => { setPlanAt(null); reload(); }} />}
       {open && <SessionDialog u={open} coach={coach} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); reload(); }} />}
+      {planOwn && <OwnPlanDialog at={planOwn.at} todo={planOwn.todo} todos={todos} onClose={() => setPlanOwn(null)} onDone={() => { setPlanOwn(null); reload(); }} />}
     </>
   );
 }
@@ -374,7 +501,7 @@ function PlanDialog({ at, athletes, programs, onClose, onDone }: { at: string; a
         <form action={plan} className="grid gap-4 sm:grid-cols-2">
           <fieldset className="sm:col-span-2">
             <legend className="mb-1.5 text-sm">Session</legend>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {formats.map((f) => (
                 <label key={f.v} className="flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-line bg-raised px-2 text-center text-sm font-semibold has-checked:border-ember has-checked:bg-ember-soft has-focus-visible:ring-2 has-focus-visible:ring-ember">
                   <input type="radio" name="format" value={f.v} checked={format === f.v} onChange={() => { setFormat(f.v); setError(''); follow(f.v === 'pt' ? athlete : picked[0]); }} className="sr-only" />{f.l}
@@ -382,6 +509,9 @@ function PlanDialog({ at, athletes, programs, onClose, onDone }: { at: string; a
               ))}
             </div>
           </fieldset>
+          {(format === 'group' || format === 'spinning' || format === 'swissjump') && (
+            <p className="text-sm text-muted sm:col-span-2">Want athletes to sign up themselves? <Link href="/app/classes" className="underline underline-offset-4">Publish a class</Link> instead.</p>
+          )}
           {many ? (
             <fieldset className="sm:col-span-2">
               <legend className="mb-1.5 text-sm">{format === 'duo' ? 'The two athletes' : 'Participants'} <span className="text-muted">({picked.length} ticked)</span></legend>
@@ -433,12 +563,19 @@ function PlanDialog({ at, athletes, programs, onClose, onDone }: { at: string; a
 }
 
 function SessionDialog({ u, coach, onClose, onChanged }: { u: Unit; coach: boolean; onClose: () => void; onChanged: () => void }) {
-  const s = u.s, ids = u.all.map((x) => x.id);
+  const s = u.s, ids = u.all.map((x) => x.id), cls = u.cls;
   const [error, setError] = useState('');
   const [minutes, setMinutes] = useState(s.planned_minutes);
   const [saved, setSaved] = useState('');
+  const [busy, setBusy] = useState(false);
   const ex = [...s.workout_exercises].sort((a, b) => a.position - b.position);
-  const group = s.format !== 'pt';
+  const group = s.format !== 'pt' && s.format !== 'self';
+  const own = s.format === 'self';
+  const [opened] = useState(() => Date.now());
+  const future = new Date(s.scheduled_at).getTime() > opened;
+  const when = new Date(s.scheduled_at);
+  const [day, setDay] = useState(isoDay(when));
+  const [time, setTime] = useState(hhmm(when));
 
   async function saveMinutes() {
     const { error } = await supabase.from('workouts').update({ planned_minutes: clampMin(minutes) }).in('id', ids);
@@ -446,19 +583,71 @@ function SessionDialog({ u, coach, onClose, onChanged }: { u: Unit; coach: boole
     setSaved('Saved'); onChanged();   // reload the calendar so the block gets its new length
   }
   async function remove(only?: Session) {
+    if (cls && only) return unbook(only);
     const what = only ? `${fullName(only.athletes)} from "${s.title}"` : `"${s.title}"${group ? ` for all ${u.all.length} participants` : ` for ${fullName(s.athletes)}`}`;
     if (!confirm(`Delete ${what}?`)) return;
     const { error } = await supabase.from('workouts').delete().in('id', only ? [only.id] : ids);
     if (error) return setError('The session could not be deleted.');
     onChanged();
   }
+  /** cancel a class booking: the coach for a participant, the athlete for themselves */
+  async function unbook(only?: Session) {
+    if (!cls) return;
+    if (!confirm(only ? `Remove ${fullName(only.athletes)} from ${classTitle(cls)}? Their place frees up.` : `Cancel your booking for ${classTitle(cls)}?`)) return;
+    setBusy(true);
+    const { error } = await supabase.rpc('cancel_booking', only ? { p_class: cls.id, p_athlete: only.athlete_id } : { p_class: cls.id });
+    setBusy(false);
+    if (error) return setError(bookingError(error.message));
+    onChanged();
+  }
+  async function book() {
+    if (!cls) return;
+    setBusy(true); setError('');
+    const { error } = await supabase.rpc('book_class', { p_class: cls.id });
+    setBusy(false);
+    if (error) return setError(bookingError(error.message));
+    onChanged();
+  }
+  /** athlete: move or unplan their own training */
+  async function move() {
+    const at = new Date(`${day}T${time}`);
+    const { error } = await supabase.from('workouts').update({ scheduled_at: at.toISOString() }).eq('id', s.id);
+    if (error) return setError('The session could not be moved.');
+    onChanged();
+  }
+  async function unplan() {
+    if (!confirm(s.plan_workout_id ? `Take "${s.title}" out of your calendar? It goes back to your program to plan again later.` : `Delete "${s.title}"?`)) return;
+    const { error } = await supabase.from('workouts').delete().eq('id', s.id);
+    if (error) return setError('The session could not be removed.');
+    onChanged();
+  }
+
+  const range = `${when.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} · ${hhmm(when)}–${hhmm(when.getTime() + s.planned_minutes * 60e3)}`;
+
+  if (cls && !u.all.length) {
+    // a class with no row for this user: the coach sees an empty class, the athlete a class open to book
+    const left = cls.capacity - cls.booked;
+    return (
+      <Modal title={classTitle(cls)} onClose={onClose}>
+        <p className="text-muted">{range}{cls.location ? ` · ${cls.location}` : ''}</p>
+        <p className="mt-3 font-semibold">{cls.booked} of {cls.capacity} places taken{left > 0 ? ` · ${left} free` : ' · full'}</p>
+        {cls.info && <p className="mt-3 whitespace-pre-wrap text-muted">{cls.info}</p>}
+        {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+        {coach
+          ? <Link href={`/app/classes#c-${cls.id}`} className="btn btn-primary mt-5 w-full">Manage class</Link>
+          : future && left > 0
+            ? <button onClick={book} disabled={busy} className="btn btn-primary mt-5 w-full">{busy ? 'Booking…' : 'Book my place'}</button>
+            : <p className="mt-5 text-sm text-muted">{future ? 'This class is full.' : 'This class has started.'}</p>}
+      </Modal>
+    );
+  }
 
   return (
-    <Modal title={coach ? (group ? formatLabel(s.format) : fullName(s.athletes)) : s.title} onClose={onClose}>
-      <p className="text-muted">
-        {new Date(s.scheduled_at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} · {hhmm(s.scheduled_at)}–{hhmm(new Date(s.scheduled_at).getTime() + s.planned_minutes * 60e3)} · {status(s.status)}
-      </p>
+    <Modal title={coach ? (group ? (cls ? classTitle(cls) : formatLabel(s.format)) : fullName(s.athletes)) : s.title} onClose={onClose}>
+      <p className="text-muted">{range} · {status(s.status)}{cls?.location ? ` · ${cls.location}` : ''}</p>
       <p className="mt-3 text-xl font-semibold">{coach ? s.title : formatLabel(s.format)}</p>
+      {cls && <p className="mt-1 text-sm text-muted">Class · {cls.booked} of {cls.capacity} places taken</p>}
+      {coach && own && <p className="mt-1 text-sm text-muted">Planned by the athlete as their own training.</p>}
       {s.plan_workouts?.plans && (
         <p className="mt-1 text-sm text-muted">
           {s.plan_workouts.plans.title} · {workoutLabel(s.plan_workouts)}{s.plan_workouts.plans.duration_weeks ? ` (of ${s.plan_workouts.plans.duration_weeks} weeks)` : ''}
@@ -469,24 +658,82 @@ function SessionDialog({ u, coach, onClose, onChanged }: { u: Unit; coach: boole
           {u.all.map((x) => (
             <li key={x.id} className="flex min-h-11 items-center justify-between gap-3 px-3">
               <span>{fullName(x.athletes)}</span>
-              {u.all.length > 1 && <button onClick={() => remove(x)} className="text-sm text-muted underline underline-offset-4 hover:text-danger">Remove</button>}
+              {(u.all.length > 1 || cls) && <button onClick={() => remove(x)} disabled={busy} className="text-sm text-muted underline underline-offset-4 hover:text-danger">Remove</button>}
             </li>
           ))}
         </ul>
       )}
       {ex.length ? (
         <ol className="mt-4 list-decimal space-y-1 pl-5">{ex.map((e) => <li key={e.position + e.exercise_name}>{e.exercise_name}</li>)}</ol>
-      ) : <p className="mt-3 text-sm text-muted">{coach ? 'No exercises yet.' : 'Your coach has not added exercises yet.'}</p>}
+      ) : <p className="mt-3 text-sm text-muted">{coach || !own ? (coach ? 'No exercises yet.' : 'Your coach has not added exercises yet.') : 'No exercises listed.'}</p>}
       <Link href={`/app/workout?id=${s.id}`} className="btn btn-primary mt-5 w-full">Open workout</Link>
-      {coach && s.status === 'planned' && (
+      {coach && !own && s.status === 'planned' && !cls && (
         <div className="mt-5 flex items-end gap-3">
           <Duration value={minutes} onChange={setMinutes} />
           <button onClick={saveMinutes} disabled={minutes === s.planned_minutes} className="btn btn-quiet">Save duration</button>
           <span aria-live="polite" className="pb-3 text-sm text-muted">{saved}</span>
         </div>
       )}
+      {!coach && own && s.status === 'planned' && (
+        <div className="mt-5 grid grid-cols-[1fr_1fr_auto] items-end gap-3">
+          <label><span className="mb-1.5 block text-sm">Date</span><input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="field" /></label>
+          <label><span className="mb-1.5 block text-sm">Time</span><input type="time" step={900} value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
+          <button onClick={move} disabled={day === isoDay(when) && time === hhmm(when)} className="btn btn-quiet">Move</button>
+        </div>
+      )}
+      {!coach && !own && !cls && <p className="mt-4 text-sm text-muted">Your coach planned this session. To change the time, send your coach a message.</p>}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
-      {coach && <button onClick={() => remove()} className="btn btn-quiet mt-6 text-danger">Delete session</button>}
+      {coach && !own && !cls && <button onClick={() => remove()} className="btn btn-quiet mt-6 text-danger">Delete session</button>}
+      {coach && cls && <Link href={`/app/classes#c-${cls.id}`} className="btn btn-quiet mt-6">Manage class</Link>}
+      {!coach && own && s.status === 'planned' && <button onClick={unplan} className="btn btn-quiet mt-6 text-danger">{s.plan_workout_id ? 'Take out of my calendar' : 'Delete'}</button>}
+      {!coach && cls && s.status === 'planned' && future && <button onClick={() => unbook()} disabled={busy} className="btn btn-quiet mt-6 text-danger">Cancel my booking</button>}
+    </Modal>
+  );
+}
+
+/** Athlete: put a program workout in the calendar at a moment that suits them, or start it now. */
+function OwnPlanDialog({ at, todo, todos, onClose, onDone }: { at: string; todo?: Todo; todos: Todo[]; onClose: () => void; onDone: () => void }) {
+  const router = useRouter();
+  const [date, time0] = at.split('T');
+  const [pick, setPick] = useState(todo ? todo.pw.id : todos[0]?.pw.id ?? '');
+  const [day, setDay] = useState(date);
+  const [time, setTime] = useState(time0);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const t = todos.find((x) => x.pw.id === pick);
+
+  async function plan() {
+    if (!t) return;
+    setBusy(true); setError('');
+    try { await planProgramWorkout(t.a, t.pw, new Date(`${day}T${time}`)); onDone(); }
+    catch (e) { setBusy(false); setError((e as Error).message); }
+  }
+  async function startNow() {
+    if (!t) return;
+    setBusy(true); setError('');
+    try { router.push(`/app/workout?id=${await startProgramWorkout(t.a, t.pw)}`); }
+    catch (e) { setBusy(false); setError((e as Error).message); }
+  }
+
+  return (
+    <Modal title="Plan a workout" onClose={onClose}>
+      {!todos.length ? (
+        <p className="text-muted">All workouts of your program are planned or done. PT and duo sessions are planned by your coach; classes you book on the <Link href="/app/classes" className="underline">Classes</Link> page.</p>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Workout from your program</span>
+            <select value={pick} onChange={(e) => setPick(e.target.value)} className="field">
+              {todos.map((x) => <option key={x.pw.id} value={x.pw.id}>{x.plan} · {workoutLabel(x.pw)}</option>)}
+            </select>
+          </label>
+          {t && <p className="text-sm text-muted sm:col-span-2">Suggested for {new Date(`${t.day}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}{t.pw.est_minutes ? ` · about ${t.pw.est_minutes} min` : ''}. Any day that suits you is fine.</p>}
+          <label><span className="mb-1.5 block text-sm">Date</span><input type="date" required value={day} onChange={(e) => setDay(e.target.value)} className="field" /></label>
+          <label><span className="mb-1.5 block text-sm">Time</span><input type="time" required step={900} value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
+          {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
+          <button onClick={plan} disabled={busy || !t || !day || !time} className="btn btn-primary">{busy ? 'Saving…' : 'Put in my calendar'}</button>
+          <button onClick={startNow} disabled={busy || !t} className="btn btn-quiet">Start now</button>
+        </div>
+      )}
     </Modal>
   );
 }

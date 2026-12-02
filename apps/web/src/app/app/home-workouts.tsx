@@ -17,7 +17,7 @@ export function HomeWorkouts({ athleteId }: { athleteId: string }) {
   async function start(w: HomeWorkout) {
     setBusy(w.id); setError('');
     const { data: wo, error } = await supabase.from('workouts').insert({
-      athlete_id: athleteId, title: w.title, kind: w.kind, format: 'pt', source: 'manual',
+      athlete_id: athleteId, title: w.title, kind: w.kind, format: 'self', source: 'manual',
       scheduled_at: new Date().toISOString(), planned_minutes: w.minutes,
     }).select('id').single();
     if (!error && wo) {

@@ -14,15 +14,33 @@ export type Linked = { id: string; plan_workout_id: string | null; status: strin
  */
 export async function startProgramWorkout(a: Assignment, pw: PlanWorkout, existing?: Linked): Promise<string> {
   if (existing && existing.status !== 'skipped') return existing.id;
+  return createProgramSession(a, pw, new Date());
+}
+
+/**
+ * Puts a program workout in the athlete's own calendar at a moment they choose (their own training, format 'self').
+ * Already planned? Then it moves to the new moment instead of being planned twice.
+ */
+export async function planProgramWorkout(a: Assignment, pw: PlanWorkout, when: Date, existing?: Linked): Promise<string> {
+  if (existing && existing.status === 'planned') {
+    const { error } = await supabase.from('workouts').update({ scheduled_at: when.toISOString() }).eq('id', existing.id);
+    if (error) throw new Error('The workout could not be moved. Check your connection and try again.');
+    return existing.id;
+  }
+  if (existing && existing.status !== 'skipped') throw new Error('This workout is already started or done.');
+  return createProgramSession(a, pw, when);
+}
+
+async function createProgramSession(a: Assignment, pw: PlanWorkout, when: Date): Promise<string> {
   const me = await userId();
   const { data: athlete } = await supabase.from('athletes').select('id').eq('user_id', me).single();
   if (!athlete) throw new Error('Your athlete profile was not found. Sign out and in again.');
   const { data: wo, error } = await supabase.from('workouts').insert({
     athlete_id: athlete.id, coach_id: a.assigned_by && a.assigned_by !== me ? a.assigned_by : null,
-    title: pw.title, kind: pw.kind, format: 'pt', source: 'coach', scheduled_at: new Date().toISOString(),
+    title: pw.title, kind: pw.kind, format: 'self', source: 'coach', scheduled_at: when.toISOString(),
     planned_minutes: pw.est_minutes ?? 45, plan_workout_id: pw.id, assignment_id: a.id,
   }).select('id').single();
-  if (error || !wo) throw new Error('The workout could not be started. Check your connection and try again.');
+  if (error || !wo) throw new Error('The workout could not be saved. Check your connection and try again.');
   const { data: items } = await supabase.from('plan_items').select('*').eq('plan_workout_id', pw.id).order('position');
   if (items?.length) {
     const { error: exErr } = await supabase.from('workout_exercises').insert(items.map((it) => ({
@@ -31,10 +49,18 @@ export async function startProgramWorkout(a: Assignment, pw: PlanWorkout, existi
     })));
     if (exErr) {
       await supabase.from('workouts').delete().eq('id', wo.id);   // no half-made session left behind
-      throw new Error('The workout could not be started. Check your connection and try again.');
+      throw new Error('The workout could not be saved. Check your connection and try again.');
     }
   }
   return wo.id;
+}
+
+/** The day a program workout falls on by default: its week and weekday counted from the program's start. */
+export function suggestedDay(startDate: string, pw: { week: number; day: number | null }): Date {
+  const d = new Date(`${startDate}T12:00`);
+  const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));   // monday of the start week
+  const out = new Date(mon); out.setDate(mon.getDate() + (pw.week - 1) * 7 + ((pw.day ?? 1) - 1));
+  return out < d ? d : out;
 }
 
 /** The session that counts for each program workout: completed beats in progress beats planned; skipped last. */

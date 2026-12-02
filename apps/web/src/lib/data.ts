@@ -44,14 +44,24 @@ export function waNumber(t: string) {
 }
 
 /** How a session is given. Duo and group sessions have one row per participant with a shared group_id. */
-export type Format = 'pt' | 'duo' | 'group' | 'jumpless';
+export type Format = 'pt' | 'duo' | 'group' | 'jumpless' | 'spinning' | 'swissjump';
+/** Sessions the coach plans. The athlete's own training (program workouts, home workouts) has format 'self'. */
 export const formats: { v: Format; l: string; short: string }[] = [
   { v: 'pt', l: 'Personal training', short: 'PT' },
   { v: 'duo', l: 'Duo training', short: 'Duo' },
   { v: 'group', l: 'Group training', short: 'Group' },
+  { v: 'spinning', l: 'Spinning', short: 'Spinning' },
+  { v: 'swissjump', l: 'Swiss Jump', short: 'Swiss Jump' },
   { v: 'jumpless', l: 'Jumpless', short: 'Jumpless' },
 ];
-export const formatLabel = (f: string) => formats.find((x) => x.v === f)?.l ?? 'Personal training';
+export const formatLabel = (f: string) => (f === 'self' ? 'Own training' : formats.find((x) => x.v === f)?.l ?? 'Personal training');
+
+/** Group classes a coach publishes and athletes book themselves. */
+export type ClassFormat = 'group' | 'spinning' | 'swissjump';
+export const classFormats: { v: ClassFormat; l: string }[] = [
+  { v: 'group', l: 'Group training' }, { v: 'spinning', l: 'Spinning' }, { v: 'swissjump', l: 'Swiss Jump' },
+];
+export const classTitle = (c: { format: string; title: string }) => c.title.trim() || (classFormats.find((f) => f.v === c.format)?.l ?? 'Group training');
 
 /** What a program is for, for search and filters on Programs. */
 export const GOALS = [
