@@ -3,8 +3,6 @@ import { byProgramOrder, programWeek } from '@trainbord/core/progress';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { programMd } from '@trainbord/core/obsidian';
-import { ObsidianButton } from '@/components/obsidian';
 import { isoDay, kindBar } from '@/lib/data';
 import { type Assignment, type Linked, type PlanWorkout, sessionFor, startProgramWorkout, suggestedDay } from '@/lib/program';
 import { supabase } from '@/lib/supabase';
@@ -64,13 +62,6 @@ function Program() {
     <div className="max-w-4xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/app" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← Home</Link>
-        <ObsidianButton small sub="Programs" title={d.plan.title} build={async () => {
-          const { data: items } = await supabase.from('plan_items').select('plan_workout_id, position, exercise_name, notes, sets, reps_min, reps_max, load_kg, load_pct_1rm, rpe, rest_s, duration_s, distance_m, pace_s_per_km')
-            .in('plan_workout_id', d.workouts.map((w) => w.id));
-          return programMd({ title: d.plan.title, description: d.plan.description, weeks: d.plan.duration_weeks, perWeek,
-            workouts: d.workouts.map((w) => ({ week: w.week, day: w.day, title: w.title + (by.get(w.id)?.status === 'completed' ? ' ✓' : ''), kind: w.kind, minutes: w.est_minutes, notes: w.notes,
-              items: (items ?? []).filter((i) => i.plan_workout_id === w.id).sort((x, y) => x.position - y.position).map((i) => ({ name: i.exercise_name, target: i, notes: i.notes })) })) });
-        }} />
       </div>
       <h1 className="mt-4 text-[clamp(36px,5vw,56px)]">{d.plan.title}</h1>
       <p className="mt-1 text-muted">

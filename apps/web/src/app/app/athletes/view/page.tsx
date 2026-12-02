@@ -4,8 +4,6 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { SportProfileForm } from '@/components/sport-profile';
-import { athleteMd } from '@trainbord/core/obsidian';
-import { ObsidianButton } from '@/components/obsidian';
 import { type Kind, kindBar } from '@/lib/data';
 import { SPORT_COLUMNS, type SportProfile, daysLabel, equipmentLabel, levelLabel, sportLabel } from '@/lib/sport';
 import { supabase } from '@/lib/supabase';
@@ -81,18 +79,6 @@ function AthleteView() {
           <Link href="/app/calendar" className="btn btn-primary">Plan a session</Link>
           <Link href={`/app/progress?c=${d.link.id}`} className="btn btn-quiet">Progress</Link>
           {a.user_id && <Link href={`/app/messages?c=${d.link.id}`} className="btn btn-quiet">Message</Link>}
-          <ObsidianButton sub="Athletes" title={name} build={() => athleteMd({
-            name, email: a.email || undefined, since: d.link.started_on, goals: d.link.goals, sport: a.sport ? sportLabel(a.sport) : undefined, level: a.level ? levelLabel(a.level) : undefined,
-            goal: a.goal || undefined, days: a.training_days?.length ? daysLabel(a.training_days) : undefined, minutes: a.session_minutes,
-            equipment: (a.equipment ?? []).map(equipmentLabel).join(', ') || undefined, limitations: a.limitations || undefined,
-            programs: d.assigns.map((as) => { const pr = programProgress(d.pws.filter((w) => w.plan_id === as.plan_id), d.links); return { title: as.plans?.title ?? 'Program', done: pr.done, total: pr.total, start: as.start_date }; }),
-            upcoming: d.upcoming.map((x) => ({ date: x.scheduled_at ? fmt(x.scheduled_at) : '', title: x.title })),
-            recent: d.recent.map((x) => ({ date: x.scheduled_at ? fmt(x.scheduled_at) : '', title: x.title, status: x.status === 'completed' ? 'done' : x.status })),
-            records: d.records.map((r) => ({ exercise: r.exercise_name, value: `${Math.round(r.value * 10) / 10} kg (estimated 1RM)`, date: r.achieved_at.slice(0, 10) })),
-            checkin: d.checkin?.submitted_at ? { week: d.checkin.week_start, note: d.checkin.struggles || undefined,
-              scores: ([['Sleep', d.checkin.sleep_quality], ['Energy', d.checkin.energy], ['Stress', d.checkin.stress], ['Soreness', d.checkin.soreness], ['Motivation', d.checkin.motivation]] as const)
-                .filter(([, v]) => v != null).map(([k, v]) => `- ${k}: ${v}/5`).join('\n') } : null,
-          })} />
         </div>
       </header>
 

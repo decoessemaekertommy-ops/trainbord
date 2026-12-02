@@ -820,7 +820,6 @@ body.rp-on{overflow:hidden}
   <div class="ow-sum"><b id="ow-tot"></b>
     <button type="button" class="btn sec" id="ow-save">Opslaan</button>
     <button type="button" class="btn sec" id="ow-print">Afdrukken</button>
-    <button type="button" class="btn sec" id="ow-obs">Naar Obsidian</button>
     <button type="button" class="btn go" id="ow-start">Start met timer</button></div>
   <section class="ow-saved" id="ow-saved" aria-labelledby="ow-st"></section>
 </main>
@@ -3406,7 +3405,7 @@ function render(){
     <div class="chips"><span class="chip">${esc(SPACE[o.space].n)}</span><span class="chip">${LEVEL[o.level]}</span>${forms.map(f=>`<span class="chip">${esc(f)}</span>`).join('')}${[...new Set(P.blocks.flatMap(b=>b.fs.map(k=>FOC[k].n)))].map(f=>`<span class="chip">${esc(f)}</span>`).join('')}${[...new Set(P.blocks.flatMap(b=>b.gs.map(g=>DOEL[g].n)))].map(f=>`<span class="chip">${esc(f)}</span>`).join('')}</div>
     <div class="stats"><div class="stat tot"><b>${Math.round(total/60)} min</b><span>Totaal</span></div>${[[P.wuT,'var(--wu)','Opwarming'],[P.kernT,'var(--acc)','Kern'],[P.cdT,'var(--cd)','Cooling-down']].map(x=>`<div class="stat"><b>${mmss(x[0])}</b><span><i style="background:${x[1]}"></i>${x[2]}</span></div>`).join('')}</div>
     <div class="tl" role="img" aria-label="Opwarming ${mmss(P.wuT)}, kern ${mmss(P.kernT)}, cooling-down ${mmss(P.cdT)}">${tl.map(x=>`<div style="flex:${x[0]};background:${x[1]}"></div>`).join('')}</div>
-    <div class="actions"><button type="button" class="btn go" id="start">Start training</button><button type="button" class="btn sec" id="again">Nieuwe variant</button><button type="button" class="btn sec" id="copy">Kopieer als tekst</button><button type="button" class="btn sec" id="obs">Naar Obsidian</button><button type="button" class="btn sec" id="savew">Opslaan</button><button type="button" class="btn sec" id="towo">Als workout voor klanten</button></div></div>
+    <div class="actions"><button type="button" class="btn go" id="start">Start training</button><button type="button" class="btn sec" id="again">Nieuwe variant</button><button type="button" class="btn sec" id="copy">Kopieer als tekst</button><button type="button" class="btn sec" id="savew">Opslaan</button><button type="button" class="btn sec" id="towo">Als workout voor klanten</button></div></div>
   ${injNote?`<div class="part" style="padding-bottom:6px">${injNote}</div>`:''}
   ${P.wu.length?`<section class="part"><h3>Opwarming <small>${mmss(P.wuT)}</small></h3><ol class="list">${P.wu.map(li).join('')}</ol></section>`:''}
   <section class="part"><h3>Kern <small>${mmss(P.kernT)}</small></h3>${P.blocks.length>1?`<p class="meta">${P.BB/60} min ombouwen en drinken tussen de blokken.</p>`:''}${P.relax?'<p class="warn">Niet genoeg geschikte oefeningen voor deze focus, blessures en dit materiaal. Sommige oefeningen passen daarom niet helemaal. Kies minder oefeningen of stations, voeg materiaal toe of zet "voor de hele groep" uit.</p>':''}${P.warn?`<p class="warn">${esc(P.warn)}</p>`:''}${P.mustMiss&&P.mustMiss.length?`<div class="warn"><b>Niet alle materialen die je zeker wil gebruiken, konden erin:</b><ul style="margin:6px 0 0;padding-left:20px">${P.mustMiss.map(m=>`<li><b>Blok ${m.b} · ${esc(m.n)}</b>: ${esc(m.why)}</li>`).join('')}</ul></div>`:''}${blocksHTML}</section>
@@ -3452,7 +3451,7 @@ function renderCls(){const o=P.o,L=P.cls,total=P.wuT+P.kernT+P.cdT;CI=[];LES.set
   $('#out').innerHTML=`<div class="card"><div class="head">${(()=>{const t=TH.active();return t?`<p class="th-ban">${t.ic} ${esc(t.title)} · muziektip: ${esc(t.music)}</p>`:''})()}<h2>${esc(clsTitle(P))}</h2>
     <div class="chips"><span class="chip">${esc(MODES[o.mode].n)}</span><span class="chip">${LEVEL[o.level]}</span><span class="chip">${esc(L.type)}</span></div>
     <div class="stats"><div class="stat tot"><b>${Math.round(total/60)} min</b><span>Totaal</span></div>${[[P.wuT,'var(--wu)','Opwarming'],[P.kernT,'var(--acc)','Kern'],[P.cdT,'var(--cd)','Cooling-down']].map(x=>`<div class="stat"><b>${mmss(x[0])}</b><span><i style="background:${x[1]}"></i>${x[2]}</span></div>`).join('')}</div>
-    <div class="actions"><button type="button" class="btn go" id="start">Start les</button><button type="button" class="btn sec" id="again">Nieuwe variant</button><button type="button" class="btn sec" id="copy">Kopieer als tekst</button><button type="button" class="btn sec" id="obs">Naar Obsidian</button><button type="button" class="btn sec" id="savew">Opslaan</button></div></div>
+    <div class="actions"><button type="button" class="btn go" id="start">Start les</button><button type="button" class="btn sec" id="again">Nieuwe variant</button><button type="button" class="btn sec" id="copy">Kopieer als tekst</button><button type="button" class="btn sec" id="savew">Opslaan</button></div></div>
     ${o.people.length?`<div class="part" style="padding-bottom:6px"><p class="alt"><b>${o.injall?'Aangepast voor de hele les':'Blessures'}</b>${esc(o.injall?'Aangepast voor: '+injU+'.':o.people.map(p=>`${p.name} (${[...p.t].map(c=>INJN[c]).join(', ')})`).join(' · ')+'. Waar nodig staat een aangepaste versie.')}</p></div>`:''}
     ${L.kind==='spinning'?`<section class="part"><h3>Intensiteitsprofiel</h3><p class="meta">Vermogen per stuk in % van de FTP, gekleurd per zone. De streepjeslijn is 100% FTP.</p>${LES.profileSVG(P)}<div class="actions" style="margin-top:12px"><button type="button" class="btn sec" id="zwo-dl">Download .zwo</button><button type="button" class="btn sec" id="zwo-cp">Kopieer .zwo</button></div><p class="meta">Laad het bestand in Auuki, Zwift of een andere app die .zwo leest. Een smart trainer in ERG-modus zet dan zelf de weerstand. De stretches naast de fiets zitten niet in het bestand.</p></section>`:''}
     ${L.parts.map(part).join('')}
@@ -3625,7 +3624,7 @@ $('#out').addEventListener('click',async e=>{const b=e.target.closest('button');
   else if(b.id==='savew')openSave();
   else if(b.id==='towo')genToTpl();
   else if(b.id==='copy'){try{await navigator.clipboard.writeText(asText());toast('Gekopieerd')}catch(err){toast('Kopiëren lukt hier niet')}}
-  else if(b.id==='obs'){const t=title(P),now=new Date(),d=now.toISOString().slice(0,10),hm=String(now.getHours()).padStart(2,'0')+'.'+String(now.getMinutes()).padStart(2,'0');toObsidian('Workouts',`${d} ${hm} ${t}`,`---\ntype: trainbord-workout\ndate: "${d}"\ntags:\n  - trainbord\n  - workout\n---\n\n# ${t}\n\n`+asText().split('\n').slice(1).join('\n')+'\n')}});
+});
 $('#c-play').addEventListener('click',togglePause);
 $('#start2').addEventListener('click',startCoach);
 $('#c-skip').addEventListener('click',()=>{if(C.iv){C.paused=false;$('#c-play').textContent='Pauze';setSeg(C.i+1)}});
@@ -4915,13 +4914,6 @@ $('#fd-q').addEventListener('input',()=>{FD.max=60;fdRun()});
 $('#fd-clear').addEventListener('click',()=>{for(const S of Object.values(FD.sel))S.clear();$('#fd-q').value='';FD.max=60;fdFilters();fdRun();$('#fd-q').focus()});
 $('#fd-more').addEventListener('click',()=>{FD.max+=60;fdRun()});
 $('#fd-list').addEventListener('click',e=>{const b=e.target.closest('[data-fdi]');if(b)openFiche(FDR[+b.dataset.fdi])});
-/* Obsidian: notitie maken met de eigen obsidian://-link van Obsidian (zelfde instellingen als in de app: trainbord.obsidian) */
-function toObsidian(sub,name,md){let st={};try{st=JSON.parse(localStorage.getItem('trainbord.obsidian')||'{}')}catch(e){}
-  const folder=String(st.folder||'Trainbord'),file=`${folder}/${sub}/${String(name).replace(/[\\/:*?"<>|#^[\]]/g,'-').replace(/\s+/g,' ').trim().slice(0,100)||'Trainbord'}`;
-  const go=clip=>{const q=new URLSearchParams();if(st.vault)q.set('vault',st.vault);q.set('file',file);if(clip)q.set('clipboard','true');else q.set('content',md);q.set('overwrite','true');
-    const a=document.createElement('a');a.href='obsidian://new?'+q.toString().replace(/\+/g,'%20');document.body.appendChild(a);a.click();a.remove();
-    toast('Obsidian wordt geopend. Gebeurt er niets? Installeer Obsidian of kijk de kluisnaam na bij Settings in de app.')};
-  if(md.length>4000&&navigator.clipboard)navigator.clipboard.writeText(md).then(()=>go(true),()=>go(false));else go(false)}
 function owMarkdown(){const t=OWN.title.trim()||'Eigen training',lines=[`---`,`type: trainbord-workout`,`kind: ${OWT[OWN.type].n}`,`minutes: ${Math.round(owTotal()/60)}`,`tags:`,`  - trainbord`,`  - workout`,`---`,'',`# ${t}`,'',`${OWT[OWN.type].n} · ongeveer ${Math.round(owTotal()/60)} min${OWN.wu?` · opwarming ${OWN.wu} min`:''}${OWN.cd?` · cooldown ${OWN.cd} min`:''}`];
   OWN.blocks.forEach((b,bi)=>{if(!b.items.length)return;lines.push('',`## Blok ${LET[bi]||bi+1} · ${OWV[b.v].n}`,b.v==='sets'?`${b.r} sets, ${b.rest} s rust`:b.v==='stations'?`${b.r} rondes van ${b.w} s, ${b.rest} s doorschuiven`:`${b.r} rondes, ${b.w} s werken, ${b.rest} s rust`,'');
     b.items.forEach((it,k)=>lines.push(`${k+1}. **${it.n}**${it.reps?' — '+it.reps:''}${it.note?' · '+it.note:''}`))});
@@ -5031,7 +5023,6 @@ $('#own').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)
   if(t.id==='ow-addb'){const v=OWN.blocks.at(-1)?.v||OWT[OWN.type].v[0];OWN.blocks.push(owNew(v));owRender();return}
   if(t.id==='ow-save'){t.disabled=true;owStore().finally(()=>{t.disabled=false});return}
   if(t.id==='ow-print'){owPrint();return}
-  if(t.id==='ow-obs'){toObsidian('Workouts',OWN.title.trim()||'Eigen training',owMarkdown());return}
   if(t.id==='ow-start'){P={own:1,o:{}};startCoach();return}});
 $('#own').addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(t.id==='ow-title'){OWN.title=t.value;owSave();return}
