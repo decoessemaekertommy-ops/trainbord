@@ -1633,11 +1633,14 @@ export type Database = {
           avatar_path: string | null
           created_at: string
           first_name: string
+          health_consent_at: string | null
           id: string
           is_coach: boolean
           last_name: string
           locale: string
           onboarded_at: string | null
+          privacy_accepted_at: string | null
+          privacy_version: string | null
           timezone: string
           units: Database["public"]["Enums"]["unit_system"]
           updated_at: string
@@ -1646,11 +1649,14 @@ export type Database = {
           avatar_path?: string | null
           created_at?: string
           first_name?: string
+          health_consent_at?: string | null
           id: string
           is_coach?: boolean
           last_name?: string
           locale?: string
           onboarded_at?: string | null
+          privacy_accepted_at?: string | null
+          privacy_version?: string | null
           timezone?: string
           units?: Database["public"]["Enums"]["unit_system"]
           updated_at?: string
@@ -1659,11 +1665,14 @@ export type Database = {
           avatar_path?: string | null
           created_at?: string
           first_name?: string
+          health_consent_at?: string | null
           id?: string
           is_coach?: boolean
           last_name?: string
           locale?: string
           onboarded_at?: string | null
+          privacy_accepted_at?: string | null
+          privacy_version?: string | null
           timezone?: string
           units?: Database["public"]["Enums"]["unit_system"]
           updated_at?: string
@@ -2463,6 +2472,7 @@ export type Database = {
         Returns: string
       }
       delete_my_account: { Args: never; Returns: undefined }
+      export_my_data: { Args: never; Returns: Json }
       portal_data: { Args: never; Returns: Json }
       portal_log_session: { Args: { p: Json }; Returns: string }
       portal_me: { Args: never; Returns: Json }

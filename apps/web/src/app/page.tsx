@@ -188,7 +188,7 @@ export default function Home() {
           <Logo size={24} />
           <ul className="flex flex-wrap gap-6">
             <li><Link className="hover:text-ink" href="/login">Sign in</Link></li>
-            <li><a className="hover:text-ink" href="https://github.com/decoessemaekertommy-ops/trainbord/blob/main/privacy.html">Privacy</a></li>
+            <li><Link className="hover:text-ink" href="/privacy">Privacy</Link></li>
           </ul>        </div>
       </footer>
     </>

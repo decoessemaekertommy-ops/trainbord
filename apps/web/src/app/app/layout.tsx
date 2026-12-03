@@ -3,7 +3,9 @@ import type { Session } from '@supabase/supabase-js';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { ConsentGate } from '@/components/consent';
 import { Logo } from '@/components/logo';
+import { PRIVACY_VERSION } from '@/lib/privacy';
 import { acceptInvite, pendingInvite } from '@/lib/invite';
 import { type Role, RoleContext } from '@/lib/role';
 import { supabase } from '@/lib/supabase';
@@ -16,6 +18,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [role, setRole] = useState<Role>(null);
   const [joinError, setJoinError] = useState('');
   const [profileError, setProfileError] = useState(false);
+  const [consent, setConsent] = useState<'ok' | 'new' | 'again' | null>(null);
 
   useEffect(() => {
     // the confirmation link lands here with the session in the URL; supabase-js reads it before getSession resolves
@@ -31,12 +34,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       // an invite opened before sign-up is accepted here, once the account exists
       const token = pendingInvite();
       const err = token ? await acceptInvite(token) : '';
-      const { data } = await supabase.from('profiles').select('first_name, last_name, is_coach').eq('id', session.user.id).single();
+      const { data } = await supabase.from('profiles').select('first_name, last_name, is_coach, privacy_version, health_consent_at').eq('id', session.user.id).single();
       if (!live) return;
       setJoinError(err);
       if (!data) return setProfileError(true);
       setName([data?.first_name, data?.last_name].filter(Boolean).join(' '));
       setRole(data?.is_coach ? 'coach' : 'athlete');
+      setConsent(data.privacy_version === PRIVACY_VERSION && data.health_consent_at ? 'ok' : data.privacy_version ? 'again' : 'new');
     })();
     return () => { live = false; };
   }, [session]);
@@ -58,6 +62,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <main className="mx-auto w-full max-w-[1080px] px-5 py-8 sm:px-8 lg:py-12">
         {joinError && <p role="alert" className="mb-6 rounded-md border border-danger/40 px-4 py-3 text-sm text-danger">Your coach&apos;s invite could not be accepted: {joinError}</p>}
         {profileError ? <p role="alert" className="text-danger">Your profile could not be loaded. Check your connection and reload the page.</p>
+          : session && role && consent && consent !== 'ok' ? <ConsentGate userId={session.user.id} again={consent === 'again'} onDone={() => setConsent('ok')} />
           : session && role ? <RoleContext value={role}>{children}</RoleContext> : <p className="text-muted">Loading…</p>}
       </main>
     </div>

@@ -27,3 +27,13 @@ select pg_temp.ok((select count(*) from readiness) = 0, 'nor another coach');
 select pg_temp.act('c1a55001-0000-0000-0000-000000000011');
 select pg_temp.fails($$update readiness set sleep_hours = 30$$, 'sleep hours stay realistic');
 reset role;
+
+-- privacy: consent is stamped with the real time, and the export holds your own rows only
+select pg_temp.act('c1a55001-0000-0000-0000-000000000011');
+update profiles set privacy_version = '2026-12', privacy_accepted_at = '2000-01-01', health_consent_at = '2000-01-01' where id = 'c1a55001-0000-0000-0000-000000000011';
+select pg_temp.ok((select privacy_accepted_at > now() - interval '1 minute' and health_consent_at > now() - interval '1 minute' from profiles where id = 'c1a55001-0000-0000-0000-000000000011'), 'consent cannot be backdated');
+select pg_temp.ok((export_my_data() -> 'readiness' -> 0 ->> 'sleep_hours')::numeric = 7.5, 'the export holds my recovery check');
+select pg_temp.ok((export_my_data() ->> 'account')::jsonb ->> 'email' = 'ab1@trainbord.test', 'and my account');
+select pg_temp.act('c1a55001-0000-0000-0000-000000000012');
+select pg_temp.ok(export_my_data() -> 'readiness' is null, 'another athlete''s export does not hold it');
+reset role;

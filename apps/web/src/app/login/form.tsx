@@ -117,6 +117,7 @@ export function AuthForm({ invite }: { invite?: string } = {}) {
         <button className="btn btn-primary w-full" disabled={pending}>
           {pending ? 'One moment…' : signup ? 'Create account' : 'Sign in'}
         </button>
+        {signup && <p className="text-xs text-muted">After signing up we ask your consent for your data. Read the <Link href="/privacy" target="_blank" className="underline">privacy statement</Link>.</p>}
       </form>
       <p className="mt-6 text-sm text-muted">
         {signup ? 'Already have an account? ' : 'New to Trainbord? '}

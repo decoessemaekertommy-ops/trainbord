@@ -1,8 +1,10 @@
 'use client';
 import { MATERIAL_GROUPS, MATERIALS, type Material, WEIGHTS, defaultCount, storedCount } from '@trainbord/core/materials';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Reminders } from '@/components/reminders';
 import { SportProfileForm } from '@/components/sport-profile';
+import { downloadMyData } from '@/lib/privacy';
 import { useRole } from '@/lib/role';
 import { SPORT_COLUMNS, type SportProfile } from '@/lib/sport';
 import { supabase, userId } from '@/lib/supabase';
@@ -22,6 +24,7 @@ export default function SettingsPage() {
         {!coach && <a href="#sport" className="underline-offset-4 hover:underline">Sport profile</a>}
         {!coach && <a href="#reminders" className="underline-offset-4 hover:underline">Reminders</a>}
         <a href="#account" className="underline-offset-4 hover:underline">Account</a>
+        <a href="#data" className="underline-offset-4 hover:underline">Your data</a>
       </nav>
       <div className="mt-8 space-y-12">
         <ProfileSection coach={coach} />
@@ -33,6 +36,7 @@ export default function SettingsPage() {
           </Section>
         )}
         <AccountSection />
+        <DataSection coach={coach} />
       </div>
     </>
   );
@@ -248,6 +252,47 @@ function SportSection() {
   return (
     <Section id="sport" title="Sport profile" intro="What you train for and what fits your week. Your coach uses this to plan your training.">
       {!d ? <p className="text-muted">Loading…</p> : <SportProfileForm athleteId={d.id} initial={d.p} />}
+    </Section>
+  );
+}
+
+/** Your data: download everything (right of access) and delete the account with all of it (right to erasure). */
+function DataSection({ coach }: { coach: boolean }) {
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState('');
+  const [confirm, setConfirm] = useState('');
+
+  async function download() {
+    setBusy('download'); setMsg('');
+    try { await downloadMyData(); } catch (e) { setMsg((e as Error).message); }
+    setBusy('');
+  }
+  async function remove() {
+    setBusy('delete'); setMsg('');
+    const { error } = await supabase.rpc('delete_my_account');
+    if (error) { setBusy(''); return setMsg('Your account could not be deleted. Try again, or mail us.'); }
+    await supabase.auth.signOut();
+  }
+
+  return (
+    <Section id="data" title="Your data" intro="What Trainbord keeps about you, and how to take it with you or remove it. See the privacy statement for the details.">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-lg border border-line bg-surface p-5">
+          <p className="font-semibold">Download all your data</p>
+          <p className="mt-1 text-sm text-muted">One file (JSON) with your account, profile, sessions, check-ins, recovery, nutrition, messages and bookings{coach ? ', and the programs, classes and sessions you made' : ''}.</p>
+          <button onClick={download} disabled={!!busy} className="btn btn-quiet mt-4">{busy === 'download' ? 'Collecting…' : 'Download my data'}</button>
+        </div>
+        <div className="rounded-lg border border-danger/40 bg-surface p-5">
+          <p className="font-semibold">Delete my account</p>
+          <p className="mt-1 text-sm text-muted">Your account and everything in it are removed for good, at once. This also withdraws your consent for your health data.{coach ? ' Your athletes keep their own accounts, but lose your programs and sessions.' : ''} This cannot be undone.</p>
+          <label className="mt-4 block text-sm">Type <b>DELETE</b> to confirm
+            <input value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" className="field mt-1" />
+          </label>
+          <button onClick={remove} disabled={confirm !== 'DELETE' || !!busy} className="btn mt-3 bg-danger text-white hover:brightness-110">{busy === 'delete' ? 'Deleting…' : 'Delete my account for good'}</button>
+        </div>
+      </div>
+      {msg && <p role="alert" className="mt-3 text-sm text-danger">{msg}</p>}
+      <Link href="/privacy" className="mt-4 inline-block text-sm underline underline-offset-4">Privacy statement</Link>
     </Section>
   );
 }
