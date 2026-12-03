@@ -13,7 +13,8 @@ import { OwnWorkoutsDialog } from './home-workouts';
 import { Recovery, type Today } from './recovery';
 import { type Kind, formatLabel, isoDay, kindBar } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
-import { type Linked, type PlanWorkout, sessionFor, startProgramWorkout } from '@/lib/program';
+import { type Linked, type PlanWorkout, planProgramWorkout, sessionFor, startProgramWorkout } from '@/lib/program';
+import { PlanTimeDialog } from './plan-time';
 import { supabase } from '@/lib/supabase';
 
 type Coach = { link: string; name: string };
@@ -46,7 +47,9 @@ export function AthleteHome() {
   const [error, setError] = useState('');
   const [active, setActive] = useState(0);
   const [home, setHome] = useState(false);
-  const [checkin, setCheckin] = useState(false);   // the weekly check-in form, opened from Today or its own card
+  const [checkin, setCheckin] = useState(false);
+  const [timing, setTiming] = useState<{ title: string; sub: string; initial: Date; save: (d: Date) => Promise<void> } | null>(null);
+  const [v, setV] = useState(0);   // the weekly check-in form, opened from Today or its own card
 
   useEffect(() => {
     let live = true;
@@ -100,7 +103,7 @@ export function AthleteHome() {
       }
     })();
     return () => { live = false; };
-  }, []);
+  }, [v]);
 
   if (error) return <p role="alert" className="text-danger">{error}</p>;
   if (!d) return <p className="text-muted">Loading your day…</p>;
@@ -126,14 +129,26 @@ export function AthleteHome() {
   const todos: Todo[] = [
     ...today.map((s) => ({
       key: s.id, when: time(s.scheduled_at), title: s.title, meta: `${formatLabel(s.format)} · ${s.planned_minutes} min`, bar: kindBar[s.kind],
-      action: <Link href={`/app/workout?id=${s.id}`} className="btn btn-volt">{s.status === 'in_progress' ? 'Continue' : 'Open'}</Link>,
+      action: <span className="flex gap-2">
+        {s.format === 'self' && s.status === 'planned' && (
+          <button onClick={() => setTiming({ title: s.title, sub: 'Your own training', initial: new Date(s.scheduled_at), save: async (when) => {
+            const { error } = await supabase.from('workouts').update({ scheduled_at: when.toISOString() }).eq('id', s.id);
+            if (error) throw new Error('The time could not be changed. Try again.');
+          } })} className="btn border border-ground/30 text-ground hover:bg-ground/10">Change time</button>
+        )}
+        <Link href={`/app/workout?id=${s.id}`} className="btn btn-volt">{s.status === 'in_progress' ? 'Continue' : 'Open'}</Link>
+      </span>,
     })),
     ...(!today.length && firstProg?.next ? [{
       key: 'prog', when: 'Any time', title: firstProg.next.title, bar: kindBar[firstProg.next.kind],
       meta: `${firstProg.p.plans?.title ?? 'Program'} · week ${firstProg.next.week}${firstProg.next.est_minutes ? ` · ${firstProg.next.est_minutes} min` : ''}`,
       action: <span className="flex gap-2">
         <button onClick={() => start(firstProg.p, firstProg.next!, firstProg.by)} disabled={!!busy} className="btn btn-volt">{busy ? 'Starting…' : 'Start'}</button>
-        <Link href="/app/calendar" className="btn border border-ground/30 text-ground hover:bg-ground/10">Plan</Link>
+        <button onClick={() => {
+          const fp = firstProg, w = fp.next!, at = new Date(); at.setHours(Math.max(at.getHours() + 1, 18), 0, 0, 0);
+          setTiming({ title: w.title, sub: `${fp.p.plans?.title ?? 'Program'} · week ${w.week}`, initial: at,
+            save: async (when) => { await planProgramWorkout(fp.p, w, when, fp.by.get(w.id)); } });
+        }} className="btn border border-ground/30 text-ground hover:bg-ground/10">Choose a time</button>
       </span>,
     }] : []),
     ...(!d.readiness ? [{
@@ -176,6 +191,9 @@ export function AthleteHome() {
         {!today.length && later[0] && <p className="mt-2 text-sm text-ground/70">Next planned: {later[0].title}, {day(later[0].scheduled_at)} at {time(later[0].scheduled_at)}</p>}
         {!coach && <p className="mt-2 text-sm text-ground/70">You are not connected to a coach yet. Open the invite link your coach sent you.</p>}
       </section>
+
+      {timing && <PlanTimeDialog title={timing.title} sub={timing.sub} initial={timing.initial} onClose={() => setTiming(null)}
+        onSave={async (when) => { await timing.save(when); setTiming(null); setV((x) => x + 1); }} />}
 
       {d.coaches.length > 1 && (
         <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Coach">

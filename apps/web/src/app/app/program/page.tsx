@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { isoDay, kindBar } from '@/lib/data';
-import { type Assignment, type Linked, type PlanWorkout, sessionFor, startProgramWorkout, suggestedDay } from '@/lib/program';
+import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, sessionFor, startProgramWorkout, suggestedDay } from '@/lib/program';
+import { PlanTimeDialog } from '../plan-time';
 import { supabase } from '@/lib/supabase';
 
 // An athlete's assigned program: every week and workout, what is done, and a Start button for each workout.
@@ -24,6 +25,8 @@ function Program() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [open, setOpen] = useState<number | null>(null);
+  const [planning, setPlanning] = useState<PlanWorkout | null>(null);   // choosing a day and time
+  const [v, setV] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -39,7 +42,7 @@ function Program() {
       setD({ today: isoDay(new Date()), a: rest as Assignment, plan: plans as Plan, workouts: ((w.data ?? []) as PlanWorkout[]).sort(byProgramOrder), linked: (l.data ?? []) as Linked[] });
     })();
     return () => { live = false; };
-  }, [id]);
+  }, [id, v]);
 
   if (error) return <p role="alert" className="text-danger">{error} <Link href="/app" className="underline">Back to home</Link></p>;
   if (!d) return <p className="text-muted">Loading program…</p>;
@@ -76,9 +79,16 @@ function Program() {
       {next ? (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ink px-6 py-5 text-ground">
           <p className="text-lg"><span className="font-semibold">Next:</span> week {next.week}{next.day ? `, ${DAY[next.day - 1]}` : ''} · {next.title}{next.est_minutes ? ` · ${next.est_minutes} min` : ''}</p>
-          <button onClick={() => start(next)} disabled={!!busy} className="btn btn-volt">
-            {busy === next.id ? 'Starting…' : by.get(next.id) ? 'Continue' : 'Start workout'}
-          </button>
+          <span className="flex gap-2">
+            {(!by.get(next.id) || by.get(next.id)?.status === 'planned') && (
+              <button onClick={() => setPlanning(next)} className="btn border border-ground/30 text-ground hover:bg-ground/10">
+                {by.get(next.id)?.status === 'planned' ? 'Change time' : 'Choose a time'}
+              </button>
+            )}
+            <button onClick={() => start(next)} disabled={!!busy} className="btn btn-volt">
+              {busy === next.id ? 'Starting…' : by.get(next.id) ? 'Continue' : 'Start workout'}
+            </button>
+          </span>
         </div>
       ) : <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4 font-semibold">Program finished. Well done!</p>}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
@@ -86,7 +96,7 @@ function Program() {
       {d.plan.description && <p className="mt-6 max-w-[70ch] whitespace-pre-wrap text-muted">{d.plan.description}</p>}
 
       <h2 className="mt-10 text-[28px]">Weeks</h2>
-      <p className="mt-1 text-sm text-muted">Your program is in your <Link href="/app/calendar" className="underline underline-offset-4">calendar</Link>: plan each workout on a day and time that suit you, or start it right away. Doing them in order works best.</p>
+      <p className="mt-1 text-sm text-muted">Your program is in your <Link href="/app/calendar" className="underline underline-offset-4">calendar</Link>: choose a day and time for each workout with Plan, or start it right away. Doing them in order works best.</p>
       <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Week">
         {weeks.map((wk) => {
           const list = d.workouts.filter((w) => w.week === wk);
@@ -111,8 +121,8 @@ function Program() {
                 <span className="block font-semibold">{w.title}</span>
                 <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, label, s?.status === 'planned' && s.scheduled_at && new Date(s.scheduled_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ')}</span>
               </span>
-              {(!s || s.status === 'skipped') && (
-                <Link href={`/app/calendar?w=${isoDay(suggestedDay(d.a.start_date, w))}`} className="btn btn-quiet">Plan</Link>
+              {(!s || s.status === 'skipped' || s.status === 'planned') && (
+                <button onClick={() => setPlanning(w)} className="btn btn-quiet">{s?.status === 'planned' ? 'Change time' : 'Plan'}</button>
               )}
               {s?.status === 'completed'
                 ? <Link href={`/app/workout?id=${s.id}`} className="btn btn-quiet">View</Link>
@@ -121,6 +131,13 @@ function Program() {
           );
         })}
       </ul>
+      {planning && (() => {
+        const s = by.get(planning.id);
+        const sug = suggestedDay(d.a.start_date, planning); sug.setHours(18, 0, 0, 0);
+        const initial = s?.status === 'planned' && s.scheduled_at ? new Date(s.scheduled_at) : sug < new Date() ? new Date(new Date().setHours(18, 0, 0, 0)) : sug;
+        return <PlanTimeDialog title={planning.title} sub={`Week ${planning.week}${planning.est_minutes ? ` · about ${planning.est_minutes} min` : ''}`} initial={initial}
+          onClose={() => setPlanning(null)} onSave={async (when) => { await planProgramWorkout(d.a, planning, when, s); setPlanning(null); setV((x) => x + 1); }} />;
+      })()}
     </div>
   );
 }
