@@ -9,6 +9,7 @@ import { ATTRIBUTION, FOOD_COLS, type Food, type Goals, type Item, MEALS, type M
 import { supabase } from '@/lib/supabase';
 import { AddFood, Amount, Modal } from './add-food';
 import { NutritionNav } from './nav';
+import { GoalSetup } from './setup';
 
 export default function Page() {
   return <Suspense fallback={<p className="text-muted">Loading…</p>}><Dashboard /></Suspense>;
@@ -22,6 +23,7 @@ function Dashboard() {
   const [athleteId, setAthleteId] = useState('');
   const [items, setItems] = useState<Item[] | null>(null);
   const [goals, setGoals] = useState<Goals | null>(null);
+  const [firstTime, setFirstTime] = useState(false);   // no goals ever set: show the setup first
   const [water, setWater] = useState(0);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState<Meal | null>(null);
@@ -34,16 +36,18 @@ function Dashboard() {
     (async () => {
       let me: string;
       try { me = await myAthleteId(); } catch (e) { if (live) { setError((e as Error).message); setItems([]); } return; }
-      const [diary, g, w] = await Promise.all([
+      const [diary, g, w, any] = await Promise.all([
         supabase.from('food_diary').select('id, food_diary_items(*, foods(name, brand, basis))').eq('athlete_id', me).eq('day', day).maybeSingle(),
         goalsFor(me, day),
         supabase.from('water_tracking').select('ml').eq('athlete_id', me).eq('day', day),
+        supabase.from('daily_nutrition_goals').select('id', { count: 'exact', head: true }).eq('athlete_id', me),
       ]);
       if (!live) return;
       setAthleteId(me);
       if (diary.error || w.error) setError('Your diary could not be loaded. Reload the page to try again.');
       setItems(((diary.data?.food_diary_items ?? []) as Item[]).sort((a, b) => a.created_at.localeCompare(b.created_at)));
       setGoals(g);
+      setFirstTime(!any.error && any.count === 0);
       setWater((w.data ?? []).reduce((a, x) => a + x.ml, 0));
     })();
     return () => { live = false; };
@@ -74,7 +78,7 @@ function Dashboard() {
           <h1 className="text-[clamp(40px,5vw,56px)]">Nutrition</h1>
           <NutritionNav current="diary" />
         </div>
-        <div className="flex items-center gap-2">
+        <div className={`flex items-center gap-2 ${firstTime ? 'hidden' : ''}`}>
           <button className="btn btn-quiet px-3" onClick={() => router.push(`/app/nutrition?d=${addDays(day, -1)}`)} aria-label="Previous day">←</button>
           <label><span className="sr-only">Day</span>
             <input type="date" value={day} max={today} onChange={(e) => e.target.value && router.push(`/app/nutrition?d=${e.target.value}`)} className="field w-auto" />
@@ -82,6 +86,7 @@ function Dashboard() {
           <button className="btn btn-quiet px-3" disabled={day >= today} onClick={() => router.push(`/app/nutrition?d=${addDays(day, 1)}`)} aria-label="Next day">→</button>
         </div>
       </div>
+      {firstTime ? <GoalSetup athleteId={athleteId} onDone={() => { setFirstTime(false); reload(); }} /> : <>
       <p className="mt-4 text-lg font-semibold">{label}</p>
       {error && <p role="alert" className="mt-2 text-danger">{error}</p>}
 
@@ -172,6 +177,7 @@ function Dashboard() {
           <Amount food={editing.food} item={editing.item} day={day} meal={editing.item.meal} athleteId={athleteId} onDone={() => { setEditing(null); reload(); }} />
         </Modal>
       )}
+      </>}
     </>
   );
 }
