@@ -74,3 +74,17 @@ export function sessionFor(linked: Linked[]): Map<string, Linked> {
   }
   return m;
 }
+
+/** Where an athlete stands in a program: workouts done, workouts due by today that are not done, and the total. */
+export function programStatus(startDate: string, pws: { id: string; week: number; day: number | null }[], linked: Linked[], today: Date): { done: number; behind: number; total: number } {
+  const best = sessionFor(linked);
+  let done = 0, behind = 0;
+  for (const pw of pws) {
+    const s = best.get(pw.id);
+    if (s?.status === 'completed') { done++; continue; }
+    // a planned session counts by its own date, otherwise by the program's default day
+    const due = s?.status === 'planned' && s.scheduled_at ? new Date(s.scheduled_at) : suggestedDay(startDate, pw);
+    if (due < new Date(today.getFullYear(), today.getMonth(), today.getDate()) && s?.status !== 'skipped') behind++;
+  }
+  return { done, behind, total: pws.length };
+}

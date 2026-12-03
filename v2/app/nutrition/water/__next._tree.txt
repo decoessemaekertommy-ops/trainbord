@@ -1,7 +1,7 @@
-:HL["/trainbord/v2/_next/static/chunks/1gglaij3lz_i3.css","style"]
+:HL["/trainbord/v2/_next/static/chunks/1pz27r8sf8xx9.css","style"]
 :HL["/trainbord/v2/_next/static/media/archivo_latin_wdth_normal-s.p.1h4hl0m83hjjz.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 4:[["children",{"s":"__PAGE__","h":160}]]
 3:[["children",{"s":"water","h":96,"c":"$Q4"}]]
 2:[["children",{"s":"nutrition","h":96,"c":"$Q3"}]]
 1:[["children",{"s":"app","h":96,"c":"$Q2"}]]
-0:{"b":"fVuY7uBO-u02ZU1Tq2YpX","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"A1seyYxcgfjTEIq2EKlT7","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

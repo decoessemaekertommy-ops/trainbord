@@ -1,5 +1,6 @@
-// Trainbord: reminders. Called hourly by pg_cron (job trainbord-reminders) with a shared secret.
-// due_reminders() decides who gets what (and claims it, so nothing is sent twice); this sends the pushes
+// Trainbord: reminders. Called every 5 minutes by pg_cron (job trainbord-reminders) with a shared secret.
+// due_reminders() decides who gets what (and claims it, so nothing is sent twice), due_notifications() hands over
+// new messages such as class bookings and waitlist places; this sends the pushes
 // and removes subscriptions the push service says are gone. Keys come from Vault via push_config().
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { send } from "./webpush.ts";
@@ -35,16 +36,17 @@ Deno.serve(async (req) => {
   }
   if (req.headers.get("x-cron-secret") !== cfg.reminders_cron) return json({ error: "Not allowed." }, 401);
 
-  const { data: due, error } = await db.rpc("due_reminders");
-  if (error) return json({ error: error.message }, 500);
-  if (!due?.length) return json({ sent: 0 });
+  const [r, n] = await Promise.all([db.rpc("due_reminders"), db.rpc("due_notifications")]);
+  if (r.error || n.error) return json({ error: (r.error ?? n.error)!.message }, 500);
+  const due = [...(r.data ?? []), ...(n.data ?? [])];
+  if (!due.length) return json({ sent: 0 });
 
   const users = [...new Set(due.map((d: any) => d.user_id))];
   const { data: subs } = await db.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth").in("user_id", users);
   let sent = 0; const gone: string[] = []; const failed: string[] = [];
   await Promise.all(due.flatMap((d: any) => (subs ?? []).filter((s) => s.user_id === d.user_id).map(async (s) => {
     try {
-      const status = await send(s, { title: d.title, body: d.body, url: BASE + d.url, tag: d.kind }, vapid);
+      const status = await send(s, { title: d.title, body: d.body, url: BASE + d.url, tag: d.kind.startsWith("class_") ? `${d.kind}:${d.title}` : d.kind }, vapid);
       if (status === 404 || status === 410) gone.push(s.id);
       else if (status >= 200 && status < 300) sent++;
       else failed.push(`${new URL(s.endpoint).host} ${status}`);

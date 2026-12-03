@@ -15,51 +15,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      ai_generations: {
-        Row: {
-          athlete_id: string | null
-          created_at: string
-          draft: Json | null
-          error: string | null
-          id: string
-          input_tokens: number | null
-          model: string
-          output_tokens: number | null
-          request: Json
-          saved_plan_id: string | null
-          status: string
-          user_id: string
-        }
-        Insert: {
-          athlete_id?: string | null
-          created_at?: string
-          draft?: Json | null
-          error?: string | null
-          id?: string
-          input_tokens?: number | null
-          model?: string
-          output_tokens?: number | null
-          request?: Json
-          saved_plan_id?: string | null
-          status?: string
-          user_id: string
-        }
-        Update: {
-          athlete_id?: string | null
-          created_at?: string
-          draft?: Json | null
-          error?: string | null
-          id?: string
-          input_tokens?: number | null
-          model?: string
-          output_tokens?: number | null
-          request?: Json
-          saved_plan_id?: string | null
-          status?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       athletes: {
         Row: {
           birth_date: string | null
@@ -1071,6 +1026,21 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      class_waitlist: {
+        Row: { athlete_id: string; class_id: string; created_at: string; id: string }
+        Insert: { athlete_id: string; class_id: string; created_at?: string; id?: string }
+        Update: { athlete_id?: string; class_id?: string; created_at?: string; id?: string }
+        Relationships: [
+          { foreignKeyName: "class_waitlist_athlete_id_fkey"; columns: ["athlete_id"]; isOneToOne: false; referencedRelation: "athletes"; referencedColumns: ["id"] },
+          { foreignKeyName: "class_waitlist_class_id_fkey"; columns: ["class_id"]; isOneToOne: false; referencedRelation: "group_classes"; referencedColumns: ["id"] },
+        ]
+      }
+      notifications: {
+        Row: { body: string; created_at: string; id: string; kind: string; pushed_at: string | null; read_at: string | null; title: string; url: string; user_id: string }
+        Insert: { body?: string; created_at?: string; id?: string; kind: string; pushed_at?: string | null; read_at?: string | null; title: string; url?: string; user_id: string }
+        Update: { body?: string; created_at?: string; id?: string; kind?: string; pushed_at?: string | null; read_at?: string | null; title?: string; url?: string; user_id?: string }
+        Relationships: []
       }
       news_items: {
         Row: {
@@ -2447,6 +2417,10 @@ export type Database = {
         Returns: { id: string; url: string; title: string; summary: string; image_url: string | null; published_at: string; category: string; lang: string; source_name: string }[]
       }
       cancel_booking: { Args: { p_class: string; p_athlete?: string }; Returns: Json }
+      join_waitlist: { Args: { p_class: string }; Returns: Json }
+      leave_waitlist: { Args: { p_class: string }; Returns: undefined }
+      my_waitlist: { Args: never; Returns: { class_id: string; place: number }[] }
+      mark_notifications_read: { Args: { p_kind_prefix?: string }; Returns: undefined }
       add_diary_item: {
         Args: {
           p_amount: number

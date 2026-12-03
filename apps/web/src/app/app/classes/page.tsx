@@ -10,9 +10,11 @@ import { supabase } from '@/lib/supabase';
 // Group classes: group training, spinning and Swiss Jump.
 // Coaches publish a class with a time, place and number of places; only their own athletes see it and book a place.
 // A booking puts the class in the athlete's calendar and in the coach's; the free places update live.
+// A full class has a waitlist: a freed place goes to the first one waiting, who gets a message (and a push).
 
 type Cls = { id: string; format: ClassFormat; title: string; starts_at: string; ends_at: string; location: string; capacity: number; booked: number; info: string };
 type Booking = { class_id: string; athlete_id: string; created_at: string; athletes: { first_name: string; last_name: string } | null };
+type Note = { id: string; title: string; body: string; created_at: string; read_at: string | null };
 const SEL = 'id, format, title, starts_at, ends_at, location, capacity, booked, info';
 const hhmm = (t: string) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const dayLabel = (t: string) => new Date(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -22,6 +24,9 @@ export default function Page() {
   const [list, setList] = useState<Cls[] | null>(null);
   const [past, setPast] = useState(false);
   const [bookings, setBookings] = useState<Booking[]>([]);   // coach: who booked; athlete: own bookings
+  const [waiting, setWaiting] = useState<Booking[]>([]);      // coach: who waits, in order
+  const [myPlace, setMyPlace] = useState<Map<string, number>>(new Map());   // athlete: class → place on the waitlist
+  const [notes, setNotes] = useState<Note[]>([]);
   const [edit, setEdit] = useState<Cls | 'new' | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -37,13 +42,20 @@ export default function Page() {
         : q.gte('ends_at', now.toISOString()).order('starts_at');
       const { data, error } = await q.limit(100);
       const ids = (data ?? []).map((c) => c.id);
-      const b = ids.length
-        ? await supabase.from('class_bookings').select('class_id, athlete_id, created_at, athletes(first_name, last_name)').in('class_id', ids).order('created_at')
-        : { data: [] };
+      const [b, w, mine, n] = await Promise.all([
+        ids.length ? supabase.from('class_bookings').select('class_id, athlete_id, created_at, athletes(first_name, last_name)').in('class_id', ids).order('created_at') : { data: [] },
+        ids.length ? supabase.from('class_waitlist').select('class_id, athlete_id, created_at, athletes(first_name, last_name)').in('class_id', ids).order('created_at') : { data: [] },
+        supabase.rpc('my_waitlist'),
+        supabase.from('notifications').select('id, title, body, created_at, read_at').like('kind', 'class_%').order('created_at', { ascending: false }).limit(6),
+      ]);
       if (!live) return;
       if (error) setError('The classes could not be loaded. Reload the page to try again.');
       setList((data as Cls[] | null) ?? []);
       setBookings((b.data as Booking[] | null) ?? []);
+      setWaiting((w.data as Booking[] | null) ?? []);
+      setMyPlace(new Map((mine.data ?? []).map((r) => [r.class_id, r.place])));
+      setNotes(n.data ?? []);
+      if ((n.data ?? []).some((x) => !x.read_at)) await supabase.rpc('mark_notifications_read', { p_kind_prefix: 'class_' });
     })();
     return () => { live = false; };
   }, [past, v]);
@@ -56,7 +68,7 @@ export default function Page() {
     return () => { supabase.removeChannel(ch); };
   }, []);
 
-  async function rpc(id: string, fn: 'book_class' | 'cancel_booking', args: Record<string, string>) {
+  async function rpc(id: string, fn: 'book_class' | 'cancel_booking' | 'join_waitlist' | 'leave_waitlist', args: Record<string, string>) {
     setBusy(id); setError('');
     const { error } = await supabase.rpc(fn, args as never);
     setBusy('');
@@ -100,6 +112,20 @@ export default function Page() {
       </div>
       {error && <p role="alert" className="mt-4 text-danger">{error}</p>}
 
+      {notes.length > 0 && !past && (
+        <section aria-label="Latest updates" className="mt-6 rounded-lg border border-line bg-surface">
+          <h2 className="px-4 pt-3 text-sm font-semibold">Latest updates</h2>
+          <ul className="divide-y divide-line">
+            {notes.map((x) => (
+              <li key={x.id} className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-2 text-sm">
+                <span>{!x.read_at && <span className="mr-2 inline-block size-2 rounded-full bg-ember" aria-label="New" />}<span className="font-semibold">{x.title}</span>{x.body ? ` · ${x.body}` : ''}</span>
+                <span className="text-muted">{new Date(x.created_at).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {list === null ? <p className="mt-6 text-muted">Loading classes…</p>
         : !list.length ? (
           <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4 text-muted">
@@ -113,6 +139,8 @@ export default function Page() {
                 <ul className="mt-3 grid gap-3 lg:grid-cols-2">
                   {cs.map((c) => {
                     const who = bookings.filter((b) => b.class_id === c.id);
+                    const queue = waiting.filter((b) => b.class_id === c.id);
+                    const place = myPlace.get(c.id);
                     const mine = !coach && who.length > 0;    // an athlete only sees their own booking
                     const left = c.capacity - c.booked, started = new Date(c.starts_at).getTime() <= Date.now();
                     return (
@@ -125,12 +153,13 @@ export default function Page() {
                             </p>
                           </div>
                           {mine && <span className="rounded-full bg-turf/20 px-3 py-1 text-sm font-semibold text-turf">Booked</span>}
+                          {!mine && place && <span className="rounded-full bg-lane/20 px-3 py-1 text-sm font-semibold">Waitlist #{place}</span>}
                         </div>
                         <div className="mt-4">
                           <div className="h-2 rounded-full bg-raised" aria-hidden="true">
                             <div className={`h-full rounded-full ${left ? 'bg-ember' : 'bg-muted'}`} style={{ width: `${(c.booked / c.capacity) * 100}%` }} />
                           </div>
-                          <p className="mt-1 text-sm text-muted" aria-live="polite">{c.booked} of {c.capacity} places taken · {left ? `${left} free` : 'full'}</p>
+                          <p className="mt-1 text-sm text-muted" aria-live="polite">{c.booked} of {c.capacity} places taken · {left ? `${left} free` : 'full'}{coach && queue.length ? ` · ${queue.length} waiting` : ''}</p>
                         </div>
                         {c.info && <p className="mt-3 whitespace-pre-wrap text-sm">{c.info}</p>}
 
@@ -148,6 +177,15 @@ export default function Page() {
                                 ))}
                               </ul>
                             ) : <p className="mt-1 text-sm text-muted">Nobody yet.</p>}
+                            {queue.length > 0 && (
+                              <>
+                                <h3 className="mt-4 text-sm font-semibold">Waitlist ({queue.length})</h3>
+                                <ol className="mt-1 list-inside list-decimal rounded-md border border-line px-3 py-2 text-sm">
+                                  {queue.map((b) => <li key={b.athlete_id}>{fullName(b.athletes)}</li>)}
+                                </ol>
+                                <p className="mt-1 text-xs text-muted">A freed place, or a higher capacity, goes to the first one waiting.</p>
+                              </>
+                            )}
                             <div className="mt-4 flex gap-2">
                               <button className="btn btn-quiet" onClick={() => setEdit(c)}>Edit</button>
                               <button className="btn btn-quiet text-danger" onClick={() => remove(c)}>Delete</button>
@@ -160,7 +198,14 @@ export default function Page() {
                               ? <button className="btn btn-quiet" disabled={busy === c.id} onClick={() => confirm('Cancel your booking? Your place goes to someone else.') && rpc(c.id, 'cancel_booking', { p_class: c.id })}>{busy === c.id ? 'Cancelling…' : 'Cancel my booking'}</button>
                               : left > 0
                                 ? <button className="btn btn-primary" disabled={busy === c.id} onClick={() => rpc(c.id, 'book_class', { p_class: c.id })}>{busy === c.id ? 'Booking…' : 'Book my place'}</button>
-                                : <p className="text-sm font-semibold text-muted">Full</p>}
+                                : place
+                                  ? (
+                                    <div className="flex flex-wrap items-center gap-3">
+                                      <p className="text-sm">You are number {place} on the waitlist. If a place frees up, you are booked and get a message.</p>
+                                      <button className="btn btn-quiet" disabled={busy === c.id} onClick={() => rpc(c.id, 'leave_waitlist', { p_class: c.id })}>{busy === c.id ? 'Leaving…' : 'Leave waitlist'}</button>
+                                    </div>
+                                  )
+                                  : <button className="btn btn-quiet" disabled={busy === c.id} onClick={() => rpc(c.id, 'join_waitlist', { p_class: c.id })}>{busy === c.id ? 'Joining…' : 'Join the waitlist'}</button>}
                           </div>
                         )}
                       </li>

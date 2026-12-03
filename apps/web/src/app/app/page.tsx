@@ -6,6 +6,7 @@ import { fullName, myAthletes } from '@/lib/data';
 import { useRole } from '@/lib/role';
 import { supabase, userId } from '@/lib/supabase';
 import { AthleteHome } from './athlete-home';
+import { CoachOverview } from './coach-overview';
 
 type Next = { title: string; scheduled_at: string; athletes: { first_name: string; last_name: string } | null } | null;
 type Counts = { name: string; athletes: number; today: number; next: Next; programs: number; checkIns: number; unread: number };
@@ -75,6 +76,8 @@ function CoachHome() {
         )}
         {c && <Link href={c.athletes ? '/app/calendar' : '/app/athletes'} className="btn btn-volt">{c.athletes ? 'Open calendar' : 'Add an athlete'}</Link>}
       </div>
+
+      <CoachOverview />
 
       <h2 className="mt-12 text-[28px]">Coaching</h2>
       <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
