@@ -25,9 +25,12 @@ reset role;
 insert into news_items (source_id, url, title, published_at, category, lang) values
   ('sporza', 'https://sporza.be/m1', 'Voetbal 1', now(), 'local', 'nl'),
   ('sporza', 'https://sporza.be/m2', 'Voetbal 2', now() - interval '1 minute', 'local', 'nl'),
-  ('runnersworld', 'https://www.runnersworld.com/m3', 'Run', now() - interval '1 day', 'running', 'en');
+  ('runnersworld', 'https://www.runnersworld.com/m3', 'Run', now() - interval '1 day', 'running', 'en'),
+  ('runnersworld', 'https://www.runnersworld.com/m4', 'No picture', now(), 'running', 'en');
+update news_items set image_url = 'https://img.test/x.jpg' where url like 'https://%/m_' and title <> 'No picture';
 set role anon;
 select pg_temp.ok((select array_agg(title) from news_mix(null, 0, 2)) @> array['Voetbal 1', 'Run'], 'All mixes topics: the newest of each topic comes first');
 select pg_temp.ok((select count(*) from news_mix('en', 0, 10)) = 1, 'and filters on language');
+select pg_temp.ok(not exists (select 1 from news_mix(null, 0, 60) where title = 'No picture'), 'articles without a picture are left out');
 reset role;
 delete from news_items where url like 'https://%/m_';

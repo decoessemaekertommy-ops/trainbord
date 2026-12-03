@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase';
 type Item = { id: string; url: string; title: string; summary: string; image_url: string | null; published_at: string; category: string; lang: string; news_sources: { name: string } | null };
 const CATS: [string, string][] = [['', 'All'], ['running', 'Running'], ['cycling', 'Cycling'], ['strength', 'Strength, CrossFit & Hyrox'], ['science', 'Science & nutrition'], ['health', 'Health & recovery'], ['local', 'Belgium & Netherlands']];
 const LANGS: [string, string][] = [['', 'All languages'], ['nl', 'Nederlands'], ['en', 'English']];
-const PAGE = 24;
+const PAGE = 24;   // only articles with a picture are shown (news_mix and the topic query both filter)
 
 function ago(iso: string, now: number) {
   const m = Math.round((now - new Date(iso).getTime()) / 60e3);
@@ -33,6 +33,7 @@ export function NewsFeed() {
       return { rows: (data ?? []).map((r) => ({ ...r, news_sources: { name: r.source_name } })) as Item[], error };
     }
     let q = supabase.from('news_items').select('id, url, title, summary, image_url, published_at, category, lang, news_sources(name)')
+      .not('image_url', 'is', null)   // only articles with a picture
       .order('published_at', { ascending: false }).range(from, from + PAGE - 1);
     if (cat) q = q.eq('category', cat);
     if (lang) q = q.eq('lang', lang);
