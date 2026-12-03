@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { weekStart } from '@trainbord/core';
 import { readinessScore } from '@trainbord/core/recovery';
 import { isoDay, myAthletes } from '@/lib/data';
+import { hm } from '@/lib/health';
 import { type Linked, programStatus } from '@/lib/program';
 import { supabase } from '@/lib/supabase';
 
@@ -15,6 +16,7 @@ type Row = {
   program: { title: string; done: number; behind: number; total: number } | null;
   checkIn: boolean;
   last: string | null;                                       // iso time of the last completed session
+  watch: { sleep_minutes: number | null; resting_hr: number | null; hrv_ms: number | null } | null;   // newest day from the watch
 };
 
 const LOW = 45;
@@ -43,11 +45,12 @@ export function CoachOverview() {
       if (!athletes.length) { if (live) setRows([]); return; }
       const ids = athletes.map((a) => a.athlete);
       const days = lastDays(7);
-      const [ready, assigns, checks, sessions] = await Promise.all([
+      const [ready, assigns, checks, sessions, watch] = await Promise.all([
         supabase.from('readiness').select('athlete_id, day, sleep_hours, sleep_quality, energy, soreness, stress').in('athlete_id', ids).gte('day', days[0]),
         supabase.from('plan_assignments').select('id, athlete_id, plan_id, start_date, plans(title)').in('athlete_id', ids).eq('status', 'active').order('start_date', { ascending: false }),
         supabase.from('check_ins').select('coach_athlete_id').in('coach_athlete_id', athletes.map((a) => a.link)).eq('week_start', weekStart(new Date())).not('submitted_at', 'is', null),
         supabase.from('workouts').select('athlete_id, scheduled_at, ended_at').in('athlete_id', ids).eq('status', 'completed').order('scheduled_at', { ascending: false }).limit(500),
+        supabase.from('health_daily').select('athlete_id, day, sleep_minutes, resting_hr, hrv_ms').in('athlete_id', ids).gte('day', days[5]).order('day', { ascending: false }),
       ]);
       const as = assigns.data ?? [];
       const [pws, linked] = as.length ? await Promise.all([
@@ -70,6 +73,7 @@ export function CoachOverview() {
           link: a.link, name: a.name,
           days: days.map((d) => { const r = mine.find((m) => m.day === d); return { day: d, score: r ? readinessScore(r) : null }; }),
           program, checkIn: checked.has(a.link), last: last ? (last.ended_at ?? last.scheduled_at) : null,
+          watch: (watch.data ?? []).find((h) => h.athlete_id === a.athlete) ?? null,
         };
       });
       if (live) setRows(out.sort((x, y) => attention(y) - attention(x) || x.name.localeCompare(y.name)));
@@ -96,6 +100,11 @@ export function CoachOverview() {
                 <div>
                   <Link href={`/app/athletes/view?id=${r.link}`} className="font-semibold underline-offset-4 hover:underline">{r.name}</Link>
                   {flags.length > 0 && <p className="text-sm font-semibold text-danger">{flags.join(', ')}</p>}
+                  {r.watch && (
+                    <p className="text-xs text-muted" title="From the athlete's watch">
+                      {[r.watch.sleep_minutes && `Sleep ${hm(r.watch.sleep_minutes)}`, r.watch.resting_hr && `RHR ${r.watch.resting_hr}`, r.watch.hrv_ms && `HRV ${r.watch.hrv_ms} ms`].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
                 </div>
                 <div className="flex items-center gap-1" aria-label={`Readiness last 7 days: ${r.days.map((d) => d.score ?? 'none').join(', ')}`}>
                   {r.days.map((d, i) => (

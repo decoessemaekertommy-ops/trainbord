@@ -23,7 +23,8 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Trainbord', statusBarStyle: 'black-translucent' },
 };
 
-export const viewport: Viewport = { themeColor: '#F3F5F1' };
+// viewport-fit=cover: in the phone app the page runs under the status bar; the safe-area insets keep content clear of it
+export const viewport: Viewport = { themeColor: '#F3F5F1', viewportFit: 'cover' };
 
 const themeCss = `:root{${cssVars('light')}}[data-theme=dark]{${cssVars('dark')}}`;
 

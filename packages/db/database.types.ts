@@ -1042,6 +1042,18 @@ export type Database = {
         Update: { body?: string; created_at?: string; id?: string; kind?: string; pushed_at?: string | null; read_at?: string | null; title?: string; url?: string; user_id?: string }
         Relationships: []
       }
+      health_daily: {
+        Row: { active_kcal: number | null; athlete_id: string; day: string; hrv_ms: number | null; provider: string; resting_hr: number | null; sleep_minutes: number | null; steps: number | null; updated_at: string }
+        Insert: { active_kcal?: number | null; athlete_id: string; day: string; hrv_ms?: number | null; provider: string; resting_hr?: number | null; sleep_minutes?: number | null; steps?: number | null; updated_at?: string }
+        Update: { active_kcal?: number | null; athlete_id?: string; day?: string; hrv_ms?: number | null; provider?: string; resting_hr?: number | null; sleep_minutes?: number | null; steps?: number | null; updated_at?: string }
+        Relationships: []
+      }
+      health_workouts: {
+        Row: { athlete_id: string; avg_hr: number | null; created_at: string; distance_m: number | null; ended_at: string; external_id: string; id: string; kcal: number | null; matched: boolean; max_hr: number | null; provider: string; source_name: string; sport: string; started_at: string; workout_id: string | null }
+        Insert: { athlete_id: string; avg_hr?: number | null; created_at?: string; distance_m?: number | null; ended_at: string; external_id: string; id?: string; kcal?: number | null; matched?: boolean; max_hr?: number | null; provider: string; source_name?: string; sport: string; started_at: string; workout_id?: string | null }
+        Update: { athlete_id?: string; avg_hr?: number | null; created_at?: string; distance_m?: number | null; ended_at?: string; external_id?: string; id?: string; kcal?: number | null; matched?: boolean; max_hr?: number | null; provider?: string; source_name?: string; sport?: string; started_at?: string; workout_id?: string | null }
+        Relationships: []
+      }
       news_items: {
         Row: {
           category: string
@@ -2418,6 +2430,8 @@ export type Database = {
       }
       cancel_booking: { Args: { p_class: string; p_athlete?: string }; Returns: Json }
       join_waitlist: { Args: { p_class: string }; Returns: Json }
+      import_health: { Args: { p_provider: string; p_days?: Json; p_workouts?: Json; p_tz?: string }; Returns: Json }
+      clear_health_data: { Args: never; Returns: undefined }
       leave_waitlist: { Args: { p_class: string }; Returns: undefined }
       my_waitlist: { Args: never; Returns: { class_id: string; place: number }[] }
       mark_notifications_read: { Args: { p_kind_prefix?: string }; Returns: undefined }

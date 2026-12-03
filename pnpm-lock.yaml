@@ -117,6 +117,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@capacitor/core':
+        specifier: ^9.0.0
+        version: 9.0.0
+      '@capgo/capacitor-health':
+        specifier: ^9.0.0
+        version: 9.0.0(@capacitor/core@9.0.0)
       '@supabase/supabase-js':
         specifier: ^2.119.2
         version: 2.119.2
@@ -575,6 +581,14 @@ packages:
   '@babel/types@7.29.15':
     resolution: {integrity: sha512-/XKpKDakL//LZ66bq1XsZOswuqeI5MZqPLDu18o3XdkU1fNJ7bdPtzgnc4ZNS+bBGHV0FJG8jjb8SwcC3nNVQQ==}
     engines: {node: '>=6.9.0'}
+
+  '@capacitor/core@9.0.0':
+    resolution: {integrity: sha512-LbXWyB/KpqpKUxabIkhEK7KRjkNXaX8IBwm5zQyCpDbL2FAS6XNGmfyoSl+X6Mg4+z5XUYJXWYO3GAVx5QZRMQ==}
+
+  '@capgo/capacitor-health@9.0.0':
+    resolution: {integrity: sha512-WpPU15ipBq+dhrLSPvz3F1WBimgsA0K3rfygS09fKzfem4XzVGnVaYFXsPPYNM5y9boLgS91ANu2E51J14zppw==}
+    peerDependencies:
+      '@capacitor/core': ^9.0.0
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -4907,6 +4921,14 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 7.29.15
       '@babel/helper-validator-identifier': 7.29.7
+
+  '@capacitor/core@9.0.0':
+    dependencies:
+      tslib: 2.9.1
+
+  '@capgo/capacitor-health@9.0.0(@capacitor/core@9.0.0)':
+    dependencies:
+      '@capacitor/core': 9.0.0
 
   '@emnapi/runtime@1.11.3':
     dependencies:

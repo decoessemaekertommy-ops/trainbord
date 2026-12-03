@@ -1,0 +1,23 @@
+{
+  "appId": "be.trainbord.app",
+  "appName": "Trainbord",
+  "webDir": "www",
+  "server": {
+    "url": "https://decoessemaekertommy-ops.github.io/trainbord/v2/app/",
+    "errorPath": "offline.html"
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#F3F5F1"
+  },
+  "android": {
+    "backgroundColor": "#F3F5F1"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

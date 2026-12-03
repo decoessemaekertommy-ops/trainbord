@@ -1,0 +1,64 @@
+'use client';
+// Settings → Watch & health. In the phone app: connect Apple Health / Health Connect, sync now, disconnect.
+// In a browser: what the app does and where to get it.
+import { useState, useSyncExternalStore } from 'react';
+import { connectHealth, disconnectHealth, healthState, inApp, providerName, syncHealth } from '@/lib/health';
+
+const noop = () => () => {};
+
+export function HealthConnect() {
+  const app = useSyncExternalStore(noop, inApp, () => false);
+  const [state, setState] = useState(() => (typeof window === 'undefined' ? { connected: false } : healthState()));
+  const [busy, setBusy] = useState<'connect' | 'sync' | 'off' | null>(null);
+  const [msg, setMsg] = useState('');
+
+  if (!app) {
+    return (
+      <div className="space-y-2">
+        <p>In the Trainbord app for iPhone and Android, your watch data comes in by itself: through Apple Health on iPhone and Health Connect on Android. That works with Apple Watch, Garmin, Polar, Coros, Suunto, Fitbit and other watches that share with those apps.</p>
+        <p className="text-sm text-muted">Sleep, resting heart rate and HRV fill in your morning check-in, and a workout from your watch ticks off the session planned that day.</p>
+      </div>
+    );
+  }
+
+  async function run(what: 'connect' | 'sync' | 'off') {
+    setBusy(what); setMsg('');
+    try {
+      if (what === 'connect') {
+        const err = await connectHealth();
+        if (err) setMsg(err);
+        else setMsg((await syncHealth(true, 30)) ?? '');
+      } else if (what === 'sync') {
+        setMsg((await syncHealth(true, 7)) ?? '');
+      } else {
+        if (!confirm(`Stop syncing with ${providerName()} and remove the data it sent to Trainbord? Sessions it ticked off stay done.`)) return;
+        setMsg((await disconnectHealth()) ?? `Disconnected. To revoke access completely, turn Trainbord off in ${providerName()} too.`);
+      }
+    } catch {
+      setMsg(`${providerName()} did not respond. Try again.`);
+    } finally {
+      setState(healthState()); setBusy(null);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {state.connected ? (
+        <>
+          <p><span className="font-semibold text-turf">Connected to {providerName()}.</span> Trainbord reads sleep, resting heart rate, HRV, steps, active calories and workouts each time you open the app.</p>
+          {state.last ? <p className="text-sm text-muted">Last sync {new Date(state.last).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}{state.result ? `: ${state.result}` : ''}</p> : null}
+          <div className="flex flex-wrap gap-3">
+            <button className="btn btn-primary" disabled={!!busy} onClick={() => run('sync')}>{busy === 'sync' ? 'Syncing…' : 'Sync now'}</button>
+            <button className="btn btn-quiet" disabled={!!busy} onClick={() => run('off')}>{busy === 'off' ? 'Disconnecting…' : 'Disconnect'}</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>Connect {providerName()} so your watch data comes in by itself. Trainbord only reads: sleep, resting heart rate, HRV, steps, active calories and workouts. Your coach sees them next to your check-ins.</p>
+          <button className="btn btn-primary" disabled={!!busy} onClick={() => run('connect')}>{busy === 'connect' ? 'Connecting…' : `Connect ${providerName()}`}</button>
+        </>
+      )}
+      {msg && <p role="status" className="text-sm">{msg}</p>}
+    </div>
+  );
+}

@@ -10,6 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@capacitor/core": "^9.0.0",
+    "@capgo/capacitor-health": "^9.0.0",
     "@supabase/supabase-js": "^2.119.2",
     "@trainbord/core": "workspace:*",
     "@trainbord/db": "workspace:*",

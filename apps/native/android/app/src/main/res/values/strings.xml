@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Trainbord</string>
+    <string name="title_activity_main">Trainbord</string>
+    <string name="package_name">be.trainbord.app</string>
+    <string name="custom_url_scheme">be.trainbord.app</string>
+    <string name="health_connect_privacy_policy_url">https://decoessemaekertommy-ops.github.io/trainbord/v2/privacy/</string>
+</resources>

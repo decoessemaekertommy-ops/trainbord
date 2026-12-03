@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ConsentGate } from '@/components/consent';
+import { HealthSync } from '@/components/health-sync';
 import { Logo } from '@/components/logo';
 import { PRIVACY_VERSION } from '@/lib/privacy';
 import { acceptInvite, pendingInvite } from '@/lib/invite';
@@ -48,7 +49,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-ground text-ink lg:grid lg:grid-cols-[240px_1fr] lg:bg-[linear-gradient(to_right,#14213D_240px,transparent_240px)]">
       {/* the navy rail: the one dark block of the app; the page itself stays light */}
-      <aside data-theme="dark" className="print:hidden flex flex-col gap-6 bg-surface p-4 text-ink lg:sticky lg:top-0 lg:h-dvh lg:p-5">
+      {/* behind the phone's status bar (light text): navy, also while scrolling. Zero height in a browser. */}
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-[#14213D] print:hidden" />
+      <aside data-theme="dark" className="print:hidden flex flex-col gap-6 bg-surface p-4 pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] text-ink lg:sticky lg:top-0 lg:h-dvh lg:p-5 lg:pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]">
         <Link href="/app" aria-label="Trainbord, today"><Logo size={28} /></Link>
         <nav aria-label="App"><Nav role={role} /></nav>
         {session && (
@@ -59,11 +62,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         )}
       </aside>
-      <main className="mx-auto w-full max-w-[1080px] px-5 py-8 sm:px-8 lg:py-12">
+      <main className="mx-auto w-full max-w-[1080px] px-5 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-8 lg:py-12 lg:pb-[max(3rem,env(safe-area-inset-bottom))]">
         {joinError && <p role="alert" className="mb-6 rounded-md border border-danger/40 px-4 py-3 text-sm text-danger">Your coach&apos;s invite could not be accepted: {joinError}</p>}
         {profileError ? <p role="alert" className="text-danger">Your profile could not be loaded. Check your connection and reload the page.</p>
           : session && role && consent && consent !== 'ok' ? <ConsentGate userId={session.user.id} again={consent === 'again'} onDone={() => setConsent('ok')} />
           : session && role ? <RoleContext value={role}>{children}</RoleContext> : <p className="text-muted">Loading…</p>}
+        {session && consent === 'ok' && <HealthSync />}
       </main>
     </div>
   );

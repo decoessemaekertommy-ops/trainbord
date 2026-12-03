@@ -12,7 +12,8 @@
     "./progression": "./src/progression.ts",
     "./home-workouts": "./src/home-workouts.ts",
     "./recovery": "./src/recovery.ts",
-    "./stats": "./src/stats.ts"
+    "./stats": "./src/stats.ts",
+    "./health": "./src/health.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

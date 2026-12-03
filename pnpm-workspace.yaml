@@ -1,5 +1,6 @@
 packages:
   - apps/*
+  - '!apps/native'   # the phone app installs with plain npm, see apps/native/README.md
   - packages/*
 onlyBuiltDependencies:
   - sharp

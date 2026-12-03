@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,43306,t=>{"use strict";let e=(0,t.i(25026).U)("Health",{web:()=>t.A(71348).then(t=>new t.HealthWeb)});t.s([],69891),t.i(69891),t.s(["Health",0,e],43306)},71348,t=>{t.v(e=>Promise.all(["static/chunks/0addi51teftz3.js"].map(e=>t.l(e))).then(()=>e(34890)))}]);

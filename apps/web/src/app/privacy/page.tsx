@@ -45,6 +45,7 @@ export default function PrivacyPage() {
           <li><b>Profiel:</b> geboortedatum, lengte en geslacht als je die invult (voor je calorie- en krachtberekeningen), je sport, doelen, beschikbare dagen en materiaal.</li>
           <li><b>Training:</b> geplande en gelogde sessies, oefeningen, gewichten, herhalingen, tijden en afstanden, RPE, notities, records, programma&apos;s en geboekte groepslessen.</li>
           <li><b>Gezondheidsgegevens</b> (bijzondere persoonsgegevens): je dagelijkse herstelcheck (slaap, energie, spierpijn, stress), je wekelijkse check-in, je voedingsdagboek en doelen, water, lichaamsgewicht en andere metingen, en klachten die je meldt.</li>
+          <li><b>Horloge en telefoon</b> (alleen in de Trainbord-app, en alleen als je zelf koppelt): uit Apple Health of Health Connect lezen we je slaapduur, rusthartslag, hartslagvariabiliteit (HRV), stappen, actieve calorieën en trainingen (sport, tijdstip, duur, afstand, calorieën en hartslag). Trainbord leest alleen en schrijft niets terug naar je telefoon. Dit zijn ook gezondheidsgegevens; je coach ziet ze naast je check-ins. Ontkoppel je in Settings, dan verwijderen we ze.</li>
           <li><b>Berichten</b> tussen jou en je coach.</li>
           <li><b>Meldingen:</b> als je herinneringen aanzet, het adres dat je browser daarvoor geeft (een pushabonnement), en je tijdzone.</li>
         </ul>
