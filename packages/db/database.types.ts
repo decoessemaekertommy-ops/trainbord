@@ -1515,6 +1515,7 @@ export type Database = {
           duration_weeks: number | null
           id: string
           kind: Database["public"]["Enums"]["workout_kind"]
+          level: number | null
           owner_id: string
           title: string
           updated_at: string
@@ -1528,6 +1529,7 @@ export type Database = {
           duration_weeks?: number | null
           id?: string
           kind?: Database["public"]["Enums"]["workout_kind"]
+          level?: number | null
           owner_id?: string
           title: string
           updated_at?: string
@@ -1541,6 +1543,7 @@ export type Database = {
           duration_weeks?: number | null
           id?: string
           kind?: Database["public"]["Enums"]["workout_kind"]
+          level?: number | null
           owner_id?: string
           title?: string
           updated_at?: string

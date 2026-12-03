@@ -2,10 +2,18 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { GOALS, type Kind, goalLabel, kindBar, kinds } from '@/lib/data';
+import { GOALS, LEVELS, type Kind, goalLabel, kindBar, kinds, levelLabel } from '@/lib/data';
 import { supabase, userId } from '@/lib/supabase';
 
-type Plan = { id: string; title: string; description: string; kind: Kind; goal: string; sessions_per_week: number; duration_weeks: number | null; plan_workouts: { count: number }[]; plan_assignments: { status: string }[] };
+type Plan = { id: string; title: string; description: string; kind: Kind; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null; plan_workouts: { count: number }[]; plan_assignments: { status: string }[] };
+// goal in the order of the goal filter, then level from beginner to expert, then distance or name, then how often a week;
+// programs without a goal or level last
+const GOAL_ORDER = Object.fromEntries(GOALS.map(([g], i) => [g, i]));
+const base = (t: string) => t.replace(/\s*\(.*\)\s*$/, '');
+function byLevel(a: Plan, b: Plan) {
+  return (GOAL_ORDER[a.goal] ?? 99) - (GOAL_ORDER[b.goal] ?? 99) || (a.level ?? 9) - (b.level ?? 9)
+    || base(a.title).localeCompare(base(b.title), 'nl', { numeric: true }) || a.sessions_per_week - b.sessions_per_week;
+}
 const PER_WEEK = [[1, '1×'], [2, '2×'], [3, '3×'], [4, '4×'], [5, '5× or more']] as const;
 const words = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
@@ -17,17 +25,19 @@ export default function ProgramsPage() {
   const [q, setQ] = useState('');
   const [per, setPer] = useState(0);
   const [goal, setGoal] = useState('');
+  const [level, setLevel] = useState(0);
   const shown = useMemo(() => (plans ?? []).filter((p) => {
     if (per && (per === 5 ? p.sessions_per_week < 5 : p.sessions_per_week !== per)) return false;
     if (goal && p.goal !== goal) return false;
+    if (level && p.level !== level) return false;
     const hay = words(`${p.title} ${p.description} ${goalLabel(p.goal)}`);
     return words(q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
-  }), [plans, q, per, goal]);
+  }).sort(byLevel), [plans, q, per, goal, level]);
 
   useEffect(() => {
     (async () => {
       const { data, error } = await supabase.from('plans')
-        .select('id, title, description, kind, goal, sessions_per_week, duration_weeks, plan_workouts(count), plan_assignments(status)')
+        .select('id, title, description, kind, goal, level, sessions_per_week, duration_weeks, plan_workouts(count), plan_assignments(status)')
         .eq('owner_id', await userId()).is('archived_at', null).order('updated_at', { ascending: false });
       if (error) setError('Your programs could not be loaded. Reload the page to try again.');
       setPlans((data as Plan[] | null) ?? []);
@@ -73,6 +83,7 @@ export default function ProgramsPage() {
           </label>
           <Chips label="Sessions per week" value={per} set={setPer} options={[[0, 'Any'], ...PER_WEEK]} />
           <Chips label="Goal" value={goal} set={setGoal} options={[['', 'Any'], ...GOALS]} />
+          <Chips label="Level" value={level} set={setLevel} options={[[0, 'Any'], ...LEVELS]} />
         </div>
         <p className="mt-4 text-sm text-muted" aria-live="polite">{shown.length} of {plans.length} programs</p>
         {!shown.length && <p className="mt-4">No program matches. <button className="underline underline-offset-4" onClick={() => { setQ(''); setPer(0); setGoal(''); }}>Clear the filters</button></p>}
@@ -87,7 +98,7 @@ export default function ProgramsPage() {
                   <span className="min-w-0">
                     <span className="block truncate text-lg font-semibold">{p.title}</span>
                     <span className="mt-1 block text-sm text-muted">
-                      {[goalLabel(p.goal), p.sessions_per_week > 0 && `${p.sessions_per_week}× per week`, p.duration_weeks && `${p.duration_weeks} weeks`, !p.sessions_per_week && `${n} ${n === 1 ? 'workout' : 'workouts'}`, `${active} ${active === 1 ? 'athlete' : 'athletes'}`].filter(Boolean).join(' · ')}
+                      {[goalLabel(p.goal), levelLabel(p.level), p.sessions_per_week > 0 && `${p.sessions_per_week}× per week`, p.duration_weeks && `${p.duration_weeks} weeks`, !p.sessions_per_week && `${n} ${n === 1 ? 'workout' : 'workouts'}`, `${active} ${active === 1 ? 'athlete' : 'athletes'}`].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                 </Link>

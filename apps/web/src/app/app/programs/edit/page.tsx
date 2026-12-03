@@ -3,7 +3,7 @@ import type { Database } from '@trainbord/db';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { type AthleteOption, GOALS, type Kind, isoDay, kindBorder, kinds, myAthletes } from '@/lib/data';
+import { type AthleteOption, GOALS, LEVELS, type Kind, isoDay, kindBorder, kinds, myAthletes } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
 
 type Plan = Database['public']['Tables']['plans']['Row'];
@@ -85,7 +85,7 @@ function Editor() {
       <input aria-label="Program name" defaultValue={plan.title} maxLength={120}
         onBlur={(e) => e.target.value.trim() && e.target.value !== plan.title && savePlan({ title: e.target.value.trim() })}
         className="mt-3 w-full rounded-md bg-transparent font-display text-[clamp(36px,4.5vw,52px)] font-extrabold leading-none outline-none focus:bg-surface" />
-      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_170px_160px_110px]">
+      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_150px_150px_140px_100px]">
         <textarea aria-label="Description" defaultValue={plan.description} rows={2} maxLength={2000} placeholder="What this program is for, who it suits"
           onBlur={(e) => e.target.value !== plan.description && savePlan({ description: e.target.value })} className="field py-2.5" />
         <select aria-label="Type" value={plan.kind} onChange={(e) => savePlan({ kind: e.target.value as Kind })} className="field">
@@ -94,6 +94,10 @@ function Editor() {
         <select aria-label="Goal" value={plan.goal} onChange={(e) => savePlan({ goal: e.target.value })} className="field">
           <option value="">Goal: not set</option>
           {GOALS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        <select aria-label="Level" value={plan.level ?? ''} onChange={(e) => savePlan({ level: e.target.value ? Number(e.target.value) : null })} className="field">
+          <option value="">Level: not set</option>
+          {LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
         <input aria-label="Weeks" type="number" min={1} max={104} defaultValue={plan.duration_weeks ?? ''} placeholder="Weeks"
           onBlur={(e) => savePlan({ duration_weeks: Number(e.target.value) || null })} className="field" />
