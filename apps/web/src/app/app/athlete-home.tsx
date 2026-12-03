@@ -3,22 +3,26 @@ import type { Database } from '@trainbord/db';
 import { duration, kg, weekStart } from '@trainbord/core';
 import Link from 'next/link';
 import { byProgramOrder } from '@trainbord/core/progress';
+import { readinessScore } from '@trainbord/core/recovery';
 import { ProgressRing } from '@/components/magic';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Thread } from '@/components/thread';
-import { HomeWorkouts } from './home-workouts';
-import { type Kind, formatLabel, kindBar } from '@/lib/data';
+import { HOME_WORKOUTS } from '@trainbord/core/home-workouts';
+import { OwnWorkoutsDialog } from './home-workouts';
+import { Recovery, type Today } from './recovery';
+import { type Kind, formatLabel, isoDay, kindBar } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
 import { type Linked, type PlanWorkout, sessionFor, startProgramWorkout } from '@/lib/program';
 import { supabase } from '@/lib/supabase';
 
 type Coach = { link: string; name: string };
-type Session = { id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number };
+type Session = { id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number; status: string };
 type Program = { id: string; plan_id: string; start_date: string; assigned_by: string | null; plans: { title: string; description: string; duration_weeks: number | null } | null;
   workouts: PlanWorkout[]; linked: Linked[] };
 type Record = { exercise_name: string; metric: string; distance_m: number | null; value: number; achieved_at: string };
-type Data = { now: number; me: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[] };
+type Data = { me: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[];
+  readiness: Today | null; done: { day: string; minutes: number }[]; checkinSent: boolean };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -41,6 +45,8 @@ export function AthleteHome() {
   const [d, setD] = useState<Data | null>(null);
   const [error, setError] = useState('');
   const [active, setActive] = useState(0);
+  const [home, setHome] = useState(false);
+  const [checkin, setCheckin] = useState(false);   // the weekly check-in form, opened from Today or its own card
 
   useEffect(() => {
     let live = true;
@@ -48,13 +54,16 @@ export function AthleteHome() {
       try {
         const me = await myAthleteId();
         const today = new Date(); today.setHours(0, 0, 0, 0);
-        const [self, links, sessions, programs, records] = await Promise.all([
+        const twoWeeks = new Date(today.getTime() - 14 * 864e5);
+        const [self, links, sessions, programs, records, ready, done] = await Promise.all([
           supabase.from('athletes').select('first_name, sport').eq('id', me).single(),
           supabase.from('coach_athletes').select('id, coach_id').eq('athlete_id', me).neq('status', 'ended').order('created_at'),
-          supabase.from('workouts').select('id, title, format, kind, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'planned')
-            .gte('scheduled_at', today.toISOString()).order('scheduled_at').limit(8),
+          supabase.from('workouts').select('id, title, format, kind, scheduled_at, planned_minutes, status').eq('athlete_id', me).in('status', ['planned', 'in_progress'])
+            .gte('scheduled_at', today.toISOString()).order('scheduled_at').limit(10),
           supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, plans(title, description, duration_weeks)').eq('athlete_id', me).eq('status', 'active').order('start_date', { ascending: false }),
           supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', me).order('achieved_at', { ascending: false }).limit(60),
+          supabase.from('readiness').select('sleep_hours, sleep_quality, energy, soreness, stress, note').eq('athlete_id', me).eq('day', isoDay(today)).maybeSingle(),
+          supabase.from('workouts').select('started_at, ended_at, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'completed').gte('scheduled_at', twoWeeks.toISOString()),
         ]);
         const assigns = programs.data ?? [];
         const [pws, linked] = assigns.length ? await Promise.all([
@@ -62,20 +71,29 @@ export function AthleteHome() {
           supabase.from('workouts').select('id, plan_workout_id, status, scheduled_at, assignment_id').in('assignment_id', assigns.map((a) => a.id)),
         ]) : [{ data: [] }, { data: [] }];
         const coachIds = (links.data ?? []).map((l) => l.coach_id);
-        const names = coachIds.length ? (await supabase.from('profiles').select('id, first_name, last_name').in('id', coachIds)).data ?? [] : [];
+        const [names, sent] = coachIds.length ? await Promise.all([
+          supabase.from('profiles').select('id, first_name, last_name').in('id', coachIds).then((r) => r.data ?? []),
+          supabase.from('check_ins').select('id').eq('coach_athlete_id', links.data![0].id).eq('week_start', weekStart(new Date())).not('submitted_at', 'is', null).maybeSingle().then((r) => !!r.data),
+        ]) : [[], false];
         // records are only written when beaten, so the newest per exercise and metric is the current best
         const seen = new Set<string>();
         const best = (records.data ?? []).filter((r) => { const k = `${r.exercise_name}|${r.metric}|${r.distance_m}`; return !seen.has(k) && !!seen.add(k); });
         if (!live) return;
         setD({
-          now: Date.now(), me, first: self.data?.first_name ?? '', noProfile: !self.data?.sport,
+          me, first: self.data?.first_name ?? '', noProfile: !self.data?.sport,
           coaches: (links.data ?? []).map((l) => {
             const p = names.find((n) => n.id === l.coach_id);
             return { link: l.id, name: p ? `${p.first_name} ${p.last_name}`.trim() || 'Your coach' : 'Your coach' };
           }),
-          sessions: (sessions.data ?? []) as Session[], records: best.slice(0, 6),
+          sessions: (sessions.data ?? []) as Session[], records: best.slice(0, 4),
           programs: assigns.map((a) => ({ ...a, workouts: ((pws.data ?? []) as (PlanWorkout & { plan_id: string })[]).filter((w) => w.plan_id === a.plan_id).sort(byProgramOrder),
             linked: ((linked.data ?? []) as (Linked & { assignment_id: string })[]).filter((l) => l.assignment_id === a.id) })) as Program[],
+          readiness: (ready.data as Today | null) ?? null, checkinSent: sent,
+          done: (done.data ?? []).map((w) => {
+            const s = new Date(w.started_at ?? w.scheduled_at ?? Date.now());
+            const min = w.started_at && w.ended_at ? Math.round((new Date(w.ended_at).getTime() - s.getTime()) / 60e3) : w.planned_minutes;
+            return { day: isoDay(s), minutes: Math.max(0, Math.min(600, min)) };
+          }),
         });
       } catch (e) {
         if (live) setError(e instanceof Error ? e.message : 'Your home screen could not be loaded.');
@@ -85,20 +103,79 @@ export function AthleteHome() {
   }, []);
 
   if (error) return <p role="alert" className="text-danger">{error}</p>;
-  if (!d) return <p className="text-muted">Loading your training…</p>;
+  if (!d) return <p className="text-muted">Loading your day…</p>;
   const coach = d.coaches[active];
-  const next = d.sessions[0];
+  const todayKey = isoDay(new Date());
+  const today = d.sessions.filter((s) => isoDay(new Date(s.scheduled_at)) === todayKey);
+  const later = d.sessions.filter((s) => isoDay(new Date(s.scheduled_at)) !== todayKey).slice(0, 5);
+
+  // the next program workout to do, for the "Today" list when nothing is planned today
+  const prog = d.programs.map((p) => {
+    const by = sessionFor(p.linked);
+    return { p, by, next: p.workouts.find((w) => !['completed', 'skipped'].includes(by.get(w.id)?.status ?? '')) };
+  });
+  const firstProg = prog.find((x) => x.next && !x.by.get(x.next.id));
+  async function start(p: Program, w: PlanWorkout, by: Map<string, Linked>) {
+    setBusy(w.id); setStartErr('');
+    try { router.push(`/app/workout?id=${await startProgramWorkout(p, w, by.get(w.id))}`); }
+    catch (e) { setBusy(''); setStartErr((e as Error).message); }
+  }
+
+  // everything the athlete has to do today, in order
+  type Todo = { key: string; when: string; title: string; meta: string; action: React.ReactNode; bar: string };
+  const todos: Todo[] = [
+    ...today.map((s) => ({
+      key: s.id, when: time(s.scheduled_at), title: s.title, meta: `${formatLabel(s.format)} · ${s.planned_minutes} min`, bar: kindBar[s.kind],
+      action: <Link href={`/app/workout?id=${s.id}`} className="btn btn-volt">{s.status === 'in_progress' ? 'Continue' : 'Open'}</Link>,
+    })),
+    ...(!today.length && firstProg?.next ? [{
+      key: 'prog', when: 'Any time', title: firstProg.next.title, bar: kindBar[firstProg.next.kind],
+      meta: `${firstProg.p.plans?.title ?? 'Program'} · week ${firstProg.next.week}${firstProg.next.est_minutes ? ` · ${firstProg.next.est_minutes} min` : ''}`,
+      action: <span className="flex gap-2">
+        <button onClick={() => start(firstProg.p, firstProg.next!, firstProg.by)} disabled={!!busy} className="btn btn-volt">{busy ? 'Starting…' : 'Start'}</button>
+        <Link href="/app/calendar" className="btn border border-ground/30 text-ground hover:bg-ground/10">Plan</Link>
+      </span>,
+    }] : []),
+    ...(!d.readiness ? [{
+      key: 'ready', when: '30 s', title: 'How do you feel today?', meta: 'Sleep, energy, soreness: get advice for your training', bar: 'bg-turf',
+      action: <a href="#recovery" className="btn border border-ground/30 text-ground hover:bg-ground/10">Fill in</a>,
+    }] : []),
+    ...(coach && !d.checkinSent ? [{
+      key: 'checkin', when: 'This week', title: 'Weekly check-in', meta: `${d.coaches[0].name} reads it to adjust your training`, bar: 'bg-ember',
+      action: <button onClick={() => { setCheckin(true); setTimeout(() => document.getElementById('checkin')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
+        className="btn border border-ground/30 text-ground hover:bg-ground/10">Fill in</button>,
+    }] : []),
+  ];
+  const score = d.readiness ? readinessScore(d.readiness) : null;
 
   return (
     <>
       <title>Trainbord</title>
       <p className="text-muted">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-      <h1 className="mt-1 text-[clamp(44px,6vw,72px)]">Hi{d.first ? `, ${d.first}` : ''}</h1>
+      <h1 className="mt-1 text-[clamp(40px,5.5vw,64px)]">Hi{d.first ? `, ${d.first}` : ''}</h1>
 
-      <div className="mt-8 rounded-lg bg-ink px-6 py-5 text-lg text-ground">
-        {next ? <p><span className="font-semibold">Next session:</span> {next.title}, {day(next.scheduled_at)} at {time(next.scheduled_at)}, {next.planned_minutes} min</p>
-          : <p>{coach ? 'No sessions planned yet. Your coach will add them here.' : 'You are not connected to a coach yet. Open the invite link your coach sent you.'}</p>}
-      </div>
+      {/* today: everything to do, in one place */}
+      <section aria-labelledby="h-today" className="mt-6 rounded-lg bg-ink p-5 text-ground sm:p-7">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="h-today" className="text-[clamp(28px,3vw,36px)]">Today</h2>
+          {score != null && <a href="#recovery" className="rounded-sm bg-volt px-2 py-1 text-sm font-semibold text-volt-ink">Readiness {score}/100</a>}
+        </div>
+        {todos.length ? (
+          <ul className="mt-4 divide-y divide-ground/15">
+            {todos.map((t) => (
+              <li key={t.key} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
+                <span className={`h-10 w-1 shrink-0 rounded-full ${t.bar}`} aria-hidden="true" />
+                <span className="w-20 shrink-0 text-sm tabular-nums text-ground/70">{t.when}</span>
+                <span className="min-w-0 flex-1 basis-48"><span className="block text-lg font-semibold">{t.title}</span><span className="block text-sm text-ground/70">{t.meta}</span></span>
+                {t.action}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-3 text-lg">Nothing left for today. Rest well: recovery is part of training.</p>}
+        {startErr && <p role="alert" className="mt-2 text-sm text-volt">{startErr}</p>}
+        {!today.length && later[0] && <p className="mt-2 text-sm text-ground/70">Next planned: {later[0].title}, {day(later[0].scheduled_at)} at {time(later[0].scheduled_at)}</p>}
+        {!coach && <p className="mt-2 text-sm text-ground/70">You are not connected to a coach yet. Open the invite link your coach sent you.</p>}
+      </section>
 
       {d.coaches.length > 1 && (
         <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Coach">
@@ -111,26 +188,7 @@ export function AthleteHome() {
 
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-10">
-          <section aria-labelledby="h-sessions">
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 id="h-sessions" className="text-[28px]">Planned sessions</h2>
-              <Link href="/app/calendar" className="text-sm font-semibold underline underline-offset-4">Open my calendar</Link>
-            </div>
-            {!d.sessions.length ? <p className="mt-3 text-muted">Nothing planned for the coming days.</p> : (
-              <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
-                {d.sessions.map((s) => (
-                  <li key={s.id}>
-                    <Link href={`/app/workout?id=${s.id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-raised">
-                      <span className={`h-10 w-1 shrink-0 rounded-full ${kindBar[s.kind]}`} aria-hidden="true" />
-                      <span className="w-24 shrink-0 text-sm tabular-nums text-muted">{day(s.scheduled_at)}<br />{time(s.scheduled_at)}</span>
-                      <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{s.title}</span><span className="block text-sm text-muted">{formatLabel(s.format)}</span></span>
-                      <span className="text-sm tabular-nums text-muted">{s.planned_minutes} min</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <Recovery athleteId={d.me} today={d.readiness} done={d.done} />
 
           {d.noProfile && (
             <section className="rounded-lg border border-line bg-surface p-5">
@@ -140,66 +198,81 @@ export function AthleteHome() {
             </section>
           )}
 
-          <HomeWorkouts athleteId={d.me} />
-
-          <section aria-labelledby="h-program">
-            <h2 id="h-program" className="text-[28px]">Program</h2>
-            {!d.programs.length ? <p className="mt-3 text-muted">No program assigned right now.</p> : d.programs.map((p) => {
-              const by = sessionFor(p.linked);
-              const done = p.workouts.filter((w) => by.get(w.id)?.status === 'completed').length;
-              const next = p.workouts.find((w) => !['completed', 'skipped'].includes(by.get(w.id)?.status ?? ''));
-              const perWeek = p.workouts.filter((w) => w.week === p.workouts[0]?.week).length;
-              async function start(w: PlanWorkout) {
-                setBusy(w.id); setStartErr('');
-                try { router.push(`/app/workout?id=${await startProgramWorkout(p, w, by.get(w.id))}`); }
-                catch (e) { setBusy(''); setStartErr((e as Error).message); }
-              }
-              return (
-                <article key={p.id} className="mt-4 rounded-lg border border-line bg-surface p-5">
-                  <div className="flex items-center gap-4">
-                    <ProgressRing value={done} max={p.workouts.length} label="Workouts done" />
-                    <div>
-                      <p className="text-xl font-semibold">{p.plans?.title ?? 'Program'}</p>
-                      <p className="mt-1 text-sm text-muted">
-                        {[p.plans?.duration_weeks && `${p.plans.duration_weeks} weeks`, perWeek && `${perWeek}× per week`, `${done} of ${p.workouts.length} done`].filter(Boolean).join(' · ')}
-                      </p>
-                    </div>
-                  </div>
-                  {next ? (
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-raised px-4 py-3">
-                      <p><span className="text-sm text-muted">Next · week {next.week}</span><br /><span className="font-semibold">{next.title}</span>{next.est_minutes ? <span className="text-muted"> · {next.est_minutes} min</span> : null}</p>
-                      <button onClick={() => start(next)} disabled={!!busy} className="btn btn-primary">{busy === next.id ? 'Starting…' : by.get(next.id) ? 'Continue' : 'Start workout'}</button>
-                    </div>
-                  ) : <p className="mt-4 font-semibold">Program finished. Well done!</p>}
-                  {startErr && <p role="alert" className="mt-2 text-sm text-danger">{startErr}</p>}
-                  <Link href={`/app/program?a=${p.id}`} className="mt-3 inline-block text-sm font-semibold underline underline-offset-4">See all weeks and workouts</Link>
-                </article>
-              );
-            })}
-          </section>
-
-          <section aria-labelledby="h-records">
-            <h2 id="h-records" className="text-[28px]">Records</h2>
-            {!d.records.length ? <p className="mt-3 text-muted">Your records appear here as soon as you log sets or runs.</p> : (
-              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-                {d.records.map((r) => (
-                  <li key={`${r.exercise_name}${r.metric}${r.distance_m}`} className="rounded-lg border border-line bg-surface p-5">
-                    <p className="figure text-4xl">{recordValue(r)}</p>
-                    <p className="mt-1 font-semibold">{recordLabel(r)}</p>
-                    <p className="text-sm text-muted">{day(r.achieved_at)}</p>
+          <section aria-labelledby="h-sessions">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 id="h-sessions" className="text-[28px]">Coming up</h2>
+              <Link href="/app/calendar" className="text-sm font-semibold underline underline-offset-4">Open my calendar</Link>
+            </div>
+            {!later.length ? <p className="mt-3 text-muted">Nothing else planned for the coming days.</p> : (
+              <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
+                {later.map((s) => (
+                  <li key={s.id}>
+                    <Link href={`/app/workout?id=${s.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-raised">
+                      <span className={`h-8 w-1 shrink-0 rounded-full ${kindBar[s.kind]}`} aria-hidden="true" />
+                      <span className="w-28 shrink-0 text-sm tabular-nums text-muted">{day(s.scheduled_at)} · {time(s.scheduled_at)}</span>
+                      <span className="min-w-0 flex-1 truncate font-semibold">{s.title}</span>
+                      <span className="text-sm tabular-nums text-muted">{s.planned_minutes} min</span>
+                    </Link>
                   </li>
                 ))}
               </ul>
             )}
           </section>
+
+          {prog.length > 0 && (
+            <section aria-labelledby="h-program">
+              <h2 id="h-program" className="text-[28px]">Program</h2>
+              {prog.map(({ p, by, next }) => {
+                const done = p.workouts.filter((w) => by.get(w.id)?.status === 'completed').length;
+                return (
+                  <article key={p.id} className="mt-4 flex flex-wrap items-center gap-4 rounded-lg border border-line bg-surface p-5">
+                    <ProgressRing value={done} max={p.workouts.length} label="Workouts done" size={64} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-lg font-semibold">{p.plans?.title ?? 'Program'}</p>
+                      <p className="text-sm text-muted">{done} of {p.workouts.length} done{next ? ` · next: ${next.title} (week ${next.week})` : ' · finished, well done!'}</p>
+                    </div>
+                    <Link href={`/app/program?a=${p.id}`} className="btn btn-quiet">All weeks</Link>
+                  </article>
+                );
+              })}
+            </section>
+          )}
+
+          <section aria-labelledby="h-home" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-surface p-5">
+            <div>
+              <h2 id="h-home" className="text-[24px]">Workouts at home</h2>
+              <p className="mt-1 text-sm text-muted">{HOME_WORKOUTS.length} ready-made workouts, no gym needed, {Math.min(...HOME_WORKOUTS.map((w) => w.minutes))}–{Math.max(...HOME_WORKOUTS.map((w) => w.minutes))} min</p>
+            </div>
+            <button onClick={() => setHome(true)} className="btn btn-primary">Choose a workout</button>
+          </section>
+          {home && <OwnWorkoutsDialog title="Workouts at home" list={HOME_WORKOUTS} athleteId={d.me} onClose={() => setHome(false)}
+            intro="No gym needed. Start one and log it like any session." />}
+
+          {d.records.length > 0 && (
+            <section aria-labelledby="h-records">
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 id="h-records" className="text-[28px]">Records</h2>
+                <Link href="/app/progress" className="text-sm font-semibold underline underline-offset-4">All progress</Link>
+              </div>
+              <ul className="mt-4 grid grid-cols-2 gap-3">
+                {d.records.map((r) => (
+                  <li key={`${r.exercise_name}${r.metric}${r.distance_m}`} className="rounded-lg border border-line bg-surface p-4">
+                    <p className="figure text-3xl">{recordValue(r)}</p>
+                    <p className="mt-1 text-sm font-semibold">{recordLabel(r)}</p>
+                    <p className="text-xs text-muted">{day(r.achieved_at)}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
 
         <div className="min-w-0 space-y-10">
           {coach ? (
             <>
-              <section aria-labelledby="h-checkin">
-                <h2 id="h-checkin" className="text-[28px]">Weekly check-in</h2>
-                <CheckIn key={coach.link} link={coach.link} athlete={d.me} coach={coach.name} />
+              <section aria-labelledby="h-checkin" id="checkin" className="scroll-mt-6">
+                <h2 id="h-checkin" className="scroll-mt-6 text-[28px]">Weekly check-in</h2>
+                <CheckIn key={coach.link} link={coach.link} athlete={d.me} coach={coach.name} open={checkin} onOpen={() => setCheckin(true)} />
               </section>
               <section aria-labelledby="h-messages">
                 <h2 id="h-messages" className="text-[28px]">Messages</h2>
@@ -229,7 +302,7 @@ const SCORES = [
 ] as const;
 type ScoreKey = (typeof SCORES)[number][0];
 
-function CheckIn({ link, athlete, coach }: { link: string; athlete: string; coach: string }) {
+function CheckIn({ link, athlete, coach, open, onOpen }: { link: string; athlete: string; coach: string; open: boolean; onOpen: () => void }) {
   const week = weekStart(new Date());
   const [row, setRow] = useState<Row | null | undefined>(undefined);
   const [editing, setEditing] = useState(false);
@@ -261,6 +334,15 @@ function CheckIn({ link, athlete, coach }: { link: string; athlete: string; coac
   }
 
   if (row === undefined) return <p className="mt-3 text-muted">Loading…</p>;
+
+  // not sent yet and not opened: a short card instead of the whole form
+  if (!row?.submitted_at && !open) return (
+    <div className="mt-4 rounded-lg border border-line bg-surface p-5">
+      <p className="font-semibold">Not sent yet for the week of {day(week)}</p>
+      <p className="mt-1 text-sm text-muted">Seven quick scores and a few words. About 2 minutes. {coach.split(' ')[0]} uses it to adjust your training.</p>
+      <button onClick={onOpen} className="btn btn-primary mt-4 w-full">Fill in my check-in</button>
+    </div>
+  );
 
   if (row?.submitted_at && !editing) return (
     <div className="mt-4 rounded-lg border border-line bg-surface p-5">
