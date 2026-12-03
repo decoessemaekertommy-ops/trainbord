@@ -11,6 +11,7 @@ import { Thread } from '@/components/thread';
 import { HOME_WORKOUTS } from '@trainbord/core/home-workouts';
 import { OwnWorkoutsDialog } from './home-workouts';
 import { Recovery, type Today } from './recovery';
+import { MEAL_LABEL, type Recipe, TAG_LABEL, loadRecipes, recipeOfDay } from '@/lib/recipes';
 import { type Kind, formatLabel, isoDay, kindBar } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
 import { type Linked, type PlanWorkout, planProgramWorkout, sessionFor, startProgramWorkout } from '@/lib/program';
@@ -23,7 +24,7 @@ type Program = { id: string; plan_id: string; start_date: string; assigned_by: s
   workouts: PlanWorkout[]; linked: Linked[] };
 type Record = { exercise_name: string; metric: string; distance_m: number | null; value: number; achieved_at: string };
 type Data = { me: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[];
-  readiness: Today | null; done: { day: string; minutes: number }[]; checkinSent: boolean };
+  readiness: Today | null; done: { day: string; minutes: number }[]; checkinSent: boolean; meal: Recipe | null };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -58,7 +59,7 @@ export function AthleteHome() {
         const me = await myAthleteId();
         const today = new Date(); today.setHours(0, 0, 0, 0);
         const twoWeeks = new Date(today.getTime() - 14 * 864e5);
-        const [self, links, sessions, programs, records, ready, done] = await Promise.all([
+        const [self, links, sessions, programs, records, ready, done, recipes] = await Promise.all([
           supabase.from('athletes').select('first_name, sport').eq('id', me).single(),
           supabase.from('coach_athletes').select('id, coach_id').eq('athlete_id', me).neq('status', 'ended').order('created_at'),
           supabase.from('workouts').select('id, title, format, kind, scheduled_at, planned_minutes, status').eq('athlete_id', me).in('status', ['planned', 'in_progress'])
@@ -67,6 +68,7 @@ export function AthleteHome() {
           supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', me).order('achieved_at', { ascending: false }).limit(60),
           supabase.from('readiness').select('sleep_hours, sleep_quality, energy, soreness, stress, note').eq('athlete_id', me).eq('day', isoDay(today)).maybeSingle(),
           supabase.from('workouts').select('started_at, ended_at, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'completed').gte('scheduled_at', twoWeeks.toISOString()),
+          loadRecipes().catch(() => [] as Recipe[]),   // the meal of the day is a bonus: no error if it fails
         ]);
         const assigns = programs.data ?? [];
         const [pws, linked] = assigns.length ? await Promise.all([
@@ -91,7 +93,7 @@ export function AthleteHome() {
           sessions: (sessions.data ?? []) as Session[], records: best.slice(0, 4),
           programs: assigns.map((a) => ({ ...a, workouts: ((pws.data ?? []) as (PlanWorkout & { plan_id: string })[]).filter((w) => w.plan_id === a.plan_id).sort(byProgramOrder),
             linked: ((linked.data ?? []) as (Linked & { assignment_id: string })[]).filter((l) => l.assignment_id === a.id) })) as Program[],
-          readiness: (ready.data as Today | null) ?? null, checkinSent: sent,
+          readiness: (ready.data as Today | null) ?? null, checkinSent: sent, meal: recipeOfDay(recipes),
           done: (done.data ?? []).map((w) => {
             const s = new Date(w.started_at ?? w.scheduled_at ?? Date.now());
             const min = w.started_at && w.ended_at ? Math.round((new Date(w.ended_at).getTime() - s.getTime()) / 60e3) : w.planned_minutes;
@@ -194,6 +196,22 @@ export function AthleteHome() {
 
       {timing && <PlanTimeDialog title={timing.title} sub={timing.sub} initial={timing.initial} onClose={() => setTiming(null)}
         onSave={async (when) => { await timing.save(when); setTiming(null); setV((x) => x + 1); }} />}
+
+      {d.meal && (
+        <Link href={`/app/nutrition/recipe?id=${d.meal.id}`} aria-label={`Meal of the day: ${d.meal.title}`}
+          className="group mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-line bg-surface p-5 transition hover:border-muted">
+          <span className="rounded-sm bg-volt px-2 py-1 text-sm font-semibold text-volt-ink">Meal of the day</span>
+          <span className="min-w-0 flex-1 basis-56">
+            <span className="block text-lg font-semibold group-hover:underline group-hover:underline-offset-4">{d.meal.title}</span>
+            <span className="block text-sm text-muted">{MEAL_LABEL[d.meal.meal]} · {d.meal.minutes} min · {d.meal.tags.slice(0, 2).map((t) => TAG_LABEL[t]).join(' · ')}</span>
+          </span>
+          <span className="flex gap-5 text-right">
+            <span><span className="figure block text-2xl">{d.meal.kcal}</span><span className="text-xs text-muted">kcal</span></span>
+            <span><span className="figure block text-2xl">{Math.round(d.meal.protein_g)} g</span><span className="text-xs text-muted">protein</span></span>
+          </span>
+          <span className="text-sm font-semibold underline underline-offset-4">See the recipe</span>
+        </Link>
+      )}
 
       {d.coaches.length > 1 && (
         <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Coach">

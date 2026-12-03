@@ -1206,6 +1206,84 @@ export type Database = {
           },
         ]
       }
+      recipe_ingredients: {
+        Row: {
+          amount: number | null
+          food_id: string | null
+          label: string
+          position: number
+          recipe_id: string
+        }
+        Insert: {
+          amount?: number | null
+          food_id?: string | null
+          label: string
+          position: number
+          recipe_id: string
+        }
+        Update: {
+          amount?: number | null
+          food_id?: string | null
+          label?: string
+          position?: number
+          recipe_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_ingredients_food_id_fkey"
+            columns: ["food_id"]
+            isOneToOne: false
+            referencedRelation: "foods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipe_ingredients_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recipes: {
+        Row: {
+          id: string
+          intro: string
+          meal: string
+          minutes: number
+          position: number
+          servings: number
+          steps: string[]
+          tags: string[]
+          tip: string
+          title: string
+        }
+        Insert: {
+          id: string
+          intro?: string
+          meal: string
+          minutes: number
+          position?: number
+          servings: number
+          steps: string[]
+          tags?: string[]
+          tip?: string
+          title: string
+        }
+        Update: {
+          id?: string
+          intro?: string
+          meal?: string
+          minutes?: number
+          position?: number
+          servings?: number
+          steps?: string[]
+          tags?: string[]
+          tip?: string
+          title?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           attachments: Json
@@ -2286,6 +2364,17 @@ export type Database = {
       }
     }
     Views: {
+      recipe_nutrition: {
+        Row: {
+          carbs_g: number | null
+          fat_g: number | null
+          fiber_g: number | null
+          kcal: number | null
+          protein_g: number | null
+          recipe_id: string | null
+        }
+        Relationships: []
+      }
       exercise_history: {
         Row: {
           athlete_id: string | null
