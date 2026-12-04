@@ -14,7 +14,7 @@ import { Recovery, type Today } from './recovery';
 import { MEAL_LABEL, type Recipe, TAG_LABEL, loadRecipes, recipeOfDay } from '@/lib/recipes';
 import { type Kind, formatLabel, isoDay, kindBar } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
-import { type Linked, type PlanWorkout, planProgramWorkout, sessionFor, startProgramWorkout, suggestedDay } from '@/lib/program';
+import { type Linked, type PlanWorkout, planProgramWorkout, sessionFor, skipProgramWorkout, skipSession, startProgramWorkout, suggestedDay } from '@/lib/program';
 import { PlanTimeDialog } from './plan-time';
 import { supabase } from '@/lib/supabase';
 
@@ -50,6 +50,7 @@ export function AthleteHome() {
   const [home, setHome] = useState(false);
   const [checkin, setCheckin] = useState(false);
   const [timing, setTiming] = useState<{ title: string; sub: string; initial: Date; save: (d: Date) => Promise<void> } | null>(null);
+  const [skipped, setSkipped] = useState<{ title: string; undo: () => Promise<void> } | null>(null);   // the last thing marked as not done
   const [v, setV] = useState(0);   // the weekly check-in form, opened from Today or its own card
 
   useEffect(() => {
@@ -129,7 +130,7 @@ export function AthleteHome() {
   const upcoming: Up[] = [
     ...later.map((s) => ({ key: s.id, day: isoDay(new Date(s.scheduled_at)), at: s.scheduled_at, title: s.title, meta: `${s.planned_minutes} min`, bar: kindBar[s.kind], session: s })),
     ...prog.flatMap(({ p, by }) => p.workouts
-      .filter((w) => { const st = by.get(w.id)?.status; return (!st || st === 'skipped') && w.id !== firstProg?.next?.id; })
+      .filter((w) => !by.get(w.id) && w.id !== firstProg?.next?.id)
       .map((w) => ({ w, dayKey: isoDay(suggestedDay(p.start_date, w)) }))
       .filter(({ dayKey }) => dayKey > todayKey && dayKey <= horizon)
       .map(({ w, dayKey }) => ({ key: `todo-${w.id}`, day: dayKey, at: null, title: w.title, meta: p.plans?.title ?? 'Program', bar: kindBar[w.kind as Kind] ?? 'bg-line', todo: { p, w, by } }))),
@@ -140,6 +141,16 @@ export function AthleteHome() {
     try { router.push(`/app/workout?id=${await startProgramWorkout(p, w, by.get(w.id))}`); }
     catch (e) { setBusy(''); setStartErr((e as Error).message); }
   }
+
+  // "Couldn't do it": marks it skipped and offers an undo for a moment
+  async function skip(title: string, run: () => Promise<() => Promise<void>>) {
+    if (!confirm(`Mark "${title}" as not done? It leaves your to-do list; your coach sees it was skipped.`)) return;
+    try { const undo = await run(); setSkipped({ title, undo }); setV((x) => x + 1); }
+    catch (e) { setStartErr((e as Error).message); }
+  }
+  const skipBtn = (onClick: () => void) => (
+    <button onClick={onClick} className="btn border border-ground/30 text-ground/80 hover:bg-ground/10">Couldn&apos;t do it</button>
+  );
 
   // everything the athlete has to do today, in order
   type Todo = { key: string; when: string; title: string; meta: string; action: React.ReactNode; bar: string };
@@ -154,6 +165,7 @@ export function AthleteHome() {
           } })} className="btn border border-ground/30 text-ground hover:bg-ground/10">Change time</button>
         )}
         <Link href={`/app/workout?id=${s.id}`} className="btn btn-volt">{s.status === 'in_progress' ? 'Continue' : 'Open'}</Link>
+        {s.format === 'self' && skipBtn(() => skip(s.title, () => skipSession(s.id)))}
       </span>,
     })),
     ...(!today.length && firstProg?.next ? [{
@@ -166,6 +178,7 @@ export function AthleteHome() {
           setTiming({ title: w.title, sub: `${fp.p.plans?.title ?? 'Program'} · week ${w.week}`, initial: at,
             save: async (when) => { await planProgramWorkout(fp.p, w, when, fp.by.get(w.id)); } });
         }} className="btn border border-ground/30 text-ground hover:bg-ground/10">Choose a time</button>
+        {skipBtn(() => { const fp = firstProg, w = fp.next!; skip(w.title, () => skipProgramWorkout(fp.p, w, fp.by.get(w.id))); })}
       </span>,
     }] : []),
     ...(!d.readiness ? [{
@@ -205,6 +218,12 @@ export function AthleteHome() {
           </ul>
         ) : <p className="mt-3 text-lg">Nothing left for today. Rest well: recovery is part of training.</p>}
         {startErr && <p role="alert" className="mt-2 text-sm text-volt">{startErr}</p>}
+        {skipped && (
+          <p role="status" className="mt-2 text-sm text-ground/80">
+            &ldquo;{skipped.title}&rdquo; is marked as not done.{' '}
+            <button className="font-semibold text-volt underline underline-offset-4" onClick={async () => { await skipped.undo(); setSkipped(null); setV((x) => x + 1); }}>Undo</button>
+          </p>
+        )}
         {!today.length && upcoming[0] && <p className="mt-2 text-sm text-ground/70">Next up: {upcoming[0].title}, {upcoming[0].at ? `${day(upcoming[0].at)} at ${time(upcoming[0].at)}` : dayOnly(upcoming[0].day)}</p>}
         {!coach && <p className="mt-2 text-sm text-ground/70">You are not connected to a coach yet. Open the invite link your coach sent you.</p>}
       </section>

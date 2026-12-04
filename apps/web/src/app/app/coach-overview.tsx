@@ -1,6 +1,6 @@
 'use client';
-// The coach's view of the week: per athlete how they felt the last days, where they stand in their program,
-// whether this week's check-in is in and when they last trained. Athletes who need attention come first.
+// The coach's home: who needs attention this week (at most 5: low readiness today, behind on their program,
+// no training for a week), with a short summary of all athletes above it. With many athletes the list stays short.
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { weekStart } from '@trainbord/core';
@@ -83,18 +83,30 @@ export function CoachOverview() {
 
   if (rows && !rows.length) return null;
 
+  const need = (rows ?? []).filter((r) => flagsOf(r).length > 0);
+  const shown = need.slice(0, 5);
+  const lowToday = (rows ?? []).filter((r) => { const t = r.days[r.days.length - 1].score; return t != null && t < LOW; }).length;
   return (
-    <section className="mt-12">
-      <h2 className="text-[28px]">Athletes this week</h2>
-      <p className="mt-1 text-muted">How they felt the last 7 days, where they are in their program and whether the check-in is in. Who needs attention comes first.</p>
-      {!rows ? <p className="mt-4 text-muted">Loading athletes…</p> : (
+    <section className="mt-12" aria-labelledby="h-attention">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h2 id="h-attention" className="text-[28px]">Needs attention</h2>
+        <Link href="/app/athletes" className="text-sm font-semibold underline underline-offset-4">All athletes</Link>
+      </div>
+      {rows && (
+        <dl className="mt-3 grid grid-cols-3 gap-3">
+          {[[rows.length, rows.length === 1 ? 'athlete' : 'athletes'], [`${rows.filter((r) => r.checkIn).length}/${rows.length}`, 'check-ins in this week'], [lowToday, 'low readiness today']].map(([n, l]) => (
+            <div key={l as string} className="rounded-lg border border-line bg-surface p-3"><dt className="sr-only">{l}</dt><dd><span className="figure block text-2xl">{n}</span><span className="text-xs text-muted">{l}</span></dd></div>
+          ))}
+        </dl>
+      )}
+      {!rows ? <p className="mt-4 text-muted">Loading athletes…</p> : !shown.length ? (
+        <p className="mt-4 rounded-lg border border-line bg-surface p-4">Everyone is on track: nobody with low readiness, behind on their program or without training this week.</p>
+      ) : (
+        <>
         <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
-          {rows.map((r) => {
+          {shown.map((r) => {
+            const flags = flagsOf(r);
             const today = r.days[r.days.length - 1].score;
-            const flags = [
-              today != null && today < LOW && 'Low readiness today',
-              r.program && r.program.behind > 0 && `${r.program.behind} behind`,
-            ].filter(Boolean) as string[];
             return (
               <li key={r.link} className="grid gap-3 p-4 sm:grid-cols-[minmax(140px,1.2fr)_auto_1.4fr_auto_auto] sm:items-center sm:gap-6">
                 <div>
@@ -132,13 +144,28 @@ export function CoachOverview() {
             );
           })}
         </ul>
+        {need.length > shown.length && <p className="mt-2 text-sm text-muted">And {need.length - shown.length} more: see <Link href="/app/athletes" className="underline underline-offset-4">all athletes</Link>.</p>}
+        </>
       )}
     </section>
   );
 }
 
+/** Days since the last completed session, or null when there is none. */
+const idleDays = (r: Row) => (r.last ? Math.floor((Date.now() - new Date(r.last).getTime()) / 864e5) : null);
+
+/** Why this athlete needs a look this week; empty when all is well. */
+function flagsOf(r: Row): string[] {
+  const today = r.days[r.days.length - 1].score, idle = idleDays(r);
+  return [
+    today != null && today < LOW && 'Low readiness today',
+    r.program && r.program.behind > 0 && `${r.program.behind} workout${r.program.behind === 1 ? '' : 's'} behind`,
+    idle != null && idle >= 7 && `No training for ${idle} days`,
+  ].filter(Boolean) as string[];
+}
+
 /** Higher means look at this athlete first. */
 function attention(r: Row): number {
-  const today = r.days[r.days.length - 1].score;
-  return (today != null && today < LOW ? 4 : 0) + Math.min(3, r.program?.behind ?? 0) + (r.checkIn ? 0 : 0.5);
+  const today = r.days[r.days.length - 1].score, idle = idleDays(r) ?? 0;
+  return (today != null && today < LOW ? 4 : 0) + Math.min(3, r.program?.behind ?? 0) + (idle >= 7 ? 2 : 0) + (r.checkIn ? 0 : 0.5);
 }
