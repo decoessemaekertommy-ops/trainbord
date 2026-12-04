@@ -12,7 +12,7 @@ const items: { href: string; label: string; athlete?: boolean; coach?: boolean }
   { href: '/app/calendar', label: 'Calendar', athlete: true },
   { href: '/app/classes', label: 'Classes' },   // athletes book classes from their calendar
   { href: '/app/progress', label: 'Progress', athlete: true, coach: false },
-  { href: '/app/programs', label: 'Programs' },
+  { href: '/app/library', label: 'Library' },   // exercises and programs
   { href: '/app/check-ins', label: 'Check-ins' },
   { href: '/app/messages', label: 'Messages' },
   { href: '/app/nutrition', label: 'Nutrition', athlete: true },
@@ -28,7 +28,7 @@ export function Nav({ role }: { role: Role }) {
     <ul className="flex gap-1 text-[15px] max-lg:hidden lg:flex-col">
       {items.filter((i) => (role === 'coach' && i.coach !== false) || (role === 'athlete' && i.athlete)).map((i) => (
         <li key={i.href}>
-          <Link href={i.href} aria-current={(i.href === '/app' ? path === '/app' : path.startsWith(i.href)) ? 'page' : undefined}
+          <Link href={i.href} aria-current={(i.href === '/app' ? path === '/app' : path.startsWith(i.href) || (i.href === '/app/library' && path.startsWith('/app/programs'))) ? 'page' : undefined}
             className="flex min-h-10 items-center whitespace-nowrap rounded-md px-3 text-muted hover:bg-raised hover:text-ink aria-[current=page]:bg-volt aria-[current=page]:font-semibold aria-[current=page]:text-volt-ink">
             {i.label}
           </Link>
@@ -54,7 +54,7 @@ const I = {
   messages: <svg {...icon}><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v10a1.5 1.5 0 0 1-1.5 1.5H9l-5 4V5.5Z" /><path d="M8 9h8M8 12.5h5" /></svg>,
   more: <svg {...icon}><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></svg>,
   classes: <svg {...icon}><circle cx="7" cy="7.5" r="2.5" /><circle cx="17" cy="7.5" r="2.5" /><circle cx="12" cy="12" r="2.5" /><path d="M3 19c.4-2.5 2-4 4-4M21 19c-.4-2.5-2-4-4-4M7.5 21c.5-2.8 2.2-4.5 4.5-4.5s4 1.7 4.5 4.5" /></svg>,
-  programs: <svg {...icon}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1" /><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4" /></svg>,
+  library: <svg {...icon}><rect x="3.5" y="4" width="4" height="16" rx="1" /><rect x="9.5" y="4" width="4" height="16" rx="1" /><path d="m15.2 5.6 3.7-.9 3 14.6-3.7.9z" /><path d="M3.5 8h4M9.5 8h4" /></svg>,
   checkins: <svg {...icon}><rect x="4" y="4" width="16" height="16" rx="3" /><path d="m8.5 12.5 2.5 2.5 4.5-5.5" /></svg>,
   generator: <svg {...icon}><path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18.2l-1.8-5.6-5.7-1.8L10.2 9 12 3.5Z" /><path d="M19 3v3M17.5 4.5h3M5 17v3M3.5 18.5h3" /></svg>,
 };
@@ -63,12 +63,12 @@ const COACH_TABS: Tab[] = [
   TABS[0],
   { href: '/app/athletes', label: 'Athletes', icon: I.athletes },
   TABS[1],
-  { href: '/app/messages', label: 'Messages', icon: I.messages, count: 'unread' },
+  { href: '/app/library', label: 'Library', icon: I.library },
 ];
 /** The coach's other pages, in the More sheet. */
-const COACH_MORE: { href: string; label: string; icon: React.ReactNode; count?: 'checkIns' }[] = [
+const COACH_MORE: { href: string; label: string; icon: React.ReactNode; count?: 'checkIns' | 'unread' }[] = [
+  { href: '/app/messages', label: 'Messages', icon: I.messages, count: 'unread' },
   { href: '/app/check-ins', label: 'Check-ins', icon: I.checkins, count: 'checkIns' },
-  { href: '/app/programs', label: 'Programs', icon: I.programs },
   { href: '/app/classes', label: 'Classes', icon: I.classes },
   { href: '/app/generator', label: 'Generator', icon: I.generator },
   TABS[3],
@@ -110,7 +110,8 @@ export function TabBar({ role }: { role: Role }) {
   const coach = role === 'coach';
   const counts = useCoachCounts(coach, path);
   const [more, setMore] = useState(false);
-  const isOn = (href: string) => (href === '/app' ? path === '/app' : path.startsWith(href));
+  const isOn = (href: string) => (href === '/app' ? path === '/app'
+    : href === '/app/library' ? path.startsWith('/app/library') || path.startsWith('/app/programs') : path.startsWith(href));
   const tabs: Tab[] = coach ? COACH_TABS : TABS;
   const moreOn = coach && COACH_MORE.some((m) => isOn(m.href));
   return (
@@ -130,20 +131,20 @@ export function TabBar({ role }: { role: Role }) {
             <li>
               <button type="button" onClick={() => setMore(true)} aria-expanded={more} aria-haspopup="dialog"
                 aria-current={moreOn ? 'page' : undefined} className={tabCls}>
-                <span className={pill}>{I.more}{counts.checkIns > 0 && <span aria-label="Check-ins to review" className="absolute right-1 top-0.5 size-2.5 rounded-full bg-danger" />}</span>
+                <span className={pill}>{I.more}{counts.checkIns + counts.unread > 0 && <span aria-label="New messages or check-ins" className="absolute right-1 top-0.5 size-2.5 rounded-full bg-danger" />}</span>
                 More
               </button>
             </li>
           )}
         </ul>
       </nav>
-      {more && <MoreSheet onClose={() => setMore(false)} isOn={isOn} checkIns={counts.checkIns} />}
+      {more && <MoreSheet onClose={() => setMore(false)} isOn={isOn} counts={counts} />}
     </>
   );
 }
 
 /** Slides up from the bottom: the coach's other pages as tiles. */
-function MoreSheet({ onClose, isOn, checkIns }: { onClose: () => void; isOn: (href: string) => boolean; checkIns: number }) {
+function MoreSheet({ onClose, isOn, counts }: { onClose: () => void; isOn: (href: string) => boolean; counts: { unread: number; checkIns: number } }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   return (
@@ -162,7 +163,7 @@ function MoreSheet({ onClose, isOn, checkIns }: { onClose: () => void; isOn: (hr
               <Link href={m.href} onClick={() => ref.current?.close()} aria-current={isOn(m.href) ? 'page' : undefined}
                 className="relative flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl bg-raised text-sm font-medium hover:bg-line aria-[current=page]:bg-volt aria-[current=page]:text-volt-ink">
                 {m.icon}{m.label}
-                {m.count === 'checkIns' && checkIns > 0 && <span className="absolute right-2 top-2 rounded-full bg-danger px-1.5 text-[11px] font-bold leading-5 text-white">{checkIns}</span>}
+                {m.count && counts[m.count] > 0 && <span className="absolute right-2 top-2 rounded-full bg-danger px-1.5 text-[11px] font-bold leading-5 text-white">{counts[m.count]}</span>}
               </Link>
             </li>
           ))}

@@ -55,7 +55,7 @@ function CoachHome() {
   const tiles = [
     { href: '/app/calendar', k: 'calendar', t: 'Calendar', s: c ? (c.today ? `${plural(c.today, 'session')} today` : 'Nothing planned today') : '', badge: 0 },
     { href: '/app/athletes', k: 'athletes', t: 'Athletes', s: c ? plural(c.athletes, 'athlete') : '', badge: 0 },
-    { href: '/app/programs', k: 'programs', t: 'Programs', s: c ? plural(c.programs, 'program') : '', badge: 0 },
+    { href: '/app/library?tab=programs', k: 'programs', t: 'Programs', s: c ? plural(c.programs, 'program') : '', badge: 0 },
     { href: '/app/check-ins', k: 'checkins', t: 'Check-ins', s: c ? (c.checkIns ? `${c.checkIns} to review` : 'All reviewed') : '', badge: c?.checkIns ?? 0 },
     { href: '/app/messages', k: 'messages', t: 'Messages', s: c ? (c.unread ? `${c.unread} unread` : 'No new messages') : '', badge: c?.unread ?? 0 },
     { href: '/app/nutrition', k: 'nutrition', t: 'Nutrition', s: 'Food diary and water', badge: 0 },

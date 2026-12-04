@@ -68,7 +68,7 @@ function Editor() {
   async function archive() {
     if (!confirm('Archive this program? Athletes who follow it keep their history.')) return;
     const { error } = await supabase.from('plans').update({ archived_at: new Date().toISOString() }).eq('id', id);
-    if (!error) router.push('/app/programs'); else fail(error);
+    if (!error) router.push('/app/library?tab=programs'); else fail(error);
   }
 
   if (error && !plan) return <p role="alert" className="text-danger">{error}</p>;
@@ -80,7 +80,7 @@ function Editor() {
     <>
       <title>{`${plan.title} · Trainbord`}</title>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/app/programs" className="text-sm text-muted underline underline-offset-4 hover:text-ink">All programs</Link>
+        <Link href="/app/library?tab=programs" className="text-sm text-muted underline underline-offset-4 hover:text-ink">All programs</Link>
       </div>
       <input aria-label="Program name" defaultValue={plan.title} maxLength={120}
         onBlur={(e) => e.target.value.trim() && e.target.value !== plan.title && savePlan({ title: e.target.value.trim() })}

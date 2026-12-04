@@ -1,0 +1,26 @@
+'use client';
+// The coach's library: the exercise library and the programs, as two tabs (?tab=programs opens the second).
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ExerciseLibrary } from '@/components/exercise-library';
+import { ProgramsView } from '@/components/programs-view';
+
+const TABS = [['exercises', 'Exercises'], ['programs', 'Programs']] as const;
+
+export default function Page() {
+  const tab = useSearchParams().get('tab') === 'programs' ? 'programs' : 'exercises';
+  const router = useRouter();
+  return (
+    <>
+      <title>Library · Trainbord</title>
+      <h1 className="text-[clamp(40px,5vw,56px)]">Library</h1>
+      <div role="tablist" aria-label="Library" className="mt-4 mb-6 inline-flex rounded-md border border-line bg-surface p-1">
+        {TABS.map(([k, l]) => (
+          <button key={k} role="tab" type="button" aria-selected={tab === k}
+            onClick={() => router.replace(k === 'exercises' ? '/app/library' : `/app/library?tab=${k}`, { scroll: false })}
+            className="min-h-10 rounded px-4 text-sm font-medium text-muted aria-selected:bg-raised aria-selected:text-ink">{l}</button>
+        ))}
+      </div>
+      {tab === 'exercises' ? <ExerciseLibrary /> : <ProgramsView embedded />}
+    </>
+  );
+}
