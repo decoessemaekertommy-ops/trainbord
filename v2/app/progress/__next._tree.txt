@@ -1,6 +1,6 @@
-:HL["/trainbord/v2/_next/static/chunks/2216y9o9qp7bd.css","style"]
+:HL["/trainbord/v2/_next/static/chunks/2j-kd2--yiyub.css","style"]
 :HL["/trainbord/v2/_next/static/media/archivo_latin_wdth_normal-s.p.1h4hl0m83hjjz.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":"progress","h":96,"c":"$Q3"}]]
 1:[["children",{"s":"app","h":96,"c":"$Q2"}]]
-0:{"b":"JZBcC5cGnQLJwCWqsFGgk","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"A4VuroA5GT63TVP0OV8tL","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
