@@ -37,9 +37,10 @@ export function Nav({ role }: { role: Role }) {
 }
 
 // ── athlete tab bar (phones) ─────────────────────────────────────────────────────────────────────────────
-// Home is where the app opens (the logo leads back to it); the four tabs are the places athletes go most.
+// Home first (where the app opens), then the places athletes go most. Always at hand, also after scrolling.
 const icon = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
 const TABS: { href: string; label: string; icon: React.ReactNode }[] = [
+  { href: '/app', label: 'Home', icon: <svg {...icon}><path d="M3.5 10.5 12 3.5l8.5 7" /><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9" /></svg> },
   { href: '/app/calendar', label: 'Calendar', icon: <svg {...icon}><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="M8 14h2M14 14h2M8 17.5h2" /></svg> },
   { href: '/app/progress', label: 'Progress', icon: <svg {...icon}><path d="M4 20V4" /><path d="M4 20h16" /><path d="m7.5 15 4-4.5 3 3L20 7" /><path d="M16 7h4v4" /></svg> },
   { href: '/app/nutrition', label: 'Nutrition', icon: <svg {...icon}><path d="M12 7.5c-1.4-1.3-3.6-1.8-5.3-.6-2.2 1.6-2.2 5.3-.6 8.4 1.2 2.4 3 4.3 4.6 4.3.6 0 .9-.3 1.3-.3s.7.3 1.3.3c1.6 0 3.4-1.9 4.6-4.3 1.6-3.1 1.6-6.8-.6-8.4-1.7-1.2-3.9-.7-5.3.6Z" /><path d="M12 7.5c0-2 1-3.6 3-4.5" /></svg> },
@@ -51,12 +52,12 @@ export function TabBar() {
   return (
     <nav aria-label="Main" data-theme="dark"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] text-ink print:hidden lg:hidden">
-      <ul className="mx-auto grid max-w-md grid-cols-4">
+      <ul className="mx-auto grid max-w-lg grid-cols-5">
         {TABS.map((t) => (
           <li key={t.href}>
-            <Link href={t.href} aria-current={path.startsWith(t.href) ? 'page' : undefined}
+            <Link href={t.href} aria-current={(t.href === '/app' ? path === '/app' : path.startsWith(t.href)) ? 'page' : undefined}
               className="group flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted aria-[current=page]:text-ink">
-              <span className="flex h-8 w-14 items-center justify-center rounded-full transition-colors group-aria-[current=page]:bg-volt group-aria-[current=page]:text-volt-ink">{t.icon}</span>
+              <span className="flex h-8 w-12 items-center justify-center rounded-full transition-colors group-aria-[current=page]:bg-volt group-aria-[current=page]:text-volt-ink">{t.icon}</span>
               {t.label}
             </Link>
           </li>
