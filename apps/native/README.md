@@ -17,10 +17,12 @@ Dat gebeurt bij het openen van de app (hoogstens om de 15 minuten) en via **Sett
    npm install
    npx cap sync
    ```
+   `npx cap sync` is nodig na elke `npm install`: het koppelt de Health-plugin aan dezelfde Capacitor als de app.
+   Sla je het over, dan geeft Xcode *Missing package product 'CapApp-SPM'*.
 
 ## Op je iPhone zetten (gratis Apple ID)
 
-1. `npx cap open ios`: Xcode opent het project.
+1. `npx cap sync ios && npx cap open ios`: Xcode opent het project.
 2. Links het blauwe **App**-project, dan target **App** → tabblad **Signing & Capabilities**.
 3. **Team** → *Add an Account…* → log in met je Apple ID → kies **(Personal Team)**.
 4. Geeft Xcode een fout over de **Bundle Identifier**, verander `be.trainbord.app` in iets unieks,
