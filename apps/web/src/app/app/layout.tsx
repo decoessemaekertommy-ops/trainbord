@@ -52,7 +52,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* the navy rail: the one dark block of the app; the page itself stays light */}
       {/* behind the phone's status bar (light text): navy, also while scrolling. Zero height in a browser. */}
       <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-[#14213D] print:hidden" />
-      <aside data-theme="dark" className={`print:hidden flex flex-col gap-6 bg-surface p-4 ${role === 'athlete' ? 'max-lg:sticky max-lg:top-0 max-lg:z-40 max-lg:flex-row max-lg:items-center max-lg:justify-between max-lg:py-2' : ''} pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] text-ink lg:sticky lg:top-0 lg:h-dvh lg:p-5 lg:pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]`}>
+      <aside data-theme="dark" className={`print:hidden flex flex-col gap-6 bg-surface p-4 ${role === 'athlete' ? 'max-lg:sticky max-lg:top-0 max-lg:z-40 max-lg:flex-row max-lg:items-center max-lg:justify-between max-lg:pb-2 max-lg:pt-[calc(env(safe-area-inset-top)+0.5rem)]' : ''} pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] text-ink lg:sticky lg:top-0 lg:h-dvh lg:p-5 lg:pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]`}>
         <Link href="/app" aria-label="Trainbord, today"><Logo size={28} /></Link>
         <nav aria-label="App" className={role === 'athlete' ? 'max-lg:hidden' : ''}><Nav role={role} /></nav>
         {role === 'athlete' && (
