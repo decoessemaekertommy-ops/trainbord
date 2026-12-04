@@ -1,7 +1,7 @@
 'use client';
 import type { Session } from '@supabase/supabase-js';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ConsentGate } from '@/components/consent';
 import { HealthSync } from '@/components/health-sync';
@@ -10,10 +10,11 @@ import { PRIVACY_VERSION } from '@/lib/privacy';
 import { acceptInvite, pendingInvite } from '@/lib/invite';
 import { type Role, RoleContext } from '@/lib/role';
 import { supabase } from '@/lib/supabase';
-import { Nav } from './nav';
+import { Nav, SettingsIcon, TabBar } from './nav';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [session, setSession] = useState<Session | null>(null);
   const [name, setName] = useState('');
   const [role, setRole] = useState<Role>(null);
@@ -51,9 +52,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* the navy rail: the one dark block of the app; the page itself stays light */}
       {/* behind the phone's status bar (light text): navy, also while scrolling. Zero height in a browser. */}
       <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-[#14213D] print:hidden" />
-      <aside data-theme="dark" className="print:hidden flex flex-col gap-6 bg-surface p-4 pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] text-ink lg:sticky lg:top-0 lg:h-dvh lg:p-5 lg:pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]">
+      <aside data-theme="dark" className={`print:hidden flex flex-col gap-6 bg-surface p-4 ${role === 'athlete' ? 'max-lg:flex-row max-lg:items-center max-lg:justify-between max-lg:py-3' : ''} pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] text-ink lg:sticky lg:top-0 lg:h-dvh lg:p-5 lg:pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]`}>
         <Link href="/app" aria-label="Trainbord, today"><Logo size={28} /></Link>
-        <nav aria-label="App"><Nav role={role} /></nav>
+        <nav aria-label="App" className={role === 'athlete' ? 'max-lg:hidden' : ''}><Nav role={role} /></nav>
+        {role === 'athlete' && (
+          <Link href="/app/settings" aria-label="Settings" className="flex size-11 items-center justify-center rounded-full text-muted hover:text-ink aria-[current=page]:bg-volt aria-[current=page]:text-volt-ink lg:hidden"
+            aria-current={pathname.startsWith('/app/settings') ? 'page' : undefined}><SettingsIcon /></Link>
+        )}
         {session && (
           <div className="mt-auto border-t border-line pt-4 text-sm max-lg:hidden">
             <p className="truncate font-semibold">{name || session.user.email}</p>
@@ -62,13 +67,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         )}
       </aside>
-      <main className="mx-auto w-full max-w-[1080px] px-5 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-8 lg:py-12 lg:pb-[max(3rem,env(safe-area-inset-bottom))]">
+      <main className={`mx-auto w-full max-w-[1080px] px-5 py-8 sm:px-8 ${role === 'athlete' ? 'max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))]' : 'pb-[max(2rem,env(safe-area-inset-bottom))]'} lg:py-12 lg:pb-[max(3rem,env(safe-area-inset-bottom))]`}>
         {joinError && <p role="alert" className="mb-6 rounded-md border border-danger/40 px-4 py-3 text-sm text-danger">Your coach&apos;s invite could not be accepted: {joinError}</p>}
         {profileError ? <p role="alert" className="text-danger">Your profile could not be loaded. Check your connection and reload the page.</p>
           : session && role && consent && consent !== 'ok' ? <ConsentGate userId={session.user.id} again={consent === 'again'} onDone={() => setConsent('ok')} />
           : session && role ? <RoleContext value={role}>{children}</RoleContext> : <p className="text-muted">Loading…</p>}
         {session && consent === 'ok' && <HealthSync />}
       </main>
+      {role === 'athlete' && <TabBar />}
     </div>
   );
 }

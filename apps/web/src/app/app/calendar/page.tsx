@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { byProgramOrder, programProgress, programWeek, workoutLabel } from '@trainbord/core/progress';
+import { ClassesView } from '@/components/classes-view';
 import { Modal } from '@/components/modal';
 import { type AthleteOption, type Format, type Kind, classTitle, formatLabel, formats, fullName, isoDay, kindBorder, kinds, myAthletes, waNumber } from '@/lib/data';
 import { bookingError } from '@/lib/classes';
@@ -16,7 +17,8 @@ import { supabase, userId } from '@/lib/supabase';
 // Coaches see everything they planned; athletes see the same sessions (their own rows), live.
 // Athletes also see their program: open program workouts sit on their suggested day until the athlete plans them
 // at a moment that suits them. PT, duo and group sessions are planned by the coach only; group classes are
-// published on the Classes page and booked by the athletes, and show up here once booked (or open to book).
+// published on the coach's Classes page and booked by the athletes from the Classes popup here (or by tapping a
+// dashed class block); booked classes show up here like any session.
 
 type Athlete = { first_name: string; last_name: string; phone: string; email: string };
 type Session = {
@@ -89,7 +91,8 @@ export default function Page() {
 function Calendar() {
   const coach = useRole() === 'coach';
   const router = useRouter();
-  const w = useSearchParams().get('w');
+  const params = useSearchParams();
+  const w = params.get('w');
   const mon = monday(w ? new Date(`${w}T12:00`) : new Date());
   const monKey = isoDay(mon);
   const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
@@ -105,6 +108,7 @@ function Calendar() {
   const [planAt, setPlanAt] = useState<string | null>(null);   // 'YYYY-MM-DDTHH:MM' when the plan dialog is open
   const [open, setOpen] = useState<Unit | null>(null);
   const [v, setV] = useState(0);
+  const [showClasses, setShowClasses] = useState(() => params.get('classes') === '1');   // ?classes=1 opens the popup (links from messages)
   const reload = () => setV((x) => x + 1);
   const scroller = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => Date.now());   // moves the 'now' line every minute
@@ -262,7 +266,8 @@ function Calendar() {
           <label><span className="sr-only">Go to date</span>
             <input type="date" value={monKey} onChange={(e) => e.target.value && go(new Date(`${e.target.value}T12:00`))} className="field w-auto" />
           </label>
-          {coach && <Link className="btn btn-quiet" href="/app/classes">Classes</Link>}
+          {coach ? <Link className="btn btn-quiet" href="/app/classes">Classes</Link>
+            : <button className="btn btn-primary" onClick={() => setShowClasses(true)}>Classes</button>}
           {coach && <button className="btn btn-primary" onClick={() => setPlanAt(nextSlot())}>Plan session</button>}
         </div>
       </div>
@@ -333,7 +338,7 @@ function Calendar() {
 
       <p className="mt-6 text-sm text-muted max-md:hidden">
         {coach ? 'Click an empty hour to plan a session there. Click a session to see it. Dashed blocks are classes nobody booked yet.'
-          : 'Click an empty hour to plan a program workout there. Your coach plans PT and duo sessions; you book classes yourself (dashed blocks).'}
+          : 'Click an empty hour to plan a program workout there. Your coach plans PT and duo sessions; book a class with Classes or by tapping a dashed block.'}
       </p>
 
       {/* week grid (tablet and desktop) */}
@@ -397,6 +402,7 @@ function Calendar() {
 
       {planAt && <PlanDialog at={planAt} athletes={athletes} programs={programs} onClose={() => setPlanAt(null)} onDone={() => { setPlanAt(null); reload(); }} />}
       {open && <SessionDialog u={open} coach={coach} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); reload(); }} />}
+      {showClasses && <Modal title="Classes" onClose={() => { setShowClasses(false); reload(); }}><ClassesView embedded onChange={reload} /></Modal>}
       {planOwn && <OwnPlanDialog at={planOwn.at} todo={planOwn.todo} todos={todos} onClose={() => setPlanOwn(null)} onDone={() => { setPlanOwn(null); reload(); }} />}
     </>
   );
@@ -608,6 +614,16 @@ function SessionDialog({ u, coach, onClose, onChanged }: { u: Unit; coach: boole
     if (error) return setError(bookingError(error.message));
     onChanged();
   }
+  /** athlete, full class: join the waitlist and show the place you got */
+  const [place, setPlace] = useState<number | null>(null);
+  async function wait() {
+    if (!cls) return;
+    setBusy(true); setError('');
+    const { data, error } = await supabase.rpc('join_waitlist', { p_class: cls.id });
+    setBusy(false);
+    if (error) return setError(bookingError(error.message));
+    setPlace((data as { position: number }).position);
+  }
   /** athlete: move or unplan their own training */
   async function move() {
     const at = new Date(`${day}T${time}`);
@@ -637,7 +653,11 @@ function SessionDialog({ u, coach, onClose, onChanged }: { u: Unit; coach: boole
           ? <Link href={`/app/classes#c-${cls.id}`} className="btn btn-primary mt-5 w-full">Manage class</Link>
           : future && left > 0
             ? <button onClick={book} disabled={busy} className="btn btn-primary mt-5 w-full">{busy ? 'Booking…' : 'Book my place'}</button>
-            : <p className="mt-5 text-sm text-muted">{future ? 'This class is full.' : 'This class has started.'}</p>}
+            : future
+              ? (place
+                ? <p className="mt-5 text-sm">This class is full. You are number {place} on the waitlist: if a place frees up, you are booked and get a message.</p>
+                : <button onClick={wait} disabled={busy} className="btn btn-quiet mt-5 w-full">{busy ? 'Joining…' : 'Full · join the waitlist'}</button>)
+              : <p className="mt-5 text-sm text-muted">This class has started.</p>}
       </Modal>
     );
   }
@@ -718,7 +738,7 @@ function OwnPlanDialog({ at, todo, todos, onClose, onDone }: { at: string; todo?
   return (
     <Modal title="Plan a workout" onClose={onClose}>
       {!todos.length ? (
-        <p className="text-muted">All workouts of your program are planned or done. PT and duo sessions are planned by your coach; classes you book on the <Link href="/app/classes" className="underline">Classes</Link> page.</p>
+        <p className="text-muted">All workouts of your program are planned or done. PT and duo sessions are planned by your coach; classes you book with the Classes button at the top of your calendar.</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Workout from your program</span>

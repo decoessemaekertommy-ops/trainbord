@@ -14,7 +14,7 @@ import { Recovery, type Today } from './recovery';
 import { MEAL_LABEL, type Recipe, TAG_LABEL, loadRecipes, recipeOfDay } from '@/lib/recipes';
 import { type Kind, formatLabel, isoDay, kindBar } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
-import { type Linked, type PlanWorkout, planProgramWorkout, sessionFor, startProgramWorkout } from '@/lib/program';
+import { type Linked, type PlanWorkout, planProgramWorkout, sessionFor, startProgramWorkout, suggestedDay } from '@/lib/program';
 import { PlanTimeDialog } from './plan-time';
 import { supabase } from '@/lib/supabase';
 
@@ -120,6 +120,21 @@ export function AthleteHome() {
     return { p, by, next: p.workouts.find((w) => !['completed', 'skipped'].includes(by.get(w.id)?.status ?? '')) };
   });
   const firstProg = prog.find((x) => x.next && !x.by.get(x.next.id));
+
+  // Coming up: planned sessions after today, plus program workouts without a time yet on their suggested day
+  // (the same day the calendar shows them on), for the next 7 days
+  const horizonDate = new Date(`${todayKey}T12:00`); horizonDate.setDate(horizonDate.getDate() + 7);
+  const horizon = isoDay(horizonDate);
+  type Up = { key: string; day: string; at: string | null; title: string; meta: string; bar: string; session?: Session; todo?: { p: Program; w: PlanWorkout; by: Map<string, Linked> } };
+  const upcoming: Up[] = [
+    ...later.map((s) => ({ key: s.id, day: isoDay(new Date(s.scheduled_at)), at: s.scheduled_at, title: s.title, meta: `${s.planned_minutes} min`, bar: kindBar[s.kind], session: s })),
+    ...prog.flatMap(({ p, by }) => p.workouts
+      .filter((w) => { const st = by.get(w.id)?.status; return (!st || st === 'skipped') && w.id !== firstProg?.next?.id; })
+      .map((w) => ({ w, dayKey: isoDay(suggestedDay(p.start_date, w)) }))
+      .filter(({ dayKey }) => dayKey > todayKey && dayKey <= horizon)
+      .map(({ w, dayKey }) => ({ key: `todo-${w.id}`, day: dayKey, at: null, title: w.title, meta: p.plans?.title ?? 'Program', bar: kindBar[w.kind as Kind] ?? 'bg-line', todo: { p, w, by } }))),
+  ].sort((a, b) => a.day.localeCompare(b.day) || (a.at ?? '9').localeCompare(b.at ?? '9')).slice(0, 6);
+  const dayOnly = (key: string) => new Date(`${key}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   async function start(p: Program, w: PlanWorkout, by: Map<string, Linked>) {
     setBusy(w.id); setStartErr('');
     try { router.push(`/app/workout?id=${await startProgramWorkout(p, w, by.get(w.id))}`); }
@@ -190,7 +205,7 @@ export function AthleteHome() {
           </ul>
         ) : <p className="mt-3 text-lg">Nothing left for today. Rest well: recovery is part of training.</p>}
         {startErr && <p role="alert" className="mt-2 text-sm text-volt">{startErr}</p>}
-        {!today.length && later[0] && <p className="mt-2 text-sm text-ground/70">Next planned: {later[0].title}, {day(later[0].scheduled_at)} at {time(later[0].scheduled_at)}</p>}
+        {!today.length && upcoming[0] && <p className="mt-2 text-sm text-ground/70">Next up: {upcoming[0].title}, {upcoming[0].at ? `${day(upcoming[0].at)} at ${time(upcoming[0].at)}` : dayOnly(upcoming[0].day)}</p>}
         {!coach && <p className="mt-2 text-sm text-ground/70">You are not connected to a coach yet. Open the invite link your coach sent you.</p>}
       </section>
 
@@ -239,18 +254,33 @@ export function AthleteHome() {
               <h2 id="h-sessions" className="text-[28px]">Coming up</h2>
               <Link href="/app/calendar" className="text-sm font-semibold underline underline-offset-4">Open my calendar</Link>
             </div>
-            {!later.length ? <p className="mt-3 text-muted">Nothing else planned for the coming days.</p> : (
+            {!upcoming.length ? <p className="mt-3 text-muted">Nothing else planned for the coming days.</p> : (
               <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
-                {later.map((s) => (
-                  <li key={s.id}>
-                    <Link href={`/app/workout?id=${s.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-raised">
-                      <span className={`h-8 w-1 shrink-0 rounded-full ${kindBar[s.kind]}`} aria-hidden="true" />
-                      <span className="w-28 shrink-0 text-sm tabular-nums text-muted">{day(s.scheduled_at)} · {time(s.scheduled_at)}</span>
-                      <span className="min-w-0 flex-1 truncate font-semibold">{s.title}</span>
-                      <span className="text-sm tabular-nums text-muted">{s.planned_minutes} min</span>
-                    </Link>
-                  </li>
-                ))}
+                {upcoming.map((u) => {
+                  const inner = (
+                    <>
+                      <span className={`h-8 w-1 shrink-0 rounded-full ${u.bar}`} aria-hidden="true" />
+                      <span className="w-24 shrink-0 text-sm tabular-nums text-muted sm:w-28">{u.at ? `${day(u.at)} · ${time(u.at)}` : dayOnly(u.day)}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{u.title}</span>
+                        {u.todo && <span className="block truncate text-sm text-muted">No time yet · <span className="font-semibold text-ink underline underline-offset-4">Choose a time</span></span>}
+                      </span>
+                      {!u.todo && <span className="shrink-0 text-sm tabular-nums text-muted">{u.meta}</span>}
+                    </>
+                  );
+                  const cls = 'flex w-full items-center gap-4 px-5 py-3 text-left hover:bg-raised';
+                  return (
+                    <li key={u.key}>
+                      {u.session ? <Link href={`/app/workout?id=${u.session.id}`} className={cls}>{inner}</Link> : (
+                        <button type="button" className={cls} onClick={() => {
+                          const { p, w, by } = u.todo!;
+                          setTiming({ title: w.title, sub: `${p.plans?.title ?? 'Program'} · week ${w.week}`, initial: new Date(`${u.day}T18:00`),
+                            save: async (when) => { await planProgramWorkout(p, w, when, by.get(w.id)); } });
+                        }}>{inner}</button>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>
