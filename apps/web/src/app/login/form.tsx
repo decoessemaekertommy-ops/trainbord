@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { PasswordInput } from '@/components/password-input';
 import { basePath, supabase } from '@/lib/supabase';
 
 /** Sign in or sign up. With `invite`, the account is always an athlete one and the flow returns to the invite page. */
@@ -133,7 +134,7 @@ function Field({ label, ...input }: { label: string } & React.InputHTMLAttribute
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-semibold">{label}</span>
-      <input required className="field" {...input} />
+      {input.type === 'password' ? <PasswordInput required {...input} /> : <input required className="field" {...input} />}
     </label>
   );
 }

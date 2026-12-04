@@ -3,6 +3,7 @@ import { MATERIAL_GROUPS, MATERIALS, type Material, WEIGHTS, defaultCount, store
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { HealthConnect } from '@/components/health-connect';
+import { PasswordInput } from '@/components/password-input';
 import { Reminders } from '@/components/reminders';
 import { SportProfileForm } from '@/components/sport-profile';
 import { downloadMyData } from '@/lib/privacy';
@@ -63,7 +64,7 @@ function Field({ label, ...input }: { label: string } & React.InputHTMLAttribute
   return (
     <label className="block">
       <span className="mb-1.5 block text-sm font-semibold">{label}</span>
-      <input className="field" {...input} />
+      {input.type === 'password' ? <PasswordInput {...input} /> : <input className="field" {...input} />}
     </label>
   );
 }

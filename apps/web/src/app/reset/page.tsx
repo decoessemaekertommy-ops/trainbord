@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Logo } from '@/components/logo';
 import { pendingInvite } from '@/lib/invite';
 import { supabase } from '@/lib/supabase';
+import { PasswordInput } from '@/components/password-input';
 
 // Landing page of the password-reset e-mail: the link signs the person in for this one purpose,
 // here they choose a new password and continue (to a pending invite if there is one).
@@ -53,9 +54,9 @@ export default function ResetPage() {
             <h1 className="text-[44px]">Choose a new password</h1>
             <form action={save} className="mt-8 space-y-5">
               <label className="block"><span className="mb-2 block text-sm font-semibold">New password</span>
-                <input name="password" type="password" required minLength={10} autoComplete="new-password" className="field" /></label>
+                <PasswordInput name="password" required minLength={10} autoComplete="new-password" /></label>
               <label className="block"><span className="mb-2 block text-sm font-semibold">Repeat the new password</span>
-                <input name="again" type="password" required minLength={10} autoComplete="new-password" className="field" /></label>
+                <PasswordInput name="again" required minLength={10} autoComplete="new-password" /></label>
               {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
               <button className="btn btn-primary w-full" disabled={pending}>{pending ? 'Saving…' : 'Save and sign in'}</button>
             </form>
