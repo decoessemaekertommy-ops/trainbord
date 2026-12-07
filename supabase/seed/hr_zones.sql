@@ -40,7 +40,7 @@ items as (
   select i.id, i.notes, i.exercise_name,
     (select zone from z where i.notes like z.pat order by z.ord limit 1) as zone
   from plan_items i join plan_workouts w on w.id = i.plan_workout_id join plans p on p.id = w.plan_id
-  where p.owner_id = '956d1b48-5544-4e86-8602-9c85cc2de5b5' and p.goal in ('running', 'cycling') and i.notes not like 'Zone%'
+  where p.owner_id = '956d1b48-5544-4e86-8602-9c85cc2de5b5' and p.goal in ('running', 'cycling', 'triathlon') and i.notes not like 'Zone%'
 )
 update plan_items i set notes = items.zone || '. ' || items.notes
   from items where items.id = i.id and items.zone is not null;
@@ -53,10 +53,10 @@ update plans set description = description || E'\n\nHartslagzones (% van je maxi
   || E'Zone 5 · 90–100% · maximaal: korte intervallen, 5 km-tempo, heuvels\n'
   || 'Je HFmax: het beste uit een test (bv. na opwarmen 3 min alles geven heuvel op), anders ongeveer 220 min je leeftijd. '
   || 'Geen hartslagmeter? Ga op gevoel: zone 2 is praattempo.'
- where owner_id = '956d1b48-5544-4e86-8602-9c85cc2de5b5' and goal in ('running', 'cycling') and description not like '%Hartslagzones%';
+ where owner_id = '956d1b48-5544-4e86-8602-9c85cc2de5b5' and goal in ('running', 'cycling', 'triathlon') and description not like '%Hartslagzones%';
 
 -- two sprint parts had no notes yet
 update plan_items i set notes = 'Kort en snel: je hartslag loopt achter, ga op gevoel. Soepel versnellen tot bijna sprint.'
   from plan_workouts w join plans p on p.id = w.plan_id
- where w.id = i.plan_workout_id and p.owner_id = '956d1b48-5544-4e86-8602-9c85cc2de5b5' and p.goal in ('running', 'cycling')
+ where w.id = i.plan_workout_id and p.owner_id = '956d1b48-5544-4e86-8602-9c85cc2de5b5' and p.goal in ('running', 'cycling', 'triathlon')
    and i.notes = '' and i.exercise_name like '%versnellingen%';
