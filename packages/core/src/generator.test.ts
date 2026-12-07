@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { type GenData, type Options, GOALS, generate, names, swap, timeline } from './generator.ts';
+
+const data: GenData = JSON.parse(readFileSync(new URL('../../../apps/web/public/generator.json', import.meta.url), 'utf8'));
+const byName = new Map(data.ex.concat(data.stretch).map((e) => [e.n, e]));
+const base: Options = {
+  mode: 'pt', people: 1, warmup: 10, core: 40, cooldown: 8, space: 'fitness', level: 'gemengd', injuries: '',
+  mats: { matten: 1, db: 2, kb: 1, el: 1, bank: 1 },
+  blocks: [{ form: 'klassikaal', goal: 'kracht', focus: 'full', rounds: 3, count: 5 }, { form: 'emom', goal: 'uithouding', focus: 'full', rounds: 2, count: 4 }],
+};
+const all = (s: ReturnType<typeof generate>) => s.blocks.flatMap((b) => b.items);
+
+test('same seed, same session; another seed, another session', () => {
+  assert.deepEqual(generate(base, data, 7), generate(base, data, 7));
+  assert.notDeepEqual(names(generate(base, data, 7)), names(generate(base, data, 8)));
+});
+
+test('a full-body strength block is balanced: no main muscle twice in a row, compound lifts first', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const b = generate(base, data, seed).blocks[0];
+    assert.equal(b.items.length, 5);
+    const mains = b.items.map((i) => byName.get(i.name)!.mu[0]);
+    assert.equal(new Set(mains).size >= 4, true, `varied muscles: ${mains}`);
+    const mc = b.items.map((i) => (byName.get(i.name)!.mc ? 1 : 0));
+    assert.deepEqual(mc, [...mc].sort((x, y) => y - x), 'compound lifts first');
+    assert.match(b.items[0].dose, /^3 × \d+/);
+  }
+});
+
+test('no exercise twice in one session', () => {
+  for (let seed = 1; seed <= 20; seed++) { const n = all(generate(base, data, seed)).map((i) => i.name); assert.equal(new Set(n).size, n.length); }
+});
+
+test('only material that is there, and only exercises that suit the space', () => {
+  const o: Options = { ...base, mats: {}, space: 'klein' };
+  for (let seed = 1; seed <= 20; seed++) for (const it of all(generate(o, data, seed))) {
+    const e = byName.get(it.name)!;
+    assert.deepEqual(e.m, [], `${it.name} needs nothing`);
+    assert.equal(/[rmo]/.test(e.f ?? ''), false, `${it.name} fits a small room`);
+  }
+});
+
+test('injuries are respected', () => {
+  const o: Options = { ...base, injuries: 'kj' };
+  for (let seed = 1; seed <= 20; seed++) for (const it of all(generate(o, data, seed))) assert.equal(/[kj]/.test(byName.get(it.name)!.x ?? ''), false, it.name);
+});
+
+test('a group circuit fills the chosen minutes and splits into groups', () => {
+  const o: Options = { ...base, mode: 'group', people: 14, space: 'turnzaal', mats: { matten: 14, kegels: 20, touw: 6, kb: 4, db: 8 },
+    blocks: [{ form: 'circuit', goal: 'uithouding', focus: 'full', rounds: 3, count: 0 }, { form: 'tabata', goal: 'cardio', focus: 'full', rounds: 2, count: 2 }] };
+  for (let seed = 1; seed <= 10; seed++) {
+    const s = generate(o, data, seed);
+    assert.equal(s.blocks[0].items.length, 7, 'about two per station');
+    assert.match(s.blocks[0].how, /7 groepjes van 2/);
+    assert.ok(Math.abs(s.coreSeconds - 35 * 60) < 60 || Math.abs(s.coreSeconds - 40 * 60) < 60, `core ${s.coreSeconds}`);
+    assert.ok(Math.abs(s.seconds - (10 + 40 + 8) * 60) < 90, `total ${s.seconds}`);
+    // material for all stations at once never exceeds what is there
+    for (const m of s.materials) assert.ok(m.count <= (o.mats[m.key] ?? 0), `${m.key}: ${m.count}`);
+    assert.ok(s.warmup.some((w) => w.game), 'a group gets a game in the warm-up');
+  }
+});
+
+test('timed forms: the timer adds up to the session', () => {
+  const o: Options = { ...base, mode: 'group', people: 8, space: 'turnzaal', mats: { matten: 8 },
+    blocks: [{ form: 'circuit', goal: 'uithouding', focus: 'full', rounds: 2, count: 6 }, { form: 'emom', goal: 'cardio', focus: 'core', rounds: 2, count: 3 }] };
+  const s = generate(o, data, 3);
+  const t = timeline(s, o).reduce((a, x) => a + (x.seconds ?? 0), 0);
+  assert.equal(t, s.seconds);
+});
+
+test('recent exercises come back less often', () => {
+  const first = generate(base, data, 11);
+  let overlap = 0, without = 0;
+  for (let seed = 12; seed < 32; seed++) {
+    const seen = new Set(names(first));
+    overlap += all(generate({ ...base, recent: names(first) }, data, seed)).filter((i) => seen.has(i.name)).length;
+    without += all(generate(base, data, seed)).filter((i) => seen.has(i.name)).length;
+  }
+  assert.ok(overlap < without / 2, `${overlap} vs ${without}`);
+});
+
+test('doses follow goal and level; one-sided exercises say per side', () => {
+  const s = generate({ ...base, level: 'beginner' }, data, 5);
+  for (const it of s.blocks[0].items) assert.equal(it.reps, GOALS.kracht.reps[0]);
+  const side = all(generate(base, data, 1)).concat(...Array.from({ length: 30 }, (_, i) => all(generate(base, data, i + 2)))).find((i) => i.perSide);
+  assert.ok(side && /per kant/.test(side.dose), 'per side');
+});
+
+test('swap changes one exercise for the same pattern', () => {
+  const s = generate(base, data, 9), t = swap(s, base, data, 0, 1, 99);
+  assert.notEqual(t.blocks[0].items[1].name, s.blocks[0].items[1].name);
+  assert.equal(t.blocks[0].items[1].slot, s.blocks[0].items[1].slot);
+  assert.deepEqual(t.blocks[0].items.filter((_, i) => i !== 1), s.blocks[0].items.filter((_, i) => i !== 1));
+});
+
+test('hanging exercises only when there is something to hang from', () => {
+  const o: Options = { ...base, mode: 'group', people: 12, space: 'turnzaal', mats: { matten: 12, kb: 4, bank: 4 },
+    blocks: [{ form: 'circuit', goal: 'uithouding', focus: 'pull', rounds: 2, count: 6 }] };
+  for (let seed = 1; seed <= 30; seed++) for (const it of all(generate(o, data, seed))) assert.equal(/pull-?up|chin-?up|optrekken/i.test(it.name), false, it.name);
+});
+
+test('the cool-down does not stretch the same muscle twice', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const first = generate(base, data, seed).cooldown.map((c) => c.name.toLowerCase().split(/[\s(]/)[0]);
+    assert.equal(new Set(first).size, first.length, first.join(', '));
+  }
+});

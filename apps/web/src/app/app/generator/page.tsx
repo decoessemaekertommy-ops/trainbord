@@ -4,10 +4,12 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { ModeIcon, modes } from '@/components/modes';
 import { basePath } from '@/lib/supabase';
+import { Builder } from './builder';
 
-// shortcut: runs the proven generator of the current Trainbord app (same site, same login) in a frame, in its
-// embed mode (no home screen, no coach platform), so the coach stays in the chosen part. Port to @trainbord/core later.
+// Personal, duo and group training run on the new generator. Spinning, Swiss Jump and "build your own" still run on the
+// first Trainbord app (same site, same login) in a frame, until they move over too. The exercise finder is the Library.
 
+const NEW = new Set(['pt', 'duo', 'groep']);
 const OWN = { k: 'own', n: 'Build your own workout', d: 'Choose personal, duo or group, add your own exercises in blocks and run it with the timer.' };
 
 export default function Page() {
@@ -16,7 +18,8 @@ export default function Page() {
 
 function Generator() {
   const mode = useSearchParams().get('m') ?? '';
-  const current = mode === OWN.k ? OWN : modes.find((m) => m.k === mode);
+  if (NEW.has(mode)) return <Builder key={mode} mode={mode === 'groep' ? 'group' : (mode as 'pt' | 'duo')} />;
+  const current = mode === OWN.k ? OWN : modes.find((m) => m.k === mode && m.k !== 'finder');
   const legacy = basePath ? basePath.replace(/\/v2$/, '') + '/' : null;
 
   if (!current) {
@@ -24,13 +27,13 @@ function Generator() {
       <>
         <title>Generator · Trainbord</title>
         <h1 className="text-[clamp(40px,5vw,56px)]">Workout generator</h1>
-        <p className="mt-2 max-w-[60ch] text-muted">Pick a kind of training, set your space, material and time, and get a complete session with timer.</p>
+        <p className="mt-2 max-w-[60ch] text-muted">Pick a kind of training, set your space, material and time, and get a complete session you can give with the timer, save or plan.</p>
         <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {modes.map((m) => (
             <li key={m.k}>
-              <Link href={`/app/generator?m=${m.k}`} className="flex h-full gap-4 rounded-lg border border-line bg-surface p-5 transition hover:-translate-y-0.5 hover:border-muted">
+              <Link href={m.k === 'finder' ? '/app/library' : `/app/generator?m=${m.k}`} className="flex h-full gap-4 rounded-lg border border-line bg-surface p-5 transition hover:-translate-y-0.5 hover:border-muted">
                 <ModeIcon k={m.k} />
-                <span><span className="block font-semibold">{m.n}</span><span className="mt-1 block text-sm text-muted">{m.d}</span></span>
+                <span><span className="block font-semibold">{m.k === 'finder' ? 'Exercise library' : m.n}</span><span className="mt-1 block text-sm text-muted">{m.k === 'finder' ? 'Search 1,840 exercises by muscle, material and level.' : m.d}</span></span>
               </Link>
             </li>
           ))}
@@ -47,7 +50,8 @@ function Generator() {
   return (
     <>
       <title>{`${current.n} · Trainbord`}</title>
-      <div className="flex items-center gap-3">
+      <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← Generator</Link>
+      <div className="mt-3 flex items-center gap-3">
         <ModeIcon k={current.k} />
         <h1 className="text-[clamp(32px,4vw,44px)]">{current.n}</h1>
       </div>
@@ -57,7 +61,7 @@ function Generator() {
             className="block h-[calc(100dvh-150px)] min-h-[640px] w-full" allow="fullscreen; screen-wake-lock" />
         </div>
       ) : (
-        <p className="mt-6 text-muted">The generator runs on the published site (GitHub Pages), next to the current Trainbord app.</p>
+        <p className="mt-6 text-muted">This part runs on the published site (GitHub Pages), next to the current Trainbord app.</p>
       )}
     </>
   );

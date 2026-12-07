@@ -13,7 +13,8 @@
     "./home-workouts": "./src/home-workouts.ts",
     "./recovery": "./src/recovery.ts",
     "./stats": "./src/stats.ts",
-    "./health": "./src/health.ts"
+    "./health": "./src/health.ts",
+    "./generator": "./src/generator.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"
