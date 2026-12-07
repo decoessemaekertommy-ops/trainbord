@@ -50,7 +50,7 @@ function Messages() {
                       <span className="block truncate font-semibold">{t.name}</span>
                       <span className="block text-xs text-muted">{t.last ? new Date(t.last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'No messages yet'}</span>
                     </span>
-                    {t.unread > 0 && <span className="grid min-w-6 place-items-center rounded-full bg-ember px-1.5 text-xs font-semibold text-white" aria-label={`${t.unread} unread`}>{t.unread}</span>}
+                    {t.unread > 0 && <span className="grid min-w-6 place-items-center rounded-full bg-ember px-1.5 text-xs font-semibold text-surface" aria-label={`${t.unread} unread`}>{t.unread}</span>}
                   </Link>
                 </li>
               ))}

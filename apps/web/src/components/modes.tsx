@@ -27,7 +27,7 @@ const paths: Record<string, React.ReactNode> = {
 export function ModeIcon({ k, size = 40 }: { k: string; size?: number }) {
   return (
     <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true"
-      className="shrink-0 fill-none stroke-ember [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:3] [&_circle]:fill-ember [&_circle]:stroke-none">
+      className="shrink-0 fill-none stroke-ink [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]">
       {paths[k]}
     </svg>
   );

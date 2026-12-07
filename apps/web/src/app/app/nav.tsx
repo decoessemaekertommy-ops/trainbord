@@ -29,7 +29,7 @@ export function Nav({ role }: { role: Role }) {
       {items.filter((i) => (role === 'coach' && i.coach !== false) || (role === 'athlete' && i.athlete)).map((i) => (
         <li key={i.href}>
           <Link href={i.href} aria-current={(i.href === '/app' ? path === '/app' : path.startsWith(i.href) || (i.href === '/app/library' && path.startsWith('/app/programs'))) ? 'page' : undefined}
-            className="flex min-h-10 items-center whitespace-nowrap rounded-md px-3 text-muted hover:bg-raised hover:text-ink aria-[current=page]:bg-volt aria-[current=page]:font-semibold aria-[current=page]:text-volt-ink">
+            className="relative flex min-h-10 items-center whitespace-nowrap rounded-md px-3 text-[15px] text-muted transition-colors hover:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-2.5 aria-[current=page]:before:left-0 aria-[current=page]:before:w-px aria-[current=page]:before:bg-gold">
             {i.label}
           </Link>
         </li>
@@ -40,7 +40,7 @@ export function Nav({ role }: { role: Role }) {
 
 // ── athlete tab bar (phones) ─────────────────────────────────────────────────────────────────────────────
 // Home first (where the app opens), then the places athletes go most. Always at hand, also after scrolling.
-const icon = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+const icon = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
 const TABS: { href: string; label: string; icon: React.ReactNode }[] = [
   { href: '/app', label: 'Home', icon: <svg {...icon}><path d="M3.5 10.5 12 3.5l8.5 7" /><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9" /></svg> },
   { href: '/app/calendar', label: 'Calendar', icon: <svg {...icon}><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="M8 14h2M14 14h2M8 17.5h2" /></svg> },
@@ -102,8 +102,9 @@ const Badge = ({ n, label }: { n: number; label: string }) => (n > 0
   ? <span aria-label={`${n} ${label}`} className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] font-bold leading-5 text-white">{n > 99 ? '99+' : n}</span>
   : null);
 
-const tabCls = 'group flex min-h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium text-muted aria-[current=page]:text-ink aria-expanded:text-ink';
-const pill = 'relative flex h-8 w-12 items-center justify-center rounded-full transition-colors group-aria-[current=page]:bg-volt group-aria-[current=page]:text-volt-ink group-aria-expanded:bg-raised';
+// active tab: the icon and label turn white, with a small champagne mark beneath; no filled pill
+const tabCls = 'group relative flex min-h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium tracking-[0.01em] text-muted transition-colors aria-[current=page]:text-ink aria-expanded:text-ink after:absolute after:bottom-2 after:h-px after:w-5 after:bg-gold after:opacity-0 after:transition-opacity aria-[current=page]:after:opacity-100';
+const pill = 'relative flex h-7 w-10 items-center justify-center';
 
 export function TabBar({ role }: { role: Role }) {
   const path = usePathname().replace(/\/$/, '');
@@ -161,7 +162,7 @@ function MoreSheet({ onClose, isOn, counts }: { onClose: () => void; isOn: (href
           {COACH_MORE.map((m) => (
             <li key={m.href}>
               <Link href={m.href} onClick={() => ref.current?.close()} aria-current={isOn(m.href) ? 'page' : undefined}
-                className="relative flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl bg-raised text-sm font-medium hover:bg-line aria-[current=page]:bg-volt aria-[current=page]:text-volt-ink">
+                className="relative flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-line text-sm font-medium transition-colors hover:border-muted aria-[current=page]:border-gold aria-[current=page]:text-ink">
                 {m.icon}{m.label}
                 {m.count && counts[m.count] > 0 && <span className="absolute right-2 top-2 rounded-full bg-danger px-1.5 text-[11px] font-bold leading-5 text-white">{counts[m.count]}</span>}
               </Link>

@@ -89,7 +89,7 @@ function CoachHome() {
                 <span className="block text-lg font-semibold sm:text-xl">{t.t}</span>
                 <span className="mt-0.5 block min-h-5 text-sm text-muted">{t.s}</span>
               </span>
-              {t.badge > 0 && <span className="absolute right-4 top-4 grid min-w-7 place-items-center rounded-full bg-ember px-2 py-0.5 text-sm font-semibold text-white" aria-label={`${t.badge} new`}>{t.badge}</span>}
+              {t.badge > 0 && <span className="absolute right-4 top-4 grid min-w-7 place-items-center rounded-full bg-ember px-2 py-0.5 text-sm font-semibold text-surface" aria-label={`${t.badge} new`}>{t.badge}</span>}
             </Link>
           </li>
         ))}

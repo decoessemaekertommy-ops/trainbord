@@ -8,10 +8,10 @@
   },
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#F3F5F1"
+    "backgroundColor": "#FAF9F6"
   },
   "android": {
-    "backgroundColor": "#F3F5F1"
+    "backgroundColor": "#FAF9F6"
   },
   "plugins": {
     "SystemBars": {

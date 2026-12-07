@@ -212,7 +212,7 @@ function RoleTabs({ role, signup }: { role: 'athlete' | 'coach'; signup: boolean
         <Link key={v} href={`/login?${signup ? 'mode=signup&' : ''}as=${v === 'athlete' ? 'athlete' : 'trainer'}`} replace
           aria-current={role === v ? 'page' : undefined}
           className={`flex min-h-12 items-center justify-center rounded-md text-base font-semibold transition-colors ${
-            role === v ? 'bg-ember text-white shadow-sm' : 'text-muted hover:text-ink'}`}>
+            role === v ? 'bg-ember text-surface shadow-sm' : 'text-muted hover:text-ink'}`}>
           {l}
         </Link>
       ))}

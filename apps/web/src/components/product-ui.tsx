@@ -36,9 +36,9 @@ export function CoachFrame() {
           </div>
           <p className="mt-6 text-sm font-semibold">This week</p>
           <WeekLanes compact />
-          <div className="mt-5 flex items-center justify-between rounded-md bg-raised px-4 py-3 text-sm">
+          <div className="mt-5 flex items-center justify-between gap-3 rounded-md bg-raised px-4 py-3 text-sm">
             <span><span className="font-semibold">Check-in received</span> <span className="text-muted">· energy 4/5, sleep 3/5</span></span>
-            <span className="rounded-sm bg-ember px-2.5 py-1 font-semibold text-white">Review</span>
+            <span className="shrink-0 rounded-sm bg-ember px-2.5 py-1 font-medium text-surface">Review</span>
           </div>
         </div>
       </div>
@@ -112,7 +112,7 @@ export function PhoneLog() {
           <li key={i} className={`flex items-center justify-between rounded-md px-4 py-3 ${s.done ? 'bg-raised' : 'border border-line'}`}>
             <span className="text-sm text-muted">Set {i + 1}</span>
             <span className="figure text-[26px]">{s.kg}<span className="mx-1 text-base text-muted">kg ×</span>{s.reps}</span>
-            <span className={`grid size-7 place-items-center rounded-full text-sm ${s.done ? 'bg-ember text-white' : 'border border-line text-transparent'}`} aria-label={s.done ? 'Done' : 'Not done'}>✓</span>
+            <span className={`grid size-7 place-items-center rounded-full text-sm ${s.done ? 'bg-ember text-surface' : 'border border-line text-transparent'}`} aria-label={s.done ? 'Done' : 'Not done'}>✓</span>
           </li>
         ))}
       </ol>

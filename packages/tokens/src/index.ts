@@ -1,43 +1,50 @@
 // Trainbord design tokens: one source for web (CSS variables) and mobile (React Native styles).
-// Idea: the athletics track. Light, navy text, wide heavy figures; volt yellow marks the one thing that matters now.
-// Disciplines each own one colour, used for that discipline only: strength = ember, run = lane, hybrid = turf.
+// Idea: understated luxury. White and black carry the interface, warm greys do the quiet work, champagne gold
+// marks only small, intentional details. Disciplines keep one muted colour each: strength = ember (black),
+// run = lane (bronze), hybrid and mobility = turf (olive).
 
 export const palette = {
   light: {
-    ground: '#F3F5F1',    // track-side grey, a hint of green
-    surface: '#FFFFFF',
-    raised: '#EAEDE7',
-    line: '#D8DDD4',
-    ink: '#14213D',       // track navy: text, and the dark blocks
-    muted: '#56607A',
-    ember: '#2342E8',     // cobalt: actions and strength
-    emberInk: '#1A32B8',
-    emberSoft: '#E3E8FF',
-    lane: '#E4570E',      // running
-    laneSoft: '#FDE8DC',
-    turf: '#0B8A68',      // hybrid, mobility, done
-    turfSoft: '#DCF2EA',
-    volt: '#D4F53C',      // the highlight: today, progress, the one button that matters
-    voltInk: '#14213D',
-    danger: '#C62828',
+    ground: '#FAF9F6',    // soft off-white: the page
+    surface: '#FFFFFF',   // cards, fields
+    raised: '#F3F1EC',    // quiet fills: hover, selected, secondary buttons
+    line: '#E6E3DD',      // hairlines
+    ink: '#111111',       // text, primary buttons, the dark blocks
+    muted: '#6E6C67',     // secondary text (warm grey, kept dark enough to read)
+    ember: '#111111',     // actions: black
+    emberInk: '#2E2E2C',
+    emberSoft: '#EFECE6',
+    lane: '#A98B60',      // running: muted bronze
+    laneSoft: '#F3ECE1',
+    turf: '#5F6152',      // done, hybrid, mobility: olive
+    turfSoft: '#ECEDE5',
+    volt: '#EFE8DA',      // the highlight: champagne ivory (on dark blocks and active items)
+    voltInk: '#111111',
+    gold: '#C5A267',      // champagne gold: small details only (marks, rules, active dots)
+    goldInk: '#8C6E3F',   // gold that reads as text
+    goldSoft: '#F3ECDD',
+    danger: '#9E3B32',    // muted red
   },
   dark: {
-    ground: '#0E1830',
-    surface: '#14213D',
-    raised: '#1B2A4C',
-    line: '#28395F',
-    ink: '#F3F5F1',
-    muted: '#A3AEC6',
-    ember: '#6E86FF',
-    emberInk: '#9AABFF',
-    emberSoft: '#1E2C66',
-    lane: '#FF8A4C',
-    laneSoft: '#3D2212',
-    turf: '#3CCB9F',
-    turfSoft: '#0D3328',
-    volt: '#D4F53C',
-    voltInk: '#14213D',
-    danger: '#F2635E',
+    ground: '#0B0B0B',
+    surface: '#111111',
+    raised: '#1C1C1B',
+    line: '#2A2A28',
+    ink: '#F5F4F0',
+    muted: '#A19F99',
+    ember: '#F5F4F0',     // on dark, the primary action is light
+    emberInk: '#FFFFFF',
+    emberSoft: '#2A2A28',
+    lane: '#C9AE85',
+    laneSoft: '#2B251C',
+    turf: '#A7A996',
+    turfSoft: '#22231E',
+    volt: '#EFE8DA',
+    voltInk: '#111111',
+    gold: '#C5A267',
+    goldInk: '#D6BB8A',
+    goldSoft: '#2B251C',
+    danger: '#E0857B',
   },
 } as const;
 
@@ -53,13 +60,13 @@ export const discipline = {
   other: 'muted',
 } as const satisfies Record<string, ColorName>;
 
-export const radius = { sm: 4, md: 8, lg: 12, pill: 999 } as const;
+export const radius = { sm: 4, md: 8, lg: 14, pill: 999 } as const;
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 24, 6: 32, 7: 48, 8: 64, 9: 96 } as const;
 
-// Archivo, one variable family: expanded and heavy for numbers and headings, normal width for text. Sizes on a 1.25 scale from 16.
+// Newsreader (editorial serif) for large headings, Geist (clean sans) for everything else. Sizes on a 1.25 scale from 16.
 export const font = {
-  display: 'Archivo',
-  text: 'Archivo',
+  display: 'Newsreader',
+  text: 'Geist',
   size: { xs: 13, sm: 14, md: 16, lg: 20, xl: 25, '2xl': 31, '3xl': 39, '4xl': 49, '5xl': 61, '6xl': 76 },
 } as const;
 

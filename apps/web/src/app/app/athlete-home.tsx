@@ -209,7 +209,8 @@ export function AthleteHome() {
           <ul className="mt-4 divide-y divide-ground/15">
             {todos.map((t) => (
               <li key={t.key} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
-                <span className={`h-10 w-1 shrink-0 rounded-full ${t.bar}`} aria-hidden="true" />
+                {/* on the dark block black would vanish: strength and the like show in champagne */}
+                <span className={`h-10 w-0.5 shrink-0 rounded-full ${t.bar === 'bg-ember' ? 'bg-gold' : t.bar}`} aria-hidden="true" />
                 <span className="w-20 shrink-0 text-sm tabular-nums text-ground/70">{t.when}</span>
                 <span className="min-w-0 flex-1 basis-48"><span className="block text-lg font-semibold">{t.title}</span><span className="block text-sm text-ground/70">{t.meta}</span></span>
                 {t.action}
@@ -447,7 +448,7 @@ function CheckIn({ link, athlete, coach, open, onOpen }: { link: string; athlete
           <div className="mt-2 flex items-center gap-1.5">
             <span className="min-w-0 flex-1 text-xs text-muted">{lo}</span>
             {[1, 2, 3, 4, 5].map((n) => (
-              <label key={n} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-md border border-line bg-raised text-sm font-semibold has-checked:border-ember has-checked:bg-ember has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-ember">
+              <label key={n} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-md border border-line bg-raised text-sm font-semibold has-checked:border-ember has-checked:bg-ember has-checked:text-surface has-focus-visible:ring-2 has-focus-visible:ring-ember">
                 <input type="radio" name={k} value={n} defaultChecked={row?.[k] === n} className="sr-only" />{n}
               </label>
             ))}

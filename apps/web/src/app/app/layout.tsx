@@ -48,15 +48,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [session]);
 
   return (
-    <div className="min-h-dvh bg-ground text-ink lg:grid lg:grid-cols-[240px_1fr] lg:bg-[linear-gradient(to_right,#14213D_240px,transparent_240px)]">
+    <div className="min-h-dvh bg-ground text-ink lg:grid lg:grid-cols-[240px_1fr] lg:bg-[linear-gradient(to_right,#111111_240px,transparent_240px)]">
       {/* the navy rail: the one dark block of the app; the page itself stays light */}
       {/* behind the phone's status bar (light text): navy, also while scrolling. Zero height in a browser. */}
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-[#14213D] print:hidden" />
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-[#111111] print:hidden" />
       <aside data-theme="dark" className={`print:hidden flex flex-col gap-6 bg-surface p-4 ${role ? 'max-lg:sticky max-lg:top-0 max-lg:z-40 max-lg:flex-row max-lg:items-center max-lg:justify-between max-lg:pb-2 max-lg:pt-[calc(env(safe-area-inset-top)+0.5rem)]' : ''} pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] text-ink lg:sticky lg:top-0 lg:h-dvh lg:p-5 lg:pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]`}>
         <Link href="/app" aria-label="Trainbord, today"><Logo size={28} /></Link>
         <nav aria-label="App" className="max-lg:hidden"><Nav role={role} /></nav>
         {role && (
-          <Link href="/app/settings" aria-label="Settings" className="flex size-11 items-center justify-center rounded-full text-muted hover:text-ink aria-[current=page]:bg-volt aria-[current=page]:text-volt-ink lg:hidden"
+          <Link href="/app/settings" aria-label="Settings" className="flex size-11 items-center justify-center rounded-full text-muted transition-colors hover:text-ink aria-[current=page]:text-gold lg:hidden"
             aria-current={pathname.startsWith('/app/settings') ? 'page' : undefined}><SettingsIcon /></Link>
         )}
         {session && (

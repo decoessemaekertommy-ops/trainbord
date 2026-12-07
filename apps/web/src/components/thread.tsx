@@ -63,7 +63,7 @@ export function Thread({ link, name, onRead, back, empty = 'No messages yet. Say
           const mine = m.sender_id === me;
           return (
             <div key={m.id} className={`flex ${mine ? 'justify-end' : ''}`}>
-              <p className={`max-w-[75%] whitespace-pre-wrap rounded-lg px-4 py-2.5 ${mine ? 'bg-ember text-white' : 'bg-raised'}`}>
+              <p className={`max-w-[75%] whitespace-pre-wrap rounded-lg px-4 py-2.5 ${mine ? 'bg-ember text-surface' : 'bg-raised'}`}>
                 {m.body}
                 <span className={`mt-1 block text-[11px] ${mine ? 'text-white/70' : 'text-muted'}`}>
                   {new Date(m.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
