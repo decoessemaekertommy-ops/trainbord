@@ -69,7 +69,8 @@ for key, d in D.items():
             for day, kind in LAYOUT[n]:
                 nt = note if first else ''; first = False
                 if w == N and day == LAYOUT[n][-1][0]:
-                    p.day(day, *race_day(f"Wedstrijd: {d['name'].lower()}", d['race'], RACE_NOTE + f" Afstand: {d['dist']}."), w, w, nt); continue
+                    t_, k_, est_, it_ = race_day(f"Wedstrijd: {d['name'].lower()}", d['race'], RACE_NOTE + f" Afstand: {d['dist']}.")
+                    p.day(day, t_, k_, min(est_, 600), it_, w, w, nt); continue  # est_minutes is capped at 600 in the schema
                 if kind == 'swim':
                     reps = max(4, round((d['swim'][0] + w // 2) * scale))
                     items = swim(w, reps, d['swim'][1], int(round(lerp(*d['lswim'], f) * scale * 0.5 / 100.0)) * 100 if n <= 3 else 0)
