@@ -1,0 +1,151 @@
+'use client';
+import { byProgramOrder } from '@trainbord/core/progress';
+import { prescription } from '@trainbord/core/workout';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { LockIcon, LockedWeek, type LockedWorkout } from '@/components/locked-week';
+import { type Kind, goalLabel, isoDay, kindBar, levelLabel } from '@/lib/data';
+import { myAthleteId } from '@/lib/nutrition';
+import { supabase, userId } from '@/lib/supabase';
+
+// One program from the catalogue, before starting it: week 1 in full, later weeks blurred unless the athlete has access,
+// and a Start button. Starting stops another program the athlete started themselves (programs from a coach stay).
+
+type Item = { position: number; exercise_name: string; notes: string; sets: number | null; reps_min: number | null; reps_max: number | null; load_kg: number | null;
+  load_pct_1rm: number | null; rpe: number | null; rest_s: number | null; duration_s: number | null; distance_m: number | null; pace_s_per_km: number | null };
+type Workout = { id: string; week: number; day: number | null; position: number; title: string; kind: Kind; est_minutes: number | null; notes: string; plan_items: Item[] };
+type Plan = { id: string; title: string; description: string; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null };
+type Mine = { id: string; plan_id: string; assigned_by: string | null; plans: { title: string } | null };
+type Data = { plan: Plan; open: Workout[]; locked: LockedWorkout[]; me: string; athlete: string; mine: Mine[] };
+const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+export default function Page() {
+  return <Suspense fallback={<p className="text-muted">Loading program…</p>}><View /></Suspense>;
+}
+
+function View() {
+  const id = useSearchParams().get('id') ?? '';
+  const router = useRouter();
+  const [d, setD] = useState<Data | null>(null);
+  const [error, setError] = useState('');
+  const [week, setWeek] = useState(1);
+  const [start, setStart] = useState(isoDay(new Date()));
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
+        const [p, w, l, m] = await Promise.all([
+          supabase.from('plans').select('id, title, description, goal, level, sessions_per_week, duration_weeks').eq('id', id).maybeSingle(),
+          supabase.from('plan_workouts').select('id, week, day, position, title, kind, est_minutes, notes, plan_items(position, exercise_name, notes, sets, reps_min, reps_max, load_kg, load_pct_1rm, rpe, rest_s, duration_s, distance_m, pace_s_per_km)').eq('plan_id', id),
+          supabase.rpc('locked_preview', { p_plan: id }),
+          supabase.from('plan_assignments').select('id, plan_id, assigned_by, plans(title)').eq('athlete_id', athlete).eq('status', 'active'),
+        ]);
+        if (!live) return;
+        if (!p.data) return setError('This program was not found.');
+        setD({ plan: p.data as Plan, open: ((w.data ?? []) as Workout[]).sort(byProgramOrder), locked: (l.data ?? []) as LockedWorkout[], me, athlete, mine: (m.data ?? []) as Mine[] });
+      } catch (e) {
+        if (live) setError((e as Error).message);
+      }
+    })();
+    return () => { live = false; };
+  }, [id]);
+
+  if (error) return <p role="alert" className="text-danger">{error} <Link href="/app/programs" className="underline">All programs</Link></p>;
+  if (!d) return <p className="text-muted">Loading program…</p>;
+
+  const weeks = [...new Set([...d.open.map((w) => w.week), ...d.locked.map((w) => w.week)])].sort((a, b) => a - b);
+  const lockedWeeks = new Set(d.locked.map((w) => w.week).filter((wk) => !d.open.some((o) => o.week === wk)));
+  const lastWeek = weeks[weeks.length - 1] ?? 1;
+  const following = d.mine.find((a) => a.plan_id === d.plan.id);
+  const replaces = d.mine.filter((a) => a.plan_id !== d.plan.id && a.assigned_by === d.me);   // programs they started themselves
+
+  async function begin() {
+    setBusy(true); setError('');
+    for (const a of replaces) await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', a.id);
+    const { data, error } = await supabase.from('plan_assignments').insert({ plan_id: d!.plan.id, athlete_id: d!.athlete, start_date: start }).select('id').single();
+    if (error || !data) { setBusy(false); return setError('The program could not be started. Check your connection and try again.'); }
+    router.push(`/app/program?a=${data.id}`);
+  }
+
+  return (
+    <div className="max-w-4xl">
+      <title>{`${d.plan.title} · Trainbord`}</title>
+      <Link href="/app/programs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← All programs</Link>
+      <h1 className="mt-4 text-[clamp(32px,4.5vw,52px)]">{d.plan.title}</h1>
+      <p className="mt-1 text-muted">
+        {[goalLabel(d.plan.goal), levelLabel(d.plan.level), d.plan.sessions_per_week > 0 && `${d.plan.sessions_per_week}× per week`, d.plan.duration_weeks && `${d.plan.duration_weeks} weeks`].filter(Boolean).join(' · ')}
+      </p>
+
+      <section aria-label="Start" className="mt-6 rounded-lg bg-ink p-5 text-ground sm:p-6">
+        {following ? (
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="text-lg">You are following this program.</p>
+            <Link href={`/app/program?a=${following.id}`} className="btn btn-volt">Open my program</Link>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-end gap-4">
+            <label className="min-w-40">
+              <span className="mb-1.5 block text-sm text-ground/70">Start on</span>
+              <input type="date" value={start} min={isoDay(new Date())} onChange={(e) => setStart(e.target.value)}
+                className="field border-ground/30 bg-transparent text-ground [color-scheme:dark]" />
+            </label>
+            <button onClick={begin} disabled={busy} className="btn btn-volt">{busy ? 'Starting…' : 'Start this program'}</button>
+            <p className="w-full text-sm text-ground/70">
+              {lockedWeeks.size ? 'Week 1 is free. ' : ''}
+              {replaces.length ? `This replaces ${replaces.map((a) => a.plans?.title ?? 'your program').join(' and ')}. ` : ''}
+              The workouts appear in your calendar on their days.
+            </p>
+          </div>
+        )}
+        {error && <p role="alert" className="mt-2 text-sm text-volt">{error}</p>}
+      </section>
+
+      {d.plan.description && <p className="mt-6 max-w-[70ch] whitespace-pre-wrap text-muted">{d.plan.description}</p>}
+
+      <h2 className="mt-10 text-[28px]">Weeks</h2>
+      <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Week">
+        {weeks.map((wk) => (
+          <button key={wk} role="tab" aria-selected={wk === week} onClick={() => setWeek(wk)}
+            className={`min-h-10 min-w-10 rounded-md border px-3 text-sm tabular-nums ${wk === week ? 'border-ink bg-ink text-surface' : 'border-line bg-surface hover:border-muted'} ${lockedWeeks.has(wk) && wk !== week ? 'text-muted' : ''}`}>
+            {wk}{lockedWeeks.has(wk) && <LockIcon />}
+          </button>
+        ))}
+      </div>
+
+      {lockedWeeks.has(week) ? <LockedWeek week={week} lastWeek={lastWeek} list={d.locked.filter((w) => w.week === week)} /> : (
+        <ul className="mt-4 space-y-3" role="tabpanel" aria-label={`Week ${week}`}>
+          {d.open.filter((w) => w.week === week).map((w) => (
+            <li key={w.id} className="rounded-lg border border-line bg-surface">
+              <details>
+                <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">
+                  <span className={`h-10 w-1 shrink-0 rounded-full ${kindBar[w.kind]}`} aria-hidden="true" />
+                  <span className="w-10 shrink-0 text-sm text-muted">{w.day ? DAY[w.day - 1] : ''}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{w.title}</span>
+                    <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, `${w.plan_items.length} ${w.plan_items.length === 1 ? 'part' : 'parts'}`].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  <span className="text-sm font-semibold underline underline-offset-4">Show</span>
+                </summary>
+                <ol className="divide-y divide-line border-t border-line">
+                  {[...w.plan_items].sort((a, b) => a.position - b.position).map((it) => (
+                    <li key={it.position} className="px-5 py-3">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                        <span className="font-medium">{it.exercise_name}</span>
+                        <span className="text-sm tabular-nums text-muted">{prescription(it).map((f) => f.value).join(' · ')}</span>
+                      </div>
+                      {it.notes && <p className="mt-1 text-sm text-muted">{it.notes}</p>}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

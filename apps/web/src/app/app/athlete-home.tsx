@@ -226,7 +226,7 @@ export function AthleteHome() {
           </p>
         )}
         {!today.length && upcoming[0] && <p className="mt-2 text-sm text-ground/70">Next up: {upcoming[0].title}, {upcoming[0].at ? `${day(upcoming[0].at)} at ${time(upcoming[0].at)}` : dayOnly(upcoming[0].day)}</p>}
-        {!coach && <p className="mt-2 text-sm text-ground/70">You are not connected to a coach yet. Open the invite link your coach sent you.</p>}
+        {!coach && !prog.length && <p className="mt-2 text-sm text-ground/70">No program yet. <Link href="/app/programs" className="font-semibold text-volt underline underline-offset-4">Choose a program</Link> to train on your own, or open the invite link from your coach.</p>}
       </section>
 
       {timing && <PlanTimeDialog title={timing.title} sub={timing.sub} initial={timing.initial} onClose={() => setTiming(null)}
@@ -259,6 +259,14 @@ export function AthleteHome() {
 
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-10">
+          {!prog.length && (
+            <section aria-labelledby="h-start" className="rounded-lg border border-line bg-surface p-5 sm:p-6">
+              <h2 id="h-start" className="text-[28px]">Start a program</h2>
+              <p className="mt-2 max-w-[60ch] text-muted">Ready-made programs for running, strength, muscle, cycling, swimming, triathlon, Hyrox and more, from 2 to 6 times a week. Week 1 is free.</p>
+              <Link href="/app/programs" className="btn btn-primary mt-4">Choose a program</Link>
+            </section>
+          )}
+
           <Recovery athleteId={d.me} today={d.readiness} done={d.done} />
 
           {d.noProfile && (
@@ -310,12 +318,16 @@ export function AthleteHome() {
               <h2 id="h-program" className="text-[28px]">Program</h2>
               {prog.map(({ p, by, next }) => {
                 const done = p.workouts.filter((w) => by.get(w.id)?.status === 'completed').length;
+                // without access only week 1 comes back from the database: the rest is locked
+                const lastOpen = Math.max(0, ...p.workouts.map((w) => w.week));
+                const locked = !!p.plans?.duration_weeks && lastOpen < p.plans.duration_weeks;
                 return (
                   <article key={p.id} className="mt-4 flex flex-wrap items-center gap-4 rounded-lg border border-line bg-surface p-5">
                     <ProgressRing value={done} max={p.workouts.length} label="Workouts done" size={64} />
                     <div className="min-w-0 flex-1">
                       <p className="text-lg font-semibold">{p.plans?.title ?? 'Program'}</p>
-                      <p className="text-sm text-muted">{done} of {p.workouts.length} done{next ? ` · next: ${next.title} (week ${next.week})` : ' · finished, well done!'}</p>
+                      <p className="text-sm text-muted">{done} of {p.workouts.length} done{next ? ` · next: ${next.title} (week ${next.week})` : locked ? ' · week 1 done' : ' · finished, well done!'}</p>
+                      {locked && <p className="text-sm text-muted">Week 1 is free. Weeks 2 to {p.plans!.duration_weeks} come with Trainbord Premium, coming soon.</p>}
                     </div>
                     <Link href={`/app/program?a=${p.id}`} className="btn btn-quiet">All weeks</Link>
                   </article>
@@ -370,7 +382,7 @@ export function AthleteHome() {
           ) : (
             <section className="rounded-lg border border-line bg-surface p-5">
               <h2 className="text-[28px]">Your coach</h2>
-              <p className="mt-2 text-muted">Check-ins and messages appear here once you are connected. Ask your coach for an invite link.</p>
+              <p className="mt-2 text-muted">Training with a coach? Open the invite link they sent you: check-ins and messages then appear here, and every week of your program opens.</p>
               <Link href="/app/nutrition" className="btn btn-quiet mt-4">Open your food diary</Link>
             </section>
           )}

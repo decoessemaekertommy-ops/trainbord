@@ -6,12 +6,13 @@ import { Suspense, useEffect, useState } from 'react';
 import { isoDay, kindBar } from '@/lib/data';
 import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, sessionFor, startProgramWorkout, suggestedDay } from '@/lib/program';
 import { PlanTimeDialog } from '../plan-time';
-import { supabase } from '@/lib/supabase';
+import { LockIcon, LockedWeek, type LockedWorkout } from '@/components/locked-week';
+import { supabase, userId } from '@/lib/supabase';
 
 // An athlete's assigned program: every week and workout, what is done, and a Start button for each workout.
 
 type Plan = { title: string; description: string; duration_weeks: number | null };
-type Data = { today: string; a: Assignment; plan: Plan; workouts: PlanWorkout[]; linked: Linked[] };
+type Data = { today: string; me: string; a: Assignment; plan: Plan; workouts: PlanWorkout[]; linked: Linked[]; locked: LockedWorkout[] };
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function Page() {
@@ -33,13 +34,15 @@ function Program() {
     (async () => {
       const { data: a } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, plans(title, description, duration_weeks)').eq('id', id).maybeSingle();
       if (!a?.plans) { if (live) setError('This program was not found or is no longer assigned to you.'); return; }
-      const [w, l] = await Promise.all([
+      const [w, l, lk, me] = await Promise.all([
         supabase.from('plan_workouts').select('id, week, day, position, title, kind, est_minutes, notes').eq('plan_id', a.plan_id),
         supabase.from('workouts').select('id, plan_workout_id, status, scheduled_at').eq('assignment_id', a.id),
+        supabase.rpc('locked_preview', { p_plan: a.plan_id }),   // weeks without access: titles only
+        userId(),
       ]);
       if (!live) return;
       const { plans, ...rest } = a;
-      setD({ today: isoDay(new Date()), a: rest as Assignment, plan: plans as Plan, workouts: ((w.data ?? []) as PlanWorkout[]).sort(byProgramOrder), linked: (l.data ?? []) as Linked[] });
+      setD({ today: isoDay(new Date()), me, locked: (lk.data ?? []) as LockedWorkout[], a: rest as Assignment, plan: plans as Plan, workouts: ((w.data ?? []) as PlanWorkout[]).sort(byProgramOrder), linked: (l.data ?? []) as Linked[] });
     })();
     return () => { live = false; };
   }, [id, v]);
@@ -50,10 +53,19 @@ function Program() {
   const by = sessionFor(d.linked);
   const done = d.workouts.filter((w) => by.get(w.id)?.status === 'completed').length;
   const next = d.workouts.find((w) => !['completed', 'skipped'].includes(by.get(w.id)?.status ?? ''));
-  const weeks = [...new Set(d.workouts.map((w) => w.week))];
+  const lockedWeeks = new Set(d.locked.map((w) => w.week).filter((wk) => !d.workouts.some((o) => o.week === wk)));
+  const weeks = [...new Set([...d.workouts.map((w) => w.week), ...lockedWeeks])].sort((x, y) => x - y);
+  const self = d.a.assigned_by === d.me;   // started from the catalogue: the athlete may stop it
   const nowWeek = programWeek(d.a.start_date, d.today, d.plan.duration_weeks);
   const shown = open ?? (next?.week ?? nowWeek ?? 1);
   const perWeek = d.workouts.filter((w) => w.week === weeks[0]).length;
+
+  async function stop() {
+    if (!confirm(`Stop "${d!.plan.title}"? Its workouts leave your calendar. What you already did stays in your progress.`)) return;
+    const { error } = await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', d!.a.id);
+    if (error) return setError('The program could not be stopped. Try again.');
+    router.push('/app');
+  }
 
   async function start(w: PlanWorkout) {
     setBusy(w.id); setError('');
@@ -65,6 +77,7 @@ function Program() {
     <div className="max-w-4xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/app" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← Home</Link>
+        {self && <button onClick={stop} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Stop this program</button>}
       </div>
       <h1 className="mt-4 text-[clamp(36px,5vw,56px)]">{d.plan.title}</h1>
       <p className="mt-1 text-muted">
@@ -90,6 +103,8 @@ function Program() {
             </button>
           </span>
         </div>
+      ) : lockedWeeks.size ? (
+        <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4"><span className="font-semibold">Week 1 done. Well done!</span> The next weeks are part of Trainbord Premium, which is coming soon.</p>
       ) : <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4 font-semibold">Program finished. Well done!</p>}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
 
@@ -104,11 +119,12 @@ function Program() {
           return (
             <button key={wk} role="tab" aria-selected={wk === shown} onClick={() => setOpen(wk)}
               className={`min-h-10 min-w-10 rounded-md border px-3 text-sm tabular-nums ${wk === shown ? 'border-ink bg-ink text-surface' : 'border-line bg-surface hover:border-muted'}`}>
-              {wk}{all ? ' ✓' : ''}
+              {wk}{lockedWeeks.has(wk) ? <LockIcon /> : all ? ' ✓' : ''}
             </button>
           );
         })}
       </div>
+      {lockedWeeks.has(shown) ? <LockedWeek week={shown} lastWeek={weeks[weeks.length - 1]} list={d.locked.filter((w) => w.week === shown)} /> : (
       <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface" role="tabpanel" aria-label={`Week ${shown}`}>
         {d.workouts.filter((w) => w.week === shown).map((w) => {
           const s = by.get(w.id);
@@ -131,6 +147,7 @@ function Program() {
           );
         })}
       </ul>
+      )}
       {planning && (() => {
         const s = by.get(planning.id);
         const sug = suggestedDay(d.a.start_date, planning); sug.setHours(18, 0, 0, 0);

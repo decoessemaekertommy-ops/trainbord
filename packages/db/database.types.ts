@@ -1574,6 +1574,7 @@ export type Database = {
           description: string
           duration_weeks: number | null
           id: string
+          is_public: boolean
           kind: Database["public"]["Enums"]["workout_kind"]
           level: number | null
           owner_id: string
@@ -1588,6 +1589,7 @@ export type Database = {
           description?: string
           duration_weeks?: number | null
           id?: string
+          is_public?: boolean
           kind?: Database["public"]["Enums"]["workout_kind"]
           level?: number | null
           owner_id?: string
@@ -1602,6 +1604,7 @@ export type Database = {
           description?: string
           duration_weeks?: number | null
           id?: string
+          is_public?: boolean
           kind?: Database["public"]["Enums"]["workout_kind"]
           level?: number | null
           owner_id?: string
@@ -1621,6 +1624,7 @@ export type Database = {
           last_name: string
           locale: string
           onboarded_at: string | null
+          premium_until: string | null
           privacy_accepted_at: string | null
           privacy_version: string | null
           timezone: string
@@ -1637,6 +1641,7 @@ export type Database = {
           last_name?: string
           locale?: string
           onboarded_at?: string | null
+          premium_until?: string | null
           privacy_accepted_at?: string | null
           privacy_version?: string | null
           timezone?: string
@@ -1653,6 +1658,7 @@ export type Database = {
           last_name?: string
           locale?: string
           onboarded_at?: string | null
+          premium_until?: string | null
           privacy_accepted_at?: string | null
           privacy_version?: string | null
           timezone?: string
@@ -2430,6 +2436,7 @@ export type Database = {
       }
       cancel_booking: { Args: { p_class: string; p_athlete?: string }; Returns: Json }
       join_waitlist: { Args: { p_class: string }; Returns: Json }
+      locked_preview: { Args: { p_plan: string }; Returns: { week: number; day: number | null; position: number; title: string; kind: Database["public"]["Enums"]["workout_kind"]; est_minutes: number | null }[] }
       import_health: { Args: { p_provider: string; p_days?: Json; p_workouts?: Json; p_tz?: string }; Returns: Json }
       clear_health_data: { Args: never; Returns: undefined }
       leave_waitlist: { Args: { p_class: string }; Returns: undefined }

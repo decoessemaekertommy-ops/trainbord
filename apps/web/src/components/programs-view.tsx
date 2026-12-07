@@ -6,16 +6,17 @@ import { GOALS, LEVELS, type Kind, goalLabel, kindBar, kinds, levelLabel } from 
 import { supabase, userId } from '@/lib/supabase';
 
 type Plan = { id: string; title: string; description: string; kind: Kind; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null; plan_workouts: { count: number }[]; plan_assignments: { status: string }[] };
+type SortablePlan = { title: string; goal: string; level: number | null; sessions_per_week: number };
 // goal in the order of the goal filter, then level from beginner to expert, then distance or name, then how often a week;
 // programs without a goal or level last
-const GOAL_ORDER = Object.fromEntries(GOALS.map(([g], i) => [g, i]));
+export const GOAL_ORDER = Object.fromEntries(GOALS.map(([g], i) => [g, i]));
 const base = (t: string) => t.replace(/\s*\(.*\)\s*$/, '');
-function byLevel(a: Plan, b: Plan) {
+export function byLevel(a: SortablePlan, b: SortablePlan) {
   return (GOAL_ORDER[a.goal] ?? 99) - (GOAL_ORDER[b.goal] ?? 99) || (a.level ?? 9) - (b.level ?? 9)
     || base(a.title).localeCompare(base(b.title), 'nl', { numeric: true }) || a.sessions_per_week - b.sessions_per_week;
 }
-const PER_WEEK = [[1, '1×'], [2, '2×'], [3, '3×'], [4, '4×'], [5, '5× or more']] as const;
-const words = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export const PER_WEEK = [[1, '1×'], [2, '2×'], [3, '3×'], [4, '4×'], [5, '5× or more']] as const;
+export const words = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 /** The coach's programs: create one, find one. `embedded`: inside the Library (no page title). */
 export function ProgramsView({ embedded = false }: { embedded?: boolean }) {

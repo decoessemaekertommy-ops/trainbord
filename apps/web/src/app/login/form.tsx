@@ -96,7 +96,7 @@ export function AuthForm({ invite }: { invite?: string } = {}) {
       {!invite && (
         <p className="mt-3 text-muted">
           {role === 'athlete'
-            ? signup ? 'Got an invite link from your trainer? Open that link instead: it connects you straight away.' : 'See your sessions, log your weights and follow your program.'
+            ? signup ? 'Train on your own with a ready-made program, week 1 free. Got an invite link from your trainer? Open that link instead: it connects you straight away.' : 'See your sessions, log your weights and follow your program.'
             : signup ? 'Plan sessions, build programs and follow your clients.' : 'Plan sessions, build programs and follow your clients.'}
         </p>
       )}
