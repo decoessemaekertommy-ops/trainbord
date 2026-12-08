@@ -11,9 +11,11 @@ export function Timer({ s, o, onClose }: { s: Session; o: Options; onClose: () =
   const [i, setI] = useState(0);
   const [left, setLeft] = useState<number | null>(steps[0]?.seconds ?? null);
   const [paused, setPaused] = useState(true);
+  const [since, setSince] = useState(() => Date.now());   // for parts without a clock: the time so far
+  const [elapsed, setElapsed] = useState(0);
   const audio = useRef<AudioContext | null>(null);
-  const total = steps.reduce((a, x) => a + (x.seconds ?? 45), 0);
-  const done = steps.slice(0, i).reduce((a, x) => a + (x.seconds ?? 45), 0);
+  const total = steps.reduce((a, x) => a + (x.seconds ?? x.est ?? 45), 0);
+  const done = steps.slice(0, i).reduce((a, x) => a + (x.seconds ?? x.est ?? 45), 0);
   const step = steps[i], next = steps[i + 1];
 
   const beep = (f = 880, ms = 120) => {
@@ -25,7 +27,7 @@ export function Timer({ s, o, onClose }: { s: Session; o: Options; onClose: () =
   };
   const go = (k: number) => {
     if (k >= steps.length) { setPaused(true); setI(steps.length); return; }
-    setI(Math.max(0, k)); setLeft(steps[Math.max(0, k)].seconds);
+    setI(Math.max(0, k)); setLeft(steps[Math.max(0, k)].seconds); setSince(Date.now()); setElapsed(0);
   };
 
   // count down; on zero the next step starts with a long beep
@@ -37,6 +39,12 @@ export function Timer({ s, o, onClose }: { s: Session; o: Options; onClose: () =
     }, 1000);
     return () => clearTimeout(t);
   });
+
+  useEffect(() => {
+    if (left != null || i >= steps.length) return;
+    const t = setInterval(() => setElapsed(Math.floor((Date.now() - since) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, [left, i, steps.length, since]);
 
   // keep the screen on while the timer runs
   useEffect(() => {
@@ -80,7 +88,10 @@ export function Timer({ s, o, onClose }: { s: Session; o: Options; onClose: () =
             <p className="mt-3 max-w-2xl text-lg text-ground/75">{step.detail}</p>
             {left != null
               ? <p aria-live="off" className="figure mt-8 text-[clamp(72px,18vw,168px)] leading-none tabular-nums">{mmss(left)}</p>
-              : <button onClick={() => { beep(1320, 200); go(i + 1); }} className="btn btn-volt mt-10 min-h-16 px-10 text-xl">Done</button>}
+              : <>
+                <p aria-live="off" className="figure mt-8 text-[clamp(56px,14vw,128px)] leading-none tabular-nums text-ground/80">{mmss(elapsed)}</p>
+                <button onClick={() => { beep(1320, 200); go(i + 1); }} className="btn btn-volt mt-8 min-h-16 px-10 text-xl">Done</button>
+              </>}
             {next && <p className="mt-8 text-sm text-ground/60">Next: {next.name}{next.seconds ? ` · ${mmss(next.seconds)}` : ''}</p>}
           </>
         )}

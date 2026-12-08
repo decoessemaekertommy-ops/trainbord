@@ -28,7 +28,7 @@ export type Space = 'turnzaal' | 'buiten' | 'fitness' | 'klein';
 export type Level = 'beginner' | 'gemengd' | 'gevorderd';
 export type Goal = 'kracht' | 'uithouding' | 'cardio' | 'power' | 'snelheid' | 'mobiliteit' | 'balans' | 'coord';
 export type Focus = 'full' | 'upper' | 'lower' | 'core' | 'push' | 'pull' | 'legs' | 'armen' | 'rug' | 'post';
-export type Form = 'klassikaal' | 'circuit' | 'tabata' | 'emom' | 'amrap' | 'partner' | 'piramide';
+export type Form = 'klassikaal' | 'circuit' | 'tabata' | 'emom' | 'amrap' | 'partner' | 'piramide' | 'fortime';   // fortime: Hyrox, distances and reps against the clock
 export type BlockOptions = { form: Form; goal: Goal; focus: Focus; rounds: number; count: number };
 export type Options = {
   mode: Mode; people: number; warmup: number; core: number; cooldown: number;   // minutes
@@ -107,6 +107,7 @@ export type Item = {
   name: string; cue: string; easier: string; harder: string;
   dose: string; reps: number | null; perSide: boolean; cal: boolean;
   slot: string; use: string[];   // which slot it fills (for swapping) and the material it uses
+  est?: number; restAfter?: number;   // fortime: estimated seconds, and a timed rest after it
 };
 export type Block = {
   form: Form; goal: Goal; focus: Focus; rounds: number; count: number;
@@ -115,7 +116,7 @@ export type Block = {
 };
 export type Step = { name: string; cue: string; seconds: number; game?: boolean };
 export type Session = {
-  title: string; warmup: Step[]; blocks: Block[]; cooldown: Step[];
+  title: string; kind?: 'strength' | 'conditioning' | 'hybrid' | 'mobility'; warmup: Step[]; blocks: Block[]; cooldown: Step[];
   seconds: number; coreSeconds: number; materials: { key: string; count: number }[]; warnings: string[];
 };
 
@@ -296,13 +297,14 @@ function how(b: Block, o: Options): string {
     case 'emom': return `Elke minuut start je de volgende oefening; wie klaar is, rust tot de volgende minuut · ${b.rounds} ${b.rounds === 1 ? 'ronde' : 'rondes'}`;
     case 'amrap': return `${b.rounds} min: zoveel mogelijk rondes, iedereen op eigen tempo · tel je rondes`;
     case 'piramide': return `${b.rounds} min: herhalingen lopen op en weer af (${LADDER[o.level].join('-')}), oefeningen na elkaar`;
+    case 'fortime': return b.how;
   }
 }
 
 // ── warm-up and cool-down ───────────────────────────────────────────────────────────────────────────────
 const ZONES: Record<Focus, string> = { full: 'ulc', upper: 'u', push: 'u', pull: 'u', armen: 'u', rug: 'uc', lower: 'l', legs: 'l', post: 'lc', core: 'c' };
 
-function warmup(T: number, o: Options, data: GenData, rand: () => number, recent: Set<string>): Step[] {
+export function warmup(T: number, o: Options, data: GenData, rand: () => number, recent: Set<string>): Step[] {
   if (T <= 0) return [];
   const sp = SPACES[o.space], inj = o.injuries;
   const Z: Record<string, number> = { u: 0, l: 0, c: 0 };
@@ -342,7 +344,7 @@ function warmup(T: number, o: Options, data: GenData, rand: () => number, recent
   return steps;
 }
 
-function cooldown(T: number, o: Options, data: GenData, rand: () => number): Step[] {
+export function cooldown(T: number, o: Options, data: GenData, rand: () => number): Step[] {
   if (T <= 0) return [];
   const sp = SPACES[o.space], end = T >= 120 ? 60 : 0;
   let rest = T - end;
@@ -464,7 +466,7 @@ export const names = (s: Session) => s.blocks.flatMap((b) => b.items.map((i) => 
 
 // ── timer ───────────────────────────────────────────────────────────────────────────────────────────────
 /** One step of the timer. seconds null: the athlete taps Done (a strength set). */
-export type TimerStep = { part: string; name: string; detail: string; seconds: number | null; rest?: boolean };
+export type TimerStep = { part: string; name: string; detail: string; seconds: number | null; rest?: boolean; est?: number };   // est: expected seconds of a part without a clock
 
 export function timeline(s: Session, o: Options): TimerStep[] {
   const out: TimerStep[] = [];
@@ -479,6 +481,12 @@ export function timeline(s: Session, o: Options): TimerStep[] {
           out.push({ part, name: it.name, detail: `Set ${set} van ${b.rounds} · ${it.reps}${it.perSide ? ' per kant' : ''} herhalingen${it.cue ? ' · ' + it.cue : ''}`, seconds: null });
           if (set < b.rounds || ii < b.items.length - 1) out.push({ part, name: 'Rust', detail: set < b.rounds ? `Volgende: set ${set + 1}` : `Volgende: ${b.items[ii + 1].name}`, seconds: b.rest, rest: true });
         }
+      });
+    } else if (b.form === 'fortime') {
+      // against the clock: each part ends when it is done (the timer counts up), timed rests in between
+      for (let r = 1; r <= b.rounds; r++) b.items.forEach((it) => {
+        out.push({ part, name: it.name, detail: [b.rounds > 1 ? `Ronde ${r} van ${b.rounds}` : '', it.dose, it.cue].filter(Boolean).join(' · '), seconds: null, est: it.est });
+        if (it.restAfter) out.push({ part, name: 'Rust', detail: 'Rustig wandelen, drinken', seconds: it.restAfter, rest: true });
       });
     } else if (b.form === 'amrap' || b.form === 'piramide') {
       out.push({ part, name: b.form === 'amrap' ? `AMRAP ${b.rounds} min` : `Piramide ${b.rounds} min`, detail: b.items.map((it) => `${it.dose} ${it.name}`).join(' · '), seconds: b.rounds * 60 });

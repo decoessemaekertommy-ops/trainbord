@@ -17,6 +17,7 @@ export const FORMS: Record<Form, { n: string; rounds: string; count: string; d: 
   emom: { n: 'EMOM', rounds: 'Rounds', count: 'Exercises', d: 'Every minute on the minute: do the reps, rest for the rest of the minute.' },
   amrap: { n: 'AMRAP', rounds: 'Minutes', count: 'Exercises', d: 'As many rounds as possible in the time.' },
   partner: { n: 'Partner', rounds: 'Rounds', count: 'Exercises', d: 'In pairs: one works, the other rests, then switch.' },
+  fortime: { n: 'For time', rounds: 'Rounds', count: 'Parts', d: 'Each part ends when it is done. Write down your times.' },
   piramide: { n: 'Pyramid', rounds: 'Minutes', count: 'Exercises', d: 'Reps go up and down again, e.g. 2-4-6-8-6-4-2.' },
 };
 export const MODE_FORMS: Record<Mode, Form[]> = {
@@ -91,7 +92,7 @@ const kindOf = (s: Session): Kind => {
 export async function saveWorkout(s: Session, title: string): Promise<string> {
   const me = await userId();
   const { data: pw, error } = await supabase.from('plan_workouts').insert({
-    owner_id: me, plan_id: null, title: title.slice(0, 120), kind: kindOf(s), est_minutes: Math.max(1, Math.min(600, Math.round(s.seconds / 60))),
+    owner_id: me, plan_id: null, title: title.slice(0, 120), kind: s.kind ?? kindOf(s), est_minutes: Math.max(1, Math.min(600, Math.round(s.seconds / 60))),
     notes: s.blocks.map((b, i) => `Blok ${i + 1}: ${b.how}`).join('\n').slice(0, 2000),
   }).select('id').single();
   if (error || !pw) throw new Error('The workout could not be saved. Try again.');
@@ -116,7 +117,7 @@ export async function planSession(s: Session, mode: Mode, title: string, athlete
   const me = await userId();
   const group = athletes.length > 1 ? crypto.randomUUID() : null;
   const { data: wos, error } = await supabase.from('workouts').insert(athletes.map((id) => ({
-    athlete_id: id, coach_id: me, title: title.slice(0, 120), kind: kindOf(s), format: mode, group_id: group, scheduled_at: when.toISOString(),
+    athlete_id: id, coach_id: me, title: title.slice(0, 120), kind: s.kind ?? kindOf(s), format: mode, group_id: group, scheduled_at: when.toISOString(),
     plan_workout_id: tpl, source: 'coach', planned_minutes: Math.max(1, Math.min(600, Math.round(s.seconds / 60))),
   }))).select('id');
   if (error || !wos?.length) throw new Error('The session could not be planned. Try again.');

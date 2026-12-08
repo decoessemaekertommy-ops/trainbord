@@ -73,7 +73,7 @@ export function Builder({ mode }: { mode: Mode }) {
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
         {/* settings */}
-        <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label="Settings" className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6">
+        <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label="Settings" className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
           {mode === 'group' && (
             <label className="block"><span className="mb-1.5 block text-sm font-semibold">People</span>
               <input type="number" min={3} max={60} value={o.people} onChange={(e) => set({ people: Math.max(3, Math.min(60, Number(e.target.value) || 3)) })} className="field w-28" />
@@ -154,7 +154,7 @@ export function Builder({ mode }: { mode: Mode }) {
   );
 }
 
-function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, note }: {
+export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, note }: {
   s: Session; o: Options; onSwap: (b: number, i: number) => void; onAgain: () => void; onTimer: () => void; onSave: () => void; onPlan: () => void; note: string;
 }) {
   return (
@@ -188,17 +188,17 @@ function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, note }: {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                     <span className="font-semibold">{it.name}</span>
-                    <span className="text-sm tabular-nums">{it.dose}</span>
+                    <span className="text-sm tabular-nums">{it.dose}{it.est ? <span className="text-muted"> · ± {mmss(it.est)}</span> : null}{it.restAfter ? <span className="text-muted"> · {it.restAfter} s rust</span> : null}</span>
                   </div>
                   {it.cue && <p className="mt-0.5 text-sm text-muted">{it.cue}</p>}
                   {(it.easier || it.harder) && (
                     <p className="mt-0.5 text-xs text-muted">{[it.easier && `Easier: ${it.easier}`, it.harder && `Harder: ${it.harder}`].filter(Boolean).join(' · ')}</p>
                   )}
                 </div>
-                <button onClick={() => onSwap(bi, ii)} aria-label={`Swap ${it.name}`} title="Another exercise"
+                {(it.slot === 'hx:run' || it.slot === 'hx:lift') ? <span className="size-9 shrink-0" /> : <button onClick={() => onSwap(bi, ii)} aria-label={`Swap ${it.name}`} title="Another exercise"
                   className="grid size-9 shrink-0 place-items-center rounded-md border border-line text-muted hover:border-muted hover:text-ink">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3" /></svg>
-                </button>
+                </button>}
               </li>
             ))}
           </ol>
@@ -247,7 +247,7 @@ function Select<T extends string>({ label, value, set, options }: { label: strin
   );
 }
 
-function MaterialDialog({ mats, onClose, onSave }: { mats: Record<string, number>; onClose: () => void; onSave: (m: Record<string, number>) => void }) {
+export function MaterialDialog({ mats, onClose, onSave }: { mats: Record<string, number>; onClose: () => void; onSave: (m: Record<string, number>) => void }) {
   const [m, setM] = useState(mats);
   return (
     <Modal title="Material for this training" onClose={onClose}>
@@ -282,7 +282,7 @@ function MaterialDialog({ mats, onClose, onSave }: { mats: Record<string, number
   );
 }
 
-function SaveDialog({ kind, s, mode, onClose, onDone }: { kind: 'save' | 'plan'; s: Session; mode: Mode; onClose: () => void; onDone: (note: string) => void }) {
+export function SaveDialog({ kind, s, mode, onClose, onDone }: { kind: 'save' | 'plan'; s: Session; mode: Mode; onClose: () => void; onDone: (note: string) => void }) {
   const [title, setTitle] = useState(s.title);
   const [athletes, setAthletes] = useState<AthleteOption[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);

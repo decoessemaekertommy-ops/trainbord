@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { ModeIcon, modes } from '@/components/modes';
 import { basePath } from '@/lib/supabase';
 import { Builder } from './builder';
+import { HyroxBuilder } from './hyrox-builder';
 
 // Personal, duo and group training run on the new generator. Spinning, Swiss Jump and "build your own" still run on the
 // first Trainbord app (same site, same login) in a frame, until they move over too. The exercise finder is the Library.
@@ -18,6 +19,7 @@ export default function Page() {
 
 function Generator() {
   const mode = useSearchParams().get('m') ?? '';
+  if (mode === 'hyrox') return <HyroxBuilder />;
   if (NEW.has(mode)) return <Builder key={mode} mode={mode === 'groep' ? 'group' : (mode as 'pt' | 'duo')} />;
   const current = mode === OWN.k ? OWN : modes.find((m) => m.k === mode && m.k !== 'finder');
   const legacy = basePath ? basePath.replace(/\/v2$/, '') + '/' : null;

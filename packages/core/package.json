@@ -14,7 +14,8 @@
     "./recovery": "./src/recovery.ts",
     "./stats": "./src/stats.ts",
     "./health": "./src/health.ts",
-    "./generator": "./src/generator.ts"
+    "./generator": "./src/generator.ts",
+    "./hyrox": "./src/hyrox.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"
