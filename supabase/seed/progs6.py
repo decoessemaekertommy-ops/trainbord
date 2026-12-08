@@ -94,7 +94,7 @@ p.day(3, 'Kracht bovenlichaam', 'strength', 50, [WARM5, I('Dumbbell bench press'
 p.day(4, 'Circuit', 'conditioning', 40, [WARM5, I('Kettlebell swings {s} s', 'a', 3, dur=40, rest=20, note=CIRC), I('Push-ups {s} s', 'a', 3, dur=40, rest=20, note=CIRC), I('Box step-ups {s} s', 'a', 3, dur=40, rest=20, note=CIRC),
       I('Mountain climbers {s} s', 'a', 3, dur=40, rest=20, note=CIRC), I('Burpees {s} s', 'a', 3, dur=40, rest=20, note=CIRC)])
 p.day(5, 'Kracht full body', 'strength', 50, [WARM5, I('Trap bar deadlift of deadlift met dumbbells', sets=3, r=8, rest=120, note=RIR), I('Incline dumbbell press', sets=3, r=10), I('Dumbbell row met één arm', sets=3, r=10, note='Per arm.'), I('Step-ups', sets=3, r=10, note='Per been.'), I('Farmers carry 40 m', 'f', 3, rest=60)])
-p.day(7, 'Lange wandeling of rit {m} min', 'conditioning', 60, [I('Stevig wandelen of rustig fietsen {m} min', 'd', None, dur=3600, rest=None, note='Rustig en gelijkmatig: je kan praten. Goed voor je herstel en je energieverbruik.')])
+p.day(7, 'Lange wandeling of rit', 'conditioning', 60, [I('Stevig wandelen of rustig fietsen {m} min', 'd', None, dur=3600, rest=None, note='Rustig en gelijkmatig: je kan praten. Goed voor je herstel en je energieverbruik.')])
 add(p, 'fat_loss', 4)
 
 # ================================================================ RUNNING 6x: half marathon
@@ -263,7 +263,7 @@ for w in range(1, 13):
     if w in (6, 10):
         p.day(6, 'Halve simulatie', 'hybrid', 70, [DYN, I('4× (1 km lopen + station 1 tot 4)', 'f', 4, rest=None, note='Wedstrijdtempo, noteer je tijd per kilometer en per station.'), I('Uitlopen {m} min', 'f', None, dur=600, rest=None, note='Rustig.')], w, w)
     else:
-        p.day(6, 'Engine: EMOM {m} min', 'hybrid', 45, [DYN, I('EMOM {m} min: roeien 15 kcal / SkiErg 12 kcal / 15 wall balls / 12 burpee broad jumps', 'f', None, dur=1440, rest=None, note='Elke minuut een andere opdracht, de rest van de minuut rust.')], w, w)
+        p.day(6, 'Engine: EMOM 24 min', 'hybrid', 45, [DYN, I('EMOM {m} min: roeien 15 kcal / SkiErg 12 kcal / 15 wall balls / 12 burpee broad jumps', 'f', None, dur=1440, rest=None, note='Elke minuut een andere opdracht, de rest van de minuut rust.')], w, w)
 add(p, 'hyrox', 5)
 
 # ================================================================ TEAM SPORT 5x (off-season)
@@ -274,7 +274,7 @@ p.day(1, 'Kracht onderlichaam', 'strength', 60, [DYN, I('Back squat', sets=4, r=
       I('Copenhagen plank {s} s', 't', 3, dur=20, rest=45, note='Per kant. Beschermt tegen liesblessures.'), I('Single-leg calf raise', 'f', 3, r=12, rest=45, note='Per been.')])
 p.day(2, 'Sprint + wendbaarheid', 'conditioning', 50, [DYN, I('Sprint 10 m vanuit stilstand', sets=6, rest=60, note='Maximaal.'), I('5-10-5 shuttle', sets=6, rest=60, note='Laag bij het keren.'),
       I('Sprint 30 m met aanloop', sets=4, rest=120), I('Ladderdrills', 'f', 4, rest=60, note='Telkens een andere voetvolgorde.')])
-p.day(3, 'Duurloop {m} min', 'run', 40, [I('Rustige duurloop {m} min', 'd', None, dur=2100, rest=None, note=TALK)])
+p.day(3, 'Rustige duurloop', 'run', 40, [I('Rustige duurloop {m} min', 'd', None, dur=2100, rest=None, note=TALK)])
 p.day(4, 'Kracht bovenlichaam + power', 'strength', 60, [DYN, I('Box jumps', sets=4, r=3, rest=90, note='Maximaal hoog, zacht landen.'), I('Bench press', sets=4, r=6, rest=120, note=RIR), I('Pull-ups', sets=4, r=(6, 10), rest=120),
       I('Push press', sets=3, r=5, rest=120), I('Pallof press', 'f', 3, r=10, rest=45, note='10 per kant.')])
 p.day(6, 'Wedstrijdconditie', 'conditioning', 50, [DYN, I('Intervallen 15-15: {m} min', 'd', None, dur=600, rest=None, note='15 s hard lopen, 15 s wandelen.'),
