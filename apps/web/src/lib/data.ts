@@ -68,6 +68,7 @@ export const GOALS = [
   ['strength', 'Strength'], ['muscle', 'Muscle'], ['running', 'Running'], ['hyrox', 'Hyrox'],
   ['fat_loss', 'Fat loss & fitness'], ['core_mobility', 'Core & mobility'], ['team_sport', 'Team sport'], ['swimming', 'Swimming'], ['cycling', 'Cycling'],
   ['triathlon', 'Triathlon'],
+  ['speed', 'Speed & jumping'],
 ] as const;
 export const goalLabel = (g: string) => GOALS.find(([k]) => k === g)?.[1] ?? '';
 
