@@ -34,7 +34,11 @@ export type Options = {
   mode: Mode; people: number; warmup: number; core: number; cooldown: number;   // minutes
   space: Space; level: Level; mats: Record<string, number>; injuries: string; blocks: BlockOptions[];
   recent?: string[];   // exercise names of recent sessions: they come back less often
+  finisher?: Finisher;   // a short closer after the core; its minutes come out of the core
 };
+/** A short, hard closer for one thing, after the main work. */
+export type FinFocus = 'core' | 'armen' | 'benen' | 'conditie' | 'explosief' | 'grip';
+export type Finisher = { focus: FinFocus; minutes: number };
 
 export const SPACES: Record<Space, { lv: number; wall: boolean }> = {
   turnzaal: { lv: 2, wall: true }, buiten: { lv: 2, wall: false }, fitness: { lv: 1, wall: true }, klein: { lv: 0, wall: true },
@@ -76,6 +80,7 @@ const SLOT: Record<string, Slot> = {
 for (const m of ['biceps', 'triceps', 'forearms', 'glutes', 'calves', 'adductors', 'abductors', 'hamstrings', 'quads', 'abs', 'obliques', 'lowerback', 'traps', 'back', 'chest', 'shoulders'])
   SLOT[m] ??= (e) => main(e) === m;
 SLOT.glutes = (e) => main(e) === 'glutes';
+SLOT.grip = (e) => /farmer|carry|dragen|knijpen|pinch|dead hang|hangen aan|polsroller/i.test(e.n);
 
 /** The rotation of patterns per focus; muscles a focus allows at all. */
 export const FOCUS: Record<Focus, { slots: string[]; muscles?: string[] }> = {
@@ -119,6 +124,7 @@ export type Block = {
   title?: string; gap?: number; roundRest?: number;   // own heading; pause before the block (default BLOCK_GAP); rest between rounds (default ROUND_REST)
   setsFirst?: boolean;   // all sets of one exercise before the next (timed sets)
   stations?: boolean;    // everyone works at their own station at the same time, then moves on
+  finisher?: FinFocus;   // the closer at the end
 };
 export type Step = { name: string; cue: string; seconds: number; game?: boolean };
 export type Session = {
@@ -247,19 +253,20 @@ function item(e: GenExercise, use: string[], slot: string, b: BlockOptions, o: O
 }
 
 /** Seconds a block takes, given its work and rest. */
-export function blockSeconds(b: Pick<Block, 'form' | 'goal' | 'rounds' | 'count' | 'work' | 'rest'>, level: Level): number {
+export function blockSeconds(b: Pick<Block, 'form' | 'goal' | 'rounds' | 'count' | 'work' | 'rest' | 'roundRest'>, level: Level): number {
+  const rr = b.roundRest ?? ROUND_REST;
   switch (b.form) {
     case 'tabata': return b.rounds * 240 + (b.rounds - 1) * ROUND_REST;
     case 'emom': return b.rounds * b.count * 60;
     case 'amrap': case 'piramide': return b.rounds * 60;   // rounds = minutes
     // no rest after the last exercise of a round: the round rest (or the end) comes instead
-    case 'partner': return b.rounds * (b.count * 2 * b.work + (b.count * 2 - 1) * b.rest) + (b.rounds - 1) * ROUND_REST;
+    case 'partner': return b.rounds * (b.count * 2 * b.work + (b.count * 2 - 1) * b.rest) + (b.rounds - 1) * rr;
     default:
       if (b.form === 'klassikaal' && b.goal === 'kracht') {
         const set = GOALS.kracht.reps[lvIndex(level)] * 4 + 10;   // about 4 s a rep plus setting up
         return b.count * b.rounds * (set + b.rest) - b.rest;
       }
-      return b.rounds * (b.count * b.work + (b.count - 1) * b.rest) + (b.rounds - 1) * ROUND_REST;
+      return b.rounds * (b.count * b.work + (b.count - 1) * b.rest) + (b.rounds - 1) * rr;
   }
 }
 const flexible = (b: BlockOptions) => (b.form === 'circuit' || b.form === 'partner' || b.form === 'klassikaal') && !(b.form === 'klassikaal' && b.goal === 'kracht');
@@ -386,7 +393,8 @@ export function generate(o: Options, data: GenData, seed: number): Session {
   const used = new Set<string>(), roots = new Map<string, number>();
   // the number of exercises per block: circuits pick their own count from the group size, tabata has one pair per tabata
   const plan = o.blocks.map((b) => ({ ...b, count: b.form === 'circuit' && !b.count ? stations(o.people) : b.form === 'tabata' ? b.rounds * Math.max(1, b.count || 2) : Math.max(1, b.count) }));
-  const times = timing(o, plan);
+  const fin = o.finisher && o.finisher.minutes > 0 ? o.finisher : null;
+  const times = timing(fin ? { ...o, core: Math.max(5, o.core - fin.minutes - 1) } : o, plan);
   const warnings: string[] = [];
   const blocks: Block[] = plan.map((b, bi) => {
     const left = { ...o.mats };
@@ -417,7 +425,12 @@ export function generate(o: Options, data: GenData, seed: number): Session {
     block.how = how(block, o);
     return block;
   });
-  const coreSeconds = blocks.reduce((a, b) => a + b.seconds, 0) + Math.max(0, blocks.length - 1) * BLOCK_GAP;
+  if (fin) {
+    const f = finisherBlock(o, fin, data, rand, [...used], legsHeavy(o));
+    if (f.block) blocks.push(f.block);
+    if (f.warning) warnings.push(f.warning);
+  }
+  const coreSeconds = coreOf(blocks);
   if (Math.abs(coreSeconds - o.core * 60) >= 60) {
     const m = Math.round(coreSeconds / 60);
     warnings.push(`De kern duurt ${m} min in plaats van ${o.core} min. ${coreSeconds > o.core * 60 ? 'Haal een ronde of oefening weg' : 'Voeg een ronde of oefening toe'}, of pas de kern aan.`);
@@ -431,6 +444,99 @@ export function generate(o: Options, data: GenData, seed: number): Session {
     seconds: wu.reduce((a, s) => a + s.seconds, 0) + coreSeconds + cd.reduce((a, s) => a + s.seconds, 0),
     materials: materials(o, blocks), warnings,
   };
+}
+
+/** Seconds of the core: the blocks and the pauses between them. */
+export const coreOf = (blocks: Block[]) => blocks.reduce((a, b, i) => a + b.seconds + (i ? b.gap ?? BLOCK_GAP : 0), 0);
+
+// ── finisher ────────────────────────────────────────────────────────────────────────────────────────────
+type FinForm = 'tabata' | 'emom' | 'amrap' | 'piramide' | 'fortime' | 'partner' | 'interval';
+const FIN: Record<FinFocus, { goal: Goal; focus: Focus; slots: string[]; forms: FinForm[]; nl: string }> = {
+  core: { goal: 'uithouding', focus: 'core', slots: ['abs', 'obliques', 'abs', 'lowerback'], forms: ['tabata', 'emom', 'amrap', 'piramide', 'fortime', 'partner'], nl: 'buik en core' },
+  armen: { goal: 'uithouding', focus: 'armen', slots: ['biceps', 'triceps', 'biceps', 'triceps'], forms: ['tabata', 'emom', 'amrap', 'piramide', 'partner'], nl: 'armen' },
+  benen: { goal: 'uithouding', focus: 'legs', slots: ['squat', 'lunge', 'glutes', 'squat'], forms: ['tabata', 'emom', 'amrap', 'fortime', 'partner'], nl: 'benen en billen' },
+  conditie: { goal: 'cardio', focus: 'full', slots: ['cardio', 'cardio', 'cardio'], forms: ['tabata', 'emom', 'amrap', 'fortime', 'piramide', 'partner'], nl: 'conditie' },
+  explosief: { goal: 'power', focus: 'full', slots: ['power', 'power', 'power'], forms: ['emom'], nl: 'explosiviteit' },
+  grip: { goal: 'uithouding', focus: 'armen', slots: ['grip', 'grip', 'grip'], forms: ['interval'], nl: 'grip' },
+};
+const FIN_GAP = 60;
+/** Was the main work heavy on the legs? (No blocks: Hyrox, always.) */
+export const legsHeavy = (o: Pick<Options, 'blocks'>) => !o.blocks.length || o.blocks.some((b) => ['lower', 'legs', 'post'].includes(b.focus) || (b.focus === 'full' && b.goal === 'kracht'));
+
+/** The closer: a short block for one thing, with exercises not yet in the session.
+ *  legs: the session was already heavy on the legs, so a conditioning finisher leaves out the jumps. */
+export function finisherBlock(o: Omit<Options, 'blocks'>, f: Finisher, data: GenData, rand: () => number, taken: string[], legs: boolean): { block: Block | null; warning?: string } {
+  useData(data);
+  const spec = FIN[f.focus], min = Math.max(2, Math.min(20, Math.round(f.minutes)));
+  const oo: Options = { ...o, blocks: [], injuries: o.injuries + (legs && f.focus === 'conditie' && !o.injuries.includes('j') ? 'j' : '') };
+  const used = new Set(taken), roots = new Map<string, number>();
+  for (const n of used) roots.set(root(n), (roots.get(root(n)) ?? 0) + 1);
+  const recent = new Set(o.recent ?? []);
+  const fail = { block: null, warning: `Geen finisher voor ${spec.nl}: er passen geen oefeningen bij je materiaal, ruimte en blessures.` };
+
+  // a team target on a cardio machine for duo and group conditioning, when there is one
+  const machine = Object.keys(o.mats).find((k) => isCardioMachine(k) && (o.mats[k] ?? 0) > 0);
+  const team = f.focus === 'conditie' && o.mode !== 'pt' && !!machine && rand() < 0.5;
+  if (team) {
+    const ctx: Ctx = { o: { ...oo, people: 1 }, b: { form: 'fortime', goal: 'cardio', focus: 'full', rounds: 1, count: 1 }, rand, used, roots, recent, left: { ...o.mats } };   // one machine is enough: they take turns
+    const got = pick(ctx, 'cardio', data.ex.filter((e) => e.m.some((g) => g.split('|').includes(machine!))), true);
+    if (got && got.use.includes(machine!)) {
+      const machines = Math.min(o.mats[machine!], o.people);
+      const total = Math.max(20, Math.round((machines * min * 15 * [0.8, 1, 1.2][lvIndex(o.level)]) / 10) * 10);
+      const it: Item = { ...item(got.e, got.use, 'fin:team', ctx.b, oo, 0), dose: `${total} cal samen`, reps: total, cal: true, perSide: false, est: min * 60,
+        cue: machines < o.people ? 'Wissel af wanneer je wil. Wie niet op het toestel zit, houdt een plank of rust actief.' : 'Iedereen tegelijk, tel jullie calorieën samen op.' };
+      const how = `Teamdoel: samen ${total} calorieën zo snel mogelijk · time cap ${min} min · ${machines} ${machines === 1 ? 'toestel' : 'toestellen'}`;
+      return { block: { form: 'fortime', goal: 'cardio', focus: 'full', rounds: 1, count: 1, work: 0, rest: 0, items: [it], seconds: min * 60, how, loose: false, title: 'Finisher', gap: FIN_GAP, finisher: f.focus } };
+    }
+  }
+
+  const forms = spec.forms.filter((x) => (x !== 'tabata' || min % 4 === 0) && (x !== 'partner' || o.mode !== 'pt'));
+  const form = forms.length ? forms[Math.floor(rand() * forms.length)] : 'emom';
+  const n = form === 'amrap' || form === 'fortime' ? 3 : 2;
+  const rounds = form === 'tabata' ? min / 4 : form === 'emom' ? Math.max(1, Math.round(min / n)) : form === 'amrap' || form === 'piramide' ? min
+    : form === 'partner' ? Math.max(1, Math.round((min * 60 + 5) / 140)) : form === 'interval' ? Math.max(1, Math.round((min * 60 + 30) / 120)) : 1;
+  const count = form === 'tabata' ? Math.max(2, rounds) : n;   // a tabata of one exercise, alternating two when there is one
+  const real: Form = form === 'interval' ? 'klassikaal' : form;
+  const b: BlockOptions = { form: real, goal: spec.goal, focus: spec.focus, rounds, count };
+  const work = form === 'partner' || form === 'interval' ? 30 : form === 'tabata' ? 20 : 0;
+  const ctx: Ctx = { o: oo, b, rand, used, roots, recent, left: { ...o.mats } };
+  const repsForm = form === 'emom' || form === 'amrap' || form === 'piramide' || form === 'fortime';
+  // combined moves (a lunge with a curl) belong in a full-body block, not in a short closer for one thing
+  const skip = f.focus === 'armen' ? /lunge|squat|plank|burpee|uitval/i : f.focus === 'benen' ? /push-?up|opdruk|burpee|plank/i : null;
+  const pool = (f.focus === 'grip' ? data.ex.concat(data.stretch.filter(SLOT.grip)) : data.ex).filter((e) => !skip?.test(e.n));
+  const items: Item[] = [];
+  for (let k = 0; k < count; k++) {
+    const got = pick(ctx, spec.slots[k % spec.slots.length], pool, repsForm);
+    if (!got) break;
+    used.add(got.e.n); roots.set(root(got.e.n), (roots.get(root(got.e.n)) ?? 0) + 1);
+    items.push(finItem(item(got.e, got.use, spec.slots[k % spec.slots.length], b, oo, work), b, oo, min, count));
+  }
+  if (!items.length) return fail;
+  const block: Block = { ...b, count: items.length, work, rest: form === 'partner' ? 5 : form === 'interval' ? 30 : form === 'tabata' ? 10 : 0,
+    roundRest: form === 'partner' ? 5 : form === 'interval' ? 30 : undefined, items, seconds: 0, how: '', loose: false, title: 'Finisher', gap: FIN_GAP, finisher: f.focus };
+  block.seconds = form === 'fortime' ? min * 60 : blockSeconds(block, o.level);
+  block.how = finHow(form, block, oo, min);
+  return { block };
+}
+/** Doses for the closer: for time spreads a rep target over the minutes, the rest is like any block. */
+function finItem(it: Item, b: BlockOptions, o: Options, min: number, count: number): Item {
+  if (b.form !== 'fortime') return it;
+  const perRep = it.cal ? 4 : it.perSide ? 5 : 3.5;   // seconds per rep, roughly
+  const reps = Math.max(5, Math.round((min * 60 * [0.75, 0.85, 0.95][lvIndex(o.level)]) / count / perRep / 5) * 5);
+  return { ...it, reps, dose: `${reps}${it.cal ? ' cal' : it.perSide ? ' per kant' : ''}`, est: Math.round((min * 60) / count) };
+}
+function finHow(form: FinForm, b: Block, o: Options, min: number): string {
+  switch (form) {
+    case 'tabata': return `${b.rounds} × tabata: 8 × 20 s alles geven / 10 s rust${b.rounds > 1 ? ' · 1 min rust ertussen' : ''}`;
+    case 'emom': return b.goal === 'power'
+      ? `EMOM ${b.rounds * b.count} min: elke minuut een korte, explosieve set, de rest van de minuut rust · elke herhaling maximaal`
+      : `EMOM ${b.rounds * b.count} min: elke minuut de herhalingen, de rest van de minuut is rust`;
+    case 'amrap': return `AMRAP ${min} min: zoveel mogelijk rondes · tel je rondes en probeer het de volgende keer beter te doen`;
+    case 'piramide': return `Ladder ${min} min: ${LADDER[o.level].join('-')} herhalingen, oefeningen na elkaar`;
+    case 'fortime': return `For time: werk de lijst af van boven naar onder, zo snel mogelijk · time cap ${min} min · noteer je tijd`;
+    case 'partner': return `Ik ga, jij gaat: de ene werkt ${b.work} s, de andere rust, meteen wisselen · ${b.rounds} ${b.rounds === 1 ? 'ronde' : 'rondes'}`;
+    case 'interval': return `${b.rounds} ${b.rounds === 1 ? 'ronde' : 'rondes'}: ${b.work} s vasthouden of dragen, ${b.rest} s rust · stop pas als je grip het opgeeft`;
+  }
 }
 
 /** What to put out: per material the most needed at one time (all stations of a circuit at once). */
@@ -457,12 +563,13 @@ export function swap(s: Session, o: Options, data: GenData, bi: number, ii: numb
   const left = { ...o.mats };
   if (b.form === 'circuit') for (const it of b.items) if (it !== old) for (const a of it.use) left[a] -= isMachine(a) ? 1 : need('circuit', o.people, b.items.length);
   const opts: BlockOptions = { form: b.form, goal: b.goal, focus: b.focus, rounds: b.rounds, count: b.items.length };
-  const ctx: Ctx = { o, b: opts, rand: rng(seed), used, roots, recent: new Set([...(o.recent ?? []), old.name]), left };
+  const oo = b.finisher === 'conditie' && legsHeavy(o) && !o.injuries.includes('j') ? { ...o, injuries: o.injuries + 'j' } : o;
+  const ctx: Ctx = { o: oo, b: opts, rand: rng(seed), used, roots, recent: new Set([...(o.recent ?? []), old.name]), left };
   const repsForm = b.form === 'emom' || b.form === 'amrap' || b.form === 'piramide' || (b.form === 'klassikaal' && b.goal === 'kracht');
   const got = pick(ctx, old.slot, b.goal === 'mobiliteit' ? data.ex.concat(data.stretch) : data.ex, repsForm);
   if (!got) return s;
   const items = b.items.slice();
-  items[ii] = item(got.e, got.use, old.slot, opts, o, b.work);
+  items[ii] = b.finisher ? finItem(item(got.e, got.use, old.slot, opts, o, b.work), opts, o, Math.round(b.seconds / 60), b.items.length) : item(got.e, got.use, old.slot, opts, o, b.work);
   const blocks = s.blocks.slice();
   blocks[bi] = { ...b, items };
   return { ...s, blocks, materials: materials(o, blocks) };

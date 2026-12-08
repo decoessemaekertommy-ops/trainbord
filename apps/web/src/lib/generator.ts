@@ -1,5 +1,5 @@
 'use client';
-import { type BlockOptions, type Focus, type Form, type GenData, type Goal, type Level, type Mode, type Options, type Session, type Space, names } from '@trainbord/core/generator';
+import { type BlockOptions, type FinFocus, type Focus, type Form, type GenData, type Goal, type Level, type Mode, type Options, type Session, type Space, names } from '@trainbord/core/generator';
 import type { Format, Kind } from './data';
 import { basePath, supabase, userId } from './supabase';
 
@@ -32,6 +32,8 @@ export const GOAL_LABEL: Record<Goal, string> = {
 export const FOCUS_LABEL: Record<Focus, string> = {
   full: 'Full body', upper: 'Upper body', lower: 'Lower body', core: 'Core', push: 'Push', pull: 'Pull', legs: 'Legs & glutes', armen: 'Arms', rug: 'Back & posture', post: 'Posterior chain',
 };
+export const FINISHER_LABEL: Record<FinFocus, string> = { core: 'Core', armen: 'Arms', benen: 'Legs & glutes', conditie: 'Conditioning', explosief: 'Explosive', grip: 'Grip' };
+export const FINISHER_MINUTES = [4, 6, 8, 10];
 export const SPACE_LABEL: Record<Space, string> = { fitness: 'Gym', turnzaal: 'Sports hall', buiten: 'Outside', klein: 'Small room' };
 export const LEVEL_LABEL: Record<Level, string> = { beginner: 'Beginner', gemengd: 'Mixed', gevorderd: 'Advanced' };
 export const INJURIES: [string, string][] = [['k', 'Knee'], ['e', 'Ankle'], ['s', 'Shoulder'], ['p', 'Wrist'], ['r', 'Lower back'], ['j', 'No jumping']];
@@ -94,7 +96,7 @@ export async function saveWorkout(s: Session, title: string): Promise<string> {
   const me = await userId();
   const { data: pw, error } = await supabase.from('plan_workouts').insert({
     owner_id: me, plan_id: null, title: title.slice(0, 120), kind: s.kind ?? kindOf(s), est_minutes: Math.max(1, Math.min(600, Math.round(s.seconds / 60))),
-    notes: s.blocks.map((b, i) => `Blok ${i + 1}: ${b.how}`).join('\n').slice(0, 2000),
+    notes: s.blocks.map((b, i) => `${b.title ?? `Blok ${i + 1}`}: ${b.how}`).join('\n').slice(0, 2000),
   }).select('id').single();
   if (error || !pw) throw new Error('The workout could not be saved. Try again.');
   const rows: Record<string, unknown>[] = [];
@@ -104,7 +106,7 @@ export async function saveWorkout(s: Session, title: string): Promise<string> {
     plan_workout_id: pw.id, position: rows.length, exercise_name: it.name.slice(0, 120), group_label: String.fromCharCode(65 + bi),
     sets: b.form === 'amrap' || b.form === 'piramide' || b.form === 'tabata' || b.form === 'fortime' ? null : Math.min(30, b.rounds),
     reps_min: it.reps, reps_max: it.reps, duration_s: it.reps == null && b.work ? b.work : null, rest_s: b.rest || null,
-    notes: [ii === 0 ? b.how : '', it.reps == null && !b.work ? it.dose : '', it.cue].filter(Boolean).join(' · ').slice(0, 1000),
+    notes: [ii === 0 ? (b.finisher ? `Finisher: ${b.how}` : b.how) : '', it.reps == null && !b.work ? it.dose : '', it.cue].filter(Boolean).join(' · ').slice(0, 1000),
   })));
   if (s.cooldown.length) step(`Cooldown ${Math.round(s.cooldown.reduce((a, w) => a + w.seconds, 0) / 60)} min`, s.cooldown.reduce((a, w) => a + w.seconds, 0), s.cooldown.map((w) => w.name).join(' · '));
   const { error: e2 } = await supabase.from('plan_items').insert(rows as never);

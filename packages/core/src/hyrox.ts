@@ -2,7 +2,10 @@
 // Every station has substitutes, in order of preference, so a session works with whatever material and space there is.
 // Results have the same shape as the generator's sessions, so the session view, timer, save and plan work unchanged.
 
-import { type Block, type GenData, type Item, type Level, type Mode, type Options, type Session, SPACES, cooldown, rng, warmup } from './generator.ts';
+import { type Block, type GenData, type Item, type Level, type Mode, type Options, type Session, SPACES, cooldown, finisherBlock, rng, swap, warmup } from './generator.ts';
+
+/** The core: the blocks, plus the pause before a finisher. */
+const coreOf = (blocks: Block[]) => blocks.reduce((a, b) => a + b.seconds + (b.finisher ? b.gap ?? 0 : 0), 0);
 
 export type HyroxType = 'compromised' | 'simulation' | 'stations' | 'engine' | 'strength' | 'intervals';
 export type HyroxOptions = Omit<Options, 'blocks'> & { type: HyroxType };
@@ -127,7 +130,8 @@ function block(form: Block['form'], goal: Block['goal'], items: Item[], rounds: 
 }
 
 export function generateHyrox(o: HyroxOptions, data: GenData, seed: number): Session {
-  const rand = rng(seed), target = o.core * 60, L = lv(o.level);
+  const fin = o.finisher && o.finisher.minutes > 0 ? o.finisher : null;
+  const rand = rng(seed), target = Math.max(5, o.core - (fin ? fin.minutes + 1 : 0)) * 60, L = lv(o.level);
   const usable = STATIONS.filter((st) => options(st, o).length && !(hits(st.x, o.injuries) && options(st, o).length < 2));
   const start = Math.floor(rand() * usable.length);
   const order = usable.slice(start).concat(usable.slice(0, start));   // a different first station each time
@@ -207,9 +211,14 @@ export function generateHyrox(o: HyroxOptions, data: GenData, seed: number): Ses
     blocks[0].hyrox = { type: 'intervals', meters: m };
   }
   blocks = blocks.map((b) => settle(b, o));
+  if (fin) {
+    const f = finisherBlock(o, fin, data, rand, blocks.flatMap((b) => b.items.map((i) => i.name)), true);
+    if (f.block) blocks.push(f.block);
+    if (f.warning) warnings.push(f.warning);
+  }
 
-  const core = blocks.reduce((a, b) => a + b.seconds, 0);
-  if (Math.abs(core - target) >= 180) warnings.push(`Deze sessie duurt ongeveer ${mins(core)} min in plaats van ${o.core} min: de tijd hangt af van je tempo.`);
+  const core = coreOf(blocks);
+  if (Math.abs(core - o.core * 60) >= 180) warnings.push(`Deze sessie duurt ongeveer ${mins(core)} min in plaats van ${o.core} min: de tijd hangt af van je tempo.`);
   if (hits('kj', o.injuries)) warnings.push('Met deze blessure worden de stations aangepast. Laat de training nakijken door wie de blessure opvolgt.');
   const go: Options = { ...o, blocks: [{ form: 'circuit', goal: 'uithouding', focus: 'full', rounds: 1, count: 1 }] };
   const wu = warmup(o.warmup * 60, go, data, rand, new Set()), cd = cooldown(o.cooldown * 60, go, data, rand);
@@ -271,7 +280,7 @@ function settle(b: Block, o: HyroxOptions): Block {
 
 function withBlock(s: Session, o: HyroxOptions, bi: number, b: Block): Session {
   const blocks = s.blocks.map((x, j) => (j === bi ? settle(b, o) : x));
-  const coreSeconds = blocks.reduce((a, x) => a + x.seconds, 0);
+  const coreSeconds = coreOf(blocks);
   const warnings = s.warnings.filter((w) => !w.startsWith('Deze sessie duurt'));   // the time is now the coach's choice
   return { ...s, blocks, coreSeconds, seconds: s.seconds - s.coreSeconds + coreSeconds, materials: materials(o, blocks), warnings };
 }
@@ -336,7 +345,8 @@ export function removeRound(s: Session, o: HyroxOptions, bi: number, round?: num
 }
 
 /** Another option for one station (SkiErg, then battle ropes, ...), at the same share of the race volume. */
-export function swapHyrox(s: Session, o: HyroxOptions, bi: number, ii: number): Session {
+export function swapHyrox(s: Session, o: HyroxOptions, bi: number, ii: number, data?: GenData, seed = Date.now()): Session {
+  if (s.blocks[bi].finisher) return data ? swap(s, { ...o, blocks: [] }, data, bi, ii, seed) : s;
   const it = s.blocks[bi].items[ii];
   const [, k, idx] = it.slot.split(':');
   const st = STATIONS.find((x) => x.k === k);

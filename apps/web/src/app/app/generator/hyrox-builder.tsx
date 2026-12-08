@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ModeIcon } from '@/components/modes';
 import { INJURIES, LEVEL_LABEL, SPACE_LABEL, loadData, myMaterial } from '@/lib/generator';
-import { MaterialDialog, SaveDialog, SessionView } from './builder';
+import { FinisherField, MaterialDialog, SaveDialog, SessionView } from './builder';
 import { Timer } from './timer';
 
 // Hyrox in the generator: pick who trains and what kind of session, the stations adapt to the material and space.
@@ -105,12 +105,13 @@ export function HyroxBuilder() {
               ))}
             </div>
           </fieldset>
+          <FinisherField value={o.finisher} set={(f) => set({ finisher: f })} />
           <button className="btn btn-primary w-full">Generate</button>
         </form>
 
         <section id="session" aria-label="Session" className="min-w-0 scroll-mt-20">
           {!s ? <p className="text-muted">Making your session…</p> : (
-            <SessionView s={s} o={opts} onSwap={(bi, ii) => setS(swapHyrox(s, o, bi, ii))} onAgain={() => run()} onTimer={() => setTimer(true)}
+            <SessionView s={s} o={opts} onSwap={async (bi, ii) => setS(swapHyrox(s, o, bi, ii, await loadData(), newSeed()))} onAgain={() => run()} onTimer={() => setTimer(true)}
               onSave={() => setDialog('save')} onPlan={() => setDialog('plan')} note={note}
               rounds={{ info: roundsOf, add: (bi) => setS(addRound(s, o, bi)), remove: (bi, r) => setS(removeRound(s, o, bi, r)) }} />
           )}

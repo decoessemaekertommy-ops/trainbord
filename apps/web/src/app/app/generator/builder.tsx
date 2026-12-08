@@ -1,5 +1,5 @@
 'use client';
-import { type Block, type BlockOptions, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, generate, swap } from '@trainbord/core/generator';
+import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, generate, swap } from '@trainbord/core/generator';
 import { MATERIAL_GROUPS, MATERIALS, defaultCount, storedCount } from '@trainbord/core/materials';
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState } from 'react';
@@ -7,7 +7,7 @@ import { Modal } from '@/components/modal';
 import { ModeIcon } from '@/components/modes';
 import { type AthleteOption, isoDay, myAthletes } from '@/lib/data';
 import {
-  FOCUS_LABEL, FORMS, GOAL_LABEL, INJURIES, LEVEL_LABEL, MODES, MODE_FORMS, SPACE_LABEL, defaults, lastOptions, loadData, minutes, mmss,
+  FINISHER_LABEL, FINISHER_MINUTES, FOCUS_LABEL, FORMS, GOAL_LABEL, INJURIES, LEVEL_LABEL, MODES, MODE_FORMS, SPACE_LABEL, defaults, lastOptions, loadData, minutes, mmss,
   myMaterial, planSession, recent, rememberOptions, rememberSession, saveWorkout,
 } from '@/lib/generator';
 import { Timer } from './timer';
@@ -136,6 +136,7 @@ export function Builder({ mode }: { mode: Mode }) {
                 className="btn btn-quiet min-h-9 w-full text-sm">Add a block</button>
             )}
           </div>
+          <FinisherField value={o.finisher} set={(f) => set({ finisher: f })} />
           <button className="btn btn-primary w-full">Generate</button>
         </form>
 
@@ -236,7 +237,7 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
                     <p className="mt-0.5 text-xs text-muted">{[it.easier && `Easier: ${it.easier}`, it.harder && `Harder: ${it.harder}`].filter(Boolean).join(' · ')}</p>
                   )}
                 </div>
-                {(!onSwap || it.slot === 'hx:run' || it.slot === 'hx:lift') ? (onSwap ? <span className="size-9 shrink-0" /> : null) : <button onClick={() => onSwap(bi, ii)} aria-label={`Swap ${it.name}`} title="Another exercise"
+                {(!onSwap || it.slot === 'hx:run' || it.slot === 'hx:lift' || it.slot === 'fin:team') ? (onSwap ? <span className="size-9 shrink-0" /> : null) : <button onClick={() => onSwap(bi, ii)} aria-label={`Swap ${it.name}`} title="Another exercise"
                   className="grid size-9 shrink-0 place-items-center rounded-md border border-line text-muted hover:border-muted hover:text-ink">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3" /></svg>
                 </button>}
@@ -269,6 +270,30 @@ function Part({ title, steps }: { title: string; steps: Session['warmup'] }) {
         ))}
       </ol>
     </section>
+  );
+}
+
+/** A short closer after the main part: what for, and how long. Its minutes come out of the main part. */
+export function FinisherField({ value, set }: { value?: Finisher; set: (f: Finisher | undefined) => void }) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="mb-1.5 text-sm font-semibold">Finisher</legend>
+      <div className="flex flex-wrap gap-1.5">
+        {([['', 'None'], ...Object.entries(FINISHER_LABEL)] as [FinFocus | '', string][]).map(([k, l]) => (
+          <button key={k} type="button" aria-pressed={(value?.focus ?? '') === k} onClick={() => set(k ? { focus: k, minutes: value?.minutes ?? 6 } : undefined)}
+            className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
+        ))}
+      </div>
+      {value && (
+        <div role="group" aria-label="Finisher length" className="flex flex-wrap items-center gap-1.5">
+          {FINISHER_MINUTES.map((m) => (
+            <button key={m} type="button" aria-pressed={value.minutes === m} onClick={() => set({ ...value, minutes: m })}
+              className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{m} min</button>
+          ))}
+        </div>
+      )}
+      <p className="text-xs text-muted">{value ? 'A short, hard closer with new exercises. Its minutes come out of the main part.' : 'Add a short, hard closer for one thing at the end.'}</p>
+    </fieldset>
   );
 }
 
