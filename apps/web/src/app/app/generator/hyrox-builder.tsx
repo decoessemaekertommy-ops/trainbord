@@ -1,6 +1,6 @@
 'use client';
 import { type Level, type Mode, type Session, type Space } from '@trainbord/core/generator';
-import { HYROX_TYPES, type HyroxOptions, type HyroxType, generateHyrox, swapHyrox } from '@trainbord/core/hyrox';
+import { HYROX_TYPES, type HyroxOptions, type HyroxType, addRound, generateHyrox, removeRound, roundsOf, swapHyrox } from '@trainbord/core/hyrox';
 import { MATERIALS } from '@trainbord/core/materials';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -111,7 +111,8 @@ export function HyroxBuilder() {
         <section id="session" aria-label="Session" className="min-w-0 scroll-mt-20">
           {!s ? <p className="text-muted">Making your session…</p> : (
             <SessionView s={s} o={opts} onSwap={(bi, ii) => setS(swapHyrox(s, o, bi, ii))} onAgain={() => run()} onTimer={() => setTimer(true)}
-              onSave={() => setDialog('save')} onPlan={() => setDialog('plan')} note={note} />
+              onSave={() => setDialog('save')} onPlan={() => setDialog('plan')} note={note}
+              rounds={{ info: roundsOf, add: (bi) => setS(addRound(s, o, bi)), remove: (bi, r) => setS(removeRound(s, o, bi, r)) }} />
           )}
         </section>
       </div>

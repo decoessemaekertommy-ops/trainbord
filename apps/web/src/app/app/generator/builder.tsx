@@ -1,8 +1,8 @@
 'use client';
-import { type BlockOptions, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, generate, swap } from '@trainbord/core/generator';
+import { type Block, type BlockOptions, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, generate, swap } from '@trainbord/core/generator';
 import { MATERIAL_GROUPS, MATERIALS, defaultCount, storedCount } from '@trainbord/core/materials';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/modal';
 import { ModeIcon } from '@/components/modes';
 import { type AthleteOption, isoDay, myAthletes } from '@/lib/data';
@@ -154,8 +154,12 @@ export function Builder({ mode }: { mode: Mode }) {
   );
 }
 
-export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, note }: {
-  s: Session; o: Options; onSwap: (b: number, i: number) => void; onAgain: () => void; onTimer: () => void; onSave: () => void; onPlan: () => void; note: string;
+/** For Hyrox: which blocks have rounds to add or remove, and the handlers. */
+export type RoundTools = { info: (b: Block) => { label: string; perRound: boolean; min: number; max: number } | null; add: (bi: number) => void; remove: (bi: number, round?: number) => void };
+const ROUND_LABEL: Record<string, string> = { Rondes: 'Rounds', Stations: 'Stations', Herhalingen: 'Repeats', Sets: 'Sets' };
+
+export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, note, rounds }: {
+  s: Session; o: Options; onSwap: (b: number, i: number) => void; onAgain: () => void; onTimer: () => void; onSave: () => void; onPlan: () => void; note: string; rounds?: RoundTools;
 }) {
   return (
     <>
@@ -174,17 +178,33 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
       {s.warnings.map((w) => <p key={w} role="alert" className="mt-3 rounded-md border border-gold/50 bg-gold-soft px-4 py-3 text-sm">{w}</p>)}
 
       <Part title="Warm-up" steps={s.warmup} />
-      {s.blocks.map((b, bi) => (
+      {s.blocks.map((b, bi) => { const ri = rounds?.info(b); return (
         <section key={bi} aria-labelledby={`b${bi}`} className="mt-8">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <h3 id={`b${bi}`} className="text-[24px]">Block {bi + 1} · {FORMS[b.form].n}</h3>
             <span className="text-sm text-muted">{GOAL_LABEL[b.goal]} · {FOCUS_LABEL[b.focus]} · {minutes(b.seconds)}</span>
           </div>
           <p className="mt-1 text-sm text-muted">{b.how}</p>
+          {ri && rounds && (
+            <div className="mt-3 flex items-center gap-3" role="group" aria-label={ROUND_LABEL[ri.label]}>
+              <span className="text-sm font-semibold">{ROUND_LABEL[ri.label]}</span>
+              <button onClick={() => rounds.remove(bi)} disabled={b.rounds <= ri.min} aria-label={`One ${ROUND_LABEL[ri.label].toLowerCase().replace(/s$/, '')} less`}
+                className="grid size-9 place-items-center rounded-md border border-line text-lg hover:border-muted disabled:opacity-40">−</button>
+              <span className="min-w-6 text-center text-lg tabular-nums" aria-live="polite">{b.rounds}</span>
+              <button onClick={() => rounds.add(bi)} disabled={b.rounds >= ri.max} aria-label={`One ${ROUND_LABEL[ri.label].toLowerCase().replace(/s$/, '')} more`}
+                className="grid size-9 place-items-center rounded-md border border-line text-lg hover:border-muted disabled:opacity-40">+</button>
+            </div>
+          )}
           <ol className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
-            {b.items.map((it, ii) => (
-              <li key={`${ii}-${it.name}`} className="flex gap-3 px-4 py-3 sm:px-5">
-                <span className="w-6 shrink-0 pt-0.5 text-sm tabular-nums text-muted">{b.form === 'circuit' ? ii + 1 : String.fromCharCode(65 + ii)}</span>
+            {b.items.map((it, ii) => (<Fragment key={`${ii}-${it.name}`}>
+              {ri?.perRound && it.round && it.round !== b.items[ii - 1]?.round && (
+                <li className="flex items-center justify-between bg-raised px-4 py-2 sm:px-5">
+                  <span className="text-sm font-semibold">{ri.label === 'Stations' ? 'Station' : ri.label === 'Herhalingen' ? 'Repeat' : 'Round'} {it.round}</span>
+                  {b.rounds > ri.min && <button onClick={() => rounds!.remove(bi, it.round)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Remove</button>}
+                </li>
+              )}
+              <li className="flex gap-3 px-4 py-3 sm:px-5">
+                <span className="w-6 shrink-0 pt-0.5 text-sm tabular-nums text-muted">{ri?.perRound ? '' : b.form === 'circuit' ? ii + 1 : String.fromCharCode(65 + ii)}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                     <span className="font-semibold">{it.name}</span>
@@ -200,10 +220,15 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3" /></svg>
                 </button>}
               </li>
-            ))}
+            </Fragment>))}
           </ol>
+          {ri?.perRound && rounds && b.rounds < ri.max && (
+            <button onClick={() => rounds.add(bi)} className="btn btn-quiet mt-3 min-h-10 w-full text-sm">
+              {ri.label === 'Stations' ? 'Add a station' : ri.label === 'Herhalingen' ? 'Add a repeat' : 'Add a round'}
+            </button>
+          )}
         </section>
-      ))}
+      ); })}
       <Part title="Cool-down" steps={s.cooldown} />
     </>
   );

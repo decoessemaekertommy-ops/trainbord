@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { timeline } from './generator.ts';
-import { type HyroxOptions, type HyroxType, HYROX_TYPES, generateHyrox, swapHyrox } from './hyrox.ts';
+import { type HyroxOptions, type HyroxType, HYROX_TYPES, addRound, generateHyrox, removeRound, swapHyrox } from './hyrox.ts';
 
 const data = JSON.parse(readFileSync(new URL('../../../apps/web/public/generator.json', import.meta.url), 'utf8'));
 const gym: HyroxOptions = { mode: 'pt', people: 1, warmup: 10, core: 45, cooldown: 8, space: 'turnzaal', level: 'gemengd', injuries: '', type: 'compromised',
@@ -46,4 +46,39 @@ test('swapping a station goes to its next option', () => {
 test('the order of stations changes between sessions', () => {
   const firsts = new Set(Array.from({ length: 10 }, (_, k) => names({ ...gym, type: 'compromised' }, k + 1)[1]));
   assert.ok(firsts.size >= 3);
+});
+
+test('rounds: add and remove in a group session, the timer follows', () => {
+  const o: HyroxOptions = { ...gym, mode: 'group', people: 12, type: 'compromised' };
+  const s = generateHyrox(o, data, 4), n = s.blocks[0].rounds;
+  const runs = (x: typeof s) => timeline(x, { ...o, blocks: [] }).filter((t) => /^Lopen/.test(t.name)).length;
+  assert.equal(runs(s), n, 'every round once in the timer');
+  const more = addRound(s, o, 0);
+  assert.equal(more.blocks[0].rounds, n + 1);
+  assert.equal(more.blocks[0].items.length, s.blocks[0].items.length + 2);
+  assert.ok(more.coreSeconds > s.coreSeconds);
+  assert.equal(runs(more), n + 1);
+  const less = removeRound(more, o, 0, 2);   // the second round goes, the rest is numbered again
+  assert.equal(less.blocks[0].rounds, n);
+  assert.deepEqual(less.blocks[0].items.map((i) => i.round), Array.from({ length: n }, (_, k) => [k + 1, k + 1]).flat());
+  assert.equal(less.blocks[0].items[2].name, more.blocks[0].items[4].name);
+  assert.match(less.blocks[0].how, new RegExp(`^${n} rondes`));
+});
+
+test('rounds: a simulation adds the missing race station in its place, circuits and sets count up and down', () => {
+  const o: HyroxOptions = { ...gym, type: 'simulation', core: 30 };
+  let s = generateHyrox(o, data, 2);
+  while (s.blocks[0].rounds < 8) s = addRound(s, o, 0);
+  const st = s.blocks[0].items.filter((i) => !/^Lopen/.test(i.name)).map((i) => i.slot.split(':')[1]);
+  assert.deepEqual(st, ['ski', 'push', 'pull', 'bbj', 'row', 'farmers', 'lunges', 'wallballs']);
+  assert.equal(addRound(s, o, 0), s, 'not more than 8 stations');
+  for (const type of ['stations', 'engine'] as const) {
+    const c = generateHyrox({ ...gym, type }, data, 1);
+    const up = addRound(c, { ...gym, type }, 0), down = removeRound(c, { ...gym, type }, 0);
+    assert.equal(up.blocks[0].rounds, c.blocks[0].rounds + 1);
+    assert.equal(down.blocks[0].rounds, c.blocks[0].rounds - 1);
+    assert.ok(up.coreSeconds > c.coreSeconds && down.coreSeconds < c.coreSeconds);
+  }
+  const k = generateHyrox({ ...gym, type: 'strength' }, data, 1);
+  assert.match(addRound(k, { ...gym, type: 'strength' }, 0).blocks[0].items[0].dose, /^5 ×/);
 });

@@ -108,11 +108,13 @@ export type Item = {
   dose: string; reps: number | null; perSide: boolean; cal: boolean;
   slot: string; use: string[];   // which slot it fills (for swapping) and the material it uses
   est?: number; restAfter?: number;   // fortime: estimated seconds, and a timed rest after it
+  round?: number;   // which round it belongs to, when rounds differ (Hyrox)
 };
 export type Block = {
   form: Form; goal: Goal; focus: Focus; rounds: number; count: number;
   work: number; rest: number;   // seconds per interval (timed forms) or rest between sets (strength)
   items: Item[]; seconds: number; how: string; loose: boolean;   // loose: not everything matched, a nearby exercise was used
+  hyrox?: { type: string; meters?: number; share?: number };   // what a Hyrox block needs to add or remove rounds
 };
 export type Step = { name: string; cue: string; seconds: number; game?: boolean };
 export type Session = {
@@ -484,8 +486,11 @@ export function timeline(s: Session, o: Options): TimerStep[] {
       });
     } else if (b.form === 'fortime') {
       // against the clock: each part ends when it is done (the timer counts up), timed rests in between
-      for (let r = 1; r <= b.rounds; r++) b.items.forEach((it) => {
-        out.push({ part, name: it.name, detail: [b.rounds > 1 ? `Ronde ${r} van ${b.rounds}` : '', it.dose, it.cue].filter(Boolean).join(' · '), seconds: null, est: it.est });
+      // items with their own round number are each done once; otherwise the whole list per round
+      const each = b.items.some((it) => it.round) ? 1 : b.rounds;
+      for (let r = 1; r <= each; r++) b.items.forEach((it) => {
+        const label = it.round ? `${it.slot === 'hx:run' || !b.hyrox || b.hyrox.type !== 'simulation' ? 'Ronde' : 'Station'} ${it.round} van ${b.rounds}` : each > 1 ? `Ronde ${r} van ${each}` : '';
+        out.push({ part, name: it.name, detail: [label, it.dose, it.cue].filter(Boolean).join(' · '), seconds: null, est: it.est });
         if (it.restAfter) out.push({ part, name: 'Rust', detail: 'Rustig wandelen, drinken', seconds: it.restAfter, rest: true });
       });
     } else if (b.form === 'amrap' || b.form === 'piramide') {

@@ -101,7 +101,7 @@ export async function saveWorkout(s: Session, title: string): Promise<string> {
   if (s.warmup.length) step(`Opwarming ${Math.round(s.warmup.reduce((a, w) => a + w.seconds, 0) / 60)} min`, s.warmup.reduce((a, w) => a + w.seconds, 0), s.warmup.map((w) => `${w.name} (${mmss(w.seconds)})`).join(' · '));
   s.blocks.forEach((b, bi) => b.items.forEach((it, ii) => rows.push({
     plan_workout_id: pw.id, position: rows.length, exercise_name: it.name.slice(0, 120), group_label: String.fromCharCode(65 + bi),
-    sets: b.form === 'amrap' || b.form === 'piramide' ? null : b.form === 'tabata' ? null : Math.min(30, b.rounds),
+    sets: b.form === 'amrap' || b.form === 'piramide' || b.form === 'tabata' || b.form === 'fortime' ? null : Math.min(30, b.rounds),
     reps_min: it.reps, reps_max: it.reps, duration_s: it.reps == null && b.work ? b.work : null, rest_s: b.rest || null,
     notes: [ii === 0 ? b.how : '', it.reps == null && !b.work ? it.dose : '', it.cue].filter(Boolean).join(' · ').slice(0, 1000),
   })));
