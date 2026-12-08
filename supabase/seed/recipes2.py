@@ -69,7 +69,7 @@ rec('kwark-granola-fruit', 'Kwarkbowl met zelfgemaakte granola', 'breakfast', 25
      'Schep per ontbijt 250 g kwark in een kom met een kwart van de granola en de aardbeien.'],
     'De granola blijft 2 weken goed in een afgesloten pot.')
 
-rec('roggebrood-huttenkase', 'Roggebrood met hüttenkäse, radijs en komkommer', 'breakfast', 5, 1, ['high_protein', 'vegetarian', 'quick'],
+rec('roggebrood-huttenkase', 'Roggebrood met hüttenkäse, komkommer en bieslook', 'breakfast', 5, 1, ['high_protein', 'vegetarian', 'quick'],
     'Fris en hartig, met veel vezels uit het roggebrood.',
     [('2 sneden roggebrood', 'Roggebrood volkoren', 80), ('150 g hüttenkäse', 'Kaas huttenkase', 150), ('80 g komkommer', 'Komkommer m schil rauw', 80),
      ('Handvol bieslook', 'Bieslook vers', 3), SPICE('Zwarte peper')],
@@ -242,7 +242,7 @@ rec('energieballetjes', 'Energieballetjes met dadels en havermout', 'snack', 15,
      'Draai er 12 balletjes van en rol ze door de kokos.', 'Bewaar in de koelkast.'],
     'Ze blijven 1 week goed in de koelkast en 2 maanden in de diepvries.')
 
-rec('edamame-zeezout', 'Edamame met zeezout en limoen', 'snack', 8, 2, ['vegan', 'vegetarian', 'quick', 'high_protein'],
+rec('edamame-zeezout', 'Edamame met zeezout en limoen', 'snack', 8, 2, ['vegan', 'vegetarian', 'quick'],
     'Plantaardig eiwit om uit het vuistje te eten.',
     [('300 g edamame in de peul (diepvries)', 'Bonen soja- gekookt', 200), ('1/2 limoen', 'Limoen', 30), SPICE('Grof zeezout en chilivlokken')],
     ['Kook de edamame 4 à 5 minuten in water met zout.', 'Laat uitlekken en bestrooi met zeezout, chilivlokken en limoensap.', 'Eet de boontjes uit de peul.'])
@@ -253,7 +253,7 @@ rec('appel-pindakaas', 'Appelschijven met pindakaas en granola', 'snack', 3, 1, 
     ['Snij de appel in ronde schijven en steek het klokhuis eruit.', 'Besmeer met de pindakaas.', 'Strooi de havervlokken en kaneel erover.'])
 
 rec('chocolade-eiwitpudding', 'Chocolade-eiwitpudding van kwark', 'snack', 3, 1, ['high_protein', 'vegetarian', 'quick', 'recovery'],
-    'Smaakt als chocoladepudding, met 30 g eiwit. Ook goed voor het slapengaan.',
+    'Smaakt als chocoladepudding, met meer dan 20 g eiwit. Ook goed voor het slapengaan.',
     [('250 g magere kwark', 'Kwark magere', 250), ('1 el cacaopoeder', 'Cacaopoeder', 8), ('1 tl honing', 'Honing', 7), ('50 g frambozen', 'Frambozen', 50)],
     ['Roer de cacaopoeder en de honing door de kwark tot hij egaal bruin is.', 'Werk af met de frambozen.'])
 
