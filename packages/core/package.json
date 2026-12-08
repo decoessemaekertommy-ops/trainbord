@@ -15,7 +15,9 @@
     "./stats": "./src/stats.ts",
     "./health": "./src/health.ts",
     "./generator": "./src/generator.ts",
-    "./hyrox": "./src/hyrox.ts"
+    "./hyrox": "./src/hyrox.ts",
+    "./classes": "./src/classes.ts",
+    "./own": "./src/own.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

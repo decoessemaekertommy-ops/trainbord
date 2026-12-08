@@ -1389,6 +1389,12 @@ export type Database = {
           },
         ]
       }
+      own_workouts: {
+        Row: { id: string; owner_id: string; title: string | null; kind: string; minutes: number | null; data: Json | null; created_at: string; updated_at: string }
+        Insert: { id?: string; owner_id?: string; title?: string | null; kind?: string; minutes?: number | null; data?: Json | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; owner_id?: string; title?: string | null; kind?: string; minutes?: number | null; data?: Json | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
       plan_assignments: {
         Row: {
           assigned_by: string | null

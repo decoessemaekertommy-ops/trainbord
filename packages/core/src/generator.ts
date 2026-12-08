@@ -28,7 +28,7 @@ export type Space = 'turnzaal' | 'buiten' | 'fitness' | 'klein';
 export type Level = 'beginner' | 'gemengd' | 'gevorderd';
 export type Goal = 'kracht' | 'uithouding' | 'cardio' | 'power' | 'snelheid' | 'mobiliteit' | 'balans' | 'coord';
 export type Focus = 'full' | 'upper' | 'lower' | 'core' | 'push' | 'pull' | 'legs' | 'armen' | 'rug' | 'post';
-export type Form = 'klassikaal' | 'circuit' | 'tabata' | 'emom' | 'amrap' | 'partner' | 'piramide' | 'fortime';   // fortime: Hyrox, distances and reps against the clock
+export type Form = 'klassikaal' | 'circuit' | 'tabata' | 'emom' | 'amrap' | 'partner' | 'piramide' | 'fortime' | 'segments';   // segments: timed parts in a fixed order (spinning)   // fortime: Hyrox, distances and reps against the clock
 export type BlockOptions = { form: Form; goal: Goal; focus: Focus; rounds: number; count: number };
 export type Options = {
   mode: Mode; people: number; warmup: number; core: number; cooldown: number;   // minutes
@@ -109,17 +109,22 @@ export type Item = {
   slot: string; use: string[];   // which slot it fills (for swapping) and the material it uses
   est?: number; restAfter?: number;   // fortime: estimated seconds, and a timed rest after it
   round?: number;   // which round it belongs to, when rounds differ (Hyrox)
+  rpe?: number;   // intensity of a timed part, for the profile (spinning)
 };
 export type Block = {
   form: Form; goal: Goal; focus: Focus; rounds: number; count: number;
   work: number; rest: number;   // seconds per interval (timed forms) or rest between sets (strength)
   items: Item[]; seconds: number; how: string; loose: boolean;   // loose: not everything matched, a nearby exercise was used
   hyrox?: { type: string; meters?: number; share?: number };   // what a Hyrox block needs to add or remove rounds
+  title?: string; gap?: number; roundRest?: number;   // own heading; pause before the block (default BLOCK_GAP); rest between rounds (default ROUND_REST)
+  setsFirst?: boolean;   // all sets of one exercise before the next (timed sets)
+  stations?: boolean;    // everyone works at their own station at the same time, then moves on
 };
 export type Step = { name: string; cue: string; seconds: number; game?: boolean };
 export type Session = {
   title: string; kind?: 'strength' | 'conditioning' | 'hybrid' | 'mobility'; warmup: Step[]; blocks: Block[]; cooldown: Step[];
   seconds: number; coreSeconds: number; materials: { key: string; count: number }[]; warnings: string[];
+  prep?: string[];   // what to prepare before the session
 };
 
 // ── helpers ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -299,7 +304,7 @@ function how(b: Block, o: Options): string {
     case 'emom': return `Elke minuut start je de volgende oefening; wie klaar is, rust tot de volgende minuut · ${b.rounds} ${b.rounds === 1 ? 'ronde' : 'rondes'}`;
     case 'amrap': return `${b.rounds} min: zoveel mogelijk rondes, iedereen op eigen tempo · tel je rondes`;
     case 'piramide': return `${b.rounds} min: herhalingen lopen op en weer af (${LADDER[o.level].join('-')}), oefeningen na elkaar`;
-    case 'fortime': return b.how;
+    case 'fortime': case 'segments': return b.how;
   }
 }
 
@@ -474,8 +479,9 @@ export function timeline(s: Session, o: Options): TimerStep[] {
   const out: TimerStep[] = [];
   for (const w of s.warmup) out.push({ part: 'Opwarming', name: w.name, detail: w.cue, seconds: w.seconds });
   s.blocks.forEach((b, bi) => {
-    const part = `Blok ${bi + 1}`;
-    if (bi > 0) out.push({ part, name: 'Pauze, drinken en klaarzetten', detail: b.how, seconds: BLOCK_GAP, rest: true });
+    const part = b.title ?? `Blok ${bi + 1}`;
+    const gap = b.gap ?? BLOCK_GAP;
+    if (bi > 0 && gap) out.push({ part, name: gap >= 90 ? 'Pauze, drinken en klaarzetten' : 'Drinkpauze', detail: b.how, seconds: gap, rest: true });
     const line = (it: Item) => [it.dose, it.cue].filter(Boolean).join(' · ');
     if (b.form === 'klassikaal' && b.goal === 'kracht') {
       b.items.forEach((it, ii) => {
@@ -484,6 +490,20 @@ export function timeline(s: Session, o: Options): TimerStep[] {
           if (set < b.rounds || ii < b.items.length - 1) out.push({ part, name: 'Rust', detail: set < b.rounds ? `Volgende: set ${set + 1}` : `Volgende: ${b.items[ii + 1].name}`, seconds: b.rest, rest: true });
         }
       });
+    } else if (b.stations) {
+      for (let r = 1; r <= b.rounds; r++) {
+        out.push({ part, name: 'Werken aan je station', detail: `Ronde ${r} van ${b.rounds} · ` + b.items.map((it, k) => `${k + 1}. ${it.dose ? it.dose + ' ' : ''}${it.name}`).join(' · '), seconds: b.work });
+        if (r < b.rounds) out.push({ part, name: 'Doorschuiven', detail: 'Naar het volgende station', seconds: b.rest, rest: true });
+      }
+    } else if (b.setsFirst) {
+      b.items.forEach((it, ii) => {
+        for (let set = 1; set <= b.rounds; set++) {
+          out.push({ part, name: it.name, detail: [`Set ${set} van ${b.rounds}`, it.dose, it.cue].filter(Boolean).join(' · '), seconds: b.work });
+          if (set < b.rounds || ii < b.items.length - 1) out.push({ part, name: 'Rust', detail: set < b.rounds ? `Volgende: set ${set + 1}` : `Volgende: ${b.items[ii + 1].name}`, seconds: b.rest, rest: true });
+        }
+      });
+    } else if (b.form === 'segments') {
+      for (const it of b.items) out.push({ part: b.title ?? part, name: it.name, detail: [it.dose, it.cue].filter(Boolean).join(' · '), seconds: it.est ?? 60, rest: it.slot === 'rest' });
     } else if (b.form === 'fortime') {
       // against the clock: each part ends when it is done (the timer counts up), timed rests in between
       // items with their own round number are each done once; otherwise the whole list per round
@@ -516,7 +536,7 @@ export function timeline(s: Session, o: Options): TimerStep[] {
           for (let p = 0; p < sides; p++) {
             out.push({ part, name: it.name, detail: `Ronde ${r} van ${b.rounds}${sides > 1 ? ` · ${p === 0 ? 'partner A werkt' : 'partner B werkt'}` : ''} · ${line(it)}`, seconds: b.work });
             const last = ii === b.items.length - 1 && p === sides - 1;
-            if (!last || r < b.rounds) out.push({ part, name: b.form === 'circuit' && o.people > 1 && p === sides - 1 ? 'Doorschuiven' : 'Rust', detail: last ? 'Volgende ronde' : `Volgende: ${p === sides - 1 ? b.items[ii + 1].name : it.name}`, seconds: last ? ROUND_REST : b.rest, rest: true });
+            if (!last || r < b.rounds) out.push({ part, name: b.form === 'circuit' && o.people > 1 && p === sides - 1 ? 'Doorschuiven' : 'Rust', detail: last ? `Volgende ronde: ${b.items[0].name}` : `Volgende: ${p === sides - 1 ? b.items[ii + 1].name : it.name}`, seconds: last ? (b.roundRest ?? ROUND_REST) : b.rest, rest: true });
           }
         });
       }

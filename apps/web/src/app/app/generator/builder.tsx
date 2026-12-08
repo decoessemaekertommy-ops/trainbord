@@ -159,13 +159,16 @@ export type RoundTools = { info: (b: Block) => { label: string; perRound: boolea
 const ROUND_LABEL: Record<string, string> = { Rondes: 'Rounds', Stations: 'Stations', Herhalingen: 'Repeats', Sets: 'Sets' };
 
 export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, note, rounds }: {
-  s: Session; o: Options; onSwap: (b: number, i: number) => void; onAgain: () => void; onTimer: () => void; onSave: () => void; onPlan: () => void; note: string; rounds?: RoundTools;
+  s: Session; o: Options; onSwap?: (b: number, i: number) => void; onAgain: () => void; onTimer: () => void; onSave: () => void; onPlan: () => void; note: string; rounds?: RoundTools;
 }) {
+  // intensity profile of timed parts (spinning): one bar per part, as wide as it lasts, as high as its RPE
+  const parts = s.blocks.flatMap((b) => b.items.filter((i) => i.rpe && i.est).map((i) => ({ rpe: i.rpe!, sec: i.est!, n: i.name })));
+  const total = parts.reduce((a, p) => a + p.sec, 0);
   return (
     <>
       <div className="rounded-lg bg-ink p-5 text-ground sm:p-6">
         <h2 className="text-[clamp(26px,3vw,34px)]">{s.title}</h2>
-        <p className="mt-1 text-ground/70">{minutes(s.seconds)}{o.mode === 'group' ? ` · ${o.people} people` : ''} · {LEVEL_LABEL[o.level].toLowerCase()} · {SPACE_LABEL[o.space].toLowerCase()}</p>
+        <p className="mt-1 text-ground/70">{minutes(s.seconds)}{o.mode === 'group' ? ` · ${o.people} people` : ''}{o.level ? ` · ${LEVEL_LABEL[o.level].toLowerCase()}` : ''}{s.prep || !o.space ? '' : ` · ${SPACE_LABEL[o.space].toLowerCase()}`}</p>
         {s.materials.length > 0 && <p className="mt-2 text-sm text-ground/80"><span className="font-semibold">Put out:</span> {s.materials.map((m) => (MAT_NAME[m.key]?.loc ? MAT_NAME[m.key].n : `${m.count} × ${MAT_NAME[m.key]?.n.toLowerCase() ?? m.key}`)).join(', ')}</p>}
         <div className="mt-4 flex flex-wrap gap-2">
           <button onClick={onTimer} className="btn btn-volt">Start with timer</button>
@@ -176,13 +179,31 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
         {note && <p role="status" className="mt-3 text-sm text-volt">{note}</p>}
       </div>
       {s.warnings.map((w) => <p key={w} role="alert" className="mt-3 rounded-md border border-gold/50 bg-gold-soft px-4 py-3 text-sm">{w}</p>)}
+      {s.prep && (
+        <section className="mt-6 rounded-lg border border-line bg-surface px-5 py-4">
+          <h3 className="text-sm font-semibold">Before you start</h3>
+          <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-sm text-muted">{s.prep.map((p) => <li key={p}>{p}</li>)}</ul>
+        </section>
+      )}
+      {parts.length > 0 && (
+        <figure className="mt-6">
+          <figcaption className="mb-2 flex justify-between text-sm"><span className="font-semibold">Intensity</span><span className="text-muted">RPE per part · gold is 8 or more</span></figcaption>
+          <div className="flex h-24 items-end gap-px rounded-md border border-line bg-surface p-2" role="img"
+            aria-label={`Intensity profile: ${parts.length} parts, hardest RPE ${Math.max(...parts.map((p) => p.rpe))}`}>
+            {parts.map((p, k) => (
+              <span key={k} title={`${p.n} · RPE ${p.rpe} · ${mmss(p.sec)}`} style={{ width: `${(p.sec / total) * 100}%`, height: `${(p.rpe / 10) * 100}%` }}
+                className={`min-w-px rounded-t-sm ${p.rpe >= 8 ? 'bg-gold' : p.rpe >= 6 ? 'bg-ink/70' : 'bg-ink/25'}`} />
+            ))}
+          </div>
+        </figure>
+      )}
 
       <Part title="Warm-up" steps={s.warmup} />
       {s.blocks.map((b, bi) => { const ri = rounds?.info(b); return (
         <section key={bi} aria-labelledby={`b${bi}`} className="mt-8">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <h3 id={`b${bi}`} className="text-[24px]">Block {bi + 1} · {FORMS[b.form].n}</h3>
-            <span className="text-sm text-muted">{GOAL_LABEL[b.goal]} · {FOCUS_LABEL[b.focus]} · {minutes(b.seconds)}</span>
+            <h3 id={`b${bi}`} className="text-[24px]">{b.title ?? `Block ${bi + 1} · ${FORMS[b.form].n}`}</h3>
+            <span className="text-sm text-muted">{b.title ? '' : `${GOAL_LABEL[b.goal]} · ${FOCUS_LABEL[b.focus]} · `}{minutes(b.seconds)}</span>
           </div>
           <p className="mt-1 text-sm text-muted">{b.how}</p>
           {ri && rounds && (
@@ -204,18 +225,18 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
                 </li>
               )}
               <li className="flex gap-3 px-4 py-3 sm:px-5">
-                <span className="w-6 shrink-0 pt-0.5 text-sm tabular-nums text-muted">{ri?.perRound ? '' : b.form === 'circuit' ? ii + 1 : String.fromCharCode(65 + ii)}</span>
+                <span className={`${b.form === 'segments' ? 'w-12' : 'w-6'} shrink-0 pt-0.5 text-sm tabular-nums text-muted`}>{b.form === 'segments' ? mmss(it.est ?? 0) : ri?.perRound ? '' : b.form === 'circuit' ? ii + 1 : String.fromCharCode(65 + ii)}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                     <span className="font-semibold">{it.name}</span>
-                    <span className="text-sm tabular-nums">{it.dose}{it.est ? <span className="text-muted"> · ± {mmss(it.est)}</span> : null}{it.restAfter ? <span className="text-muted"> · {it.restAfter} s rust</span> : null}</span>
+                    <span className="text-sm tabular-nums">{it.dose}{it.est && b.form !== 'segments' ? <span className="text-muted"> · ± {mmss(it.est)}</span> : null}{it.restAfter ? <span className="text-muted"> · {it.restAfter} s rust</span> : null}</span>
                   </div>
                   {it.cue && <p className="mt-0.5 text-sm text-muted">{it.cue}</p>}
                   {(it.easier || it.harder) && (
                     <p className="mt-0.5 text-xs text-muted">{[it.easier && `Easier: ${it.easier}`, it.harder && `Harder: ${it.harder}`].filter(Boolean).join(' · ')}</p>
                   )}
                 </div>
-                {(it.slot === 'hx:run' || it.slot === 'hx:lift') ? <span className="size-9 shrink-0" /> : <button onClick={() => onSwap(bi, ii)} aria-label={`Swap ${it.name}`} title="Another exercise"
+                {(!onSwap || it.slot === 'hx:run' || it.slot === 'hx:lift') ? (onSwap ? <span className="size-9 shrink-0" /> : null) : <button onClick={() => onSwap(bi, ii)} aria-label={`Swap ${it.name}`} title="Another exercise"
                   className="grid size-9 shrink-0 place-items-center rounded-md border border-line text-muted hover:border-muted hover:text-ink">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3" /></svg>
                 </button>}
@@ -307,7 +328,7 @@ export function MaterialDialog({ mats, onClose, onSave }: { mats: Record<string,
   );
 }
 
-export function SaveDialog({ kind, s, mode, onClose, onDone }: { kind: 'save' | 'plan'; s: Session; mode: Mode; onClose: () => void; onDone: (note: string) => void }) {
+export function SaveDialog({ kind, s, mode, format, onClose, onDone }: { kind: 'save' | 'plan'; s: Session; mode: Mode; format?: string; onClose: () => void; onDone: (note: string) => void }) {
   const [title, setTitle] = useState(s.title);
   const [athletes, setAthletes] = useState<AthleteOption[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
@@ -326,7 +347,7 @@ export function SaveDialog({ kind, s, mode, onClose, onDone }: { kind: 'save' | 
       if (kind === 'save') { await saveWorkout(s, title); onDone('Saved in your workouts. Plan it from the calendar whenever you like.'); }
       else {
         const when = new Date(`${day}T${time}`);
-        await planSession(s, mode, title, picked, when);
+        await planSession(s, format ?? mode, title, picked, when);
         onDone(`Planned for ${picked.length === 1 ? athletes?.find((a) => a.athlete === picked[0])?.name : `${picked.length} athletes`} on ${when.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} at ${time}.`);
       }
     } catch (e) { setBusy(false); setError((e as Error).message); }

@@ -1,7 +1,7 @@
-:HL["/trainbord/v2/_next/static/chunks/0u_zg8-88b61b.css","style"]
+:HL["/trainbord/v2/_next/static/chunks/426qkm8x9709t.css","style"]
 :HL["/trainbord/v2/_next/static/media/geist_latin_wght_normal-s.p.20f3xrkj613ah.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/trainbord/v2/_next/static/media/newsreader_latin_opsz_normal-s.p.0dc79pquxokce.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":"workout","h":96,"c":"$Q3"}]]
 1:[["children",{"s":"app","h":96,"c":"$Q2"}]]
-0:{"b":"gR6AxngV_tclaIsjtWB7W","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"YN3dKxZx7Se7Pu3o0Or8C","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

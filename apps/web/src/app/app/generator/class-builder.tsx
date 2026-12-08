@@ -1,0 +1,102 @@
+'use client';
+import { type ClassOptions, JUMP_TYPES, type JumpType, SPIN_TYPES, type SpinType, spinning, swissjump } from '@trainbord/core/classes';
+import { type Level, type Options, type Session } from '@trainbord/core/generator';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { ModeIcon } from '@/components/modes';
+import { LEVEL_LABEL } from '@/lib/generator';
+import { SaveDialog, SessionView } from './builder';
+import { Timer } from './timer';
+
+// Spinning and Swiss Jump classes: a kind of class, the level and the time; the tracks or combinations follow.
+
+type Kind = 'spinning' | 'swissjump';
+type State = ClassOptions & { type: string };
+const INFO: Record<Kind, { n: string; types: Record<string, { n: string; d: string }>; def: string }> = {
+  spinning: { n: 'Spinning', types: SPIN_TYPES, def: 'mix' },
+  swissjump: { n: 'Swiss Jump', types: JUMP_TYPES, def: 'cardio' },
+};
+const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+const make = (k: Kind, o: State, seed: number) => (k === 'spinning' ? spinning({ ...o, type: o.type as SpinType }, seed) : swissjump({ ...o, type: o.type as JumpType }, seed));
+
+export function ClassBuilder({ kind }: { kind: Kind }) {
+  const info = INFO[kind], key = `trainbord.gen.${kind}`;
+  const [o, setO] = useState<State | null>(null);
+  const [s, setS] = useState<Session | null>(null);
+  const [timer, setTimer] = useState(false);
+  const [dialog, setDialog] = useState<'save' | 'plan' | null>(null);
+  const [note, setNote] = useState('');
+
+  useEffect(() => {
+    let last: Partial<State> = {};
+    try { last = JSON.parse(localStorage.getItem(key) ?? '{}'); } catch { /* private mode */ }
+    const start: State = { level: 'gemengd', warmup: 8, core: 35, cooldown: 7, people: 12, type: info.def, ...last };
+    if (!info.types[start.type]) start.type = info.def;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this device's storage
+    setO(start); setS(make(kind, start, newSeed()));
+  }, [kind, key, info]);
+
+  function run() {
+    if (!o) return;
+    setNote(''); setS(make(kind, o, newSeed()));
+    try { localStorage.setItem(key, JSON.stringify(o)); } catch { /* private mode */ }
+    if (window.innerWidth < 1024) document.getElementById('session')?.scrollIntoView({ behavior: 'smooth' });
+  }
+  const set = (p: Partial<State>) => setO((x) => (x ? { ...x, ...p } : x));
+  if (!o) return <p className="text-muted">Loading…</p>;
+  const view = { mode: 'group', people: o.people, level: o.level, space: 'turnzaal', mats: {}, injuries: '', blocks: [], warmup: o.warmup, core: o.core, cooldown: o.cooldown } as Options;
+
+  return (
+    <>
+      <title>{`${info.n} · Trainbord`}</title>
+      <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← Generator</Link>
+      <div className="mt-3 flex items-center gap-3"><ModeIcon k={kind} /><h1 className="text-[clamp(32px,4vw,44px)]">{info.n}</h1></div>
+
+      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
+        <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label="Settings" className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">Class</legend>
+            <ul className="space-y-1.5">
+              {Object.entries(info.types).map(([t, x]) => (
+                <li key={t}>
+                  <label className={`flex cursor-pointer gap-3 rounded-md border px-3 py-2.5 ${o.type === t ? 'border-ink bg-raised' : 'border-line hover:border-muted'}`}>
+                    <input type="radio" name="type" checked={o.type === t} onChange={() => set({ type: t })} className="mt-1 size-4 accent-[var(--ember)]" />
+                    <span><span className="block text-sm font-semibold">{x.n}</span><span className="block text-xs text-muted">{x.d}</span></span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">Level</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {(Object.entries(LEVEL_LABEL) as [Level, string][]).map(([v, l]) => (
+                <button key={v} type="button" aria-pressed={o.level === v} onClick={() => set({ level: v })}
+                  className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">Time <span className="font-normal text-muted">· {o.warmup + o.core + o.cooldown} min</span></legend>
+            <div className="grid grid-cols-3 gap-2">
+              {([['warmup', 'Warm-up'], ['core', 'Main part'], ['cooldown', 'Cool-down']] as const).map(([k, l]) => (
+                <label key={k}><span className="mb-1 block text-xs text-muted">{l}</span>
+                  <input type="number" min={k === 'core' ? 5 : 0} max={k === 'core' ? 90 : 20} value={o[k]} onChange={(e) => set({ [k]: Math.max(0, Math.min(90, Number(e.target.value) || 0)) })} className="field" /></label>
+              ))}
+            </div>
+          </fieldset>
+          <label className="block"><span className="mb-1.5 block text-sm font-semibold">{kind === 'spinning' ? 'Bikes' : 'Trampolines'}</span>
+            <input type="number" min={1} max={60} value={o.people} onChange={(e) => set({ people: Math.max(1, Math.min(60, Number(e.target.value) || 1)) })} className="field w-28" /></label>
+          <button className="btn btn-primary w-full">Generate</button>
+        </form>
+
+        <section id="session" aria-label="Session" className="min-w-0 scroll-mt-20">
+          {s && <SessionView s={s} o={view} onAgain={run} onTimer={() => setTimer(true)} onSave={() => setDialog('save')} onPlan={() => setDialog('plan')} note={note} />}
+        </section>
+      </div>
+
+      {timer && s && <Timer s={s} o={view} onClose={() => setTimer(false)} />}
+      {dialog && s && <SaveDialog kind={dialog} s={s} mode="group" format={kind} onClose={() => setDialog(null)} onDone={(t) => { setDialog(null); setNote(t); }} />}
+    </>
+  );
+}

@@ -1,6 +1,6 @@
 'use client';
 import { type BlockOptions, type Focus, type Form, type GenData, type Goal, type Level, type Mode, type Options, type Session, type Space, names } from '@trainbord/core/generator';
-import type { Kind } from './data';
+import type { Format, Kind } from './data';
 import { basePath, supabase, userId } from './supabase';
 
 // The generator in the app: labels, starting points per kind of training, the exercise data, and saving or planning a result.
@@ -17,6 +17,7 @@ export const FORMS: Record<Form, { n: string; rounds: string; count: string; d: 
   emom: { n: 'EMOM', rounds: 'Rounds', count: 'Exercises', d: 'Every minute on the minute: do the reps, rest for the rest of the minute.' },
   amrap: { n: 'AMRAP', rounds: 'Minutes', count: 'Exercises', d: 'As many rounds as possible in the time.' },
   partner: { n: 'Partner', rounds: 'Rounds', count: 'Exercises', d: 'In pairs: one works, the other rests, then switch.' },
+  segments: { n: 'Ride', rounds: 'Rounds', count: 'Parts', d: 'Timed parts in a fixed order.' },
   fortime: { n: 'For time', rounds: 'Rounds', count: 'Parts', d: 'Each part ends when it is done. Write down your times.' },
   piramide: { n: 'Pyramid', rounds: 'Minutes', count: 'Exercises', d: 'Reps go up and down again, e.g. 2-4-6-8-6-4-2.' },
 };
@@ -112,12 +113,12 @@ export async function saveWorkout(s: Session, title: string): Promise<string> {
 }
 
 /** Puts the session in the calendar for one or more athletes, as a planned PT, duo or group session. */
-export async function planSession(s: Session, mode: Mode, title: string, athletes: string[], when: Date): Promise<void> {
+export async function planSession(s: Session, format: string, title: string, athletes: string[], when: Date): Promise<void> {
   const tpl = await saveWorkout(s, title);
   const me = await userId();
   const group = athletes.length > 1 ? crypto.randomUUID() : null;
   const { data: wos, error } = await supabase.from('workouts').insert(athletes.map((id) => ({
-    athlete_id: id, coach_id: me, title: title.slice(0, 120), kind: s.kind ?? kindOf(s), format: mode, group_id: group, scheduled_at: when.toISOString(),
+    athlete_id: id, coach_id: me, title: title.slice(0, 120), kind: s.kind ?? kindOf(s), format: format as Format, group_id: group, scheduled_at: when.toISOString(),
     plan_workout_id: tpl, source: 'coach', planned_minutes: Math.max(1, Math.min(600, Math.round(s.seconds / 60))),
   }))).select('id');
   if (error || !wos?.length) throw new Error('The session could not be planned. Try again.');
