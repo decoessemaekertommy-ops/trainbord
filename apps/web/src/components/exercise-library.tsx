@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/modal';
 import { supabase } from '@/lib/supabase';
 
-type Ex = { id: string; name: string; category: string; tracking: string; equipment: string[]; primary_muscles: string[]; secondary_muscles: string[]; is_unilateral: boolean };
+type Ex = { id: string; name: string; names: { en?: string } | null; category: string; tracking: string; equipment: string[]; primary_muscles: string[]; secondary_muscles: string[]; is_unilateral: boolean };
 
 const CATEGORIES = [['', 'All'], ['upper', 'Upper body'], ['lower', 'Lower body'], ['core', 'Core'], ['full_body', 'Full body'], ['cardio', 'Cardio']] as const;
 const catLabel = (c: string) => CATEGORIES.find(([k]) => k === c)?.[1] ?? c;
@@ -36,7 +36,7 @@ export function ExerciseLibrary() {
   useEffect(() => {
     let live = true;
     (async () => {
-      const cols = 'id, name, category, tracking, equipment, primary_muscles, secondary_muscles, is_unilateral';
+      const cols = 'id, name, names, category, tracking, equipment, primary_muscles, secondary_muscles, is_unilateral';
       const out: Ex[] = [];
       for (let from = 0; ; from += 1000) {   // the API hands out at most 1000 rows at a time
         const { data, error: e } = await supabase.from('exercises').select(cols).order('name').range(from, from + 999);
@@ -61,7 +61,7 @@ export function ExerciseLibrary() {
       (!cat || x.category === cat)
       && (!mus || x.primary_muscles.includes(mus) || x.secondary_muscles.includes(mus))
       && (!eq || x.equipment.some((e) => e.split('|').includes(eq)))
-      && terms.every((t) => words(x.name).includes(t)));
+      && terms.every((t) => words(`${x.name} ${x.names?.en ?? ''}`).includes(t)));   // Dutch name, or the English one
   }, [all, q, cat, mus, eq]);
 
   const reset = (f: () => void) => { f(); setShown(PAGE); };
@@ -70,7 +70,7 @@ export function ExerciseLibrary() {
     <div>
       <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
         <label className="sm:col-span-3"><span className="sr-only">Search exercises</span>
-          <input type="search" value={q} onChange={(e) => reset(() => setQ(e.target.value))} placeholder="Search, e.g. squat, row, plank" className="field" />
+          <input type="search" value={q} onChange={(e) => reset(() => setQ(e.target.value))} placeholder="Search in Dutch or English, e.g. squat, roeien, plank" className="field" />
         </label>
         <div role="group" aria-label="Body part" className="flex flex-wrap gap-1.5 sm:col-span-3">
           {CATEGORIES.map(([k, l]) => (

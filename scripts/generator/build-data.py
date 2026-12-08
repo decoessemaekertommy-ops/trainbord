@@ -3,9 +3,12 @@ apps/web/public/generator.json. Run: node scripts/generator/dump-legacy.mjs && p
 import json, os, sys
 src = sys.argv[1] if len(sys.argv) > 1 else '/tmp/gen/legacy.json'
 d = json.load(open(src))
+# names that stayed English in the first app, in Dutch like the library (migration 20261208160000)
+RENAME = {"Decline sit-up": "Sit-up op een afwaartse bank", "Hyperextension": "Rugstrekken (hyperextension)", "Triceps press": "Tricepspress", "Iron cross stretch": "Iron cross-stretch", "Curtsey squat": "Curtsy squat", "Push-up plus": "Push-up plus (schouderbladen)", "Scapula push-up": "Scapula push-up (schouderbladen)", "Scapula dips": "Scapula dips (schouderbladen)"}
 KEEP = ['n', 'c', 'm', 'f', 'e', 'h', 'q', 'x', 'lvl', 'mu', 'mu2', 'fo', 'g', 'mc', 'own']
 def ex(e):
     o = {k: e[k] for k in KEEP if e.get(k) not in (None, '', [], 0)}
+    o['n'] = RENAME.get(o['n'], o['n'])
     o.setdefault('m', []); o.setdefault('mu', [])
     return o
 out = {
