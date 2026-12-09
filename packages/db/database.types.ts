@@ -2104,6 +2104,42 @@ export type Database = {
         }
         Relationships: []
       }
+      test_results: {
+        Row: {
+          athlete_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          measured_on: string
+          note: string
+          test: string
+          value: number
+          workout_id: string | null
+        }
+        Insert: {
+          athlete_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          measured_on?: string
+          note?: string
+          test: string
+          value: number
+          workout_id?: string | null
+        }
+        Update: {
+          athlete_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          measured_on?: string
+          note?: string
+          test?: string
+          value?: number
+          workout_id?: string | null
+        }
+        Relationships: []
+      }
       training_maxes: {
         Row: {
           athlete_id: string

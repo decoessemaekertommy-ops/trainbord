@@ -19,7 +19,8 @@
     "./classes": "./src/classes.ts",
     "./own": "./src/own.ts",
     "./feedback": "./src/feedback.ts",
-    "./intake": "./src/intake.ts"
+    "./intake": "./src/intake.ts",
+    "./tests": "./src/tests.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

@@ -7,6 +7,8 @@ import { Line, StackedColumns, Stat } from '@/components/charts';
 import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
 import { supabase } from '@/lib/supabase';
+import { TestsCard } from '@/components/test-results';
+import { isoDay } from '@/lib/data';
 
 // Progress of one athlete: the athlete's own (no parameter) or, for a coach, ?c=<coach-athlete link>.
 // Each chart answers one question and keeps its own unit; nothing from different sports is mixed.
@@ -14,7 +16,7 @@ import { supabase } from '@/lib/supabase';
 const WEEKS = 12;
 type W = { id: string; kind: string; at: string; dist: number | null; time: number | null };
 type Pt = { at: string; value: number; name: string };
-type Data = { now: number; name: string; workouts: W[]; e1rm: Pt[]; weight: { at: string; value: number }[] };
+type Data = { now: number; name: string; athlete: string; workouts: W[]; e1rm: Pt[]; weight: { at: string; value: number }[]; waist: { at: string; value: number }[] };
 
 const short = (d: string) => new Date(d.length === 10 ? `${d}T12:00` : d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const long = (d: string) => new Date(d.length === 10 ? `${d}T12:00` : d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' });
@@ -30,6 +32,7 @@ function Progress() {
   const [d, setD] = useState<Data | null>(null);
   const [error, setError] = useState('');
   const [lift, setLift] = useState('');
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -47,7 +50,7 @@ function Progress() {
             .eq('athlete_id', athlete).eq('status', 'completed').gte('scheduled_at', since).limit(1000),
           supabase.from('workout_sets').select('e1rm_kg, completed_at, workout_exercises!inner(exercise_name), workouts!inner(athlete_id, started_at, scheduled_at)')
             .eq('workouts.athlete_id', athlete).eq('completed', true).not('e1rm_kg', 'is', null).limit(3000),
-          supabase.from('body_metrics').select('measured_on, weight_kg').eq('athlete_id', athlete).not('weight_kg', 'is', null).order('measured_on').limit(400),
+          supabase.from('body_metrics').select('measured_on, weight_kg, extra').eq('athlete_id', athlete).order('measured_on').limit(400),
           supabase.from('check_ins').select('week_start, bodyweight_kg').eq('athlete_id', athlete).not('bodyweight_kg', 'is', null).limit(200),
         ]);
         if (wo.error) throw new Error('Your progress could not be loaded. Reload the page to try again.');
@@ -59,12 +62,13 @@ function Progress() {
         }).filter((w) => w.at);
         type SRow = { e1rm_kg: number; completed_at: string | null; workout_exercises: { exercise_name: string }; workouts: { started_at: string | null; scheduled_at: string | null } };
         const e1rm = ((sets.data ?? []) as unknown as SRow[]).map((s) => ({ name: s.workout_exercises.exercise_name, value: Number(s.e1rm_kg), at: s.workouts.started_at ?? s.workouts.scheduled_at ?? s.completed_at ?? '' })).filter((p) => p.at);
-        const weight = [...(bm.data ?? []).map((r) => ({ at: r.measured_on, value: Number(r.weight_kg) })), ...(ci.data ?? []).map((r) => ({ at: r.week_start, value: Number(r.bodyweight_kg) }))];
-        if (live) setD({ now, name, workouts, e1rm, weight });
+        const waist = (bm.data ?? []).map((r) => ({ at: r.measured_on, value: Number((r.extra as { waist_cm?: number } | null)?.waist_cm ?? 0) })).filter((r) => r.value > 0);
+        const weight = [...(bm.data ?? []).filter((r) => r.weight_kg != null).map((r) => ({ at: r.measured_on, value: Number(r.weight_kg) })), ...(ci.data ?? []).map((r) => ({ at: r.week_start, value: Number(r.bodyweight_kg) }))];
+        if (live) setD({ now, name, athlete, workouts, e1rm, weight, waist });
       } catch (e) { if (live) setError(e instanceof Error ? e.message : 'Your progress could not be loaded.'); }
     })();
     return () => { live = false; };
-  }, [link]);
+  }, [link, reload]);
 
   const v = useMemo(() => {
     if (!d) return null;
@@ -135,8 +139,17 @@ function Progress() {
         <Card title="Body weight" sub="From measurements and weekly check-ins.">
           {v.weight.length ? (
             <Line title="Body weight" unit="kg" color="var(--turf)" points={v.weight.map((p) => ({ x: short(p.day), long: long(p.day), y: p.value }))} />
-          ) : <Empty>Add your weight in the weekly check-in to follow it here.</Empty>}
+          ) : <Empty>Add a measurement below, or your weight in the weekly check-in, to follow it here.</Empty>}
+          {d.waist.length > 1 && (
+            <div className="mt-6">
+              <h3 className="text-lg">Waist</h3>
+              <Line title="Waist" unit="cm" color="var(--lane)" points={d.waist.map((p) => ({ x: short(p.at), long: long(p.at), y: p.value }))} />
+            </div>
+          )}
+          <Measure athleteId={d.athlete} onSaved={() => setReload((x) => x + 1)} />
         </Card>
+
+        <TestsCard athleteId={d.athlete} />
       </div>
     </>
   );
@@ -154,3 +167,32 @@ function Card({ title, sub, action, children }: { title: string; sub: string; ac
   );
 }
 const Empty = ({ children }: { children: React.ReactNode }) => <p className="mt-6 rounded-md border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{children}</p>;
+
+/** Add a body measurement: weight and waist; either is enough. */
+function Measure({ athleteId, onSaved }: { athleteId: string; onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [kg, setKg] = useState('');
+  const [waist, setWaist] = useState('');
+  const [state, setState] = useState('');
+  const num = (t: string) => (t.trim() ? Number(t.replace(',', '.')) : null);
+  async function save() {
+    const w = num(kg), c = num(waist);
+    if (w == null && c == null) return setState('Fill in your weight, your waist or both.');
+    if (w != null && !(w >= 20 && w <= 400)) return setState('Weight is between 20 and 400 kg.');
+    if (c != null && !(c >= 30 && c <= 250)) return setState('Waist is between 30 and 250 cm.');
+    setState('Saving…');
+    const { error } = await supabase.from('body_metrics').insert({ athlete_id: athleteId, measured_on: isoDay(new Date()), weight_kg: w, extra: c != null ? { waist_cm: c } : {} });
+    if (error) return setState('Not saved. Try again.');
+    setKg(''); setWaist(''); setOpen(false); setState(''); onSaved();
+  }
+  if (!open) return <button onClick={() => setOpen(true)} className="mt-5 text-sm font-semibold underline underline-offset-4">Add a measurement</button>;
+  return (
+    <form action={save} className="mt-5 flex flex-wrap items-end gap-3">
+      <label className="block"><span className="mb-1 block text-sm font-semibold">Weight (kg)</span><input value={kg} onChange={(e) => setKg(e.target.value)} inputMode="decimal" className="field min-h-10 w-28" /></label>
+      <label className="block"><span className="mb-1 block text-sm font-semibold">Waist (cm)</span><input value={waist} onChange={(e) => setWaist(e.target.value)} inputMode="decimal" className="field min-h-10 w-28" /></label>
+      <button className="btn btn-primary min-h-10">Save</button>
+      <button type="button" onClick={() => setOpen(false)} className="btn btn-quiet min-h-10">Cancel</button>
+      <span className="w-full text-sm text-muted" aria-live="polite">{state}</span>
+    </form>
+  );
+}

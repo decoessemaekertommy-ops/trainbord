@@ -8,6 +8,9 @@ import { type Kind, formatLabel, fullName, kindBorder, kinds } from '@/lib/data'
 import { useRole } from '@/lib/role';
 import { supabase } from '@/lib/supabase';
 import { SessionFeedback } from '@/components/session-feedback';
+import { TestResultField } from '@/components/test-results';
+import { testFor } from '@trainbord/core/tests';
+import { isoDay } from '@/lib/data';
 import { DoneToggle, type LoggedSet, SetLogger } from './logger';
 
 // One session, readable at a glance: what, when, for whom, from which program, and per exercise the
@@ -171,6 +174,9 @@ function Workout() {
                         suggestion={sugg.get(e.id)?.sug ?? null} last={sugg.get(e.id)?.last} onLogged={started} onOneRm={saveOneRm}
                         onRest={(sec) => setRest({ end: Date.now() + sec * 1000, total: sec })} />
                     : <DoneToggle workoutId={w.id} exId={e.id} target={e.target} sets={e.workout_sets} onLogged={started} />}
+                  {!e.skipped && testFor(e.exercise_name) && (
+                    <TestResultField t={testFor(e.exercise_name)!} workoutId={w.id} athleteId={w.athlete_id} day={isoDay(new Date(w.started_at ?? w.scheduled_at ?? Date.now()))} />
+                  )}
                   {w.status !== 'completed' && (
                     <button onClick={() => skip(e, !e.skipped)} className="mt-3 block text-sm text-muted underline underline-offset-4 hover:text-ink print:hidden">
                       {e.skipped ? 'Undo skip' : 'Skip exercise'}
