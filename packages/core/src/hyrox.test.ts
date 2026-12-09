@@ -110,3 +110,10 @@ test('one treadmill and two rowers for six: three machines, three without', () =
   assert.match(r.cue, /1 op de loopband, 2 op de roeitoestellen en 3 high knees/);
   assert.deepEqual(r.use, ['loopband', 'roei']);
 });
+
+test('enough machines when mixed: no shortage, just split the group', () => {
+  const o: HyroxOptions = { ...gym, mode: 'group', people: 6, space: 'klein', type: 'intervals', mats: { matten: 1, wb: 1, loopband: 3, fiets: 3 } };
+  const r = generateHyrox(o, data, 1).blocks[0].items.find((i) => i.slot === 'hx:run')!;
+  assert.doesNotMatch(r.cue, /Niet genoeg/);
+  assert.match(r.cue, /Verdeel de groep over de toestellen: 3 op de loopbanden en 3 op de air bikes/);
+});

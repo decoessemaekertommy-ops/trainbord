@@ -129,7 +129,7 @@ function run(o: HyroxOptions, meters: number, at = together(o)): Item {
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} en ${parts[parts.length - 1]}` : parts[0];
   const name = machines[0][0] === 'loopband' ? `Loopband ${meters} m of vervanger` : `${machines.map(([, n]) => n[0].toUpperCase() + n.slice(1)).join(' / ')}${left > 0 ? ' of high knees' : ''} in plaats van lopen`;
   return { ...blank(), name, dose: machines[0][0] === 'loopband' ? `${meters} m of ${mins}` : mins,
-    cue: `Niet genoeg toestellen voor ${at} tegelijk: ${list}, allemaal even lang (${mins}) op looptempo. Wissel elke ronde wie op welk toestel staat.`,
+    cue: `${left > 0 ? `Niet genoeg toestellen voor ${at} tegelijk` : 'Verdeel de groep over de toestellen'}: ${list}, allemaal even lang (${mins}) op looptempo. Wissel elke ronde wie op welk toestel staat.`,
     slot: 'hx:run', use: used, est: sec };
 }
 const blank = (): Item => ({ name: '', cue: '', easier: '', harder: '', dose: '', reps: null, perSide: false, cal: false, slot: '', use: [] });
