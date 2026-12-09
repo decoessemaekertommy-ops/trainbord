@@ -82,3 +82,30 @@ test('rounds: a simulation adds the missing race station in its place, circuits 
   const k = generateHyrox({ ...gym, type: 'strength' }, data, 1);
   assert.match(addRound(k, { ...gym, type: 'strength' }, 0).blocks[0].items[0].dose, /^5 ×/);
 });
+
+test('one treadmill is one runner: a group shares it out and swaps every round', () => {
+  const fit: HyroxOptions = { ...gym, mode: 'group', people: 6, space: 'fitness', mats: { loopband: 1, kb: 6, db: 6, matten: 6 } };
+  for (const type of ['compromised', 'simulation', 'intervals'] as HyroxType[]) for (let seed = 1; seed <= 4; seed++) {
+    const s = generateHyrox({ ...fit, type }, data, seed);
+    const runs = s.blocks[0].items.filter((i) => i.slot === 'hx:run');
+    assert.ok(runs.length > 0);
+    for (const r of runs) {
+      assert.doesNotMatch(r.name, /^Loopband \d/, `${type}: everyone on one treadmill`);
+      assert.match(r.name, /^Loopband of high knees/);
+      assert.match(r.cue, /1 op de loopband, 5 high knees ter plaatse\. Wissel elke ronde/);
+    }
+    assert.ok(s.warnings.some((w) => w.startsWith('1 loopband voor 6 lopers')), type);
+  }
+  // enough machines together: the treadmill, rowers and bikes, nobody in place
+  const mixed = generateHyrox({ ...fit, mats: { ...fit.mats, roei: 3, fiets: 2 } }, data, 2).blocks[0].items.find((i) => i.slot === 'hx:run')!;
+  assert.equal(mixed.name, 'Loopband, roeier of air bike');
+  assert.match(mixed.cue, /1 op de loopband, 3 op de roeier, 2 op de air bike\./);
+  // one treadmill each: everyone on a treadmill
+  assert.match(generateHyrox({ ...fit, mats: { ...fit.mats, loopband: 6 } }, data, 2).blocks[0].items[0].name, /^Loopband \d+ m$/);
+  // alone, one treadmill is enough; a duo on one treadmill shares it
+  assert.match(generateHyrox({ ...fit, mode: 'pt', people: 1 }, data, 2).blocks[0].items[0].name, /^Loopband/);
+  assert.match(generateHyrox({ ...fit, mode: 'duo', people: 2 }, data, 2).blocks[0].items[0].cue, /1 op de loopband, 1 high knees/);
+  // added rounds follow the same rule
+  const s = generateHyrox({ ...fit, type: 'compromised' }, data, 5);
+  assert.match(addRound(s, { ...fit, type: 'compromised' }, 0).blocks[0].items.at(-2)!.name, /^Loopband of high knees/);
+});
