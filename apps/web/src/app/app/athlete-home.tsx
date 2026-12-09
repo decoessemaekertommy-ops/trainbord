@@ -17,6 +17,7 @@ import { myAthleteId } from '@/lib/nutrition';
 import { type Linked, type PlanWorkout, planProgramWorkout, sessionFor, skipProgramWorkout, skipSession, startProgramWorkout, suggestedDay } from '@/lib/program';
 import { PlanTimeDialog } from './plan-time';
 import { supabase } from '@/lib/supabase';
+import { IntakeCard } from '@/components/intake-card';
 
 type Coach = { link: string; name: string };
 type Session = { id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number; status: string };
@@ -228,6 +229,8 @@ export function AthleteHome() {
         {!today.length && upcoming[0] && <p className="mt-2 text-sm text-ground/70">Next up: {upcoming[0].title}, {upcoming[0].at ? `${day(upcoming[0].at)} at ${time(upcoming[0].at)}` : dayOnly(upcoming[0].day)}</p>}
         {!coach && !prog.length && <p className="mt-2 text-sm text-ground/70">No program yet. <Link href="/app/programs" className="font-semibold text-volt underline underline-offset-4">Choose a program</Link> to train on your own, or open the invite link from your coach.</p>}
       </section>
+
+      <IntakeCard athleteId={d.me} />
 
       {timing && <PlanTimeDialog title={timing.title} sub={timing.sub} initial={timing.initial} onClose={() => setTiming(null)}
         onSave={async (when) => { await timing.save(when); setTiming(null); setV((x) => x + 1); }} />}

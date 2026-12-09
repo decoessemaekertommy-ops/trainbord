@@ -18,7 +18,8 @@
     "./hyrox": "./src/hyrox.ts",
     "./classes": "./src/classes.ts",
     "./own": "./src/own.ts",
-    "./feedback": "./src/feedback.ts"
+    "./feedback": "./src/feedback.ts",
+    "./intake": "./src/intake.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

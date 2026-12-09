@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { SportProfileForm } from '@/components/sport-profile';
+import { type Screening, ScreeningSummary } from '@/components/health-screening';
+import { ProgramSuggestions } from '@/components/program-suggestions';
 import { type Kind, kindBar } from '@/lib/data';
 import { SPORT_COLUMNS, type SportProfile, daysLabel, equipmentLabel, levelLabel, sportLabel } from '@/lib/sport';
 import { supabase } from '@/lib/supabase';
@@ -19,7 +21,7 @@ type Assign = { id: string; plan_id: string; start_date: string; plans: { title:
 type PW = { id: string; plan_id: string; week: number; day: number | null; position: number; title: string };
 type CheckIn = { week_start: string; submitted_at: string | null; sleep_quality: number | null; energy: number | null; stress: number | null; soreness: number | null; motivation: number | null; struggles: string };
 type Rec = { exercise_name: string; metric: string; value: number; achieved_at: string };
-type Data = { now: number; link: Link_; upcoming: Session[]; recent: Session[]; assigns: Assign[]; pws: PW[]; links: { plan_workout_id: string | null; status: string }[]; checkin: CheckIn | null; records: Rec[] };
+type Data = { now: number; link: Link_; upcoming: Session[]; recent: Session[]; assigns: Assign[]; pws: PW[]; links: { plan_workout_id: string | null; status: string }[]; checkin: CheckIn | null; records: Rec[]; screening: Screening };
 
 export default function Page() {
   return <Suspense fallback={<p className="text-muted">Loading athlete…</p>}><AthleteView /></Suspense>;
@@ -40,19 +42,20 @@ function AthleteView() {
       if (error || !link?.athletes) return setError('This athlete could not be found.');
       const a = (link as unknown as Link_).athletes.id;
       const now = new Date().toISOString();
-      const [up, rec, as, ci, pr, ln] = await Promise.all([
+      const [up, rec, as, ci, pr, ln, hs] = await Promise.all([
         supabase.from('workouts').select('id, title, kind, status, scheduled_at, planned_minutes').eq('athlete_id', a).eq('status', 'planned').gte('scheduled_at', now).order('scheduled_at').limit(5),
         supabase.from('workouts').select('id, title, kind, status, scheduled_at, planned_minutes, rpe, feeling, pain_area, pain_level').eq('athlete_id', a).in('status', ['completed', 'skipped']).order('scheduled_at', { ascending: false }).limit(6),
         supabase.from('plan_assignments').select('id, plan_id, start_date, plans(title, duration_weeks)').eq('athlete_id', a).eq('status', 'active'),
         supabase.from('check_ins').select('week_start, submitted_at, sleep_quality, energy, stress, soreness, motivation, struggles').eq('coach_athlete_id', id).order('week_start', { ascending: false }).limit(1).maybeSingle(),
         supabase.from('personal_records').select('exercise_name, metric, value, achieved_at').eq('athlete_id', a).eq('metric', 'e1rm').order('achieved_at', { ascending: false }).limit(40),
         supabase.from('workouts').select('plan_workout_id, status').eq('athlete_id', a).not('plan_workout_id', 'is', null),
+        supabase.from('health_screenings').select('answers, any_yes, doctor_ok, note, completed_at').eq('athlete_id', a).maybeSingle(),
       ]);
       const assigns = (as.data ?? []) as unknown as Assign[];
       const pws = assigns.length ? ((await supabase.from('plan_workouts').select('id, plan_id, week, day, position, title').in('plan_id', assigns.map((x) => x.plan_id))).data ?? []) as PW[] : [];
       const seen = new Set<string>();
       const records = ((pr.data ?? []) as Rec[]).filter((r) => !seen.has(r.exercise_name) && !!seen.add(r.exercise_name)).slice(0, 6);
-      if (live) setD({ now: Date.now(), link: link as unknown as Link_, upcoming: (up.data ?? []) as Session[], recent: (rec.data ?? []) as Session[], assigns, pws: pws.sort(byProgramOrder), links: ln.data ?? [], checkin: (ci.data as CheckIn | null) ?? null, records });
+      if (live) setD({ now: Date.now(), link: link as unknown as Link_, upcoming: (up.data ?? []) as Session[], recent: (rec.data ?? []) as Session[], assigns, pws: pws.sort(byProgramOrder), links: ln.data ?? [], checkin: (ci.data as CheckIn | null) ?? null, records, screening: (hs.data as unknown as Screening) ?? null });
     })();
     return () => { live = false; };
   }, [id]);
@@ -143,6 +146,21 @@ function AthleteView() {
                 </>
               )}
             </div>
+          </section>
+
+          <section aria-labelledby="h-hs">
+            <h2 id="h-hs" className="text-[28px]">Health check</h2>
+            <div className="mt-4 rounded-lg border border-line bg-surface p-5">
+              <ScreeningSummary s={d.screening} />
+              {!d.screening && a.user_id && <p className="mt-2 text-sm text-muted">{a.first_name} fills it in under Get started on their home screen.</p>}
+              {d.screening?.any_yes && !d.screening.doctor_ok && <p className="mt-3 text-sm">Ask {a.first_name} to talk to their doctor before training harder. A yes is a reason to check, not a diagnosis.</p>}
+            </div>
+          </section>
+
+          <section aria-labelledby="h-sug">
+            <h2 id="h-sug" className="text-[28px]">Programs that fit</h2>
+            <p className="mt-1 mb-4 text-sm text-muted">From the catalogue, by sport, goal, level and training days.</p>
+            <ProgramSuggestions profile={a} coach />
           </section>
 
           <section aria-labelledby="h-ci">

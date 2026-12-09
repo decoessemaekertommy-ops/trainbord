@@ -1048,6 +1048,44 @@ export type Database = {
         Update: { active_kcal?: number | null; athlete_id?: string; day?: string; hrv_ms?: number | null; provider?: string; resting_hr?: number | null; sleep_minutes?: number | null; steps?: number | null; updated_at?: string }
         Relationships: []
       }
+      health_screenings: {
+        Row: {
+          answers: Json
+          any_yes: boolean
+          athlete_id: string
+          completed_at: string
+          doctor_ok: boolean
+          note: string
+          updated_at: string
+        }
+        Insert: {
+          answers: Json
+          any_yes?: boolean
+          athlete_id: string
+          completed_at?: string
+          doctor_ok?: boolean
+          note?: string
+          updated_at?: string
+        }
+        Update: {
+          answers?: Json
+          any_yes?: boolean
+          athlete_id?: string
+          completed_at?: string
+          doctor_ok?: boolean
+          note?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_screenings_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: true
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       health_workouts: {
         Row: { athlete_id: string; avg_hr: number | null; created_at: string; distance_m: number | null; ended_at: string; external_id: string; id: string; kcal: number | null; matched: boolean; max_hr: number | null; provider: string; source_name: string; sport: string; started_at: string; workout_id: string | null }
         Insert: { athlete_id: string; avg_hr?: number | null; created_at?: string; distance_m?: number | null; ended_at: string; external_id: string; id?: string; kcal?: number | null; matched?: boolean; max_hr?: number | null; provider: string; source_name?: string; sport: string; started_at: string; workout_id?: string | null }
