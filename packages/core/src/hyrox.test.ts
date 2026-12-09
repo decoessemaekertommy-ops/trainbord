@@ -109,3 +109,9 @@ test('at most four blocks, and no extra blocks means one block as before', () =>
   assert.equal(one.blocks.length, 1);
   assert.equal(one.blocks[0].title, undefined);
 });
+
+test('too many blocks for a short main part: a warning says the session gets longer', () => {
+  const short = generateHyrox({ ...gym, core: 20, extra: ['engine', 'strength', 'intervals'] }, data, 1);
+  assert.ok(short.warnings.some((w) => /Te weinig tijd voor 4 blokken/.test(w)), short.warnings.join(' | '));
+  assert.ok(!generateHyrox({ ...gym, core: 60, extra: ['engine'] }, data, 1).warnings.some((w) => /Te weinig tijd/.test(w)));
+});

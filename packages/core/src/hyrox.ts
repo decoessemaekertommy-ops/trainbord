@@ -137,6 +137,7 @@ export function generateHyrox(o: HyroxOptions, data: GenData, seed: number): Ses
   const usable = STATIONS.filter((st) => options(st, o).length && !(hits(st.x, o.injuries) && options(st, o).length < 2));
   const start = Math.floor(rand() * usable.length);
   const warnings: string[] = [];
+  if (types.length > 1 && (total - (types.length - 1) * BLOCK_GAP) / types.length < 5 * 60) warnings.push(`Te weinig tijd voor ${types.length} blokken: elk blok duurt minstens 5 min, dus de sessie wordt langer. Verhoog de hoofdtijd of verwijder een blok.`);
   if (SPACES[o.space].lv < 2 && !o.mats.loopband && !o.mats.piste) warnings.push('Geen ruimte om te lopen: het lopen wordt vervangen door air bike, roeien of high knees.');
   let blocks: Block[] = types.map((type, k) => {
     const from = (start + k * 3) % Math.max(1, usable.length);   // every block starts at another station
