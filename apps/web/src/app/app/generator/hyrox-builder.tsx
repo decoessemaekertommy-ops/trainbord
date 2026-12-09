@@ -1,6 +1,6 @@
 'use client';
 import { type Level, type Mode, type Session, type Space } from '@trainbord/core/generator';
-import { HYROX_TYPES, type HyroxOptions, type HyroxType, addRound, generateHyrox, removeRound, roundsOf, swapHyrox } from '@trainbord/core/hyrox';
+import { HYROX_TYPES, type HyroxOptions, type HyroxType, MAX_HYROX_BLOCKS, addRound, generateHyrox, hyroxTypes, removeRound, roundsOf, swapHyrox } from '@trainbord/core/hyrox';
 import { MATERIALS } from '@trainbord/core/materials';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -61,19 +61,7 @@ export function HyroxBuilder() {
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
         <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label="Settings" className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
-          <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">Session</legend>
-            <ul className="space-y-1.5">
-              {(Object.keys(HYROX_TYPES) as HyroxType[]).map((t) => (
-                <li key={t}>
-                  <label className={`flex cursor-pointer gap-3 rounded-md border px-3 py-2.5 ${o.type === t ? 'border-ink bg-raised' : 'border-line hover:border-muted'}`}>
-                    <input type="radio" name="type" checked={o.type === t} onChange={() => set({ type: t })} className="mt-1 size-4 accent-[var(--ember)]" />
-                    <span><span className="block text-sm font-semibold">{HYROX_TYPES[t].n}</span><span className="block text-xs text-muted">{HYROX_TYPES[t].d}</span></span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </fieldset>
+          <BlocksField types={hyroxTypes(o)} set={(types) => set({ type: types[0], types })} />
           <Seg label="Who" value={o.mode} options={WHO} set={(m) => set({ mode: m, people: m === 'pt' ? 1 : m === 'duo' ? 2 : Math.max(3, o.people) })} />
           {o.mode === 'group' && (
             <label className="block"><span className="mb-1.5 block text-sm font-semibold">People</span>
@@ -122,6 +110,44 @@ export function HyroxBuilder() {
       {timer && s && <Timer s={s} o={opts} onClose={() => setTimer(false)} />}
       {dialog && s && <SaveDialog kind={dialog} s={s} mode={o.mode} onClose={() => setDialog(null)} onDone={(t) => { setDialog(null); setNote(t); }} />}
     </>
+  );
+}
+
+/** The blocks of the session: one or more kinds of Hyrox work, in order. */
+function BlocksField({ types, set }: { types: HyroxType[]; set: (t: HyroxType[]) => void }) {
+  const all = Object.keys(HYROX_TYPES) as HyroxType[];
+  const change = (i: number, t: HyroxType) => set(types.map((x, j) => (j === i ? t : x)));
+  const move = (i: number, d: number) => { const n = [...types]; [n[i], n[i + d]] = [n[i + d], n[i]]; set(n); };
+  const next = () => all.find((t) => !types.includes(t)) ?? all[0];
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-sm font-semibold">Blocks <span className="font-normal text-muted">· {types.length}</span></legend>
+      <ol className="space-y-2">
+        {types.map((t, i) => (
+          <li key={i} className="rounded-md border border-line px-3 py-2.5">
+            <div className="flex items-center gap-2">
+              <span className="w-5 shrink-0 text-sm font-semibold tabular-nums">{i + 1}</span>
+              <label className="min-w-0 flex-1"><span className="sr-only">Block {i + 1}</span>
+                <select value={t} onChange={(e) => change(i, e.target.value as HyroxType)} className="field w-full">
+                  {all.map((k) => <option key={k} value={k}>{HYROX_TYPES[k].n}</option>)}
+                </select></label>
+              {types.length > 1 && (
+                <>
+                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move block ${i + 1} up`} className="btn btn-quiet min-h-9 px-2 text-sm disabled:opacity-30">↑</button>
+                  <button type="button" onClick={() => move(i, 1)} disabled={i === types.length - 1} aria-label={`Move block ${i + 1} down`} className="btn btn-quiet min-h-9 px-2 text-sm disabled:opacity-30">↓</button>
+                  <button type="button" onClick={() => set(types.filter((_, j) => j !== i))} aria-label={`Remove block ${i + 1}`} className="btn btn-quiet min-h-9 px-2 text-sm">×</button>
+                </>
+              )}
+            </div>
+            <p className="mt-1.5 text-xs text-muted">{HYROX_TYPES[t].d}</p>
+          </li>
+        ))}
+      </ol>
+      {types.length < MAX_HYROX_BLOCKS && (
+        <button type="button" onClick={() => set([...types, next()])} className="btn btn-quiet mt-2 min-h-9 px-3 text-sm">+ Add block</button>
+      )}
+      {types.length > 1 && <p className="mt-1.5 text-xs text-muted">The main part is split over the blocks, with a 2 min break in between.</p>}
+    </fieldset>
   );
 }
 
