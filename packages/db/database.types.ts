@@ -1342,6 +1342,33 @@ export type Database = {
           },
         ]
       }
+      pass_uses: {
+        Row: {
+          created_by: string | null
+          id: string
+          note: string
+          pass_id: string
+          used_at: string
+          workout_id: string | null
+        }
+        Insert: {
+          created_by?: string | null
+          id?: string
+          note?: string
+          pass_id: string
+          used_at?: string
+          workout_id?: string | null
+        }
+        Update: {
+          created_by?: string | null
+          id?: string
+          note?: string
+          pass_id?: string
+          used_at?: string
+          workout_id?: string | null
+        }
+        Relationships: []
+      }
       personal_records: {
         Row: {
           achieved_at: string
@@ -1840,6 +1867,42 @@ export type Database = {
           saved_at?: string
           snapshot?: string
           trainer_id?: string
+        }
+        Relationships: []
+      }
+      session_passes: {
+        Row: {
+          athlete_id: string
+          coach_id: string
+          created_at: string
+          id: string
+          kind: string
+          note: string
+          total: number
+          used: number
+          valid_until: string | null
+        }
+        Insert: {
+          athlete_id: string
+          coach_id?: string
+          created_at?: string
+          id?: string
+          kind: string
+          note?: string
+          total: number
+          used?: number
+          valid_until?: string | null
+        }
+        Update: {
+          athlete_id?: string
+          coach_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string
+          total?: number
+          used?: number
+          valid_until?: string | null
         }
         Relationships: []
       }
@@ -2557,6 +2620,14 @@ export type Database = {
     Functions: {
       accept_client_invite: { Args: { p_token: string }; Returns: Json }
       accept_coach_invite: { Args: { p_token: string }; Returns: string }
+      use_pass_credit: {
+        Args: { p_pass: string; p_note?: string }
+        Returns: Json
+      }
+      return_pass_credit: {
+        Args: { p_use: string }
+        Returns: Json
+      }
       book_class: { Args: { p_class: string }; Returns: Json }
       news_mix: {
         Args: { p_lang?: string; p_offset?: number; p_limit?: number }

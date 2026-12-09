@@ -18,6 +18,7 @@ import { type Linked, type PlanWorkout, planProgramWorkout, sessionFor, skipProg
 import { PlanTimeDialog } from './plan-time';
 import { supabase } from '@/lib/supabase';
 import { IntakeCard } from '@/components/intake-card';
+import { MyPasses } from '@/components/session-passes';
 
 type Coach = { link: string; name: string };
 type Session = { id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number; status: string };
@@ -271,6 +272,7 @@ export function AthleteHome() {
           )}
 
           <Recovery athleteId={d.me} today={d.readiness} done={d.done} />
+          <MyPasses athleteId={d.me} />
 
           {d.noProfile && (
             <section className="rounded-lg border border-line bg-surface p-5">

@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { SportProfileForm } from '@/components/sport-profile';
 import { type Screening, ScreeningSummary } from '@/components/health-screening';
 import { ProgramSuggestions } from '@/components/program-suggestions';
+import { CoachPasses } from '@/components/session-passes';
 import { type Kind, kindBar } from '@/lib/data';
 import { SPORT_COLUMNS, type SportProfile, daysLabel, equipmentLabel, levelLabel, sportLabel } from '@/lib/sport';
 import { supabase } from '@/lib/supabase';
@@ -146,6 +147,11 @@ function AthleteView() {
                 </>
               )}
             </div>
+          </section>
+
+          <section aria-labelledby="h-passes">
+            <h2 id="h-passes" className="text-[28px]">Session passes</h2>
+            <div className="mt-4"><CoachPasses athleteId={a.id} name={a.first_name} /></div>
           </section>
 
           <section aria-labelledby="h-hs">
