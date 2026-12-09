@@ -1,6 +1,6 @@
-:HL["/trainbord/v2/_next/static/chunks/3h8csack6on58.css","style"]
+:HL["/trainbord/v2/_next/static/chunks/0f_myp0m2-kdk.css","style"]
 :HL["/trainbord/v2/_next/static/media/geist_latin_wght_normal-s.p.20f3xrkj613ah.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/trainbord/v2/_next/static/media/newsreader_latin_opsz_normal-s.p.0dc79pquxokce.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"news","h":96,"c":"$Q2"}]]
-0:{"b":"EXHScoLOVx_qIRjy62swC","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"HllEpT1DF6rw5qNTulvhK","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

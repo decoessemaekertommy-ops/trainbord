@@ -9,6 +9,7 @@ import { useRole } from '@/lib/role';
 import { supabase } from '@/lib/supabase';
 import { SessionFeedback } from '@/components/session-feedback';
 import { TestResultField } from '@/components/test-results';
+import { TechniqueVideos } from '@/components/technique-videos';
 import { testFor } from '@trainbord/core/tests';
 import { isoDay } from '@/lib/data';
 import { DoneToggle, type LoggedSet, SetLogger } from './logger';
@@ -193,6 +194,8 @@ function Workout() {
         <SessionFeedback key={`fb-${w.id}-${loads}`} id={w.id} canEdit={!coach} asked
           initial={{ rpe: w.rpe == null ? null : Number(w.rpe), feeling: w.feeling, pain_area: w.pain_area, pain_level: w.pain_level }} />
       )}
+
+      <TechniqueVideos workoutId={w.id} athleteId={w.athlete_id} coach={coach} exercises={[...new Set(ex.filter((e) => !e.skipped).map((e) => e.exercise_name))]} />
 
       <Notes key={`${w.id}-${loads}`} id={w.id} initial={w.notes} />
 

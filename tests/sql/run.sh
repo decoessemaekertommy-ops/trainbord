@@ -16,6 +16,7 @@ for f in supabase/migrations/*.sql; do
     seeded=1
   fi
   [[ "$f" == *_cron.sql ]] && continue   # pg_cron / pg_net only exist on Supabase
+  [[ "$f" == *_storage.sql ]] && continue   # so does Storage
   $P -f "$f"
 done
 $P -c "select count(*) as library_exercises from public.exercises where owner_id is null"

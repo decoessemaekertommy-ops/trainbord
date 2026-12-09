@@ -16,7 +16,8 @@ type Row = {
   days: { day: string; score: number | null }[];            // oldest first, 7 days ending today
   program: { title: string; done: number; behind: number; total: number; left: number | null } | null;
   fb: FeedbackFlags;
-  screenYes: boolean;   // health check with a yes and no doctor's OK yet
+  screenYes: boolean;
+  videos: number;   // technique videos waiting for feedback   // health check with a yes and no doctor's OK yet
   checkIn: boolean;
   last: string | null;                                       // iso time of the last completed session
   watch: { sleep_minutes: number | null; resting_hr: number | null; hrv_ms: number | null } | null;   // newest day from the watch
@@ -48,13 +49,14 @@ export function CoachOverview() {
       if (!athletes.length) { if (live) setRows([]); return; }
       const ids = athletes.map((a) => a.athlete);
       const days = lastDays(7);
-      const [ready, assigns, checks, sessions, watch, screens] = await Promise.all([
+      const [ready, assigns, checks, sessions, watch, screens, vids] = await Promise.all([
         supabase.from('readiness').select('athlete_id, day, sleep_hours, sleep_quality, energy, soreness, stress').in('athlete_id', ids).gte('day', days[0]),
         supabase.from('plan_assignments').select('id, athlete_id, plan_id, start_date, plans(title, duration_weeks)').in('athlete_id', ids).eq('status', 'active').order('start_date', { ascending: false }),
         supabase.from('check_ins').select('coach_athlete_id').in('coach_athlete_id', athletes.map((a) => a.link)).eq('week_start', weekStart(new Date())).not('submitted_at', 'is', null),
         supabase.from('workouts').select('athlete_id, scheduled_at, ended_at, rpe, feeling, pain_area, pain_level').in('athlete_id', ids).eq('status', 'completed').order('scheduled_at', { ascending: false }).limit(500),
         supabase.from('health_daily').select('athlete_id, day, sleep_minutes, resting_hr, hrv_ms').in('athlete_id', ids).gte('day', days[5]).order('day', { ascending: false }),
         supabase.from('health_screenings').select('athlete_id').in('athlete_id', ids).eq('any_yes', true).eq('doctor_ok', false),
+        supabase.from('workout_videos').select('athlete_id').in('athlete_id', ids).eq('coach_comment', ''),
       ]);
       const as = assigns.data ?? [];
       const [pws, linked] = as.length ? await Promise.all([
@@ -79,7 +81,7 @@ export function CoachOverview() {
         return {
           link: a.link, name: a.name,
           days: days.map((d) => { const r = mine.find((m) => m.day === d); return { day: d, score: r ? readinessScore(r) : null }; }),
-          program, fb, screenYes: (screens.data ?? []).some((x) => x.athlete_id === a.athlete), checkIn: checked.has(a.link), last: last ? (last.ended_at ?? last.scheduled_at) : null,
+          program, fb, screenYes: (screens.data ?? []).some((x) => x.athlete_id === a.athlete), videos: (vids.data ?? []).filter((x) => x.athlete_id === a.athlete).length, checkIn: checked.has(a.link), last: last ? (last.ended_at ?? last.scheduled_at) : null,
           watch: (watch.data ?? []).find((h) => h.athlete_id === a.athlete) ?? null,
         };
       });
@@ -169,6 +171,7 @@ function flagsOf(r: Row): string[] {
     r.program && r.program.behind > 0 && `${r.program.behind} workout${r.program.behind === 1 ? '' : 's'} behind`,
     idle != null && idle >= 7 && `No training for ${idle} days`,
     r.screenYes && 'Health check: a yes, no doctor\u2019s OK yet',
+    r.videos > 0 && `${r.videos} technique video${r.videos === 1 ? '' : 's'} to watch`,
     r.fb.pain && `Pain: ${r.fb.pain.area.toLowerCase()} ${r.fb.pain.level}/10`,
     r.fb.lighterWeek && `Very hard ${r.fb.hardStreak}× in a row: plan a lighter week?`,
     r.fb.lowFeeling >= 2 && `Felt bad ${r.fb.lowFeeling}× this week`,
@@ -181,6 +184,6 @@ function attention(r: Row): number {
   const today = r.days[r.days.length - 1].score, idle = idleDays(r) ?? 0;
   const pain = r.fb.pain ? (r.fb.pain.level >= 5 ? 5 : 3) : 0;
   const ending = r.program?.left != null && r.program.left >= 0 && r.program.left <= 7 ? 1 : 0;
-  return pain + (r.screenYes ? 3 : 0) + (today != null && today < LOW ? 4 : 0) + Math.min(3, r.program?.behind ?? 0) + (idle >= 7 ? 2 : 0) + (r.fb.lighterWeek ? 2 : 0)
+  return pain + (r.screenYes ? 3 : 0) + (r.videos ? 1.5 : 0) + (today != null && today < LOW ? 4 : 0) + Math.min(3, r.program?.behind ?? 0) + (idle >= 7 ? 2 : 0) + (r.fb.lighterWeek ? 2 : 0)
     + (r.fb.lowFeeling >= 2 ? 1 : 0) + ending + (r.checkIn ? 0 : 0.5);
 }

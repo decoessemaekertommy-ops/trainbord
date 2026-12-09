@@ -2208,6 +2208,45 @@ export type Database = {
           },
         ]
       }
+      workout_videos: {
+        Row: {
+          athlete_id: string
+          coach_comment: string
+          commented_at: string | null
+          created_at: string
+          created_by: string | null
+          exercise_name: string
+          id: string
+          note: string
+          path: string
+          workout_id: string
+        }
+        Insert: {
+          athlete_id: string
+          coach_comment?: string
+          commented_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          exercise_name?: string
+          id?: string
+          note?: string
+          path: string
+          workout_id: string
+        }
+        Update: {
+          athlete_id?: string
+          coach_comment?: string
+          commented_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          exercise_name?: string
+          id?: string
+          note?: string
+          path?: string
+          workout_id?: string
+        }
+        Relationships: []
+      }
       workout_exercises: {
         Row: {
           exercise_id: string | null
