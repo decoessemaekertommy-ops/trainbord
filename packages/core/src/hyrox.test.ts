@@ -82,3 +82,34 @@ test('rounds: a simulation adds the missing race station in its place, circuits 
   const k = generateHyrox({ ...gym, type: 'strength' }, data, 1);
   assert.match(addRound(k, { ...gym, type: 'strength' }, 0).blocks[0].items[0].dose, /^5 ×/);
 });
+
+test('several blocks: one block per chosen kind, in order, sharing the time', () => {
+  const s = generateHyrox({ ...gym, core: 60, types: ['compromised', 'strength', 'intervals'] }, data, 2);
+  assert.deepEqual(s.blocks.map((b) => b.hyrox?.type), ['compromised', 'strength', 'intervals']);
+  assert.deepEqual(s.blocks.map((b) => b.title?.replace(/ ·.*/, '')), ['Block 1', 'Block 2', 'Block 3']);
+  assert.ok(Math.abs(s.coreSeconds - 60 * 60) < 8 * 60, `core ${Math.round(s.coreSeconds / 60)} min`);
+  assert.ok(s.title.includes(' + '));
+  assert.ok(timeline(s, { ...gym, blocks: [] }).some((x) => x.rest && /pauze/i.test(x.name)), 'a break between the blocks');
+  // rounds are added to the right block only
+  const more = addRound(s, gym, 2);
+  assert.equal(more.blocks[2].rounds, s.blocks[2].rounds + 1);
+  assert.equal(more.blocks[0].rounds, s.blocks[0].rounds);
+});
+
+test('one block in `types` is the same as the old single `type`', () => {
+  const a = generateHyrox({ ...gym, type: 'engine' }, data, 5), b = generateHyrox({ ...gym, types: ['engine'] }, data, 5);
+  assert.deepEqual(a.blocks, b.blocks);
+  assert.equal(a.blocks[0].title, undefined);
+});
+
+test('the same kind twice gives two blocks', () => {
+  const s = generateHyrox({ ...gym, types: ['stations', 'stations'] }, data, 3);
+  assert.equal(s.blocks.length, 2);
+});
+
+test('two blocks fill roughly the chosen time for every kind', () => {
+  for (const type of Object.keys(HYROX_TYPES) as HyroxType[]) {
+    const s = generateHyrox({ ...gym, core: 60, types: [type, type] }, data, 4);
+    assert.ok(Math.abs(s.coreSeconds - 60 * 60) < 10 * 60, `${type}: core ${Math.round(s.coreSeconds / 60)} min`);
+  }
+});
