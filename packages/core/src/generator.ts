@@ -159,6 +159,9 @@ function need(form: Form, people: number, count: number) {
   if (form === 'partner') return Math.ceil(people / 2);
   return people;
 }
+/** How many of one material a station needs. Most machines are shared by turns at a station,
+ *  but a cardio machine is one person: two people at the treadmill station need two treadmills. */
+const perStation = (a: string, circuit: boolean, n: number) => (circuit && isMachine(a) && !isCardioMachine(a) ? 1 : n);
 /** Which material an exercise would use (one per group), or null when it cannot be done here. */
 function usable(e: GenExercise, o: Options, left: Record<string, number>, n: number, circuit: boolean): string[] | null {
   const sp = SPACES[o.space];
@@ -171,7 +174,7 @@ function usable(e: GenExercise, o: Options, left: Record<string, number>, n: num
   const m = HANG.test(e.n) && !e.m.some((g) => /rekstok|ringen|trx|rack|wandrek|klim/.test(g)) ? [...e.m, 'rekstok|ringen|trx|wandrek'] : e.m;
   const use: string[] = [];
   for (const grp of m) {
-    const alts = grp.split('|').filter((a) => (left[a] ?? 0) >= (isMachine(a) && circuit ? 1 : n));
+    const alts = grp.split('|').filter((a) => (left[a] ?? 0) >= perStation(a, circuit, n));
     if (!alts.length) return null;
     use.push(alts.sort((a, b) => (left[b] ?? 0) - (left[a] ?? 0))[0]);
   }
@@ -411,7 +414,7 @@ export function generate(o: Options, data: GenData, seed: number): Session {
       if (!got) break;
       loose ||= got.loose;
       used.add(got.e.n); roots.set(root(got.e.n), (roots.get(root(got.e.n)) ?? 0) + 1);
-      if (b.form === 'circuit') for (const a of got.use) left[a] -= isMachine(a) ? 1 : need('circuit', o.people, total);
+      if (b.form === 'circuit') for (const a of got.use) left[a] -= perStation(a, true, need('circuit', o.people, total));
       items.push(item(got.e, got.use, slot, b, o, times[bi].work));
     }
     // strength: compound lifts first, then the rest in pattern order
@@ -561,7 +564,7 @@ export function swap(s: Session, o: Options, data: GenData, bi: number, ii: numb
   const roots = new Map<string, number>();
   for (const n of used) roots.set(root(n), (roots.get(root(n)) ?? 0) + 1);
   const left = { ...o.mats };
-  if (b.form === 'circuit') for (const it of b.items) if (it !== old) for (const a of it.use) left[a] -= isMachine(a) ? 1 : need('circuit', o.people, b.items.length);
+  if (b.form === 'circuit') for (const it of b.items) if (it !== old) for (const a of it.use) left[a] -= perStation(a, true, need('circuit', o.people, b.items.length));
   const opts: BlockOptions = { form: b.form, goal: b.goal, focus: b.focus, rounds: b.rounds, count: b.items.length };
   const oo = b.finisher === 'conditie' && legsHeavy(o) && !o.injuries.includes('j') ? { ...o, injuries: o.injuries + 'j' } : o;
   const ctx: Ctx = { o: oo, b: opts, rand: rng(seed), used, roots, recent: new Set([...(o.recent ?? []), old.name]), left };

@@ -95,18 +95,39 @@ function options(st: Station, o: HyroxOptions): Alt[] {
     .filter((a, i, all) => !(st.k === 'bbj' && o.injuries.includes('j') && a.n === 'Burpee broad jumps' && all.length > 1));
 }
 
-/** Running, or what replaces it when there is no room to run. */
-function run(o: HyroxOptions, meters: number): Item {
+/** How many people run at the same moment: everyone, except in a station circuit, where one small group is at the run station. */
+const runners = (o: HyroxOptions, stations = 0) => (o.mode === 'pt' ? 1 : stations ? Math.ceil(o.people / Math.min(stations, o.people)) : o.people);
+const RUN_MACHINES: [string, string][] = [['loopband', 'loopband'], ['roei', 'roeier'], ['fiets', 'air bike'], ['ski', 'SkiErg']];
+
+/** Running, or what replaces it when there is no room to run. With `n` people running at once,
+ *  a machine only counts as often as it is there: one treadmill is one runner, the others row, bike or run in place. */
+function run(o: HyroxOptions, meters: number, n = runners(o)): Item {
   const L = lv(o.level), sp = SPACES[o.space];
   const sec = Math.round((meters / 1000) * RUN_PER_KM[L]);
+  const min = `${Math.round(sec / 60 * 10) / 10} min`;
   if (sp.lv >= 2 || o.mats.piste) return { ...blank(), name: `Lopen ${meters >= 1000 ? `${meters / 1000} km` : `${meters} m`}`, dose: meters >= 1000 ? `${meters / 1000} km` : `${meters} m`, cue: 'Op Hyrox-tempo: iets trager dan je 10 km-tempo, gelijkmatig', slot: 'hx:run', est: sec };
-  if (o.mats.loopband) return { ...blank(), name: `Loopband ${meters} m`, dose: `${meters} m`, cue: 'Op Hyrox-tempo, 1 % helling', slot: 'hx:run', use: ['loopband'], est: sec };
-  if (o.mats.fiets || o.mats.roei) {
-    const k = o.mats.fiets ? 'fiets' : 'roei';
-    return { ...blank(), name: k === 'fiets' ? 'Air bike in plaats van lopen' : 'Roeien in plaats van lopen', dose: `${Math.round(sec / 60 * 10) / 10} min`, cue: 'Stevig, zoals je zou lopen', slot: 'hx:run', use: [k], est: sec };
+  if ((o.mats.loopband ?? 0) >= n) return { ...blank(), name: `Loopband ${meters} m`, dose: `${meters} m`, cue: `Op Hyrox-tempo, 1 % helling${n > 1 ? ' · iedereen op een eigen loopband' : ''}`, slot: 'hx:run', use: ['loopband'], est: sec };
+  const have = RUN_MACHINES.filter(([k]) => (o.mats[k] ?? 0) > 0);
+  const room = have.reduce((a, [k]) => a + Math.min(o.mats[k], n), 0);
+  const place = o.injuries.includes('j') ? 'marcheren met hoge knieën' : 'high knees ter plaatse';
+  if (n === 1 && have.length) {
+    const [k, l] = have.find(([k]) => k === 'fiets') ?? have.find(([k]) => k === 'roei') ?? have[0];
+    return { ...blank(), name: `${l[0].toUpperCase()}${l.slice(1)} in plaats van lopen`, dose: min, cue: 'Stevig, zoals je zou lopen', slot: 'hx:run', use: [k], est: sec };
+  }
+  if (have.length) {
+    // not enough for one machine each: share them out, and whoever has none runs in place; swap every round
+    const split = have.map(([k, l]) => `${Math.min(o.mats[k], n)} op de ${l}`).join(', ');
+    const rest = n - room;
+    const names = have.map(([, l]) => l);
+    const name = rest > 0 ? `${names.join(', ')} of ${place}` : `${names.slice(0, -1).join(', ')}${names.length > 1 ? ' of ' : ''}${names[names.length - 1]}`;
+    return {
+      ...blank(), name: name[0].toUpperCase() + name.slice(1),
+      dose: min, cue: `Met ${n} tegelijk: ${split}${rest > 0 ? `, ${rest} ${place}` : ''}. Wissel elke ronde, zodat iedereen eens op een toestel komt. Stevig, zoals je zou lopen.`,
+      slot: 'hx:run', use: have.map(([k]) => k), est: sec,
+    };
   }
   const reps = Math.max(20, Math.round(sec / 1.2));
-  return { ...blank(), name: o.injuries.includes('j') ? 'Marcheren met hoge knieën' : 'High knees ter plaatse', dose: `${Math.round(sec / 60 * 10) / 10} min (± ${reps} passen)`, cue: 'Geen plaats om te lopen: blijf in beweging op looptempo', slot: 'hx:run', est: sec };
+  return { ...blank(), name: o.injuries.includes('j') ? 'Marcheren met hoge knieën' : 'High knees ter plaatse', dose: `${min} (± ${reps} passen)`, cue: 'Geen plaats om te lopen: blijf in beweging op looptempo', slot: 'hx:run', est: sec };
 }
 const blank = (): Item => ({ name: '', cue: '', easier: '', harder: '', dose: '', reps: null, perSide: false, cal: false, slot: '', use: [] });
 
@@ -136,7 +157,12 @@ export function generateHyrox(o: HyroxOptions, data: GenData, seed: number): Ses
   const start = Math.floor(rand() * usable.length);
   const order = usable.slice(start).concat(usable.slice(0, start));   // a different first station each time
   const warnings: string[] = [];
-  if (SPACES[o.space].lv < 2 && !o.mats.loopband && !o.mats.piste) warnings.push('Geen ruimte om te lopen: het lopen wordt vervangen door air bike, roeien of high knees.');
+  if (SPACES[o.space].lv < 2 && !o.mats.piste) {
+    const n = runners(o);
+    if (!o.mats.loopband) warnings.push('Geen ruimte om te lopen: het lopen wordt vervangen door air bike, roeien of high knees.');
+    else if (o.mats.loopband < n && o.type !== 'stations' && o.type !== 'engine' && o.type !== 'strength')
+      warnings.push(`${o.mats.loopband} ${o.mats.loopband === 1 ? 'loopband' : 'loopbanden'} voor ${n} lopers: wie geen loopband heeft, gebruikt een ander toestel of loopt ter plaatse, en jullie wisselen elke ronde.`);
+  }
   let blocks: Block[] = [];
 
   if (o.type === 'compromised') {
@@ -167,7 +193,7 @@ export function generateHyrox(o: HyroxOptions, data: GenData, seed: number): Ses
   } else if (o.type === 'stations') {
     // timed circuit: every station, a short run as one of the stations
     const items = order.map((st) => station(st, o, 0.25)).filter((x): x is Item => !!x);
-    items.splice(Math.floor(items.length / 2), 0, { ...run(o, 200), slot: 'hx:run' });
+    items.splice(Math.floor(items.length / 2), 0, { ...run(o, 200, runners(o, items.length + 1)), slot: 'hx:run' });
     const rounds = target >= 35 * 60 ? 3 : 2, count = items.length;
     const L2 = (target - (rounds - 1) * 60) / (rounds * count - 0.25 * rounds), work = Math.max(30, Math.round((L2 * 0.75) / 5) * 5), rest = Math.max(15, Math.round((L2 - work) / 5) * 5);
     for (const it of items) { it.dose = `${work} s`; it.reps = null; it.est = undefined; }
