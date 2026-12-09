@@ -107,3 +107,16 @@ test('the cool-down does not stretch the same muscle twice', () => {
     assert.equal(new Set(first).size, first.length, first.join(', '));
   }
 });
+
+test('a cardio machine in a circuit is one person: two at a station need two machines', () => {
+  const o: Options = { mode: 'group', people: 6, warmup: 10, core: 40, cooldown: 8, space: 'fitness', level: 'gemengd', injuries: '',
+    mats: { matten: 6, db: 6, loopband: 1, roei: 1, fiets: 1, box: 1 }, blocks: [{ form: 'circuit', goal: 'cardio', focus: 'full', rounds: 8, count: 3 }] };
+  const isCardio = (k: string) => (data as GenData).cardioMachines.includes(k);
+  for (let seed = 1; seed <= 30; seed++) {
+    const s = generate(o, data, seed);
+    for (const it of s.blocks[0].items) assert.ok(!it.use.some(isCardio), `${it.name} on one machine for 2 people`);
+  }
+  // one person per station: the machines are back in
+  const six = Array.from({ length: 30 }, (_, k) => generate({ ...o, blocks: [{ ...o.blocks[0], count: 6 }] }, data, k + 1)).flatMap((s) => s.blocks[0].items);
+  assert.ok(six.some((it) => it.use.some(isCardio)));
+});

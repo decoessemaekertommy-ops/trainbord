@@ -83,37 +83,38 @@ test('rounds: a simulation adds the missing race station in its place, circuits 
   assert.match(addRound(k, { ...gym, type: 'strength' }, 0).blocks[0].items[0].dose, /^5 ×/);
 });
 
-test('a group with one treadmill shares it instead of putting everyone on it', () => {
-  const o: HyroxOptions = { ...gym, mode: 'group', people: 6, space: 'klein', type: 'compromised', mats: { ...gym.mats, roei: 0, loopband: 1 } };
-  const s = generateHyrox(o, data, 1);
-  const runs = s.blocks[0].items.filter((i) => i.slot === 'hx:run');
-  assert.ok(runs.length >= 3);
-  for (const r of runs) {
-    assert.ok(!/^Loopband \d+ m$/.test(r.name), r.name);
-    assert.match(r.cue, /1 op de loopband/);
-    assert.match(r.cue, /5 high knees/);
-    assert.match(r.cue, /Wissel elke ronde/);
+test('one treadmill is one runner: a group shares it out and swaps every round', () => {
+  const fit: HyroxOptions = { ...gym, mode: 'group', people: 6, space: 'fitness', mats: { loopband: 1, kb: 6, db: 6, matten: 6 } };
+  for (const type of ['compromised', 'simulation', 'intervals'] as HyroxType[]) for (let seed = 1; seed <= 4; seed++) {
+    const s = generateHyrox({ ...fit, type }, data, seed);
+    const runs = s.blocks[0].items.filter((i) => i.slot === 'hx:run');
+    assert.ok(runs.length > 0);
+    for (const r of runs) {
+      assert.doesNotMatch(r.name, /^Loopband \d/, `${type}: everyone on one treadmill`);
+      assert.match(r.name, /^Loopband of high knees/);
+      assert.match(r.cue, /1 op de loopband, 5 high knees ter plaatse\. Wissel elke ronde/);
+    }
+    assert.ok(s.warnings.some((w) => w.startsWith('1 loopband voor 6 lopers')), type);
   }
-  assert.equal(s.materials.find((m) => m.key === 'loopband')?.count, 1);
+  // enough machines together: the treadmill, rowers and bikes, nobody in place
+  const mixed = generateHyrox({ ...fit, mats: { ...fit.mats, roei: 3, fiets: 2 } }, data, 2).blocks[0].items.find((i) => i.slot === 'hx:run')!;
+  assert.equal(mixed.name, 'Loopband, roeier of air bike');
+  assert.match(mixed.cue, /1 op de loopband, 3 op de roeier, 2 op de air bike\./);
+  // one treadmill each: everyone on a treadmill
+  assert.match(generateHyrox({ ...fit, mats: { ...fit.mats, loopband: 6 } }, data, 2).blocks[0].items[0].name, /^Loopband \d+ m$/);
+  // alone, one treadmill is enough; a duo on one treadmill shares it
+  assert.match(generateHyrox({ ...fit, mode: 'pt', people: 1 }, data, 2).blocks[0].items[0].name, /^Loopband/);
+  assert.match(generateHyrox({ ...fit, mode: 'duo', people: 2 }, data, 2).blocks[0].items[0].cue, /1 op de loopband, 1 high knees/);
+  // added rounds follow the same rule
+  const s = generateHyrox({ ...fit, type: 'compromised' }, data, 5);
+  assert.match(addRound(s, { ...fit, type: 'compromised' }, 0).blocks[0].items.at(-2)!.name, /^Loopband of high knees/);
 });
 
-test('with a machine for everyone, the whole group uses it; alone, one treadmill is enough', () => {
-  const g: HyroxOptions = { ...gym, mode: 'group', people: 6, space: 'klein', type: 'intervals', mats: { matten: 1, wb: 1, loopband: 1, fiets: 6 } };
-  assert.ok(names(g).includes('Air bike in plaats van lopen'));
-  const pt: HyroxOptions = { ...gym, space: 'klein', type: 'intervals', mats: { matten: 1, wb: 1, loopband: 1 } };
-  assert.ok(names(pt).some((n) => /^Loopband \d+ m$/.test(n)));
-});
-
-test('one treadmill and two rowers for six: three machines, three without', () => {
-  const o: HyroxOptions = { ...gym, mode: 'group', people: 6, space: 'klein', type: 'intervals', mats: { matten: 1, wb: 1, loopband: 1, roei: 2 } };
-  const r = generateHyrox(o, data, 1).blocks[0].items.find((i) => i.slot === 'hx:run')!;
-  assert.match(r.cue, /1 op de loopband, 2 op de roeitoestellen en 3 high knees/);
-  assert.deepEqual(r.use, ['loopband', 'roei']);
-});
-
-test('enough machines when mixed: no shortage, just split the group', () => {
-  const o: HyroxOptions = { ...gym, mode: 'group', people: 6, space: 'klein', type: 'intervals', mats: { matten: 1, wb: 1, loopband: 3, fiets: 3 } };
-  const r = generateHyrox(o, data, 1).blocks[0].items.find((i) => i.slot === 'hx:run')!;
-  assert.doesNotMatch(r.cue, /Niet genoeg/);
-  assert.match(r.cue, /Verdeel de groep over de toestellen: 3 op de loopbanden en 3 op de air bikes/);
+test('the material list never asks for more treadmills than there are', () => {
+  const fit: HyroxOptions = { ...gym, mode: 'group', people: 6, space: 'fitness', mats: { loopband: 1, roei: 2, kb: 6, db: 6, matten: 6 } };
+  for (const type of ['compromised', 'simulation', 'intervals', 'stations'] as HyroxType[]) {
+    const m = generateHyrox({ ...fit, type }, data, 1).materials;
+    assert.equal(m.find((x) => x.key === 'loopband')?.count, 1, type);
+    assert.ok((m.find((x) => x.key === 'roei')?.count ?? 0) <= 2, type);
+  }
 });
