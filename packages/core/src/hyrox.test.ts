@@ -82,3 +82,30 @@ test('rounds: a simulation adds the missing race station in its place, circuits 
   const k = generateHyrox({ ...gym, type: 'strength' }, data, 1);
   assert.match(addRound(k, { ...gym, type: 'strength' }, 0).blocks[0].items[0].dose, /^5 ×/);
 });
+
+test('extra blocks: each kind gets its own block, sharing the main part', () => {
+  const s = generateHyrox({ ...gym, type: 'compromised', extra: ['engine', 'strength'], core: 60 }, data, 2);
+  assert.deepEqual(s.blocks.map((b) => b.hyrox?.type), ['compromised', 'engine', 'strength']);
+  assert.deepEqual(s.blocks.map((b) => b.title), ['Blok 1 · Compromised running', 'Blok 2 · Engine EMOM', 'Blok 3 · Hyrox strength']);
+  assert.equal(s.blocks[0].gap, undefined);
+  assert.ok(s.blocks.slice(1).every((b) => b.gap === 120));
+  assert.ok(Math.abs(s.coreSeconds - 60 * 60) < 15 * 60, `core ${Math.round(s.coreSeconds / 60)} min`);
+  assert.match(s.title, /compromised running \+ engine emom \+ hyrox strength/);
+  assert.ok(timeline(s, { ...gym, blocks: [] }).some((x) => x.rest && /Pauze/.test(x.name)));
+});
+
+test('rounds and swaps work on an added block', () => {
+  const s = generateHyrox({ ...gym, type: 'strength', extra: ['intervals'] }, data, 4);
+  const n = s.blocks[1].rounds;
+  const more = addRound(s, { ...gym, type: 'strength', extra: ['intervals'] }, 1);
+  assert.equal(more.blocks[1].rounds, n + 1);
+  assert.equal(more.blocks[0], s.blocks[0]);
+  assert.equal(removeRound(more, gym, 1).blocks[1].rounds, n);
+});
+
+test('at most four blocks, and no extra blocks means one block as before', () => {
+  assert.equal(generateHyrox({ ...gym, extra: ['engine', 'engine', 'engine', 'engine', 'engine'] }, data, 1).blocks.length, 4);
+  const one = generateHyrox(gym, data, 1);
+  assert.equal(one.blocks.length, 1);
+  assert.equal(one.blocks[0].title, undefined);
+});

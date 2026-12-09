@@ -1,6 +1,6 @@
 'use client';
 import { type Level, type Mode, type Session, type Space } from '@trainbord/core/generator';
-import { HYROX_TYPES, type HyroxOptions, type HyroxType, addRound, generateHyrox, removeRound, roundsOf, swapHyrox } from '@trainbord/core/hyrox';
+import { HYROX_TYPES, type HyroxOptions, type HyroxType, MAX_HYROX_BLOCKS, addRound, generateHyrox, removeRound, roundsOf, swapHyrox } from '@trainbord/core/hyrox';
 import { MATERIALS } from '@trainbord/core/materials';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -74,6 +74,25 @@ export function HyroxBuilder() {
               ))}
             </ul>
           </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">Blocks <span className="font-normal text-muted">· the main part is shared over them</span></legend>
+            <ul className="space-y-1.5">
+              <li className="flex items-center justify-between gap-3 rounded-md border border-line px-3 py-2 text-sm"><span><span className="text-muted">Block 1 · </span>{HYROX_TYPES[o.type].n}</span></li>
+              {(o.extra ?? []).map((t, i) => (
+                <li key={i} className="flex items-center gap-2 rounded-md border border-line px-3 py-2">
+                  <label className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2 text-sm"><span className="shrink-0 text-muted">Block {i + 2}</span>
+                      <select value={t} onChange={(e) => set({ extra: (o.extra ?? []).map((x, j) => (j === i ? e.target.value as HyroxType : x)) })} className="field min-h-9 py-1">
+                        {(Object.keys(HYROX_TYPES) as HyroxType[]).map((k) => <option key={k} value={k}>{HYROX_TYPES[k].n}</option>)}
+                      </select></span></label>
+                  <button type="button" onClick={() => set({ extra: (o.extra ?? []).filter((_, j) => j !== i) })} className="shrink-0 text-sm text-muted underline underline-offset-4 hover:text-ink">Remove</button>
+                </li>
+              ))}
+            </ul>
+            {1 + (o.extra ?? []).length < MAX_HYROX_BLOCKS && (
+              <button type="button" onClick={() => set({ extra: [...(o.extra ?? []), nextType(o)] })} className="btn btn-quiet mt-2 min-h-9 w-full text-sm">Add a block</button>
+            )}
+          </fieldset>
           <Seg label="Who" value={o.mode} options={WHO} set={(m) => set({ mode: m, people: m === 'pt' ? 1 : m === 'duo' ? 2 : Math.max(3, o.people) })} />
           {o.mode === 'group' && (
             <label className="block"><span className="mb-1.5 block text-sm font-semibold">People</span>
@@ -123,6 +142,12 @@ export function HyroxBuilder() {
       {dialog && s && <SaveDialog kind={dialog} s={s} mode={o.mode} onClose={() => setDialog(null)} onDone={(t) => { setDialog(null); setNote(t); }} />}
     </>
   );
+}
+
+/** A sensible kind for a new block: the first kind that is not in the session yet. */
+function nextType(o: HyroxOptions): HyroxType {
+  const have = new Set([o.type, ...(o.extra ?? [])]);
+  return (Object.keys(HYROX_TYPES) as HyroxType[]).find((t) => !have.has(t)) ?? 'engine';
 }
 
 function Seg<T extends string>({ label, value, set, options }: { label: string; value: T; set: (v: T) => void; options: [T, string][] }) {

@@ -2,13 +2,13 @@
 // Every station has substitutes, in order of preference, so a session works with whatever material and space there is.
 // Results have the same shape as the generator's sessions, so the session view, timer, save and plan work unchanged.
 
-import { type Block, type GenData, type Item, type Level, type Mode, type Options, type Session, SPACES, cooldown, finisherBlock, rng, swap, warmup } from './generator.ts';
+import { BLOCK_GAP, type Block, type GenData, type Item, type Level, type Mode, type Options, type Session, SPACES, cooldown, finisherBlock, rng, swap, warmup } from './generator.ts';
 
-/** The core: the blocks, plus the pause before a finisher. */
-const coreOf = (blocks: Block[]) => blocks.reduce((a, b) => a + b.seconds + (b.finisher ? b.gap ?? 0 : 0), 0);
+/** The core: the blocks, plus the pauses before later blocks and a finisher. */
+const coreOf = (blocks: Block[]) => blocks.reduce((a, b, i) => a + b.seconds + (i ? b.gap ?? 0 : 0), 0);
 
 export type HyroxType = 'compromised' | 'simulation' | 'stations' | 'engine' | 'strength' | 'intervals';
-export type HyroxOptions = Omit<Options, 'blocks'> & { type: HyroxType };
+export type HyroxOptions = Omit<Options, 'blocks'> & { type: HyroxType; extra?: HyroxType[] };   // extra: blocks added after the first
 
 export const HYROX_TYPES: Record<HyroxType, { n: string; d: string }> = {
   compromised: { n: 'Compromised running', d: 'Run, then a station, then run again: learning to run on tired legs.' },
@@ -131,15 +131,49 @@ function block(form: Block['form'], goal: Block['goal'], items: Item[], rounds: 
 
 export function generateHyrox(o: HyroxOptions, data: GenData, seed: number): Session {
   const fin = o.finisher && o.finisher.minutes > 0 ? o.finisher : null;
-  const rand = rng(seed), target = Math.max(5, o.core - (fin ? fin.minutes + 1 : 0)) * 60, L = lv(o.level);
+  const rand = rng(seed), total = Math.max(5, o.core - (fin ? fin.minutes + 1 : 0)) * 60;
+  const types = hyroxBlocks(o);
+  const per = Math.max(5 * 60, (total - (types.length - 1) * BLOCK_GAP) / types.length);   // the main part shared over the blocks, minus the pauses between them
   const usable = STATIONS.filter((st) => options(st, o).length && !(hits(st.x, o.injuries) && options(st, o).length < 2));
   const start = Math.floor(rand() * usable.length);
-  const order = usable.slice(start).concat(usable.slice(0, start));   // a different first station each time
   const warnings: string[] = [];
   if (SPACES[o.space].lv < 2 && !o.mats.loopband && !o.mats.piste) warnings.push('Geen ruimte om te lopen: het lopen wordt vervangen door air bike, roeien of high knees.');
+  let blocks: Block[] = types.map((type, k) => {
+    const from = (start + k * 3) % Math.max(1, usable.length);   // every block starts at another station
+    const b = hyroxBlock(type, o, per, usable.slice(from).concat(usable.slice(0, from)), rand);
+    return types.length > 1 ? { ...b, title: `Blok ${k + 1} · ${HYROX_TYPES[type].n}`, gap: k ? BLOCK_GAP : undefined } : b;
+  });
+  blocks = blocks.map((b) => settle(b, o));
+  if (fin) {
+    const f = finisherBlock(o, fin, data, rand, blocks.flatMap((b) => b.items.map((i) => i.name)), true);
+    if (f.block) blocks.push(f.block);
+    if (f.warning) warnings.push(f.warning);
+  }
+
+  const core = coreOf(blocks);
+  if (Math.abs(core - o.core * 60) >= 180) warnings.push(`Deze sessie duurt ongeveer ${mins(core)} min in plaats van ${o.core} min: de tijd hangt af van je tempo.`);
+  if (hits('kj', o.injuries)) warnings.push('Met deze blessure worden de stations aangepast. Laat de training nakijken door wie de blessure opvolgt.');
+  const go: Options = { ...o, blocks: [{ form: 'circuit', goal: 'uithouding', focus: 'full', rounds: 1, count: 1 }] };
+  const wu = warmup(o.warmup * 60, go, data, rand, new Set()), cd = cooldown(o.cooldown * 60, go, data, rand);
+  return {
+    title: `Hyrox: ${[...new Set(types)].map((t) => HYROX_TYPES[t].n.toLowerCase()).join(' + ')}${o.mode === 'group' ? ` voor ${o.people}` : o.mode === 'duo' ? ' (duo)' : ''}`,
+    kind: types.every((t) => t === 'strength') ? 'strength' : 'hybrid',
+    warmup: wu, blocks, cooldown: cd, coreSeconds: core,
+    seconds: wu.reduce((a, s) => a + s.seconds, 0) + core + cd.reduce((a, s) => a + s.seconds, 0),
+    materials: materials(o, blocks), warnings,
+  };
+}
+
+/** The kinds of the blocks of a session: the chosen kind first, then the blocks that were added (at most 4 in all). */
+export const hyroxBlocks = (o: HyroxOptions): HyroxType[] => [o.type, ...(o.extra ?? [])].slice(0, MAX_HYROX_BLOCKS);
+export const MAX_HYROX_BLOCKS = 4;
+
+/** One block of a kind of session, filling about `target` seconds, with the stations in `order`. */
+function hyroxBlock(type: HyroxType, o: HyroxOptions, target: number, order: Station[], rand: () => number): Block {
+  const L = lv(o.level);
   let blocks: Block[] = [];
 
-  if (o.type === 'compromised') {
+  if (type === 'compromised') {
     // rounds of run + one station; the run and station volume grow with the level
     const meters = [400, 600, 1000][L], share = [0.3, 0.4, 0.5][L];
     const one = (st: Station, r: number) => [{ ...run(o, meters), round: r }, { ...station(st, o, share)!, round: r }];
@@ -150,7 +184,7 @@ export function generateHyrox(o: HyroxOptions, data: GenData, seed: number): Ses
     const items = Array.from({ length: n }, (_, k) => one(order[k % order.length], k + 1)).flat();
     blocks = [block('fortime', 'uithouding', items, n, '', 0)];
     blocks[0].hyrox = { type: 'compromised', meters, share };
-  } else if (o.type === 'simulation') {
+  } else if (type === 'simulation') {
     // race order; full volume when there is time for it, else half a race at a share that fits
     const full = STATIONS.map((st) => station(st, o, 1)).filter((x): x is Item => !!x);
     const runK = run(o, 1000);
@@ -164,7 +198,7 @@ export function generateHyrox(o: HyroxOptions, data: GenData, seed: number): Ses
     const items = part.flatMap((st, k) => [{ ...run(o, meters), round: k + 1 }, { ...station(st, o, share)!, round: k + 1 }]).filter((x) => x.name);
     blocks = [block('fortime', 'uithouding', items, part.length, '', 0)];
     blocks[0].hyrox = { type: 'simulation', meters, share };
-  } else if (o.type === 'stations') {
+  } else if (type === 'stations') {
     // timed circuit: every station, a short run as one of the stations
     const items = order.map((st) => station(st, o, 0.25)).filter((x): x is Item => !!x);
     items.splice(Math.floor(items.length / 2), 0, { ...run(o, 200), slot: 'hx:run' });
@@ -173,16 +207,16 @@ export function generateHyrox(o: HyroxOptions, data: GenData, seed: number): Ses
     for (const it of items) { it.dose = `${work} s`; it.reps = null; it.est = undefined; }
     blocks = [block('circuit', 'uithouding', items, rounds, '', 0, work, rest)];
     blocks[0].hyrox = { type: 'stations' };
-  } else if (o.type === 'engine') {
+  } else if (type === 'engine') {
     // every minute one station at race effort
-    const pick = ['ski', 'wallballs', 'row', 'bbj', 'farmers', 'lunges'].map((k) => STATIONS.find((s) => s.k === k)!).filter((st) => usable.includes(st));
+    const pick = ['ski', 'wallballs', 'row', 'bbj', 'farmers', 'lunges'].map((k) => STATIONS.find((s) => s.k === k)!).filter((st) => order.includes(st));
     const share = [0.12, 0.15, 0.2][L];
     const items = pick.slice(0, 4).map((st) => station(st, o, share)).filter((x): x is Item => !!x);
     const rounds = Math.max(2, Math.floor(target / 60 / items.length));
     for (const it of items) it.est = undefined;
     blocks = [block('emom', 'cardio', items, rounds, '', 0)];
     blocks[0].hyrox = { type: 'engine' };
-  } else if (o.type === 'strength') {
+  } else if (type === 'strength') {
     // the strength behind the stations: heavy sled, lunges, carries, thrusters
     const reps = [10, 8, 6][L];
     const lift = (n: string, need: string[], dose: string, q: string, r: number | null): Item => ({ ...blank(), name: n, dose, cue: q, reps: r, use: need, slot: 'hx:lift' });
@@ -210,25 +244,7 @@ export function generateHyrox(o: HyroxOptions, data: GenData, seed: number): Ses
     blocks = [block('fortime', 'cardio', items, n, '', 0)];
     blocks[0].hyrox = { type: 'intervals', meters: m };
   }
-  blocks = blocks.map((b) => settle(b, o));
-  if (fin) {
-    const f = finisherBlock(o, fin, data, rand, blocks.flatMap((b) => b.items.map((i) => i.name)), true);
-    if (f.block) blocks.push(f.block);
-    if (f.warning) warnings.push(f.warning);
-  }
-
-  const core = coreOf(blocks);
-  if (Math.abs(core - o.core * 60) >= 180) warnings.push(`Deze sessie duurt ongeveer ${mins(core)} min in plaats van ${o.core} min: de tijd hangt af van je tempo.`);
-  if (hits('kj', o.injuries)) warnings.push('Met deze blessure worden de stations aangepast. Laat de training nakijken door wie de blessure opvolgt.');
-  const go: Options = { ...o, blocks: [{ form: 'circuit', goal: 'uithouding', focus: 'full', rounds: 1, count: 1 }] };
-  const wu = warmup(o.warmup * 60, go, data, rand, new Set()), cd = cooldown(o.cooldown * 60, go, data, rand);
-  return {
-    title: `Hyrox: ${HYROX_TYPES[o.type].n.toLowerCase()}${o.mode === 'group' ? ` voor ${o.people}` : o.mode === 'duo' ? ' (duo)' : ''}`,
-    kind: o.type === 'strength' ? 'strength' : 'hybrid',
-    warmup: wu, blocks, cooldown: cd, coreSeconds: core,
-    seconds: wu.reduce((a, s) => a + s.seconds, 0) + core + cd.reduce((a, s) => a + s.seconds, 0),
-    materials: materials(o, blocks), warnings,
-  };
+  return blocks[0];
 }
 
 function materials(o: HyroxOptions, blocks: Block[]) {
