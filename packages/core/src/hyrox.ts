@@ -95,18 +95,42 @@ function options(st: Station, o: HyroxOptions): Alt[] {
     .filter((a, i, all) => !(st.k === 'bbj' && o.injuries.includes('j') && a.n === 'Burpee broad jumps' && all.length > 1));
 }
 
-/** Running, or what replaces it when there is no room to run. */
-function run(o: HyroxOptions, meters: number): Item {
+/** How many people run at the same time: everyone in a group or duo, one station group in a circuit. */
+const together = (o: HyroxOptions) => (o.mode === 'pt' ? 1 : o.mode === 'duo' ? 2 : Math.max(1, o.people));
+/** Cardio machines that can replace running, best first. */
+const RUN_MACHINES: [string, string, string][] = [['loopband', 'loopband', 'loopbanden'], ['fiets', 'air bike', 'air bikes'], ['roei', 'roeitoestel', 'roeitoestellen']];
+
+/** Running, or what replaces it when there is no room to run. `at`: how many run at the same time.
+ *  With too few machines for everyone, the run is shared: who has no machine does high knees, and they swap every round. */
+function run(o: HyroxOptions, meters: number, at = together(o)): Item {
   const L = lv(o.level), sp = SPACES[o.space];
   const sec = Math.round((meters / 1000) * RUN_PER_KM[L]);
-  if (sp.lv >= 2 || o.mats.piste) return { ...blank(), name: `Lopen ${meters >= 1000 ? `${meters / 1000} km` : `${meters} m`}`, dose: meters >= 1000 ? `${meters / 1000} km` : `${meters} m`, cue: 'Op Hyrox-tempo: iets trager dan je 10 km-tempo, gelijkmatig', slot: 'hx:run', est: sec };
-  if (o.mats.loopband) return { ...blank(), name: `Loopband ${meters} m`, dose: `${meters} m`, cue: 'Op Hyrox-tempo, 1 % helling', slot: 'hx:run', use: ['loopband'], est: sec };
-  if (o.mats.fiets || o.mats.roei) {
-    const k = o.mats.fiets ? 'fiets' : 'roei';
-    return { ...blank(), name: k === 'fiets' ? 'Air bike in plaats van lopen' : 'Roeien in plaats van lopen', dose: `${Math.round(sec / 60 * 10) / 10} min`, cue: 'Stevig, zoals je zou lopen', slot: 'hx:run', use: [k], est: sec };
+  const dist = meters >= 1000 ? `${meters / 1000} km` : `${meters} m`, mins = `${Math.round(sec / 60 * 10) / 10} min`;
+  if (sp.lv >= 2 || o.mats.piste) return { ...blank(), name: `Lopen ${dist}`, dose: dist, cue: 'Op Hyrox-tempo: iets trager dan je 10 km-tempo, gelijkmatig', slot: 'hx:run', est: sec };
+  const have = (k: string) => o.mats[k] ?? 0;
+  if (have('loopband') >= at) return { ...blank(), name: `Loopband ${meters} m`, dose: `${meters} m`, cue: 'Op Hyrox-tempo, 1 % helling', slot: 'hx:run', use: ['loopband'], est: sec };
+  for (const k of ['fiets', 'roei']) if (have(k) >= at) {
+    return { ...blank(), name: k === 'fiets' ? 'Air bike in plaats van lopen' : 'Roeien in plaats van lopen', dose: mins, cue: 'Stevig, zoals je zou lopen', slot: 'hx:run', use: [k], est: sec };
   }
+  const knees = o.injuries.includes('j') ? 'marcheren met hoge knieën' : 'high knees ter plaatse';
   const reps = Math.max(20, Math.round(sec / 1.2));
-  return { ...blank(), name: o.injuries.includes('j') ? 'Marcheren met hoge knieën' : 'High knees ter plaatse', dose: `${Math.round(sec / 60 * 10) / 10} min (± ${reps} passen)`, cue: 'Geen plaats om te lopen: blijf in beweging op looptempo', slot: 'hx:run', est: sec };
+  const machines = RUN_MACHINES.filter(([k]) => have(k) > 0);
+  if (!machines.length) return { ...blank(), name: knees[0].toUpperCase() + knees.slice(1), dose: `${mins} (± ${reps} passen)`, cue: 'Geen plaats om te lopen: blijf in beweging op looptempo', slot: 'hx:run', est: sec };
+  // too few machines for everyone at once: share them, the rest moves without a machine, swap every round
+  let left = at;
+  const used: string[] = [], parts: string[] = [];
+  for (const [k, n, many] of machines) {
+    const c = Math.min(have(k), left);
+    if (!c) continue;
+    left -= c; used.push(k);
+    parts.push(`${c} op de ${c > 1 ? many : n}`);
+  }
+  if (left > 0) parts.push(`${left} ${knees}`);
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} en ${parts[parts.length - 1]}` : parts[0];
+  const name = machines[0][0] === 'loopband' ? `Loopband ${meters} m of vervanger` : `${machines.map(([, n]) => n[0].toUpperCase() + n.slice(1)).join(' / ')}${left > 0 ? ' of high knees' : ''} in plaats van lopen`;
+  return { ...blank(), name, dose: machines[0][0] === 'loopband' ? `${meters} m of ${mins}` : mins,
+    cue: `Niet genoeg toestellen voor ${at} tegelijk: ${list}, allemaal even lang (${mins}) op looptempo. Wissel elke ronde wie op welk toestel staat.`,
+    slot: 'hx:run', use: used, est: sec };
 }
 const blank = (): Item => ({ name: '', cue: '', easier: '', harder: '', dose: '', reps: null, perSide: false, cal: false, slot: '', use: [] });
 
@@ -167,7 +191,7 @@ export function generateHyrox(o: HyroxOptions, data: GenData, seed: number): Ses
   } else if (o.type === 'stations') {
     // timed circuit: every station, a short run as one of the stations
     const items = order.map((st) => station(st, o, 0.25)).filter((x): x is Item => !!x);
-    items.splice(Math.floor(items.length / 2), 0, { ...run(o, 200), slot: 'hx:run' });
+    items.splice(Math.floor(items.length / 2), 0, { ...run(o, 200, need(o, false)), slot: 'hx:run' });
     const rounds = target >= 35 * 60 ? 3 : 2, count = items.length;
     const L2 = (target - (rounds - 1) * 60) / (rounds * count - 0.25 * rounds), work = Math.max(30, Math.round((L2 * 0.75) / 5) * 5), rest = Math.max(15, Math.round((L2 - work) / 5) * 5);
     for (const it of items) { it.dose = `${work} s`; it.reps = null; it.est = undefined; }
@@ -233,7 +257,11 @@ export function generateHyrox(o: HyroxOptions, data: GenData, seed: number): Ses
 
 function materials(o: HyroxOptions, blocks: Block[]) {
   const mats: Record<string, number> = {};
-  for (const b of blocks) for (const it of b.items) for (const m of it.use) mats[m] = Math.max(mats[m] ?? 0, need(o, MACHINES.has(m)));
+  for (const b of blocks) for (const it of b.items) for (const m of it.use) {
+    // running machines: as many as are used at once, never more than there are
+    const n = it.slot === 'hx:run' ? Math.min(o.mats[m] ?? 0, b.form === 'circuit' ? need(o, false) : together(o)) : need(o, MACHINES.has(m));
+    mats[m] = Math.max(mats[m] ?? 0, n);
+  }
   return Object.entries(mats).map(([key, count]) => ({ key, count }));
 }
 

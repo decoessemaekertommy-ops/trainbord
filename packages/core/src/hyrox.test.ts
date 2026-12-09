@@ -82,3 +82,31 @@ test('rounds: a simulation adds the missing race station in its place, circuits 
   const k = generateHyrox({ ...gym, type: 'strength' }, data, 1);
   assert.match(addRound(k, { ...gym, type: 'strength' }, 0).blocks[0].items[0].dose, /^5 ×/);
 });
+
+test('a group with one treadmill shares it instead of putting everyone on it', () => {
+  const o: HyroxOptions = { ...gym, mode: 'group', people: 6, space: 'klein', type: 'compromised', mats: { ...gym.mats, roei: 0, loopband: 1 } };
+  const s = generateHyrox(o, data, 1);
+  const runs = s.blocks[0].items.filter((i) => i.slot === 'hx:run');
+  assert.ok(runs.length >= 3);
+  for (const r of runs) {
+    assert.ok(!/^Loopband \d+ m$/.test(r.name), r.name);
+    assert.match(r.cue, /1 op de loopband/);
+    assert.match(r.cue, /5 high knees/);
+    assert.match(r.cue, /Wissel elke ronde/);
+  }
+  assert.equal(s.materials.find((m) => m.key === 'loopband')?.count, 1);
+});
+
+test('with a machine for everyone, the whole group uses it; alone, one treadmill is enough', () => {
+  const g: HyroxOptions = { ...gym, mode: 'group', people: 6, space: 'klein', type: 'intervals', mats: { matten: 1, wb: 1, loopband: 1, fiets: 6 } };
+  assert.ok(names(g).includes('Air bike in plaats van lopen'));
+  const pt: HyroxOptions = { ...gym, space: 'klein', type: 'intervals', mats: { matten: 1, wb: 1, loopband: 1 } };
+  assert.ok(names(pt).some((n) => /^Loopband \d+ m$/.test(n)));
+});
+
+test('one treadmill and two rowers for six: three machines, three without', () => {
+  const o: HyroxOptions = { ...gym, mode: 'group', people: 6, space: 'klein', type: 'intervals', mats: { matten: 1, wb: 1, loopband: 1, roei: 2 } };
+  const r = generateHyrox(o, data, 1).blocks[0].items.find((i) => i.slot === 'hx:run')!;
+  assert.match(r.cue, /1 op de loopband, 2 op de roeitoestellen en 3 high knees/);
+  assert.deepEqual(r.use, ['loopband', 'roei']);
+});
