@@ -1,9 +1,10 @@
 'use client';
 // The coach's home: who needs attention this week (at most 5: low readiness today, behind on their program,
-// no training for a week), with a short summary of all athletes above it. With many athletes the list stays short.
+// no training for a week, pain reported, very hard sessions in a row, program almost done), with a short summary of all athletes above it. With many athletes the list stays short.
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { weekStart } from '@trainbord/core';
+import { type FeedbackFlags, daysLeft, feedbackFlags } from '@trainbord/core/feedback';
 import { readinessScore } from '@trainbord/core/recovery';
 import { isoDay, myAthletes } from '@/lib/data';
 import { hm } from '@/lib/health';
@@ -13,7 +14,8 @@ import { supabase } from '@/lib/supabase';
 type Row = {
   link: string; name: string;
   days: { day: string; score: number | null }[];            // oldest first, 7 days ending today
-  program: { title: string; done: number; behind: number; total: number } | null;
+  program: { title: string; done: number; behind: number; total: number; left: number | null } | null;
+  fb: FeedbackFlags;
   checkIn: boolean;
   last: string | null;                                       // iso time of the last completed session
   watch: { sleep_minutes: number | null; resting_hr: number | null; hrv_ms: number | null } | null;   // newest day from the watch
@@ -47,9 +49,9 @@ export function CoachOverview() {
       const days = lastDays(7);
       const [ready, assigns, checks, sessions, watch] = await Promise.all([
         supabase.from('readiness').select('athlete_id, day, sleep_hours, sleep_quality, energy, soreness, stress').in('athlete_id', ids).gte('day', days[0]),
-        supabase.from('plan_assignments').select('id, athlete_id, plan_id, start_date, plans(title)').in('athlete_id', ids).eq('status', 'active').order('start_date', { ascending: false }),
+        supabase.from('plan_assignments').select('id, athlete_id, plan_id, start_date, plans(title, duration_weeks)').in('athlete_id', ids).eq('status', 'active').order('start_date', { ascending: false }),
         supabase.from('check_ins').select('coach_athlete_id').in('coach_athlete_id', athletes.map((a) => a.link)).eq('week_start', weekStart(new Date())).not('submitted_at', 'is', null),
-        supabase.from('workouts').select('athlete_id, scheduled_at, ended_at').in('athlete_id', ids).eq('status', 'completed').order('scheduled_at', { ascending: false }).limit(500),
+        supabase.from('workouts').select('athlete_id, scheduled_at, ended_at, rpe, feeling, pain_area, pain_level').in('athlete_id', ids).eq('status', 'completed').order('scheduled_at', { ascending: false }).limit(500),
         supabase.from('health_daily').select('athlete_id, day, sleep_minutes, resting_hr, hrv_ms').in('athlete_id', ids).gte('day', days[5]).order('day', { ascending: false }),
       ]);
       const as = assigns.data ?? [];
@@ -66,13 +68,16 @@ export function CoachOverview() {
         if (current) {
           const st = programStatus(current.start_date, pws.filter((p) => p.plan_id === current.plan_id).map((p) => ({ id: p.id, week: p.week ?? 1, day: p.day })),
             linked.filter((l) => l.assignment_id === current.id) as Linked[], new Date());
-          program = { title: current.plans?.title ?? 'Program', ...st };
+          const weeks = current.plans?.duration_weeks;
+          program = { title: current.plans?.title ?? 'Program', ...st, left: weeks ? daysLeft(current.start_date, weeks) : null };
         }
-        const last = (sessions.data ?? []).find((s) => s.athlete_id === a.athlete);
+        const done = (sessions.data ?? []).filter((s) => s.athlete_id === a.athlete);
+        const last = done[0];
+        const fb = feedbackFlags(done.slice(0, 20).map((s) => ({ rpe: s.rpe == null ? null : Number(s.rpe), feeling: s.feeling, pain_area: s.pain_area, pain_level: s.pain_level, at: s.ended_at ?? s.scheduled_at ?? '' })));
         return {
           link: a.link, name: a.name,
           days: days.map((d) => { const r = mine.find((m) => m.day === d); return { day: d, score: r ? readinessScore(r) : null }; }),
-          program, checkIn: checked.has(a.link), last: last ? (last.ended_at ?? last.scheduled_at) : null,
+          program, fb, checkIn: checked.has(a.link), last: last ? (last.ended_at ?? last.scheduled_at) : null,
           watch: (watch.data ?? []).find((h) => h.athlete_id === a.athlete) ?? null,
         };
       });
@@ -100,7 +105,7 @@ export function CoachOverview() {
         </dl>
       )}
       {!rows ? <p className="mt-4 text-muted">Loading athletes…</p> : !shown.length ? (
-        <p className="mt-4 rounded-lg border border-line bg-surface p-4">Everyone is on track: nobody with low readiness, behind on their program or without training this week.</p>
+        <p className="mt-4 rounded-lg border border-line bg-surface p-4">Everyone is on track: no pain reported, nobody with low readiness, behind on their program or without training this week.</p>
       ) : (
         <>
         <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
@@ -161,11 +166,18 @@ function flagsOf(r: Row): string[] {
     today != null && today < LOW && 'Low readiness today',
     r.program && r.program.behind > 0 && `${r.program.behind} workout${r.program.behind === 1 ? '' : 's'} behind`,
     idle != null && idle >= 7 && `No training for ${idle} days`,
+    r.fb.pain && `Pain: ${r.fb.pain.area.toLowerCase()} ${r.fb.pain.level}/10`,
+    r.fb.lighterWeek && `Very hard ${r.fb.hardStreak}× in a row: plan a lighter week?`,
+    r.fb.lowFeeling >= 2 && `Felt bad ${r.fb.lowFeeling}× this week`,
+    r.program && r.program.left != null && r.program.left >= 0 && r.program.left <= 7 && `Program ends ${r.program.left === 0 ? 'today' : `in ${r.program.left} day${r.program.left === 1 ? '' : 's'}`}: plan what comes next`,
   ].filter(Boolean) as string[];
 }
 
 /** Higher means look at this athlete first. */
 function attention(r: Row): number {
   const today = r.days[r.days.length - 1].score, idle = idleDays(r) ?? 0;
-  return (today != null && today < LOW ? 4 : 0) + Math.min(3, r.program?.behind ?? 0) + (idle >= 7 ? 2 : 0) + (r.checkIn ? 0 : 0.5);
+  const pain = r.fb.pain ? (r.fb.pain.level >= 5 ? 5 : 3) : 0;
+  const ending = r.program?.left != null && r.program.left >= 0 && r.program.left <= 7 ? 1 : 0;
+  return pain + (today != null && today < LOW ? 4 : 0) + Math.min(3, r.program?.behind ?? 0) + (idle >= 7 ? 2 : 0) + (r.fb.lighterWeek ? 2 : 0)
+    + (r.fb.lowFeeling >= 2 ? 1 : 0) + ending + (r.checkIn ? 0 : 0.5);
 }

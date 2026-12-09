@@ -9,7 +9,7 @@
 import type { Target } from './workout.ts';
 
 export type DoneSet = { load_kg: number | null; reps: number | null; completed: boolean; kind?: string };
-export type LastTime = { target: Target; sets: DoneSet[] };
+export type LastTime = { target: Target; sets: DoneSet[]; sessionRpe?: number | null };   // sessionRpe: how hard the whole session felt (1-10)
 export type Suggestion = { kind: 'pct' | 'up' | 'same' | 'down' | 'first' | 'need1rm'; kg: number | null; why: string };
 
 const DUMBBELL = /dumbbell|\bdb\b|kettlebell|goblet|farmers|suitcase/i;
@@ -42,6 +42,8 @@ export function suggestLoad(name: string, t: Target, last: LastTime | null, oneR
 
   if (hi + rir(t) === lastHi + rir(last.target)) {
     if (atTop.every((s) => s.reps! >= lastHi) && atTop.length >= Math.min(last.target.sets ?? 1, t.sets ?? 1)) {
+      // all reps done, but the session as a whole was (almost) maximal: first make the same weight feel easier
+      if ((last.sessionRpe ?? 0) >= 9) return { kind: 'same', kg: top, why: `All reps done, but the session felt very hard (RPE ${last.sessionRpe}): same weight once more` };
       const kg = top + step(name, top);
       return { kind: 'up', kg, why: `All reps done last time (${atTop.length} × ${lastHi} at ${kgs(top)}): +${kgs(kg - top)}` };
     }

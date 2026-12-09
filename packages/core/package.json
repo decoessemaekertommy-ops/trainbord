@@ -17,7 +17,8 @@
     "./generator": "./src/generator.ts",
     "./hyrox": "./src/hyrox.ts",
     "./classes": "./src/classes.ts",
-    "./own": "./src/own.ts"
+    "./own": "./src/own.ts",
+    "./feedback": "./src/feedback.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

@@ -1,4 +1,5 @@
 'use client';
+import { type FeedbackValues, feedbackLine } from '@/components/session-feedback';
 import { byProgramOrder, programProgress, programWeek, workoutLabel } from '@trainbord/core/progress';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -13,7 +14,7 @@ import { supabase } from '@/lib/supabase';
 
 type Athlete = SportProfile & { id: string; user_id: string | null; first_name: string; last_name: string; email: string; phone: string; birth_date: string | null; height_cm: number | null };
 type Link_ = { id: string; status: string; started_on: string; goals: string[]; athletes: Athlete };
-type Session = { id: string; title: string; kind: Kind; status: string; scheduled_at: string | null; planned_minutes: number };
+type Session = { id: string; title: string; kind: Kind; status: string; scheduled_at: string | null; planned_minutes: number } & Partial<FeedbackValues>;
 type Assign = { id: string; plan_id: string; start_date: string; plans: { title: string; duration_weeks: number | null } | null };
 type PW = { id: string; plan_id: string; week: number; day: number | null; position: number; title: string };
 type CheckIn = { week_start: string; submitted_at: string | null; sleep_quality: number | null; energy: number | null; stress: number | null; soreness: number | null; motivation: number | null; struggles: string };
@@ -41,7 +42,7 @@ function AthleteView() {
       const now = new Date().toISOString();
       const [up, rec, as, ci, pr, ln] = await Promise.all([
         supabase.from('workouts').select('id, title, kind, status, scheduled_at, planned_minutes').eq('athlete_id', a).eq('status', 'planned').gte('scheduled_at', now).order('scheduled_at').limit(5),
-        supabase.from('workouts').select('id, title, kind, status, scheduled_at, planned_minutes').eq('athlete_id', a).in('status', ['completed', 'skipped']).order('scheduled_at', { ascending: false }).limit(6),
+        supabase.from('workouts').select('id, title, kind, status, scheduled_at, planned_minutes, rpe, feeling, pain_area, pain_level').eq('athlete_id', a).in('status', ['completed', 'skipped']).order('scheduled_at', { ascending: false }).limit(6),
         supabase.from('plan_assignments').select('id, plan_id, start_date, plans(title, duration_weeks)').eq('athlete_id', a).eq('status', 'active'),
         supabase.from('check_ins').select('week_start, submitted_at, sleep_quality, energy, stress, soreness, motivation, struggles').eq('coach_athlete_id', id).order('week_start', { ascending: false }).limit(1).maybeSingle(),
         supabase.from('personal_records').select('exercise_name, metric, value, achieved_at').eq('athlete_id', a).eq('metric', 'e1rm').order('achieved_at', { ascending: false }).limit(40),
@@ -176,7 +177,14 @@ function Sessions({ title, empty, list }: { title: string; empty: string; list: 
               <Link href={`/app/workout?id=${s.id}`} className="flex items-center gap-4 px-5 py-3.5 hover:bg-raised">
                 <span className={`h-9 w-1 shrink-0 rounded-full ${kindBar[s.kind]}`} aria-hidden="true" />
                 <span className="w-28 shrink-0 text-sm tabular-nums text-muted">{s.scheduled_at ? fmt(s.scheduled_at) : '–'}</span>
-                <span className="min-w-0 flex-1 truncate font-semibold">{s.title}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{s.title}</span>
+                  {s.status === 'completed' && s.rpe !== undefined && (
+                    <span className={`block truncate text-sm ${(s.pain_level ?? 0) > 0 ? 'font-semibold text-danger' : 'text-muted'}`}>
+                      {feedbackLine({ rpe: s.rpe == null ? null : Number(s.rpe), feeling: s.feeling ?? null, pain_area: s.pain_area ?? '', pain_level: s.pain_level ?? null }) || 'Not rated'}
+                    </span>
+                  )}
+                </span>
                 <span className="text-sm text-muted">{s.status === 'skipped' ? 'Skipped' : s.status === 'completed' ? 'Done' : `${s.planned_minutes} min`}</span>
               </Link>
             </li>

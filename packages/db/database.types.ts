@@ -2290,6 +2290,9 @@ export type Database = {
           status: Database["public"]["Enums"]["workout_status"]
           title: string
           updated_at: string
+          feeling: number | null
+          pain_area: string
+          pain_level: number | null
         }
         Insert: {
           assignment_id?: string | null
@@ -2315,6 +2318,9 @@ export type Database = {
           status?: Database["public"]["Enums"]["workout_status"]
           title?: string
           updated_at?: string
+          feeling?: number | null
+          pain_area?: string
+          pain_level?: number | null
         }
         Update: {
           assignment_id?: string | null
@@ -2340,6 +2346,9 @@ export type Database = {
           status?: Database["public"]["Enums"]["workout_status"]
           title?: string
           updated_at?: string
+          feeling?: number | null
+          pain_area?: string
+          pain_level?: number | null
         }
         Relationships: [
           {

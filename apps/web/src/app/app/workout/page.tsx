@@ -7,6 +7,7 @@ import { type Target, prescription, sections } from '@trainbord/core/workout';
 import { type Kind, formatLabel, fullName, kindBorder, kinds } from '@/lib/data';
 import { useRole } from '@/lib/role';
 import { supabase } from '@/lib/supabase';
+import { SessionFeedback } from '@/components/session-feedback';
 import { DoneToggle, type LoggedSet, SetLogger } from './logger';
 
 // One session, readable at a glance: what, when, for whom, from which program, and per exercise the
@@ -18,6 +19,7 @@ type Person = { first_name: string; last_name: string };
 type W = {
   id: string; athlete_id: string; title: string; kind: Kind; format: string; status: string; scheduled_at: string | null; started_at: string | null; planned_minutes: number;
   group_id: string | null; notes: string; athletes: Person | null; workout_exercises: Ex[];
+  rpe: number | null; feeling: number | null; pain_area: string; pain_level: number | null;
   plan_workouts: { plan_id: string; week: number; day: number | null; title: string; notes: string; plans: { title: string; duration_weeks: number | null } | null } | null;
 };
 
@@ -46,7 +48,7 @@ function Workout() {
     let live = true;
     (async () => {
       const { data, error } = await supabase.from('workouts')
-        .select('id, athlete_id, title, kind, format, status, scheduled_at, started_at, planned_minutes, group_id, notes, athletes(first_name, last_name), '
+        .select('id, athlete_id, title, kind, format, status, scheduled_at, started_at, planned_minutes, group_id, notes, rpe, feeling, pain_area, pain_level, athletes(first_name, last_name), '
           + 'workout_exercises(id, position, exercise_name, notes, skipped, target, workout_sets(id, position, kind, reps, load_kg, duration_s, distance_m, completed)), '
           + 'plan_workouts(plan_id, week, day, title, notes, plans(title, duration_weeks))')
         .eq('id', id).maybeSingle();
@@ -181,12 +183,17 @@ function Workout() {
         </section>
       ))}
 
+      {w.status === 'completed' && (
+        <SessionFeedback key={`fb-${w.id}-${loads}`} id={w.id} canEdit={!coach} asked
+          initial={{ rpe: w.rpe == null ? null : Number(w.rpe), feeling: w.feeling, pain_area: w.pain_area, pain_level: w.pain_level }} />
+      )}
+
       <Notes key={`${w.id}-${loads}`} id={w.id} initial={w.notes} />
 
       {ex.length > 0 && (
         <div className="mt-10 flex flex-wrap items-center gap-4 print:hidden">
           {w.status === 'completed'
-            ? <p className="text-turf">Workout finished. The weights for next time are worked out from what was logged.</p>
+            ? <p className="text-turf">Workout finished. The weights for next time are worked out from what was logged{coach ? '' : ' and from how hard it felt'}.</p>
             : <button onClick={finish} disabled={finishing} className="btn btn-primary">{finishing ? 'Saving…' : 'Finish workout'}</button>}
         </div>
       )}
@@ -247,18 +254,18 @@ async function suggestions(w: W): Promise<Map<string, Help>> {
   const before = w.started_at ?? w.scheduled_at ?? new Date().toISOString();
   const [hist, maxes, prs] = await Promise.all([
     supabase.from('workout_exercises')
-      .select('exercise_name, target, workouts!inner(id, athlete_id, started_at, scheduled_at), workout_sets(load_kg, reps, completed, kind)')
+      .select('exercise_name, target, workouts!inner(id, athlete_id, started_at, scheduled_at, rpe), workout_sets(load_kg, reps, completed, kind)')
       .eq('workouts.athlete_id', w.athlete_id).neq('workout_id', w.id).in('exercise_name', names).limit(400),
     supabase.from('training_maxes').select('exercise_key, kg').eq('athlete_id', w.athlete_id).in('exercise_key', keys),
     supabase.from('personal_records').select('exercise_name, value').eq('athlete_id', w.athlete_id).eq('metric', 'e1rm').in('exercise_name', names),
   ]);
-  type H = { exercise_name: string; target: Target; workouts: { started_at: string | null; scheduled_at: string | null }; workout_sets: LastTime['sets'] };
+  type H = { exercise_name: string; target: Target; workouts: { started_at: string | null; scheduled_at: string | null; rpe: number | null }; workout_sets: LastTime['sets'] };
   const last = new Map<string, { at: string; t: LastTime }>();
   for (const h of (hist.data ?? []) as unknown as H[]) {
     const at = h.workouts.started_at ?? h.workouts.scheduled_at ?? '';
     if (!at || at >= before || !h.workout_sets.some((s) => s.completed)) continue;
     const k = h.exercise_name.trim().toLowerCase(), cur = last.get(k);
-    if (!cur || at > cur.at) last.set(k, { at, t: { target: h.target, sets: h.workout_sets } });
+    if (!cur || at > cur.at) last.set(k, { at, t: { target: h.target, sets: h.workout_sets, sessionRpe: h.workouts.rpe == null ? null : Number(h.workouts.rpe) } });
   }
   const oneRm = (k: string) => {
     const tm = (maxes.data ?? []).find((m) => m.exercise_key === k)?.kg;
