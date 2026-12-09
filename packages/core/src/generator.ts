@@ -114,13 +114,15 @@ export type Item = {
   slot: string; use: string[];   // which slot it fills (for swapping) and the material it uses
   est?: number; restAfter?: number;   // fortime: estimated seconds, and a timed rest after it
   round?: number;   // which round it belongs to, when rounds differ (Hyrox)
+  meters?: number;   // a run: its distance (Hyrox)
   rpe?: number;   // intensity of a timed part, for the profile (spinning)
+  tried?: string[];   // what this place had before, so swapping keeps offering new ones
 };
 export type Block = {
   form: Form; goal: Goal; focus: Focus; rounds: number; count: number;
   work: number; rest: number;   // seconds per interval (timed forms) or rest between sets (strength)
   items: Item[]; seconds: number; how: string; loose: boolean;   // loose: not everything matched, a nearby exercise was used
-  hyrox?: { type: string; meters?: number; share?: number };   // what a Hyrox block needs to add or remove rounds
+  hyrox?: { type: string; meters?: number; share?: number; pattern?: string; rest?: number };   // what a Hyrox block needs to add or remove rounds
   title?: string; gap?: number; roundRest?: number;   // own heading; pause before the block (default BLOCK_GAP); rest between rounds (default ROUND_REST)
   setsFirst?: boolean;   // all sets of one exercise before the next (timed sets)
   stations?: boolean;    // everyone works at their own station at the same time, then moves on
@@ -567,15 +569,54 @@ export function swap(s: Session, o: Options, data: GenData, bi: number, ii: numb
   if (b.form === 'circuit') for (const it of b.items) if (it !== old) for (const a of it.use) left[a] -= perStation(a, true, need('circuit', o.people, b.items.length));
   const opts: BlockOptions = { form: b.form, goal: b.goal, focus: b.focus, rounds: b.rounds, count: b.items.length };
   const oo = b.finisher === 'conditie' && legsHeavy(o) && !o.injuries.includes('j') ? { ...o, injuries: o.injuries + 'j' } : o;
-  const ctx: Ctx = { o: oo, b: opts, rand: rng(seed), used, roots, recent: new Set([...(o.recent ?? []), old.name]), left };
+  const tried = [...(old.tried ?? []), old.name].slice(-6);
+  const ctx: Ctx = { o: oo, b: opts, rand: rng(seed), used: new Set([...used, ...tried]), roots, recent: new Set([...(o.recent ?? []), ...tried]), left };
   const repsForm = b.form === 'emom' || b.form === 'amrap' || b.form === 'piramide' || (b.form === 'klassikaal' && b.goal === 'kracht');
-  const got = pick(ctx, old.slot, b.goal === 'mobiliteit' ? data.ex.concat(data.stretch) : data.ex, repsForm);
+  const pool = b.goal === 'mobiliteit' ? data.ex.concat(data.stretch) : data.ex;
+  // first a similar movement (burpees for devil press), else anything that fits the slot
+  const me = pool.find((e) => e.n === old.name), g = me ? similarGroup(me) : -1;
+  const near = g === 99 ? [99, 4, 0] : g >= 0 ? [g] : [];   // no other cardio machine: climbers, jacks or burpees
+  let got: ReturnType<typeof pick> = null;
+  for (const k of near) if (!got) got = pick(ctx, old.slot, pool.filter((e) => similarGroup(e) === k), repsForm);
+  // tried them all: start over with the similar ones, only the current one left out
+  if (!got && tried.length > 1) for (const k of near) if (!got) got = pick({ ...ctx, used }, old.slot, pool.filter((e) => similarGroup(e) === k), repsForm);
+  got ??= pick(ctx, old.slot, pool, repsForm);
   if (!got) return s;
   const items = b.items.slice();
-  items[ii] = b.finisher ? finItem(item(got.e, got.use, old.slot, opts, o, b.work), opts, o, Math.round(b.seconds / 60), b.items.length) : item(got.e, got.use, old.slot, opts, o, b.work);
+  items[ii] = { ...(b.finisher ? finItem(item(got.e, got.use, old.slot, opts, o, b.work), opts, o, Math.round(b.seconds / 60), b.items.length) : item(got.e, got.use, old.slot, opts, o, b.work)), tried };
   const blocks = s.blocks.slice();
   blocks[bi] = { ...b, items };
   return { ...s, blocks, materials: materials(o, blocks) };
+}
+
+/** Movements that can stand in for each other: a swap tries these first, so burpees become devil press, not a curl.
+ *  The first group that matches a name wins, so the order matters (squat thrusts before squats). */
+const SIMILAR: RegExp[] = [
+  /burpee|devil press|squat thrust|sprawl|man maker/i,
+  /thruster|wall ball|squat met armstoot/i,
+  /swing|snatch|hang clean|power clean/i,
+  /slam|battle rope/i,
+  /mountain climber|high knees|jumping jack|touwtjespringen|skipping|shuttle run|sprint en terug/i,
+  /box jump|jump squat|tuck jump|broad jump|skater|squat jump|sprongen/i,
+  /farmer|carry/i,
+  /shoulder press|overhead press|push press|military press/i,
+  /pull-?ups?\b|chin-?ups?\b|pulldown/i,
+  /\brows?\b|bent-over|t-bar/i,
+  /push-?ups?\b|opdrukken|bench press|floor press|chest press|borstpress/i,
+  /deadlift|good morning/i,
+  /hip thrust|glute bridge|bridge/i,
+  /lunge|uitvalspas|split squat|step-?ups?\b/i,
+  /squat|beenpers|leg press/i,
+  /crunch|sit-?ups?\b|v-ups?\b|leg raise|knieheffen|toes to bar|hollow/i,
+  /plank|bear crawl|dead bug/i,
+  /curl/i,
+  /triceps|dips\b|skull crusher|kickback/i,
+];
+const isCardioExercise = (e: GenExercise) => e.m.some((g) => g.split('|').some(isCardioMachine));
+/** Which group of similar movements an exercise is in: -1 for none, 99 for the cardio machines. */
+export function similarGroup(e: GenExercise): number {
+  if (isCardioExercise(e)) return 99;
+  return SIMILAR.findIndex((r) => r.test(e.n));
 }
 
 /** The exercise names of a session, to pass back as `recent` next time. */

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { type GenData, type Options, GOALS, generate, names, swap, timeline } from './generator.ts';
+import { type GenData, type Options, GOALS, generate, names, similarGroup, swap, timeline } from './generator.ts';
 
 const data: GenData = JSON.parse(readFileSync(new URL('../../../apps/web/public/generator.json', import.meta.url), 'utf8'));
 const byName = new Map(data.ex.concat(data.stretch).map((e) => [e.n, e]));
@@ -119,4 +119,31 @@ test('a cardio machine in a circuit is one person: two at a station need two mac
   // one person per station: the machines are back in
   const six = Array.from({ length: 30 }, (_, k) => generate({ ...o, blocks: [{ ...o.blocks[0], count: 6 }] }, data, k + 1)).flatMap((s) => s.blocks[0].items);
   assert.ok(six.some((it) => it.use.some(isCardio)));
+});
+
+test('a swap first offers a similar movement: burpees become devil press or squat thrusts, not a curl', () => {
+  const o: Options = { mode: 'pt', people: 1, warmup: 10, core: 30, cooldown: 8, space: 'fitness', level: 'gemengd', injuries: '',
+    mats: { matten: 1, db: 2, kb: 1, mb: 1, box: 1 }, blocks: [{ form: 'amrap', goal: 'cardio', focus: 'full', rounds: 12, count: 4 }] };
+  const ex = (n: string) => (data as GenData).ex.find((e) => e.n === n)!;
+  let checked = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = generate(o, data, seed);
+    s.blocks[0].items.forEach((it, ii) => {
+      const me = ex(it.name), g = me ? similarGroup(me) : -1;
+      if (g < 0) return;
+      const t = swap(s, o, data, 0, ii, seed * 7);
+      const got = ex(t.blocks[0].items[ii].name);
+      // a similar one when there is one that fits the material and is not in the session yet
+      const others = (data as GenData).ex.filter((e) => similarGroup(e) === g && e.n !== it.name && !s.blocks[0].items.some((x) => x.name === e.n)
+        && e.m.every((grp) => grp.split('|').some((k) => (o.mats[k] ?? 0) > 0)) && !/hold|static/i.test(e.n) && e.fo !== 'static' && e.lvl !== 'expert' && !(e.f ?? '').includes('r'));
+      if (others.length) { assert.equal(similarGroup(got), g, `${it.name} → ${got.n}`); checked++; }
+    });
+  }
+  assert.ok(checked > 20, `checked ${checked}`);
+  // the examples: burpees, devil press and squat thrusts belong together, thrusters and wall balls too
+  assert.equal(similarGroup(ex('Burpees')), similarGroup(ex('Devil press')));
+  assert.equal(similarGroup(ex('Squat thrusts')), similarGroup(ex('Burpees')));
+  assert.equal(similarGroup(ex('Thrusters')), similarGroup(ex('Wall balls')));
+  assert.notEqual(similarGroup(ex('Hip thrust op een bank')), similarGroup(ex('Thrusters')));
+  assert.equal(similarGroup(ex('Roeien')), 99);
 });
