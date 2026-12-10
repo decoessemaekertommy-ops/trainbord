@@ -19,6 +19,8 @@ import { PlanTimeDialog } from './plan-time';
 import { supabase } from '@/lib/supabase';
 import { IntakeCard } from '@/components/intake-card';
 import { MyPasses } from '@/components/session-passes';
+import { CatchUp, type Missed } from '@/components/catch-up';
+import { QuickWorkout } from '@/components/quick-workout';
 
 type Coach = { link: string; name: string };
 type Session = { id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number; status: string };
@@ -50,10 +52,12 @@ export function AthleteHome() {
   const [error, setError] = useState('');
   const [active, setActive] = useState(0);
   const [home, setHome] = useState(false);
+  const [quick, setQuick] = useState(false);
   const [checkin, setCheckin] = useState(false);
   const [timing, setTiming] = useState<{ title: string; sub: string; initial: Date; save: (d: Date) => Promise<void> } | null>(null);
   const [skipped, setSkipped] = useState<{ title: string; undo: () => Promise<void> } | null>(null);   // the last thing marked as not done
   const [v, setV] = useState(0);   // the weekly check-in form, opened from Today or its own card
+  const [caught, setCaught] = useState('');   // what the catch-up did
 
   useEffect(() => {
     let live = true;
@@ -123,6 +127,16 @@ export function AthleteHome() {
     return { p, by, next: p.workouts.find((w) => !['completed', 'skipped'].includes(by.get(w.id)?.status ?? '')) };
   });
   const firstProg = prog.find((x) => x.next && !x.by.get(x.next.id));
+
+  // behind: program workouts whose day has passed that are not done, including ones planned in the past and not done
+  const missed: Missed[] = prog.flatMap(({ p, by }) => p.workouts.filter((w) => {
+    const s = by.get(w.id);
+    if (s && s.status !== 'planned') return false;
+    if (s) return !!s.scheduled_at && isoDay(new Date(s.scheduled_at)) < todayKey;
+    return isoDay(suggestedDay(p.start_date, w)) < todayKey;
+  }).map((w) => ({ a: p, w, existing: by.get(w.id), program: p.plans?.title ?? 'your program' })));
+  const showCatchUp = missed.length >= 2 || missed.some((m) => m.existing);
+  const busyDays = new Set(d.sessions.map((s) => isoDay(new Date(s.scheduled_at))));
 
   // Coming up: planned sessions after today, plus program workouts without a time yet on their suggested day
   // (the same day the calendar shows them on), for the next 7 days
@@ -220,6 +234,8 @@ export function AthleteHome() {
             ))}
           </ul>
         ) : <p className="mt-3 text-lg">Nothing left for today. Rest well: recovery is part of training.</p>}
+        {showCatchUp && <CatchUp missed={missed} busyDays={busyDays} dark onDone={(m) => { setCaught(m); setV((x) => x + 1); }} />}
+        {caught && <p role="status" className="mt-2 text-sm text-ground/80">{caught}</p>}
         {startErr && <p role="alert" className="mt-2 text-sm text-volt">{startErr}</p>}
         {skipped && (
           <p role="status" className="mt-2 text-sm text-ground/80">
@@ -340,6 +356,15 @@ export function AthleteHome() {
               })}
             </section>
           )}
+
+          <section aria-labelledby="h-quick" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-surface p-5">
+            <div>
+              <h2 id="h-quick" className="text-[24px]">Quick workout</h2>
+              <p className="mt-1 text-sm text-muted">Your time, your place, your focus: a workout made for you on the spot.</p>
+            </div>
+            <button onClick={() => setQuick(true)} className="btn btn-primary">Make one</button>
+          </section>
+          {quick && <QuickWorkout athleteId={d.me} onClose={() => { setQuick(false); setV((x) => x + 1); }} />}
 
           <section aria-labelledby="h-home" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-surface p-5">
             <div>

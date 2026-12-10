@@ -1469,6 +1469,7 @@ export type Database = {
           athlete_id: string
           created_at: string
           id: string
+          next_adjust: Json | null
           plan_id: string
           start_date: string
           status: string
@@ -1479,6 +1480,7 @@ export type Database = {
           athlete_id: string
           created_at?: string
           id?: string
+          next_adjust?: Json | null
           plan_id: string
           start_date?: string
           status?: string
@@ -1489,6 +1491,7 @@ export type Database = {
           athlete_id?: string
           created_at?: string
           id?: string
+          next_adjust?: Json | null
           plan_id?: string
           start_date?: string
           status?: string
@@ -2631,6 +2634,8 @@ export type Database = {
         Args: { p_use: string }
         Returns: Json
       }
+      lighten_next: { Args: { p_athlete: string; p_note?: string }; Returns: string }
+      apply_next_adjust: { Args: { p_workout: string }; Returns: boolean }
       find_exercise: {
         Args: { p_name: string }
         Returns: string

@@ -1,0 +1,103 @@
+'use client';
+// "I have 30 minutes and dumbbells": the generator makes a workout on the spot. Start it now or put it in the calendar.
+// It becomes a session of the athlete's own, with the exercises to log, like any other.
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { generate, type Session } from '@trainbord/core/generator';
+import { FOCUS_LABEL, GOAL_LABEL, PLACE_LABEL, type Place, type Quick, type QuickGoal, quickOptions, quickRows } from '@trainbord/core/quick';
+import { Modal } from '@/components/modal';
+import { loadData } from '@/lib/generator';
+import { supabase } from '@/lib/supabase';
+
+const KIND = (s: Session, goal: QuickGoal) => (goal === 'kracht' ? 'strength' : 'conditioning') as 'strength' | 'conditioning';
+const TITLE = (q: Quick) => `${FOCUS_LABEL[q.focus]}: ${GOAL_LABEL[q.goal].toLowerCase()} ${q.minutes} min`;
+
+function Choice<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <fieldset className="mt-4">
+      <legend className="text-sm font-semibold">{label}</legend>
+      <div className="mt-1.5 flex flex-wrap gap-2">
+        {options.map(([v, l]) => (
+          <button key={String(v)} type="button" aria-pressed={v === value} onClick={() => onChange(v)}
+            className="btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function QuickWorkout({ athleteId, onClose }: { athleteId: string; onClose: () => void }) {
+  const router = useRouter();
+  const [q, setQ] = useState<Quick>({ minutes: 30, place: 'home', focus: 'full', goal: 'kracht' });
+  const [s, setS] = useState<Session | null>(null);
+  const [when, setWhen] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function make() {
+    setBusy(true); setError('');
+    try { setS(generate(quickOptions(q), await loadData(), Math.floor(Math.random() * 1e9))); }
+    catch { setError('The workout could not be made. Check your connection and try again.'); }
+    setBusy(false);
+  }
+
+  async function save(at: Date, open: boolean) {
+    if (!s) return;
+    setBusy(true); setError('');
+    const { data: wo, error } = await supabase.from('workouts').insert({
+      athlete_id: athleteId, title: TITLE(q), kind: KIND(s, q.goal), format: 'self', source: 'manual',
+      scheduled_at: at.toISOString(), planned_minutes: Math.max(1, Math.round(s.seconds / 60)),
+    }).select('id').single();
+    if (!error && wo) {
+      const { error: exErr } = await supabase.from('workout_exercises').insert(quickRows(s).map((r, i) => ({
+        workout_id: wo.id, position: i, exercise_name: r.name, group_label: r.group, notes: r.notes, target: r.target,
+      })));
+      if (!exErr) {
+        if (open) return router.push(`/app/workout?id=${wo.id}`);
+        setBusy(false);
+        return onClose();
+      }
+      await supabase.from('workouts').delete().eq('id', wo.id);   // no half-made session left behind
+    }
+    setBusy(false);
+    setError('The workout could not be saved. Check your connection and try again.');
+  }
+
+  const set = <K extends keyof Quick>(k: K) => (v: Quick[K]) => { setQ((x) => ({ ...x, [k]: v })); setS(null); };
+
+  return (
+    <Modal title="Quick workout" onClose={onClose}>
+      <p className="text-muted">Say how much time you have and where you train. You get a complete workout with warm-up and cool-down.</p>
+      <Choice label="Time" value={q.minutes} onChange={set('minutes')} options={[[20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '60 min']]} />
+      <Choice label="Where" value={q.place} onChange={set('place')} options={(Object.keys(PLACE_LABEL) as Place[]).map((k) => [k, PLACE_LABEL[k]])} />
+      <Choice label="Focus" value={q.focus} onChange={set('focus')} options={(Object.keys(FOCUS_LABEL) as Quick['focus'][]).map((k) => [k, FOCUS_LABEL[k]])} />
+      <Choice label="Kind" value={q.goal} onChange={set('goal')} options={(Object.keys(GOAL_LABEL) as QuickGoal[]).map((k) => [k, GOAL_LABEL[k]])} />
+
+      {!s ? (
+        <button onClick={make} disabled={busy} className="btn btn-primary mt-6">{busy ? 'Making…' : 'Make my workout'}</button>
+      ) : (
+        <div className="mt-6 border-t border-line pt-4">
+          <p className="text-lg font-semibold">{TITLE(q)}</p>
+          <p className="text-sm text-muted">About {Math.round(s.seconds / 60)} min · warm-up, {s.blocks.length === 1 ? 'one block' : `${s.blocks.length} blocks`}, cool-down</p>
+          {s.blocks.map((b, bi) => (
+            <div key={bi} className="mt-3">
+              <p className="text-sm font-semibold">{b.title ?? `Block ${String.fromCharCode(65 + bi)}`}</p>
+              <p className="text-sm text-muted">{b.how}</p>
+              <ul className="mt-1 list-disc pl-5 text-sm">{b.items.map((it) => <li key={it.name}>{it.name}{it.reps ? ` · ${it.reps} reps` : it.dose ? ` · ${it.dose}` : ''}</li>)}</ul>
+            </div>
+          ))}
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button onClick={() => save(new Date(), true)} disabled={busy} className="btn btn-primary">{busy ? 'Saving…' : 'Start now'}</button>
+            <button onClick={make} disabled={busy} className="btn btn-quiet">Another one</button>
+          </div>
+          <div className="mt-4 flex flex-wrap items-end gap-2">
+            <label className="block text-sm"><span className="mb-1 block font-semibold">Or plan it for later</span>
+              <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="field min-h-10" /></label>
+            <button onClick={() => save(new Date(when), false)} disabled={busy || !when || new Date(when) < new Date()} className="btn btn-quiet min-h-10">Put in my calendar</button>
+          </div>
+        </div>
+      )}
+      {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+    </Modal>
+  );
+}

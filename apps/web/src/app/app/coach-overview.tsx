@@ -10,9 +10,12 @@ import { isoDay, myAthletes } from '@/lib/data';
 import { hm } from '@/lib/health';
 import { type Linked, programStatus } from '@/lib/program';
 import { supabase } from '@/lib/supabase';
+import { LightenNext, ShiftProgram } from '@/components/coach-actions';
 
 type Row = {
-  link: string; name: string;
+  link: string; name: string; athlete: string;
+  assign: { id: string; start_date: string } | null;
+  week: { done: number; skipped: number; rpe: number | null; pain: number; prs: string[] };   // the last 7 days
   days: { day: string; score: number | null }[];            // oldest first, 7 days ending today
   program: { title: string; done: number; behind: number; total: number; left: number | null } | null;
   fb: FeedbackFlags;
@@ -43,6 +46,8 @@ const tone = (s: number | null) => (s == null ? 'bg-line' : s >= 70 ? 'bg-turf' 
 export function CoachOverview() {
   const [rows, setRows] = useState<Row[] | null>(null);
 
+  const [v, setV] = useState(0);
+  const [msg, setMsg] = useState('');
   useEffect(() => {
     let live = true;
     (async () => {
@@ -59,6 +64,11 @@ export function CoachOverview() {
         supabase.from('health_screenings').select('athlete_id').in('athlete_id', ids).eq('any_yes', true).eq('doctor_ok', false),
         supabase.from('workout_videos').select('athlete_id').in('athlete_id', ids).eq('coach_comment', ''),
         supabase.from('session_passes').select('athlete_id, kind, total, used, valid_until, created_at').in('athlete_id', ids).order('created_at', { ascending: false }),
+      ]);
+      const since = new Date(Date.now() - 7 * 864e5).toISOString();
+      const [skips, prs] = await Promise.all([
+        supabase.from('workouts').select('athlete_id').in('athlete_id', ids).eq('status', 'skipped').gte('scheduled_at', since),
+        supabase.from('personal_records').select('athlete_id, exercise_name').in('athlete_id', ids).gte('achieved_at', since),
       ]);
       const as = assigns.data ?? [];
       const [pws, linked] = as.length ? await Promise.all([
@@ -80,8 +90,16 @@ export function CoachOverview() {
         const done = (sessions.data ?? []).filter((s) => s.athlete_id === a.athlete);
         const last = done[0];
         const fb = feedbackFlags(done.slice(0, 20).map((s) => ({ rpe: s.rpe == null ? null : Number(s.rpe), feeling: s.feeling, pain_area: s.pain_area, pain_level: s.pain_level, at: s.ended_at ?? s.scheduled_at ?? '' })));
+        const wk = done.filter((s) => (s.ended_at ?? s.scheduled_at ?? '') >= since);
+        const rpes = wk.map((s) => s.rpe).filter((x) => x != null).map(Number);
         return {
-          link: a.link, name: a.name,
+          link: a.link, name: a.name, athlete: a.athlete, assign: current ? { id: current.id, start_date: current.start_date } : null,
+          week: {
+            done: wk.length, skipped: (skips.data ?? []).filter((x) => x.athlete_id === a.athlete).length,
+            rpe: rpes.length ? Math.round((rpes.reduce((x, y) => x + y, 0) / rpes.length) * 10) / 10 : null,
+            pain: wk.filter((s) => (s.pain_level ?? 0) > 0).length,
+            prs: [...new Set((prs.data ?? []).filter((x) => x.athlete_id === a.athlete).map((x) => x.exercise_name))],
+          },
           days: days.map((d) => { const r = mine.find((m) => m.day === d); return { day: d, score: r ? readinessScore(r) : null }; }),
           program, fb, screenYes: (screens.data ?? []).some((x) => x.athlete_id === a.athlete), videos: (vids.data ?? []).filter((x) => x.athlete_id === a.athlete).length, pass: passFlag((passes.data ?? []).filter((x) => x.athlete_id === a.athlete)), checkIn: checked.has(a.link), last: last ? (last.ended_at ?? last.scheduled_at) : null,
           watch: (watch.data ?? []).find((h) => h.athlete_id === a.athlete) ?? null,
@@ -90,7 +108,7 @@ export function CoachOverview() {
       if (live) setRows(out.sort((x, y) => attention(y) - attention(x) || x.name.localeCompare(y.name)));
     })();
     return () => { live = false; };
-  }, []);
+  }, [v]);
 
   if (rows && !rows.length) return null;
 
@@ -110,6 +128,7 @@ export function CoachOverview() {
           ))}
         </dl>
       )}
+      {msg && <p role="status" className="mt-3 text-sm text-turf">{msg}</p>}
       {!rows ? <p className="mt-4 text-muted">Loading athletes…</p> : !shown.length ? (
         <p className="mt-4 rounded-lg border border-line bg-surface p-4">Everyone is on track: no pain reported, nobody with low readiness, behind on their program or without training this week.</p>
       ) : (
@@ -123,6 +142,14 @@ export function CoachOverview() {
                 <div>
                   <Link href={`/app/athletes/view?id=${r.link}`} className="font-semibold underline-offset-4 hover:underline">{r.name}</Link>
                   {flags.length > 0 && <p className="text-sm font-semibold text-danger">{flags.join(', ')}</p>}
+                  {(r.fb.pain || r.fb.lighterWeek || r.fb.lowFeeling >= 2 || (r.program?.behind ?? 0) > 0) && (
+                    <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                      {(r.fb.pain || r.fb.lighterWeek || r.fb.lowFeeling >= 2) && (
+                        <LightenNext athleteId={r.athlete} name={r.name.split(' ')[0]} className="text-sm underline underline-offset-4" onDone={(m) => { setMsg(m); setV((x) => x + 1); }} />
+                      )}
+                      {(r.program?.behind ?? 0) > 0 && r.assign && <ShiftProgram assignmentId={r.assign.id} startDate={r.assign.start_date} onDone={() => setV((x) => x + 1)} />}
+                    </div>
+                  )}
                   {r.watch && (
                     <p className="text-xs text-muted" title="From the athlete's watch">
                       {[r.watch.sleep_minutes && `Sleep ${hm(r.watch.sleep_minutes)}`, r.watch.resting_hr && `RHR ${r.watch.resting_hr}`, r.watch.hrv_ms && `HRV ${r.watch.hrv_ms} ms`].filter(Boolean).join(' · ')}
@@ -158,6 +185,7 @@ export function CoachOverview() {
         {need.length > shown.length && <p className="mt-2 text-sm text-muted">And {need.length - shown.length} more: see <Link href="/app/athletes" className="underline underline-offset-4">all athletes</Link>.</p>}
         </>
       )}
+      {rows && <WeekTable rows={rows} />}
     </section>
   );
 }
@@ -205,4 +233,42 @@ function passFlag(list: { kind: string; total: number; used: number; valid_until
     if (p.valid_until && p.valid_until <= soon) return `${label[0].toUpperCase()}${label.slice(1)} ends ${new Date(`${p.valid_until}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} with ${left} left`;
   }
   return null;
+}
+
+/** Every athlete's last 7 days in one table: sessions done and skipped, how hard, pain, new records, behind. */
+function WeekTable({ rows }: { rows: Row[] }) {
+  const list = [...rows].sort((x, y) => x.name.localeCompare(y.name));
+  return (
+    <div className="mt-10">
+      <h3 className="text-xl">Last 7 days</h3>
+      <div className="mt-3 overflow-x-auto rounded-lg border border-line bg-surface">
+        <table className="w-full min-w-[640px] text-sm">
+          <thead className="text-left text-muted">
+            <tr className="border-b border-line">
+              <th className="px-4 py-2 font-normal">Athlete</th>
+              <th className="px-3 py-2 text-right font-normal">Done</th>
+              <th className="px-3 py-2 text-right font-normal">Skipped</th>
+              <th className="px-3 py-2 text-right font-normal">Avg RPE</th>
+              <th className="px-3 py-2 text-right font-normal">Pain</th>
+              <th className="px-3 py-2 font-normal">New records</th>
+              <th className="px-3 py-2 text-right font-normal">Behind</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {list.map((r) => (
+              <tr key={r.link}>
+                <td className="px-4 py-2.5"><Link href={`/app/athletes/view?id=${r.link}`} className="font-semibold underline-offset-4 hover:underline">{r.name}</Link></td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{r.week.done}</td>
+                <td className={`px-3 py-2.5 text-right tabular-nums ${r.week.skipped ? '' : 'text-muted'}`}>{r.week.skipped}</td>
+                <td className={`px-3 py-2.5 text-right tabular-nums ${(r.week.rpe ?? 0) >= 9 ? 'font-semibold text-danger' : ''}`}>{r.week.rpe ?? '–'}</td>
+                <td className={`px-3 py-2.5 text-right tabular-nums ${r.week.pain ? 'font-semibold text-danger' : 'text-muted'}`}>{r.week.pain ? `${r.week.pain}×` : '–'}</td>
+                <td className="max-w-[220px] truncate px-3 py-2.5" title={r.week.prs.join(', ')}>{r.week.prs.length ? r.week.prs.join(', ') : <span className="text-muted">–</span>}</td>
+                <td className={`px-3 py-2.5 text-right tabular-nums ${r.program?.behind ? 'font-semibold' : 'text-muted'}`}>{r.program ? r.program.behind : '–'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 }

@@ -8,6 +8,7 @@ import { SportProfileForm } from '@/components/sport-profile';
 import { type Screening, ScreeningSummary } from '@/components/health-screening';
 import { ProgramSuggestions } from '@/components/program-suggestions';
 import { CoachPasses } from '@/components/session-passes';
+import { CoachNotes, LightenNext, ShiftProgram } from '@/components/coach-actions';
 import { type Kind, kindBar } from '@/lib/data';
 import { SPORT_COLUMNS, type SportProfile, daysLabel, equipmentLabel, levelLabel, sportLabel } from '@/lib/sport';
 import { supabase } from '@/lib/supabase';
@@ -18,7 +19,7 @@ import { supabase } from '@/lib/supabase';
 type Athlete = SportProfile & { id: string; user_id: string | null; first_name: string; last_name: string; email: string; phone: string; birth_date: string | null; height_cm: number | null };
 type Link_ = { id: string; status: string; started_on: string; goals: string[]; athletes: Athlete };
 type Session = { id: string; title: string; kind: Kind; status: string; scheduled_at: string | null; planned_minutes: number } & Partial<FeedbackValues>;
-type Assign = { id: string; plan_id: string; start_date: string; plans: { title: string; duration_weeks: number | null } | null };
+type Assign = { id: string; plan_id: string; start_date: string; next_adjust: { lighter?: boolean; note?: string } | null; plans: { title: string; duration_weeks: number | null } | null };
 type PW = { id: string; plan_id: string; week: number; day: number | null; position: number; title: string };
 type CheckIn = { week_start: string; submitted_at: string | null; sleep_quality: number | null; energy: number | null; stress: number | null; soreness: number | null; motivation: number | null; struggles: string };
 type Rec = { exercise_name: string; metric: string; value: number; achieved_at: string };
@@ -32,6 +33,8 @@ function AthleteView() {
   const id = useSearchParams().get('id') ?? '';
   const [d, setD] = useState<Data | null>(null);
   const [error, setError] = useState('');
+  const [msg, setMsg] = useState('');
+  const [v, setV] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -46,7 +49,7 @@ function AthleteView() {
       const [up, rec, as, ci, pr, ln, hs] = await Promise.all([
         supabase.from('workouts').select('id, title, kind, status, scheduled_at, planned_minutes').eq('athlete_id', a).eq('status', 'planned').gte('scheduled_at', now).order('scheduled_at').limit(5),
         supabase.from('workouts').select('id, title, kind, status, scheduled_at, planned_minutes, rpe, feeling, pain_area, pain_level').eq('athlete_id', a).in('status', ['completed', 'skipped']).order('scheduled_at', { ascending: false }).limit(6),
-        supabase.from('plan_assignments').select('id, plan_id, start_date, plans(title, duration_weeks)').eq('athlete_id', a).eq('status', 'active'),
+        supabase.from('plan_assignments').select('id, plan_id, start_date, next_adjust, plans(title, duration_weeks)').eq('athlete_id', a).eq('status', 'active'),
         supabase.from('check_ins').select('week_start, submitted_at, sleep_quality, energy, stress, soreness, motivation, struggles').eq('coach_athlete_id', id).order('week_start', { ascending: false }).limit(1).maybeSingle(),
         supabase.from('personal_records').select('exercise_name, metric, value, achieved_at').eq('athlete_id', a).eq('metric', 'e1rm').order('achieved_at', { ascending: false }).limit(40),
         supabase.from('workouts').select('plan_workout_id, status').eq('athlete_id', a).not('plan_workout_id', 'is', null),
@@ -59,7 +62,7 @@ function AthleteView() {
       if (live) setD({ now: Date.now(), link: link as unknown as Link_, upcoming: (up.data ?? []) as Session[], recent: (rec.data ?? []) as Session[], assigns, pws: pws.sort(byProgramOrder), links: ln.data ?? [], checkin: (ci.data as CheckIn | null) ?? null, records, screening: (hs.data as unknown as Screening) ?? null });
     })();
     return () => { live = false; };
-  }, [id]);
+  }, [id, v]);
 
   if (error) return <p role="alert" className="text-danger">{error} <Link href="/app/athletes" className="underline">Back to athletes</Link></p>;
   if (!d) return <p className="text-muted">Loading athlete…</p>;
@@ -91,6 +94,7 @@ function AthleteView() {
         <div className="min-w-0 space-y-10">
           <section aria-labelledby="h-prog">
             <h2 id="h-prog" className="text-[28px]">Program</h2>
+            {msg && <p role="status" className="mt-2 text-sm text-turf">{msg}</p>}
             {!d.assigns.length ? <p className="mt-3 text-muted">No program assigned. Assign one from Programs.</p> : d.assigns.map((as) => {
               const pr = programProgress(d.pws.filter((w) => w.plan_id === as.plan_id), d.links);
               const wk = programWeek(as.start_date, today, as.plans?.duration_weeks ?? null);
@@ -103,6 +107,11 @@ function AthleteView() {
                   </p>
                   <div className="mt-3 h-1.5 rounded-full bg-raised" aria-hidden="true"><div className="h-full rounded-full bg-turf" style={{ width: `${pct}%` }} /></div>
                   <p className="mt-3 text-sm">{pr.next ? <>Next: <span className="font-semibold">{workoutLabel(pr.next)}</span></> : 'All workouts are done or planned.'}</p>
+                  {as.next_adjust?.lighter && <p className="mt-2 text-sm text-muted">The next workout {a.first_name} plans will be lighter.</p>}
+                  <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-3">
+                    <ShiftProgram assignmentId={as.id} startDate={as.start_date} onDone={() => setV((x) => x + 1)} />
+                    <LightenNext athleteId={a.id} name={a.first_name} className="text-sm underline underline-offset-4" onDone={(m) => { setMsg(m); setV((x) => x + 1); }} />
+                  </div>
                 </article>
               );
             })}
@@ -128,6 +137,8 @@ function AthleteView() {
         </div>
 
         <div className="min-w-0 space-y-10">
+          <CoachNotes athleteId={a.id} />
+
           <section aria-labelledby="h-sport">
             <h2 id="h-sport" className="text-[28px]">Sport profile</h2>
             <div className="mt-4 rounded-lg border border-line bg-surface p-5">

@@ -9,6 +9,7 @@ import { PlanTimeDialog } from '../plan-time';
 import { LockIcon, LockedWeek, type LockedWorkout } from '@/components/locked-week';
 import { supabase, userId } from '@/lib/supabase';
 import { ExerciseInfo } from '@/components/exercise-info';
+import { CatchUp } from '@/components/catch-up';
 
 // An athlete's assigned program: every week and workout, what is done, and a Start button for each workout.
 
@@ -73,6 +74,14 @@ function Program() {
   const shown = open ?? (next?.week ?? nowWeek ?? 1);
   const perWeek = d.workouts.filter((w) => w.week === weeks[0]).length;
 
+  const missed = d.workouts.filter((w) => {
+    const s = by.get(w.id);
+    if (s && s.status !== 'planned') return false;
+    if (s) return !!s.scheduled_at && isoDay(new Date(s.scheduled_at)) < d.today;
+    return isoDay(suggestedDay(d.a.start_date, w)) < d.today;
+  }).map((w) => ({ a: d.a, w, existing: by.get(w.id), program: d.plan.title }));
+  const busyDays = new Set(d.linked.filter((l) => l.status === 'planned' && l.scheduled_at).map((l) => isoDay(new Date(l.scheduled_at!))));
+
   async function stop() {
     if (!confirm(`Stop "${d!.plan.title}"? Its workouts leave your calendar. What you already did stays in your progress.`)) return;
     const { error } = await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', d!.a.id);
@@ -120,6 +129,7 @@ function Program() {
         <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4"><span className="font-semibold">Week 1 done. Well done!</span> The next weeks are part of Trainbord Premium, which is coming soon.</p>
       ) : <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4 font-semibold">Program finished. Well done!</p>}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+      {missed.length > 0 && <CatchUp missed={missed} busyDays={busyDays} onDone={() => setV((x) => x + 1)} />}
 
       {d.plan.description && <p className="mt-6 max-w-[70ch] whitespace-pre-wrap text-muted">{d.plan.description}</p>}
 

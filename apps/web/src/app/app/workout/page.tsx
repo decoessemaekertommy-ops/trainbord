@@ -11,6 +11,8 @@ import { SessionFeedback } from '@/components/session-feedback';
 import { TestResultField } from '@/components/test-results';
 import { TechniqueVideos } from '@/components/technique-videos';
 import { ExerciseInfo } from '@/components/exercise-info';
+import { WorkoutSummary } from '@/components/workout-summary';
+import { keepAwake, restAlarm } from '@/lib/rest-alarm';
 import { flush, isOffline, usePendingSets } from '@/lib/offline-sets';
 import { testFor } from '@trainbord/core/tests';
 import { isoDay } from '@/lib/data';
@@ -23,8 +25,8 @@ type Ex = { id: string; position: number; exercise_name: string; notes: string; 
 type Help = { sug: Suggestion | null; last: string };
 type Person = { first_name: string; last_name: string };
 type W = {
-  id: string; athlete_id: string; title: string; kind: Kind; format: string; status: string; scheduled_at: string | null; started_at: string | null; planned_minutes: number;
-  group_id: string | null; notes: string; athletes: Person | null; workout_exercises: Ex[];
+  id: string; athlete_id: string; plan_workout_id: string | null; title: string; kind: Kind; format: string; status: string; scheduled_at: string | null; started_at: string | null; planned_minutes: number;
+  group_id: string | null; notes: string; coach_feedback: string; athletes: Person | null; workout_exercises: Ex[];
   rpe: number | null; feeling: number | null; pain_area: string; pain_level: number | null;
   plan_workouts: { plan_id: string; week: number; day: number | null; title: string; notes: string; plans: { title: string; duration_weeks: number | null } | null } | null;
 };
@@ -57,7 +59,7 @@ function Workout() {
     let live = true;
     (async () => {
       const { data, error } = await supabase.from('workouts')
-        .select('id, athlete_id, title, kind, format, status, scheduled_at, started_at, planned_minutes, group_id, notes, rpe, feeling, pain_area, pain_level, athletes(first_name, last_name), '
+        .select('id, athlete_id, plan_workout_id, title, kind, format, status, scheduled_at, started_at, planned_minutes, group_id, notes, coach_feedback, rpe, feeling, pain_area, pain_level, athletes(first_name, last_name), '
           + 'workout_exercises(id, position, exercise_name, notes, skipped, target, workout_sets(id, position, kind, reps, load_kg, duration_s, distance_m, completed)), '
           + 'plan_workouts(plan_id, week, day, title, notes, plans(title, duration_weeks))')
         .eq('id', id).maybeSingle();
@@ -166,6 +168,13 @@ function Workout() {
         )}
       </header>
 
+      {w.coach_feedback && (
+        <div className="mt-6 rounded-md border-l-4 border-ember bg-surface px-5 py-4">
+          <p className="text-sm font-semibold">{coach ? 'Your message on this workout' : 'From your coach'}</p>
+          <p className="mt-1 whitespace-pre-wrap">{w.coach_feedback}</p>
+        </div>
+      )}
+
       {pw?.notes && (
         <div className="mt-6 space-y-2 rounded-md bg-raised px-5 py-4">
           {pw?.notes && <p>{pw.notes}</p>}
@@ -218,6 +227,10 @@ function Workout() {
         </section>
       ))}
 
+      {w.status === 'completed' && ex.some((e) => e.workout_sets.some((x) => x.completed)) && (
+        <WorkoutSummary key={`sum-${w.id}-${loads}`} id={w.id} athleteId={w.athlete_id} title={w.title} planWorkoutId={w.plan_workout_id} startedAt={w.started_at}
+          exercises={ex} coach={coach} />
+      )}
       {w.status === 'completed' && (
         <SessionFeedback key={`fb-${w.id}-${loads}`} id={w.id} canEdit={!coach} asked
           initial={{ rpe: w.rpe == null ? null : Number(w.rpe), feeling: w.feeling, pain_area: w.pain_area, pain_level: w.pain_level }} />
@@ -362,8 +375,15 @@ function RestTimer({ end, total, onDone, onAdd }: { end: number; total: number; 
   const left = Math.max(0, Math.ceil((end - now) / 1000));
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(t);
+    let release: (() => void) | null = null, dead = false;
+    keepAwake().then((r) => { if (dead) r(); else release = r; });
+    return () => { dead = true; clearInterval(t); release?.(); };
   }, []);
+  useEffect(() => {   // the phone app: a notification at the end of the rest, also with the screen off
+    let cancel: (() => void) | null = null, dead = false;
+    restAlarm(end).then((c) => { if (dead) c(); else cancel = c; });
+    return () => { dead = true; cancel?.(); };
+  }, [end]);
   useEffect(() => {
     if (left > 0) return;
     try { navigator.vibrate?.([200, 100, 200]); } catch {}

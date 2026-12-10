@@ -80,6 +80,7 @@ async function createProgramSession(a: Assignment, pw: PlanWorkout, when: Date):
       throw new Error('The workout could not be saved. Check your connection and try again.');
     }
   }
+  await supabase.rpc('apply_next_adjust', { p_workout: wo.id });   // a lighter workout the coach asked for, if any
   return wo.id;
 }
 

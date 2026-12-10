@@ -1,0 +1,61 @@
+'use client';
+// Behind on a program: one clear choice instead of a growing list. Plan the missed workouts for me (one a day from
+// tomorrow, on days without other training), skip them and go on, or move the whole program a week later.
+import { useState } from 'react';
+import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, skipProgramWorkout } from '@/lib/program';
+import { shiftProgram } from '@/components/coach-actions';
+import { isoDay } from '@/lib/data';
+
+export type Missed = { a: Assignment; w: PlanWorkout; existing?: Linked; program: string };
+
+/** The days to plan on: from tomorrow, one workout a day, never on a day that already has training. */
+export function catchUpDays(n: number, busy: Set<string>, from = new Date()): Date[] {
+  const out: Date[] = [];
+  const d = new Date(from); d.setHours(18, 0, 0, 0);
+  for (let i = 0; out.length < n && i < 60; i++) {
+    d.setDate(d.getDate() + 1);
+    if (!busy.has(isoDay(d))) out.push(new Date(d));
+  }
+  return out;
+}
+
+export function CatchUp({ missed, busyDays, dark = false, onDone }: { missed: Missed[]; busyDays: Set<string>; dark?: boolean; onDone: (msg: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  if (!missed.length) return null;
+  const n = missed.length;
+  const programs = [...new Map(missed.map((m) => [m.a.id, m])).values()];
+
+  async function run(what: 'plan' | 'skip' | 'shift') {
+    setBusy(true); setError('');
+    try {
+      if (what === 'plan') {
+        const days = catchUpDays(n, busyDays);
+        for (let i = 0; i < n; i++) await planProgramWorkout(missed[i].a, missed[i].w, days[i], missed[i].existing);
+        onDone(`${n} workout${n === 1 ? '' : 's'} planned, one a day from tomorrow at 18:00. Change a time in your calendar.`);
+      } else if (what === 'skip') {
+        if (!confirm(`Mark ${n} missed workout${n === 1 ? '' : 's'} as not done and go on with the program? Your coach sees they were skipped.`)) { setBusy(false); return; }
+        for (const m of missed) await skipProgramWorkout(m.a, m.w, m.existing);
+        onDone('Skipped. You go on with the next workout of your program.');
+      } else {
+        for (const m of programs) await shiftProgram(m.a.id, m.a.start_date, 1);
+        onDone('Your program moved a week later.');
+      }
+    } catch (e) { setError((e as Error).message); }
+    setBusy(false);
+  }
+
+  const quiet = dark ? 'btn border border-ground/30 text-ground hover:bg-ground/10' : 'btn btn-quiet';
+  return (
+    <div className={`mt-4 rounded-md p-4 ${dark ? 'bg-ground/10' : 'border border-line bg-surface'}`}>
+      <p className="font-semibold">You missed {n} workout{n === 1 ? '' : 's'}{programs.length === 1 ? ` of ${programs[0].program}` : ''}.</p>
+      <p className={`mt-1 text-sm ${dark ? 'text-ground/70' : 'text-muted'}`}>{missed.slice(0, 4).map((m) => m.w.title).join(', ')}{n > 4 ? ` and ${n - 4} more` : ''}. What do you want to do?</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button onClick={() => run('plan')} disabled={busy} className={dark ? 'btn btn-volt' : 'btn btn-primary'}>Catch up: plan them for me</button>
+        <button onClick={() => run('skip')} disabled={busy} className={quiet}>Skip them and go on</button>
+        <button onClick={() => run('shift')} disabled={busy} className={quiet}>Move my program a week later</button>
+      </div>
+      {error && <p role="alert" className={`mt-2 text-sm ${dark ? 'text-volt' : 'text-danger'}`}>{error}</p>}
+    </div>
+  );
+}

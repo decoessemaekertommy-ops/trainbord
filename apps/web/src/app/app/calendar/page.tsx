@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { byProgramOrder, programProgress, programWeek, workoutLabel } from '@trainbord/core/progress';
 import { ClassesView } from '@/components/classes-view';
+import { CatchUp } from '@/components/catch-up';
 import { Modal } from '@/components/modal';
 import { type AthleteOption, type Format, type Kind, classTitle, formatLabel, formats, fullName, isoDay, kindBorder, kinds, myAthletes, waNumber } from '@/lib/data';
 import { bookingError } from '@/lib/classes';
@@ -107,6 +108,8 @@ function Calendar() {
   const [error, setError] = useState('');
   const [planAt, setPlanAt] = useState<string | null>(null);   // 'YYYY-MM-DDTHH:MM' when the plan dialog is open
   const [open, setOpen] = useState<Unit | null>(null);
+  const drag = useRef<{ u: Unit; grabPx: number } | null>(null);   // a planned session being dragged to another moment
+  const [moved, setMoved] = useState('');
   const [v, setV] = useState(0);
   const [showClasses, setShowClasses] = useState(() => params.get('classes') === '1');   // ?classes=1 opens the popup (links from messages)
   const reload = () => setV((x) => x + 1);
@@ -278,7 +281,9 @@ function Calendar() {
     const key = isoDay(d);
     const dayEv = lanes(evs.filter((e) => isoDay(new Date(e.st)) === key));
     return (
-      <div key={key} className={`relative border-l border-line ${key === today ? 'bg-ember-soft/20' : ''}`} style={{ height: 24 * PX }}>
+      <div key={key} className={`relative border-l border-line ${key === today ? 'bg-ember-soft/20' : ''}`} style={{ height: 24 * PX }}
+        onDragOver={(ev) => { if (drag.current) ev.preventDefault(); }}
+        onDrop={(ev) => { ev.preventDefault(); const r = ev.currentTarget.getBoundingClientRect(); dropOn(d, ev.clientY - r.top); }}>
         {HOURS.map((h) => {
           const at = new Date(d); at.setHours(h, 0, 0, 0);
           const past = at.getTime() + 36e5 <= now;
@@ -334,12 +339,30 @@ function Calendar() {
 
   // a class the athlete has not booked (yet): shown dashed, with a Book button in its dialog
   const openClass = (u: Unit) => !!u.cls && u.all.length === 0;
+  // drag a planned session to another day or hour (mouse); it keeps its length, the start snaps to 15 minutes
+  const canDrag = (u: Unit) => !u.cls && u.s.status === 'planned' && (coach || u.s.format === 'self');
+  async function dropOn(d: Date, y: number) {
+    const g = drag.current; drag.current = null;
+    if (!g) return;
+    const mins = Math.max(0, Math.min(24 * 60 - 15, Math.round(((y - g.grabPx) / PX) * 60 / 15) * 15));
+    const at = new Date(d); at.setHours(0, mins, 0, 0);
+    if (at.getTime() < now) return setMoved('A session cannot be moved to the past.');
+    if (at.getTime() === new Date(g.u.s.scheduled_at).getTime()) return;
+    const { error } = await supabase.from('workouts').update({ scheduled_at: at.toISOString() }).in('id', g.u.all.map((x) => x.id));
+    if (error) return setMoved('This session could not be moved. Open it to change the time.');
+    setMoved(`Moved to ${longDay(at)} at ${hhmm(at.getTime())}.`);
+    reload();
+  }
+
   const evButton = (e: Ev, grid: boolean) => {
     const top = (e.st - new Date(e.st).setHours(0, 0, 0, 0)) / 36e5 * PX;
     const style = grid ? { top, height: Math.max(26, (e.en - e.st) / 36e5 * PX - 3), left: `calc(${(100 * e.lane) / e.lanes}% + 2px)`, width: `calc(${100 / e.lanes}% - 4px)` } : undefined;
     const s = e.u.s, label = who(e.u, coach);
     return (
       <button key={e.u.key} type="button" onClick={() => setOpen(e.u)} style={style}
+        draggable={grid && canDrag(e.u)}
+        onDragStart={(ev) => { drag.current = { u: e.u, grabPx: ev.clientY - ev.currentTarget.getBoundingClientRect().top }; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', e.u.key); }}
+        onDragEnd={() => { setTimeout(() => { drag.current = null; }, 0); }}
         aria-label={`${status(s.status)}: ${hhmm(e.st)} to ${hhmm(e.en)}, ${formatLabel(s.format)}, ${coach ? e.u.all.map((x) => fullName(x.athletes)).join(', ') + ', ' : ''}${s.title}`}
         className={`${grid ? 'absolute z-10 overflow-hidden' : 'block w-full'} rounded-md border-l-[3px] px-2 py-1 text-left text-xs transition hover:brightness-125 ${kindBorder[s.kind]} ${s.status === 'completed' ? 'opacity-60' : ''} ${openClass(e.u) ? 'border border-dashed bg-surface' : 'bg-raised'}`}>
         <b className="block truncate text-[13px]">{label}</b>
@@ -401,6 +424,11 @@ function Calendar() {
                         ))}
                         {late.length > 6 && <span className="self-center text-sm text-muted">+{late.length - 6} more</span>}
                       </div>
+                      {late.length >= 2 && (
+                        <CatchUp missed={late.map((t) => ({ a: t.a, w: t.pw, program: t.plan }))}
+                          busyDays={new Set((mine?.linked ?? []).filter((l) => l.status === 'planned' && l.scheduled_at).map((l) => isoDay(new Date(l.scheduled_at!))))}
+                          onDone={() => reload()} />
+                      )}
                     </div>
                   )}
                 </li>
@@ -436,9 +464,10 @@ function Calendar() {
       )}
 
       <p className="mt-6 text-sm text-muted max-md:hidden">
-        {coach ? 'Click an empty hour to plan a session there. Click a session to see it. Dashed blocks are classes nobody booked yet.'
-          : 'Click an empty hour to plan a program workout there. Your coach plans PT and duo sessions; book a class with Classes or by tapping a dashed block.'}
+        {coach ? 'Click an empty hour to plan a session there. Click a session to see it, or drag it to another day or hour. Dashed blocks are classes nobody booked yet.'
+          : 'Click an empty hour to plan a program workout there. Drag your own workouts to another day or hour. Your coach plans PT and duo sessions; book a class with Classes or by tapping a dashed block.'}
       </p>
+      {moved && <p role="status" className="mt-2 text-sm">{moved}</p>}
 
       {/* day view (tablet and desktop, after clicking a date) */}
       {dayMode && (

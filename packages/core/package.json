@@ -20,7 +20,8 @@
     "./own": "./src/own.ts",
     "./feedback": "./src/feedback.ts",
     "./intake": "./src/intake.ts",
-    "./tests": "./src/tests.ts"
+    "./tests": "./src/tests.ts",
+    "./quick": "./src/quick.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

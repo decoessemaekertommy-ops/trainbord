@@ -16,7 +16,8 @@ import { isoDay } from '@/lib/data';
 const WEEKS = 12;
 type W = { id: string; kind: string; at: string; dist: number | null; time: number | null };
 type Pt = { at: string; value: number; name: string };
-type Data = { now: number; name: string; athlete: string; workouts: W[]; e1rm: Pt[]; weight: { at: string; value: number }[]; waist: { at: string; value: number }[] };
+type Rec = { exercise_name: string; metric: string; distance_m: number | null; value: number; achieved_at: string };
+type Data = { now: number; name: string; athlete: string; workouts: W[]; e1rm: Pt[]; prs: Rec[]; weight: { at: string; value: number }[]; waist: { at: string; value: number }[] };
 
 const short = (d: string) => new Date(d.length === 10 ? `${d}T12:00` : d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const long = (d: string) => new Date(d.length === 10 ? `${d}T12:00` : d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' });
@@ -45,13 +46,14 @@ function Progress() {
           athlete = data.athlete_id; name = `${data.athletes?.first_name ?? ''} ${data.athletes?.last_name ?? ''}`.trim();
         } else athlete = await myAthleteId();
         const now = Date.now(), since = new Date(now - 26 * 7 * 864e5).toISOString();
-        const [wo, sets, bm, ci] = await Promise.all([
+        const [wo, sets, bm, ci, pr] = await Promise.all([
           supabase.from('workouts').select('id, kind, started_at, scheduled_at, run_metrics(distance_m, moving_time_s), workout_sets(distance_m, duration_s, completed)')
             .eq('athlete_id', athlete).eq('status', 'completed').gte('scheduled_at', since).limit(1000),
           supabase.from('workout_sets').select('e1rm_kg, completed_at, workout_exercises!inner(exercise_name), workouts!inner(athlete_id, started_at, scheduled_at)')
             .eq('workouts.athlete_id', athlete).eq('completed', true).not('e1rm_kg', 'is', null).limit(3000),
           supabase.from('body_metrics').select('measured_on, weight_kg, extra').eq('athlete_id', athlete).order('measured_on').limit(400),
           supabase.from('check_ins').select('week_start, bodyweight_kg').eq('athlete_id', athlete).not('bodyweight_kg', 'is', null).limit(200),
+          supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', athlete).order('achieved_at', { ascending: false }).limit(200),
         ]);
         if (wo.error) throw new Error('Your progress could not be loaded. Reload the page to try again.');
         type WRow = { id: string; kind: string; started_at: string | null; scheduled_at: string | null; run_metrics: { distance_m: number; moving_time_s: number } | null; workout_sets: { distance_m: number | null; duration_s: number | null; completed: boolean }[] };
@@ -64,7 +66,7 @@ function Progress() {
         const e1rm = ((sets.data ?? []) as unknown as SRow[]).map((s) => ({ name: s.workout_exercises.exercise_name, value: Number(s.e1rm_kg), at: s.workouts.started_at ?? s.workouts.scheduled_at ?? s.completed_at ?? '' })).filter((p) => p.at);
         const waist = (bm.data ?? []).map((r) => ({ at: r.measured_on, value: Number((r.extra as { waist_cm?: number } | null)?.waist_cm ?? 0) })).filter((r) => r.value > 0);
         const weight = [...(bm.data ?? []).filter((r) => r.weight_kg != null).map((r) => ({ at: r.measured_on, value: Number(r.weight_kg) })), ...(ci.data ?? []).map((r) => ({ at: r.week_start, value: Number(r.bodyweight_kg) }))];
-        if (live) setD({ now, name, athlete, workouts, e1rm, weight, waist });
+        if (live) setD({ now, name, athlete, workouts, e1rm, prs: (pr.data ?? []) as Rec[], weight, waist });
       } catch (e) { if (live) setError(e instanceof Error ? e.message : 'Your progress could not be loaded.'); }
     })();
     return () => { live = false; };
@@ -78,12 +80,21 @@ function Progress() {
     const last4 = perWeek.slice(-4).reduce((n, r) => n + r.strength + r.run + r.other, 0);
     const counts = new Map<string, number>();
     for (const p of d.e1rm) counts.set(p.name, (counts.get(p.name) ?? 0) + 1);
-    const lifts = [...counts].sort((a, b) => b[1] - a[1]).map(([n]) => n);
+    const lifts = [...counts].sort((a, b) => mainRank(a[0]) - mainRank(b[0]) || b[1] - a[1]).map(([n]) => n);
+    // the main lifts as tiles: best estimated 1RM now, and how much it changed over the last 8 weeks
+    const eight = new Date(d.now - 56 * 864e5).toISOString();
+    const tiles = lifts.slice(0, 4).map((n) => {
+      const pts = d.e1rm.filter((p) => p.name === n);
+      const bestNow = Math.max(...pts.map((p) => p.value));
+      const before = pts.filter((p) => p.at < eight);
+      const then = before.length ? Math.max(...before.map((p) => p.value)) : Math.min(...pts.map((p) => p.value));
+      return { name: n, best: bestNow, change: pts.length > 1 ? bestNow - then : null };
+    });
     const runs = d.workouts.filter((w) => w.kind === 'run' && w.dist);
     const km = kmPerWeek(runs.map((r) => ({ at: r.at, m: r.dist! })), WEEKS, now);
     const paces = runs.filter((r) => r.time && r.dist! >= 1000).sort((a, b) => a.at.localeCompare(b.at)).map((r) => ({ at: r.at, value: r.time! / 60 / (r.dist! / 1000) }));
     const weight = bestPerDay(d.weight.map((w) => ({ at: w.at, value: -w.value }))).map((p) => ({ day: p.day, value: -p.value }));   // one per day
-    return { perWeek, streak, last4, lifts, km, paces, weight, hasRuns: runs.length > 0 };
+    return { perWeek, streak, last4, lifts, tiles, km, paces, weight, hasRuns: runs.length > 0 };
   }, [d]);
 
   if (error) return <p role="alert" className="text-danger">{error}</p>;
@@ -104,6 +115,29 @@ function Progress() {
         <Stat value={best ? `${String(Math.round(best * 10) / 10).replace('.', ',')} kg` : '–'} label={shown ? `Best estimated 1RM, ${shown}` : 'Best estimated 1RM'} />
       </div>
 
+      {v.tiles.length > 0 && (
+        <section aria-labelledby="h-lifts" className="mt-10">
+          <h2 id="h-lifts" className="text-[26px]">Main lifts</h2>
+          <p className="text-sm text-muted">Best estimated 1RM, and the change over the last 8 weeks. Tap one to see its chart.</p>
+          <ul className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {v.tiles.map((t) => (
+              <li key={t.name}>
+                <button onClick={() => { setLift(t.name); document.getElementById('h-strength')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
+                  aria-pressed={t.name === shown} className="w-full rounded-lg border border-line bg-surface p-4 text-left hover:border-muted aria-pressed:border-ink">
+                  <span className="block truncate text-sm font-semibold">{t.name}</span>
+                  <span className="figure mt-1 block text-3xl">{kgs(t.best)} kg</span>
+                  <span className={`block text-sm ${t.change && t.change > 0 ? 'text-turf' : 'text-muted'}`}>
+                    {t.change == null ? 'One session so far' : t.change > 0 ? `+${kgs(t.change)} kg` : t.change < 0 ? `${kgs(t.change)} kg` : 'Same as 8 weeks ago'}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <Records list={d.prs} now={d.now} />
+
       <div className="mt-10 grid grid-cols-1 gap-10 xl:grid-cols-2">
         <Card title="Sessions per week" sub={`Finished sessions over the last ${WEEKS} weeks, by discipline.`}>
           {d.workouts.length ? (
@@ -113,7 +147,7 @@ function Progress() {
           ) : <Empty>Finish a session to see your weeks fill up.</Empty>}
         </Card>
 
-        <Card title="Strength" sub="Estimated 1RM per session, from the heaviest logged set." action={v.lifts.length > 1 && (
+        <Card id="h-strength" title="Strength" sub="Estimated 1RM per session, from the heaviest logged set." action={v.lifts.length > 1 && (
           <label className="text-sm"><span className="sr-only">Exercise</span>
             <select value={shown} onChange={(e) => setLift(e.target.value)} className="field min-h-9 py-1">{v.lifts.map((l) => <option key={l}>{l}</option>)}</select>
           </label>
@@ -155,9 +189,9 @@ function Progress() {
   );
 }
 
-function Card({ title, sub, action, children }: { title: string; sub: string; action?: React.ReactNode; children: React.ReactNode }) {
+function Card({ id, title, sub, action, children }: { id?: string; title: string; sub: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="min-w-0 rounded-lg border border-line bg-surface p-5">
+    <section id={id} className="min-w-0 scroll-mt-4 rounded-lg border border-line bg-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><h2 className="text-[26px]">{title}</h2><p className="text-sm text-muted">{sub}</p></div>
         {action}
@@ -194,5 +228,44 @@ function Measure({ athleteId, onSaved }: { athleteId: string; onSaved: () => voi
       <button type="button" onClick={() => setOpen(false)} className="btn btn-quiet min-h-10">Cancel</button>
       <span className="w-full text-sm text-muted" aria-live="polite">{state}</span>
     </form>
+  );
+}
+
+const kgs = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+const MAIN = ['back squat', 'bench press', 'deadlift', 'overhead press', 'roemeense deadlift', 'front squat', 'pull-ups'];
+const mainRank = (n: string) => { const i = MAIN.indexOf(n.toLowerCase()); return i < 0 ? 99 : i; };
+
+const METRIC: Record<string, string> = { e1rm: 'estimated 1RM', max_reps: 'most reps', max_load: 'heaviest', fastest_time: 'fastest' };
+function recValue(r: Rec): string {
+  if (r.metric === 'e1rm' || r.metric === 'max_load') return `${kgs(Number(r.value))} kg`;
+  if (r.metric === 'max_reps') return `${r.value} reps`;
+  const s = Math.round(Number(r.value)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Personal records: the current best per exercise and kind, newest first; the ones from this week are marked new. */
+function Records({ list, now }: { list: Rec[]; now: number }) {
+  const seen = new Set<string>();
+  const best = list.filter((r) => { const k = `${r.exercise_name}|${r.metric}|${r.distance_m}`; return !seen.has(k) && !!seen.add(k); }).slice(0, 8);
+  if (!best.length) return null;
+  const week = new Date(now - 7 * 864e5).toISOString();
+  const fresh = best.filter((r) => r.achieved_at >= week).length;
+  return (
+    <section aria-labelledby="h-recs" className="mt-10">
+      <h2 id="h-recs" className="text-[26px]">Records</h2>
+      <p className="text-sm text-muted">{fresh ? `${fresh} new this week. Well done!` : 'Your best so far. Beat one and it shows up here as new.'}</p>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {best.map((r) => {
+          const isNew = r.achieved_at >= week;
+          return (
+            <li key={`${r.exercise_name}${r.metric}${r.distance_m}`} className={`rounded-lg border bg-surface p-4 ${isNew ? 'border-ember' : 'border-line'}`}>
+              {isNew && <span className="mb-1 inline-block rounded-sm bg-volt px-1.5 py-0.5 text-xs font-semibold text-volt-ink">New</span>}
+              <span className="figure block text-2xl">{recValue(r)}</span>
+              <span className="block truncate font-semibold">{r.exercise_name}{r.distance_m ? ` ${r.distance_m >= 1000 ? `${r.distance_m / 1000} km` : `${r.distance_m} m`}` : ''}</span>
+              <span className="block text-sm text-muted">{METRIC[r.metric] ?? r.metric} · {short(r.achieved_at)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
