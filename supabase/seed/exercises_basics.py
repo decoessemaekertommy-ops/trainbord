@@ -58,6 +58,26 @@ NEW = [
    'Doe een burpee: handen op de grond, voeten naar achter, borst naar de grond.',
    'Kom terug op je voeten in een halve squat.',
    'Spring met beide voeten zo ver mogelijk naar voren en land zacht en stabiel. Meteen de volgende burpee.']),
+ ('Hanging knee raises', 'Hanging knee raise', 'hanging-knee-raises', 'core', 'strength', 'weight_reps', ['rekstok|ringen|trx|wandrek'], ['abs'], ['obliques', 'forearms'], [
+   'Hang aan een stang met gestrekte armen, handen op schouderbreedte. Schouders licht naar beneden getrokken, niet slap hangen.',
+   'Span je buik aan en trek je knieën rustig omhoog tot minstens heuphoogte. Kantel je bekken een beetje naar voren alsof je je billen oprolt.',
+   'Laat je benen gecontroleerd zakken zonder te zwaaien. Begin je te slingeren, wacht dan even tot je stilhangt.',
+   'Te zwaar? Doe ze in een dipstation of liggend op een bank.']),
+ ('Lateral lunges', 'Lateral lunge', 'lateral-lunges', 'lower', 'strength', 'weight_reps', [], ['adductors'], ['quads', 'glutes'], [
+   'Sta rechtop met je voeten samen, handen voor je borst (of een gewicht tegen je borst).',
+   'Zet een grote stap opzij. Buig de knie van het stapbeen en duw je heup naar achter; het andere been blijft gestrekt, beide voeten plat op de grond.',
+   'Houd je borst omhoog en je knie in de richting van je tenen. Zak zo diep als je met een rechte rug kunt.',
+   'Duw je krachtig terug naar de start via je hiel en wissel van kant.']),
+ ('Wall slides', 'Wall slide', 'wall-slides', 'upper', 'mobility', 'weight_reps', [], ['shoulders'], ['traps', 'back'], [
+   'Sta met je rug tegen een muur, voeten een klein stukje van de muur. Hoofd, bovenrug en billen raken de muur.',
+   'Leg je armen in een W tegen de muur: ellebogen op schouderhoogte gebogen, handruggen en ellebogen zo goed mogelijk tegen de muur.',
+   'Schuif je armen langzaam omhoog tot een Y, zonder dat je onderrug hol wordt of je armen loskomen van de muur.',
+   'Trek je ellebogen terug naar beneden alsof je ze in je achterzakken steekt. Rustig tempo.']),
+ ('Hollow rocks', 'Hollow rock', 'hollow-rocks', 'core', 'strength', 'weight_reps', [], ['abs'], ['obliques'], [
+   'Lig op je rug, armen gestrekt boven je hoofd, benen gestrekt. Druk je onderrug stevig tegen de grond.',
+   'Til je schouders, armen en benen een paar centimeter op: je lichaam vormt een licht gebogen banaan (de hollow hold).',
+   'Wieg in die vaste houding heen en weer van je bovenrug naar je onderrug, zonder dat je lichaam van vorm verandert.',
+   'Lukt het niet met een platte onderrug? Buig je knieën of houd je armen naast je lichaam.']),
  ('Nordic hamstring curls', 'Nordic hamstring curl', 'nordic-hamstring-curls', 'lower', 'strength', 'weight_reps', [], ['hamstrings'], ['glutes'], [
    'Kniel op een mat en laat iemand je enkels vastzetten (of haak ze onder een stevige bank).',
    'Houd je lichaam recht van knieën tot hoofd en laat je zo traag mogelijk naar voren zakken.',
@@ -169,6 +189,9 @@ ALIASES = {
  'hollow hold': 'Hollow hold', 'mountain climbers': 'Mountain climbers', 'pogo jumps': 'Pogo jumps', 'box jumps': 'Box jumps', 'squat jumps': 'Squat jumps',
  'skater jumps': 'Skater jumps', 'bounds': 'Bounds', 'sled push': 'Sled push', 'sled pull': 'Sled pull', 'tibialis raises tegen de muur': 'Tibialis raises',
  'tibialis raises': 'Tibialis raises', 'glute bridge': 'Glute bridge', 'calf raise': 'Kuitheffen', 'staande calf raise': 'Kuitheffen', 'superman': 'Superman',
+ 'hanging knee raises': 'Hanging knee raises', 'hangend knieheffen': 'Hanging knee raises', 'lateral lunges': 'Lateral lunges', 'zijwaartse lunge': 'Lateral lunges',
+ 'wall slides': 'Wall slides', 'schouders: wall slides': 'Wall slides', 'hollow rocks': 'Hollow rocks', 'core: hollow rocks': 'Hollow rocks',
+ 'russian twists': 'Russian twist', 'machine chest press': 'Chest press machine', 'seated row': 'Seated row machine',
  'jumping jacks': 'Jumping jacks', 'battle ropes': 'Battle ropes', 'a-skips': 'A-skips',
 }
 
