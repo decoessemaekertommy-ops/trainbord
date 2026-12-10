@@ -206,9 +206,20 @@ function Calendar() {
   for (const a of mine?.assigns ?? []) {
     const ws = (mine!.workouts as (PlanWorkout & { plan_id: string })[]).filter((w) => w.plan_id === a.plan_id);
     const by = sessionFor(mine!.linked.filter((l) => l.assignment_id === a.id));
+    // a workout to plan never sits on or before the day an earlier workout of the program is planned or done:
+    // planning last week's strength session for today pushes this week's one to tomorrow, so the same title
+    // does not show up twice on one day
+    let floor = '';
     for (const pw of ws) {
-      const st = by.get(pw.id)?.status;
-      if (!st) todos.push({ a, pw, plan: a.plans?.title ?? 'Program', day: isoDay(suggestedDay(a.start_date, pw)) });
+      const s = by.get(pw.id);
+      if (s) {
+        if (s.status !== 'skipped' && s.scheduled_at) { const d = isoDay(new Date(s.scheduled_at)); if (d > floor) floor = d; }
+        continue;
+      }
+      let day = isoDay(suggestedDay(a.start_date, pw));
+      if (floor && day <= floor) day = isoDay(addDays(new Date(`${floor}T12:00`), 1));
+      todos.push({ a, pw, plan: a.plans?.title ?? 'Program', day });
+      floor = day;
     }
   }
   const behind = todos.filter((t) => t.day < monKey);
@@ -222,7 +233,7 @@ function Calendar() {
     <button key={t.pw.id} type="button" onClick={() => setPlanOwn({ at: `${t.day < today ? today : t.day}T18:00`, todo: t })}
       aria-label={`Not planned yet: ${t.plan}, ${t.pw.title}. Choose when.`}
       className={`block w-full rounded-md border border-dashed border-line px-2 py-1 text-left text-xs hover:border-ember ${kindBorder[t.pw.kind]}`}>
-      <b className="block truncate">{t.pw.title}</b><span className="block truncate text-muted">Plan it</span>
+      <b className="block truncate">{t.pw.title}</b><span className="block truncate text-muted">Week {t.pw.week} · Plan it</span>
     </button>
   );
 
