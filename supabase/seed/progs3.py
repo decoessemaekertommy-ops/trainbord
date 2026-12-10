@@ -46,7 +46,7 @@ p.day(3, 'Conditie + core', 'conditioning', 50, [I('Inlopen {m} min', 'f', None,
       I('Intervallen 4 min hard, 3 min rustig: {m} min', 'd', None, dur=1260, rest=None, note=AERO),
       I('Dead bug', 'f', 3, r=10, rest=45, note='10 per kant.'), COP, I('Side plank {s} s', 't', 2, dur=30, rest=30, note='Per kant.')])
 p.day(5, 'Kracht B', 'strength', 60, [WARM, I('Trap bar deadlift', sets=3, r=5, rest=150, note=RIR), I('Walking lunges', sets=3, r=10, note='10 per been.'),
-      I('Shoulder press met dumbbells', sets=3, r=(8, 10)), I('Pull-ups', sets=3, r=(6, 10), rest=90), I('Single-leg calf raise', 'f', 3, r=12, rest=45, note='Per been.'),
+      I('Dumbbell shoulder press', sets=3, r=(8, 10)), I('Pull-ups', sets=3, r=(6, 10), rest=90), I('Single-leg calf raise', 'f', 3, r=12, rest=45, note='Per been.'),
       I('Pallof press', 'f', 3, r=10, rest=45, note='10 per kant.')])
 PROGS.append(p)
 
@@ -55,9 +55,9 @@ p = P('Off-season ploegsport (4× per week)', 'hybrid', off(4),
 p.day(1, 'Onderlichaam', 'strength', 60, [WARM, I('Back squat', sets=4, r=(5, 6), rest=180, note=RIR), I('Roemeense deadlift', sets=3, r=8, rest=120),
       I('Bulgarian split squat', sets=3, r=8, note='8 per been.'), NORD, COP])
 p.day(2, 'Bovenlichaam', 'strength', 55, [WARM, I('Bench press', sets=4, r=(5, 6), rest=150, note=RIR), I('Pull-ups', sets=4, r=(6, 10), rest=120),
-      I('Shoulder press met dumbbells', sets=3, r=(8, 10)), I('Seated cable row', sets=3, r=10), I('Face pulls', 'f', 3, r=15, rest=45)])
+      I('Dumbbell shoulder press', sets=3, r=(8, 10)), I('Seated cable row', sets=3, r=10), I('Face pulls', 'f', 3, r=15, rest=45)])
 p.day(4, 'Onderlichaam + sprongen', 'strength', 60, [WARM, I('Box jumps', sets=3, r=4, rest=90, note='Maximaal hoog, zacht landen.'),
-      I('Trap bar deadlift', sets=4, r=5, rest=150), I('Step-ups met dumbbells', sets=3, r=8, note='Per been.'),
+      I('Trap bar deadlift', sets=4, r=5, rest=150), I('Step-ups', sets=3, r=8, note='Per been.'),
       I('Lateral lunges', 'f', 3, r=8, rest=60, note='8 per kant.'), I('Single-leg calf raise', 'f', 3, r=12, rest=45, note='Per been.')])
 p.day(6, 'Bovenlichaam + conditie', 'hybrid', 55, [WARM, I('Push-ups', sets=3, r=(10, 15), rest=60), I('Inverted row', sets=3, r=(8, 12), rest=60),
       I('Pallof press', 'f', 3, r=10, rest=45, note='10 per kant.'),

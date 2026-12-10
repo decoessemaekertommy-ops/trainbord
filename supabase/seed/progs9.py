@@ -67,7 +67,7 @@ p = P('Sneller sprinten (3× per week)', 'conditioning', W8,
       'Tussen twee sprinttrainingen zit altijd minstens een dag. In week 1 en 8 test je je 10 m, 30 m en verspringen.')
 test_day(p, 1, 'Test + versnelling', SPRINT_TEST + [ACCEL[2]])
 p.day(1, 'Versnelling', 'conditioning', 60, ACCEL + [I('Medicijnbal worp vooruit vanuit squat', sets=3, r=4, rest=60, note='Explosief strekken, gooi zo ver mogelijk.'), COPEN], 2, 7)
-p.day(3, 'Kracht + power', 'strength', 65, STR_LOWER[:1] + [I('Trap bar jump squat of jump squat met dumbbells', sets=3, r=4, rest=120, note='Licht (± 20 % van je squat). Maximaal hoog springen.'),
+p.day(3, 'Kracht + power', 'strength', 65, STR_LOWER[:1] + [I('Trap bar jump squat of dumbbell jump squat', sets=3, r=4, rest=120, note='Licht (± 20 % van je squat). Maximaal hoog springen.'),
       I('Back squat', sets=4, r=4, rest=180, note=RIR), I('Hip thrust', sets=3, r=6, rest=120), I('Roemeense deadlift', sets=3, r=6, rest=120), NORDIC, CALF])
 p.day(5, 'Topsnelheid + sprongen', 'conditioning', 65, MAXV + PLYO_LOW + [I('Hinkelsprongen 15 m', sets=2, rest=90, dist=15, note='Per been. ' + JUMP), TIB])
 add(p, 3)
@@ -106,7 +106,7 @@ p = P('Hoger springen (3× per week)', 'strength', W8,
 test_day(p, 1, 'Test + kracht', JUMP_TEST + [I('Back squat', sets=3, r=4, rest=180, note=RIR)])
 p.day(1, 'Sprongtechniek + kracht', 'strength', 65, [WARM] + JUMP_TECH + [I('Back squat', sets=4, r=4, rest=180, note=RIR), I('Hip thrust', sets=3, r=6, rest=120), CALF], 2, 7)
 p.day(3, 'Power', 'strength', 60, [WARM, I('Hang power clean of kettlebell swing', sets=4, r=3, rest=120, note='Explosief vanuit de heupen.'),
-      I('Trap bar jump squat of jump squat met dumbbells', sets=4, r=4, rest=120, note='Licht (± 20 % van je squat). Maximaal hoog springen.'),
+      I('Trap bar jump squat of dumbbell jump squat', sets=4, r=4, rest=120, note='Licht (± 20 % van je squat). Maximaal hoog springen.'),
       I('Medicijnbal worp over het hoofd naar achter', sets=3, r=4, rest=60, note='Vanuit squat, explosief strekken, gooi zo hoog en ver mogelijk.'),
       I('Roemeense deadlift', sets=3, r=6, rest=120), NORDIC])
 p.day(5, 'Reactieve sprongen', 'strength', 55, [DYN] + JUMP_REACT, 1, 2)

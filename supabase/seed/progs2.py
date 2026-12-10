@@ -32,7 +32,7 @@ p = P('Full body 2× per week', 'strength', B10,
       'Elke training raakt alle grote spiergroepen. Lukt de bovenkant van de herhalingsrange in alle sets? Volgende keer iets zwaarder. Week 5 en 10 zijn lichter.')
 p.day(1, 'Full body A', 'strength', 55, [WARM, I('Goblet squat of back squat', sets=3, r=(8, 10), rest=120, note=RIR), I('Bench press', sets=3, r=(8, 10), rest=120),
       I('Seated cable row', sets=3, r=(10, 12)), I('Roemeense deadlift', sets=3, r=10, rest=120), I('Plank {s} s', 'f', 3, dur=40, rest=45)])
-p.day(4, 'Full body B', 'strength', 55, [WARM, I('Trap bar deadlift', sets=3, r=(6, 8), rest=150, note=RIR), I('Shoulder press met dumbbells', sets=3, r=(8, 10)),
+p.day(4, 'Full body B', 'strength', 55, [WARM, I('Trap bar deadlift', sets=3, r=(6, 8), rest=150, note=RIR), I('Dumbbell shoulder press', sets=3, r=(8, 10)),
       I('Lat pulldown', sets=3, r=(10, 12)), I('Walking lunges', sets=3, r=10, note='10 per been.'), I('Pallof press', 'f', 3, r=10, rest=45, note='10 per kant.')])
 add(p, 'strength')
 
@@ -79,7 +79,7 @@ p = P('Kracht thuis met dumbbells (2× per week)', 'strength', [WK(1, note='Je h
       'Worden de dumbbells te licht? Doe meer herhalingen of zak trager (3 seconden).')
 p.day(2, 'Thuis A', 'strength', 40, [WARM5, I('Goblet squat', sets=3, r=(10, 15)), I('Push-ups', sets=3, r=(6, 12), rest=60, note='Te zwaar? Handen op een bank.'),
       I('Dumbbell row met één arm', sets=3, r=(10, 12), note='Per arm, steun op een stoel.'), I('Roemeense deadlift met dumbbells', sets=3, r=12), I('Dead bug', 'f', 3, r=10, rest=45, note='10 per kant.')])
-p.day(5, 'Thuis B', 'strength', 40, [WARM5, I('Bulgarian split squat', sets=3, r=(8, 10), note='Achterste voet op een stoel. Per been.'), I('Floor press met dumbbells', sets=3, r=(10, 12)),
+p.day(5, 'Thuis B', 'strength', 40, [WARM5, I('Bulgarian split squat', sets=3, r=(8, 10), note='Achterste voet op een stoel. Per been.'), I('Dumbbell floor press', sets=3, r=(10, 12)),
       I('Dumbbell shoulder press', sets=3, r=(10, 12)), I('Glute bridge met dumbbell', sets=3, r=15), I('Side plank {s} s', 'f', 3, dur=30, rest=30, note='Per kant.')])
 add(p, 'strength')
 
@@ -132,7 +132,7 @@ p.day(1, 'Kracht onderlichaam', 'strength', 55, [WARM, I('Back squat', sets=4, r
       I('Bulgarian split squat', sets=3, r=8, note='8 per been.'), I('Calf raise', 'f', 3, r=15, rest=45), I('Plank {s} s', 'f', 3, dur=45, rest=45)])
 p.day(2, 'Intervallen', 'run', 45, [WU, I('Intervallen {m} min: 2 min snel, 1 min joggen', 'd', None, dur=1080, rest=None, note='Snel = 5 à 10 km-tempo.'), CD])
 p.day(4, 'Kracht bovenlichaam', 'strength', 55, [WARM5, I('Bench press', sets=4, r=(5, 6), rest=150, note=RIR), I('Pull-ups of lat pulldown', sets=4, r=(6, 10), rest=120),
-      I('Shoulder press met dumbbells', sets=3, r=(8, 10)), I('Seated cable row', sets=3, r=10), I('Farmers carry 40 m', 'f', 3, rest=60)])
+      I('Dumbbell shoulder press', sets=3, r=(8, 10)), I('Seated cable row', sets=3, r=10), I('Farmers carry 40 m', 'f', 3, rest=60)])
 p.day(6, 'Duurloop', 'run', 60, [I('Duurloop {m} min', 'd', None, dur=2700, rest=None, note=TALK)])
 add(p, 'strength')
 
@@ -144,10 +144,10 @@ p.day(1, 'Billen', 'strength', 55, [WARM5, I('Hip thrust', sets=4, r=(8, 10), re
       I('Bulgarian split squat', sets=3, r=10, note='Iets voorover leunen voor meer bilspier. Per been.'), I('Cable kickback', sets=3, r=12, rest=45, note='Per been.'),
       I('Abductor machine of banded side walks', sets=3, r=15, rest=45)])
 p.day(2, 'Bovenlichaam', 'strength', 50, [WARM5, I('Lat pulldown', sets=3, r=(10, 12)), I('Dumbbell bench press', sets=3, r=(10, 12)),
-      I('Seated cable row', sets=3, r=12), I('Shoulder press met dumbbells', sets=3, r=(10, 12)), I('Face pulls', 'f', 3, r=15, rest=45), I('Dead bug', 'f', 3, r=10, rest=45, note='10 per kant.')])
+      I('Seated cable row', sets=3, r=12), I('Dumbbell shoulder press', sets=3, r=(10, 12)), I('Face pulls', 'f', 3, r=15, rest=45), I('Dead bug', 'f', 3, r=10, rest=45, note='10 per kant.')])
 p.day(4, 'Benen', 'strength', 55, [WARM5, I('Back squat of hack squat', sets=4, r=(8, 10), rest=150, note=HYP), I('Leg press, voeten hoog', sets=3, r=12),
       I('Walking lunges', sets=3, r=12, note='12 per been.'), I('Leg curl', sets=3, r=12, rest=60), I('Calf raise', 'f', 3, r=15, rest=45)])
-p.day(6, 'Full body', 'strength', 50, [WARM5, I('Sumo deadlift', sets=3, r=8, rest=120), I('Step-ups met dumbbells', sets=3, r=10, note='Per been.'),
+p.day(6, 'Full body', 'strength', 50, [WARM5, I('Sumo deadlift', sets=3, r=8, rest=120), I('Step-ups', sets=3, r=10, note='Per been.'),
       I('Push-ups', sets=3, r=(8, 12), rest=60), I('Glute bridge single leg', sets=3, r=10, rest=45, note='Per been.'), I('Kettlebell swings', sets=3, r=15, rest=60)])
 add(p, 'muscle')
 
@@ -212,7 +212,7 @@ p = P('Hyrox gevorderd (5× per week)', 'hybrid',
       'Voor wie een snelle Hyrox-tijd wil of in de Pro-categorie start. 12 weken, 5 trainingen: maandag kracht, dinsdag intervallen, woensdag stations, donderdag rustig lopen, zaterdag compromised running (lopen + stations). '
       'Week 4 en 8 zijn lichter, week 11 en 12 bouw je af.')
 p.day(1, 'Kracht', 'strength', 65, [WARM, I('Back squat', sets=4, r=(5, 6), rest=150, note=RIR), I('Deadlift', sets=3, r=5, rest=180),
-      I('Overhead press', sets=3, r=(6, 8), rest=120), I('Pull-ups', sets=4, r=(6, 10), rest=90), I('Walking lunges met dumbbells', sets=3, r=12, note='Per been.')])
+      I('Overhead press', sets=3, r=(6, 8), rest=120), I('Pull-ups', sets=4, r=(6, 10), rest=90), I('Dumbbell walking lunges', sets=3, r=12, note='Per been.')])
 p.day(2, 'Intervallen', 'run', 50, [WU, I('Intervallen {m} min: 1 km snel, 90 s joggen', 'd', None, dur=1500, rest=None, note='Iets sneller dan je Hyrox-looptempo.'), CD])
 p.day(3, 'Stations', 'hybrid', 60, [WARM5, I('Skierg 1000 m', 'a', 2, rest=120), I('Sled push 4× 25 m (wedstrijdgewicht)', 'a', 3, rest=120),
       I('Sled pull 4× 25 m', 'a', 3, rest=120), I('Burpee broad jumps 40 m', 'a', 2, rest=90), I('Roeien 1000 m', 'a', 2, rest=120),
@@ -233,7 +233,7 @@ p.day(1, 'Kracht onderlichaam', 'strength', 50, [WARM5, I('Goblet squat', sets=3
 p.day(2, 'Intervallen', 'conditioning', 35, [WARM5, I('Intervallen {m} min: 30 s hard, 60 s rustig', 'd', None, dur=900, rest=None, note='Fiets, roeier of loopband. Hard = je kan niet meer praten.'),
       I('Cooldown {m} min', 'f', None, dur=300, rest=None, note='Rustig uitbollen.')])
 p.day(3, 'Kracht bovenlichaam', 'strength', 50, [WARM5, I('Dumbbell bench press', sets=3, r=12), I('Lat pulldown', sets=3, r=12),
-      I('Shoulder press met dumbbells', sets=3, r=12), I('Seated cable row', sets=3, r=12), I('Farmers carry 40 m', 'f', 3, rest=60)])
+      I('Dumbbell shoulder press', sets=3, r=12), I('Seated cable row', sets=3, r=12), I('Farmers carry 40 m', 'f', 3, rest=60)])
 p.day(5, 'Circuit full body', 'conditioning', 45, [WARM5, I('Kettlebell swings {s} s', 'a', 3, dur=40, rest=20, note=CIRC), I('Push-ups {s} s', 'a', 3, dur=40, rest=20, note=CIRC),
       I('Box step-ups {s} s', 'a', 3, dur=40, rest=20, note=CIRC), I('Battle ropes {s} s', 'a', 3, dur=40, rest=20, note=CIRC), I('Mountain climbers {s} s', 'a', 3, dur=40, rest=20, note=CIRC)])
 p.day(6, 'Lang rustig cardio', 'conditioning', 50, [I('Rustig cardio {m} min', 'd', None, dur=2400, rest=None, note='Wandelen bergop, fietsen of roeien op praattempo.')])

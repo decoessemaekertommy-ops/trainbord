@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/modal';
 import { supabase } from '@/lib/supabase';
 import { ExerciseVideo } from '@/components/exercise-video';
+import { MuscleMap } from '@/components/muscle-map';
 
 type Ex = { id: string; name: string; names: { en?: string } | null; category: string; tracking: string; equipment: string[]; primary_muscles: string[]; secondary_muscles: string[]; is_unilateral: boolean };
 
@@ -145,6 +146,7 @@ function ExerciseDetail({ ex, onClose }: { ex: Ex; onClose: () => void }) {
         {row('Equipment', ex.equipment.map(gear).join(', ') || 'None')}
         {row('Track', `${TRACKING[ex.tracking] ?? ex.tracking}${ex.is_unilateral ? ', per side' : ''}`)}
       </dl>
+      <MuscleMap primary={ex.primary_muscles} secondary={ex.secondary_muscles} />
       <h3 className="mt-5 font-semibold">How to</h3>
       {!steps ? <p className="mt-2 text-sm text-muted">Loading…</p> : !steps.length ? <p className="mt-2 text-sm text-muted">No instructions yet.</p> : (
         <ol className="mt-2 list-decimal space-y-2 pl-5">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>

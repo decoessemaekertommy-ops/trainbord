@@ -56,7 +56,7 @@ p.day(2, 'Kracht + balans A', 'strength', 45, [I('Opwarming {m} min', 'f', None,
       I('Opstaan uit een stoel', sets=3, r=(8, 12), rest=60, note='Zonder handen als het lukt.'), I('Muur-push-ups', sets=3, r=(8, 12), rest=60),
       I('Roeien met elastiek', sets=3, r=12, rest=60), I('Op één been staan {s} s', 't', 3, dur=20, rest=30, note='Per been, hou je vast aan een stoel als dat nodig is.'), I('Tandem lopen 5 m', 'f', 3, rest=30, note='Hiel tegen tenen, alsof je op een lijn loopt.')])
 p.day(5, 'Kracht + balans B', 'strength', 45, [I('Opwarming {m} min', 'f', None, dur=480, rest=None, note='Rustig wandelen of fietsen.'),
-      I('Step-ups op een lage trede', sets=3, r=8, rest=60, note='Per been, hou de leuning vast als dat nodig is.'), I('Deadlift met dumbbells of een tas', sets=3, r=10, rest=60, note='Rug recht, vanuit de heupen.'),
+      I('Step-ups op een lage trede', sets=3, r=8, rest=60, note='Per been, hou de leuning vast als dat nodig is.'), I('Dumbbell deadlift of een zware tas', sets=3, r=10, rest=60, note='Rug recht, vanuit de heupen.'),
       I('Shoulder press met lichte dumbbells', sets=3, r=10, rest=60), I('Boodschappen dragen 30 m', 'f', 3, rest=45, note='Een gewicht in elke hand, rechtop wandelen.'), I('Hielen- en tenengang 10 m', 'f', 2, rest=30)])
 add(p, 'strength')
 

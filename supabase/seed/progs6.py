@@ -93,7 +93,7 @@ p.day(2, 'Intervallen', 'conditioning', 35, [WARM5, I('10× 30 s hard, 30 s rust
 p.day(3, 'Kracht bovenlichaam', 'strength', 50, [WARM5, I('Dumbbell bench press', sets=3, r=(10, 12)), I('Lat pulldown', sets=3, r=12), I('Dumbbell shoulder press', sets=3, r=12), I('Seated cable row', sets=3, r=12), I('Dead bug', 'f', 3, r=10, rest=30, note='10 per kant.')])
 p.day(4, 'Circuit', 'conditioning', 40, [WARM5, I('Kettlebell swings {s} s', 'a', 3, dur=40, rest=20, note=CIRC), I('Push-ups {s} s', 'a', 3, dur=40, rest=20, note=CIRC), I('Box step-ups {s} s', 'a', 3, dur=40, rest=20, note=CIRC),
       I('Mountain climbers {s} s', 'a', 3, dur=40, rest=20, note=CIRC), I('Burpees {s} s', 'a', 3, dur=40, rest=20, note=CIRC)])
-p.day(5, 'Kracht full body', 'strength', 50, [WARM5, I('Trap bar deadlift of deadlift met dumbbells', sets=3, r=8, rest=120, note=RIR), I('Incline dumbbell press', sets=3, r=10), I('Dumbbell row met één arm', sets=3, r=10, note='Per arm.'), I('Step-ups', sets=3, r=10, note='Per been.'), I('Farmers carry 40 m', 'f', 3, rest=60)])
+p.day(5, 'Kracht full body', 'strength', 50, [WARM5, I('Trap bar deadlift of dumbbell deadlift', sets=3, r=8, rest=120, note=RIR), I('Incline dumbbell press', sets=3, r=10), I('Dumbbell row met één arm', sets=3, r=10, note='Per arm.'), I('Step-ups', sets=3, r=10, note='Per been.'), I('Farmers carry 40 m', 'f', 3, rest=60)])
 p.day(7, 'Lange wandeling of rit', 'conditioning', 60, [I('Stevig wandelen of rustig fietsen {m} min', 'd', None, dur=3600, rest=None, note='Rustig en gelijkmatig: je kan praten. Goed voor je herstel en je energieverbruik.')])
 add(p, 'fat_loss', 4)
 

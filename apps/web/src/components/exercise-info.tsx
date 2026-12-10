@@ -4,19 +4,20 @@
 import { useEffect, useState } from 'react';
 import { type GenExercise, similarTo } from '@trainbord/core/generator';
 import { Modal } from '@/components/modal';
-import { gear, muscle } from '@/components/exercise-library';
+import { gear } from '@/components/exercise-library';
 import { loadData } from '@/lib/generator';
 import { supabase } from '@/lib/supabase';
 import { ExerciseVideo } from '@/components/exercise-video';
+import { MuscleMap } from '@/components/muscle-map';
 
 import type { Media } from '@/components/exercise-video';
-type Db = { id: string; name: string; equipment: string[]; primary_muscles: string[]; instructions: Record<string, string[]>; media: Media };
+type Db = { id: string; name: string; equipment: string[]; primary_muscles: string[]; secondary_muscles: string[]; instructions: Record<string, string[]>; media: Media };
 
 /** The library exercise for a name from a program: its exact name, or the checked list ("Back squat" is "Squat met langhalter"). */
 async function findExercise(name: string): Promise<Db | null> {
   const { data: id } = await supabase.rpc('find_exercise', { p_name: name });
   if (!id) return null;
-  const { data } = await supabase.from('exercises').select('id, name, equipment, primary_muscles, instructions, media').eq('id', id as string).single();
+  const { data } = await supabase.from('exercises').select('id, name, equipment, primary_muscles, secondary_muscles, instructions, media').eq('id', id as string).single();
   return (data as unknown as Db) ?? null;
 }
 
@@ -54,9 +55,7 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose }: {
       {db === undefined || !gen ? <p className="text-muted">Loading…</p> : (
         <>
           <ExerciseVideo media={db?.media ?? null} name={db?.name ?? name} />
-          {(db?.primary_muscles.length || db?.equipment.length) ? (
-            <p className="text-sm text-muted">{[db.primary_muscles.map(muscle).join(', '), db.equipment.length ? db.equipment.map(gear).join(', ') : 'No equipment'].filter(Boolean).join(' · ')}</p>
-          ) : null}
+          {db && <p className="text-sm text-muted">{db.equipment.length ? db.equipment.map(gear).join(', ') : 'No equipment'}</p>}
           {db && db.name.toLowerCase() !== name.trim().toLowerCase() && <p className="mt-1 text-sm text-muted">From the library: {db.name}</p>}
           {me?.q && <p className="mt-3 text-lg">{me.q}</p>}
           {steps.length > 0 && (
@@ -66,6 +65,8 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose }: {
             </>
           )}
           {!me?.q && !steps.length && <p className="mt-2 text-muted">No explanation for this exercise yet. Ask your coach, or look at the similar exercises below.</p>}
+          <MuscleMap primary={db?.primary_muscles.length ? db.primary_muscles : me?.mu.slice(0, 1) ?? []}
+            secondary={db?.primary_muscles.length ? db.secondary_muscles : [...(me?.mu.slice(1) ?? []), ...(me?.mu2 ?? [])]} />
           {(me?.e || me?.h) && (
             <dl className="mt-5 grid gap-3 sm:grid-cols-2">
               {me.e && <div className="rounded-md bg-raised p-3"><dt className="text-sm font-semibold">Too hard?</dt><dd className="mt-1 text-sm">{me.e}</dd></div>}
