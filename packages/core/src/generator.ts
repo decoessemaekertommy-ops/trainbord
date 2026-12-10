@@ -602,7 +602,7 @@ const SIMILAR: RegExp[] = [
   /shoulder press|overhead press|push press|military press/i,
   /pull-?ups?\b|chin-?ups?\b|pulldown/i,
   /\brows?\b|bent-over|t-bar/i,
-  /push-?ups?\b|opdrukken|bench press|floor press|chest press|borstpress/i,
+  /push-?ups?\b|opdrukken|bench press|bankdrukken|borstdrukken|floor press|chest press|borstpress/i,
   /deadlift|good morning/i,
   /hip thrust|glute bridge|bridge/i,
   /lunge|uitvalspas|split squat|step-?ups?\b/i,
@@ -617,6 +617,32 @@ const isCardioExercise = (e: GenExercise) => e.m.some((g) => g.split('|').some(i
 export function similarGroup(e: GenExercise): number {
   if (isCardioExercise(e)) return 99;
   return SIMILAR.findIndex((r) => r.test(e.n));
+}
+
+/** Exercises that can stand in for this one (the rack is taken, no kettlebell here): the same movement, well-known
+ *  versions first, on different material where possible, at most two on the same material. */
+export function similarTo(name: string, data: GenData, n = 6): GenExercise[] {
+  const key = name.trim().toLowerCase().split(/ of | or /)[0].trim();   // "Back squat of goblet squat": the first
+  const me = data.ex.find((e) => e.n.toLowerCase() === key) ?? data.ex.find((e) => e.n.toLowerCase().startsWith(`${key} `));
+  // a name not in the list: its movement group from the name alone
+  const g = me ? similarGroup(me) : SIMILAR.findIndex((r) => r.test(key));
+  if (!me && g < 0) return [];
+  const NL: Record<string, string> = { bankdrukken: 'bench press', schouderdrukken: 'shoulder press', optrekken: 'pull-up' };   // Dutch names, English list
+  const words = `${key} ${NL[key] ?? ''}`.split(/[^a-zà-ÿ]+/).filter((w) => w.length > 3);
+  const same = (e: GenExercise) => e.n.toLowerCase() !== key && e !== me && (g >= 0 ? similarGroup(e) === g : e.mu[0] === me!.mu[0] && e.c === me!.c);
+  const score = (e: GenExercise) => (STAPLE.test(e.n) ? 4 : 0) + (me && e.mu[0] === me.mu[0] ? 2 : 0) + words.filter((w) => e.n.toLowerCase().includes(w)).length
+    - (TECHNICAL.test(e.n) ? 4 : 0) - (/,|\(|variant|kettingen|weerstandsband|gorilla|handdoek|reik|op de knie|bosu|stoel|360/i.test(e.n) ? 3 : 0)
+    - (e.lvl === 'gevorderd' ? 1 : 0) - (e.n.length > 32 ? 1 : 0);
+  const sorted = data.ex.filter(same).filter((e) => e.lvl !== 'expert').sort((a, b) => score(b) - score(a) || a.n.length - b.n.length || a.n.localeCompare(b.n));
+  const out: GenExercise[] = [], per = new Map<string, number>();
+  for (const e of sorted) {
+    const k = [...e.m].sort().join('+') || 'none';
+    if ((per.get(k) ?? 0) >= 2) continue;   // variety: not six barbell versions
+    per.set(k, (per.get(k) ?? 0) + 1);
+    out.push(e);
+    if (out.length >= n) break;
+  }
+  return out;
 }
 
 /** The exercise names of a session, to pass back as `recent` next time. */

@@ -15,10 +15,10 @@ const MUSCLES: Record<string, string> = {
   glutes: 'Glutes', hamstrings: 'Hamstrings', calves: 'Calves', forearms: 'Forearms', obliques: 'Obliques', lowerback: 'Lower back',
   traps: 'Traps', cardio: 'Heart and lungs', adductors: 'Adductors', abductors: 'Abductors', neck: 'Neck',
 };
-const muscle = (m: string) => MUSCLES[m] ?? m;
+export const muscle = (m: string) => MUSCLES[m] ?? m;
 const MAT = new Map(MATERIALS.map((m) => [m.k, m.n]));
 /** "el|loop" means either of the two. */
-const gear = (e: string) => e.split('|').map((k) => MAT.get(k) ?? k).join(' or ');
+export const gear = (e: string) => e.split('|').map((k) => MAT.get(k) ?? k).join(' or ');
 const TRACKING: Record<string, string> = { weight_reps: 'Weight × reps', reps: 'Reps', time: 'Time', distance: 'Distance', distance_time: 'Distance and time' };
 const words = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const PAGE = 60;

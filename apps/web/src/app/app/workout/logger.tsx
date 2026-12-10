@@ -1,8 +1,8 @@
 'use client';
+import { saveSet } from '@/lib/offline-sets';
 import { useState } from 'react';
 import type { Suggestion } from '@trainbord/core/progression';
 import type { Target } from '@trainbord/core/workout';
-import { supabase } from '@/lib/supabase';
 
 // Logging under one exercise: a row per set (kg, reps, tick) with the suggested weight filled in,
 // or a single "Done" for time and distance work. Every tick is saved straight away.
@@ -35,12 +35,11 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
     const kg = parse(r.kg), reps = parse(r.reps) ?? (done ? repsTarget : null);
     if (done && reps == null) return setError('Fill in the reps first.');
     patch(i, { saving: true, reps: reps == null ? r.reps : String(reps) }); setError('');
-    const row = { load_kg: kg, reps, completed: done, completed_at: done ? new Date().toISOString() : null };
-    const res = r.id
-      ? await supabase.from('workout_sets').update(row).eq('id', r.id).select('id').single()
-      : await supabase.from('workout_sets').insert({ ...row, workout_id: workoutId, workout_exercise_id: exId, position: r.position, kind: 'working' }).select('id').single();
-    if (res.error) { patch(i, { saving: false }); return setError('This set could not be saved. Check your connection and try again.'); }
-    patch(i, { saving: false, completed: done, id: res.data.id });
+    const id = r.id ?? crypto.randomUUID();   // made here, so a set saved without signal keeps its place
+    const res = await saveSet({ id, workout_id: workoutId, workout_exercise_id: exId, position: r.position, kind: 'working',
+      load_kg: kg, reps, completed: done, completed_at: done ? new Date().toISOString() : null });
+    if (res !== 'saved' && res !== 'waiting') { patch(i, { saving: false }); return setError(res); }
+    patch(i, { saving: false, completed: done, id });
     onLogged();
     if (done && target.rest_s) onRest?.(target.rest_s);
   }
@@ -111,11 +110,11 @@ export function DoneToggle({ workoutId, exId, target, sets, onLogged }: { workou
   const [id, setId] = useState(first?.id);
   const [error, setError] = useState('');
   async function toggle() {
-    const row = { completed: !done, completed_at: !done ? new Date().toISOString() : null, duration_s: target.duration_s ?? null, distance_m: target.distance_m ?? null };
-    const res = id ? await supabase.from('workout_sets').update(row).eq('id', id).select('id').single()
-      : await supabase.from('workout_sets').insert({ ...row, workout_id: workoutId, workout_exercise_id: exId, position: 0, kind: 'working' }).select('id').single();
-    if (res.error) return setError('Could not be saved. Try again.');
-    setId(res.data.id); setDone(!done); setError(''); onLogged();
+    const sid = id ?? crypto.randomUUID();
+    const res = await saveSet({ id: sid, workout_id: workoutId, workout_exercise_id: exId, position: 0, kind: 'working',
+      completed: !done, completed_at: !done ? new Date().toISOString() : null, duration_s: target.duration_s ?? null, distance_m: target.distance_m ?? null });
+    if (res !== 'saved' && res !== 'waiting') return setError(res);
+    setId(sid); setDone(!done); setError(''); onLogged();
   }
   return (
     <div className="mt-3 print:hidden">

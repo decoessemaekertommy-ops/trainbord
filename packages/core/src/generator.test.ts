@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { type GenData, type Options, GOALS, generate, names, similarGroup, swap, timeline } from './generator.ts';
+import { type GenData, type Options, GOALS, generate, names, similarGroup, similarTo, swap, timeline } from './generator.ts';
 
 const data: GenData = JSON.parse(readFileSync(new URL('../../../apps/web/public/generator.json', import.meta.url), 'utf8'));
 const byName = new Map(data.ex.concat(data.stretch).map((e) => [e.n, e]));
@@ -146,4 +146,16 @@ test('a swap first offers a similar movement: burpees become devil press or squa
   assert.equal(similarGroup(ex('Thrusters')), similarGroup(ex('Wall balls')));
   assert.notEqual(similarGroup(ex('Hip thrust op een bank')), similarGroup(ex('Thrusters')));
   assert.equal(similarGroup(ex('Roeien')), 99);
+});
+
+test('similar exercises for a swap during a workout: same movement, the busy material not needed', () => {
+  const s = similarTo('Burpees', data as GenData).map((e) => e.n);
+  assert.ok(s.includes('Squat thrusts') || s.includes('Sprawls'), s.join(', '));
+  assert.ok(!s.includes('Burpees'));
+  const squat = similarTo('Back squat', data as GenData);
+  assert.ok(squat.length >= 3, 'there are alternatives to a back squat');
+  for (const e of squat) assert.match(e.n, /squat|beenpers/i, 'all squats');
+  assert.ok(squat.some((e) => e.m.length === 0 || !e.m.some((g) => g.includes('rack'))), 'one without the rack');
+  assert.ok(similarTo('Bankdrukken', data as GenData).some((e) => /bench press/i.test(e.n)), 'a Dutch name finds the English list');
+  assert.deepEqual(similarTo('Not an exercise', data as GenData), []);
 });

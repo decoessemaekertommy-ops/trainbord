@@ -10,6 +10,8 @@ import { supabase } from '@/lib/supabase';
 import { SessionFeedback } from '@/components/session-feedback';
 import { TestResultField } from '@/components/test-results';
 import { TechniqueVideos } from '@/components/technique-videos';
+import { ExerciseInfo } from '@/components/exercise-info';
+import { flush, isOffline, usePendingSets } from '@/lib/offline-sets';
 import { testFor } from '@trainbord/core/tests';
 import { isoDay } from '@/lib/data';
 import { DoneToggle, type LoggedSet, SetLogger } from './logger';
@@ -45,7 +47,9 @@ function Workout() {
   const [rest, setRest] = useState<{ end: number; total: number } | null>(null);
   const [v, setV] = useState(0);   // bumped after a 1RM is saved: reload and recompute the weights
   const [finishing, setFinishing] = useState(false);
-  const [loads, setLoads] = useState(0);   // set rows start over each time fresh data (and weights) arrive
+  const [loads, setLoads] = useState(0);
+  const [info, setInfo] = useState<Ex | null>(null);   // the exercise whose explanation is open
+  const pending = usePendingSets();   // sets saved on this phone, waiting for a connection   // set rows start over each time fresh data (and weights) arrive
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -82,11 +86,16 @@ function Workout() {
   async function finish() {
     if (!w) return;
     setFinishing(true);
+    await flush();   // the sets first: what was logged without signal must be in before the workout counts as done
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('tb-pending-sets') && localStorage.getItem('tb-pending-sets') !== '{}') {
+      setFinishing(false);
+      return setError('Some sets are still on your phone. Finish the workout when you have a connection again: nothing is lost.');
+    }
     const now = new Date();
     const start = w.started_at ?? new Date(now.getTime() - w.planned_minutes * 60e3).toISOString();
     const { error } = await supabase.from('workouts').update({ status: 'completed', started_at: start, ended_at: now.toISOString() }).eq('id', w.id);
     setFinishing(false);
-    if (error) return setError('The workout could not be finished. Try again.');
+    if (error) return setError(isOffline(error) ? 'No connection. Your sets are safe; finish the workout when you are online again.' : 'The workout could not be finished. Try again.');
     setW({ ...w, status: 'completed', started_at: start });
   }
   async function skip(e: Ex, on: boolean) {
@@ -95,6 +104,19 @@ function Workout() {
     if (error) return setError('The exercise could not be skipped. Try again.');
     setW({ ...w, workout_exercises: w.workout_exercises.map((x) => (x.id === e.id ? { ...x, skipped: on } : x)) });
   }
+  /** Swap an exercise for a similar one (the rack is taken): same sets and reps, the new name, a note for the coach. */
+  async function swapExercise(e: Ex, to: string, exerciseId: string | null): Promise<string | null> {
+    if (!w) return 'Not saved.';
+    const note = [`Instead of ${e.exercise_name}`, e.notes].filter(Boolean).join('. ').slice(0, 2000);
+    const { error } = await supabase.from('workout_exercises').update({ exercise_name: to, exercise_id: exerciseId, notes: note }).eq('id', e.id);
+    if (error) return 'The exercise could not be swapped. Try again.';
+    const next = { ...w, workout_exercises: w.workout_exercises.map((x) => (x.id === e.id ? { ...x, exercise_name: to, notes: note } : x)) };
+    setSugg(await suggestions(next));   // weights for the new exercise
+    setW(next);
+    setLoads((n) => n + 1);
+    return null;
+  }
+
   async function saveOneRm(exercise: string, kg: number) {
     if (!w) return 'Not loaded.';
     const { error } = await supabase.from('training_maxes').upsert({ athlete_id: w.athlete_id, exercise_name: exercise, kg }, { onConflict: 'athlete_id,exercise_key' });
@@ -169,7 +191,7 @@ function Workout() {
               no++;
               const strength = !!(e.target.reps_max ?? e.target.reps_min);
               return (
-                <Row key={e.id} n={no} e={e}>
+                <Row key={e.id} n={no} e={e} onInfo={() => setInfo(e)}>
                   {e.skipped ? null : strength
                     ? <SetLogger workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets}
                         suggestion={sugg.get(e.id)?.sug ?? null} last={sugg.get(e.id)?.last} onLogged={started} onOneRm={saveOneRm}
@@ -199,6 +221,12 @@ function Workout() {
 
       <Notes key={`${w.id}-${loads}`} id={w.id} initial={w.notes} />
 
+      {pending > 0 && (
+        <p role="status" className="sticky top-2 z-20 mt-6 rounded-md border border-line bg-surface px-4 py-3 text-sm shadow-sm print:hidden">
+          <span className="font-semibold">No connection.</span> {pending} {pending === 1 ? 'set is' : 'sets are'} saved on this phone and will be sent as soon as you are online. Keep training.
+        </p>
+      )}
+
       {ex.length > 0 && (
         <div className="mt-10 flex flex-wrap items-center gap-4 print:hidden">
           {w.status === 'completed'
@@ -206,18 +234,26 @@ function Workout() {
             : <button onClick={finish} disabled={finishing} className="btn btn-primary">{finishing ? 'Saving…' : 'Finish workout'}</button>}
         </div>
       )}
+      {info && (
+        <ExerciseInfo name={info.exercise_name} onClose={() => setInfo(null)}
+          canSwap={w.status !== 'completed' && !info.workout_sets.some((x) => x.completed)} onSwap={(to, id) => swapExercise(info, to, id)} />
+      )}
       {rest && <RestTimer key={rest.end} end={rest.end} total={rest.total} onDone={() => setRest(null)} onAdd={(s) => setRest({ end: rest.end + s * 1000, total: rest.total + s })} />}
     </article>
   );
 }
 
-function Row({ n, e, children }: { n: number; e: Ex; children?: React.ReactNode }) {
+function Row({ n, e, onInfo, children }: { n: number; e: Ex; onInfo: () => void; children?: React.ReactNode }) {
   const figs = prescription(e.target);
   return (
     <li className="grid grid-cols-[2.5rem_1fr] gap-x-3 border-b border-line py-5 break-inside-avoid sm:grid-cols-[3rem_1fr_auto] sm:gap-x-5">
       <span className="figure pt-0.5 text-3xl text-muted" aria-hidden>{String(n).padStart(2, '0')}</span>
       <div className="min-w-0">
-        <h3 className={`font-sans text-lg leading-snug font-semibold tracking-normal ${e.skipped ? 'text-muted line-through' : ''}`}>{e.exercise_name}</h3>
+        <h3 className={`font-sans text-lg leading-snug font-semibold tracking-normal ${e.skipped ? 'text-muted line-through' : ''}`}>
+          <button onClick={onInfo} className="text-left underline decoration-line decoration-1 underline-offset-4 hover:decoration-ink print:no-underline" aria-haspopup="dialog">
+            {e.exercise_name}<span className="sr-only">: how to, and similar exercises</span>
+          </button>
+        </h3>
         {e.skipped && <p className="mt-1 text-sm text-muted">Skipped</p>}
         {e.notes && <p className="mt-1 max-w-[60ch] text-sm text-muted">{e.notes}</p>}
         {children}

@@ -1,0 +1,97 @@
+'use client';
+// Tap an exercise in a session: how it is done, an easier and a harder version, and, when the rack is taken,
+// a similar exercise to do instead. The swap keeps the sets and reps; it only changes the exercise.
+import { useEffect, useState } from 'react';
+import { type GenExercise, similarTo } from '@trainbord/core/generator';
+import { Modal } from '@/components/modal';
+import { gear, muscle } from '@/components/exercise-library';
+import { loadData } from '@/lib/generator';
+import { supabase } from '@/lib/supabase';
+
+type Db = { id: string; name: string; equipment: string[]; primary_muscles: string[]; instructions: Record<string, string[]> };
+
+/** The exercise from the library: by its exact name (Dutch), or its English name. */
+async function findExercise(name: string): Promise<Db | null> {
+  const clean = name.trim().replace(/[%_,()]/g, '');
+  const cols = 'id, name, equipment, primary_muscles, instructions';
+  const { data } = await supabase.from('exercises').select(cols).ilike('name', clean).limit(1);
+  if (data?.length) return data[0] as unknown as Db;
+  const { data: en } = await supabase.from('exercises').select(cols).ilike('names->>en', clean).limit(1);
+  return (en?.[0] as unknown as Db) ?? null;
+}
+
+export function ExerciseInfo({ name, canSwap, onSwap, onClose }: {
+  name: string; canSwap: boolean; onSwap: (to: string, id: string | null) => Promise<string | null>; onClose: () => void;
+}) {
+  const [db, setDb] = useState<Db | null | undefined>(undefined);
+  const [gen, setGen] = useState<{ me: GenExercise | null; alts: GenExercise[] } | null>(null);
+  const [state, setState] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    findExercise(name).then((d) => { if (live) setDb(d); });
+    loadData().then((d) => {
+      if (!live) return;
+      const key = name.trim().toLowerCase();
+      setGen({ me: d.ex.find((e) => e.n.toLowerCase() === key) ?? null, alts: similarTo(name, d) });
+    }).catch(() => { if (live) setGen({ me: null, alts: [] }); });
+    return () => { live = false; };
+  }, [name]);
+
+  const steps = db ? db.instructions.nl ?? db.instructions.en ?? Object.values(db.instructions)[0] ?? [] : [];
+  const me = gen?.me;
+  async function pick(to: GenExercise) {
+    setBusy(true); setState('Swapping…');
+    const found = await findExercise(to.n);
+    const err = await onSwap(to.n, found?.id ?? null);
+    setBusy(false);
+    if (err) return setState(err);
+    onClose();
+  }
+
+  return (
+    <Modal title={name} onClose={onClose}>
+      {db === undefined || !gen ? <p className="text-muted">Loading…</p> : (
+        <>
+          {(db?.primary_muscles.length || db?.equipment.length) ? (
+            <p className="text-sm text-muted">{[db.primary_muscles.map(muscle).join(', '), db.equipment.length ? db.equipment.map(gear).join(', ') : 'No equipment'].filter(Boolean).join(' · ')}</p>
+          ) : null}
+          {me?.q && <p className="mt-3 text-lg">{me.q}</p>}
+          {steps.length > 0 && (
+            <>
+              <h3 className="mt-5 font-semibold">How to</h3>
+              <ol className="mt-2 list-decimal space-y-2 pl-5">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+            </>
+          )}
+          {!me?.q && !steps.length && <p className="mt-2 text-muted">No explanation for this exercise yet. Ask your coach, or look at the similar exercises below.</p>}
+          {(me?.e || me?.h) && (
+            <dl className="mt-5 grid gap-3 sm:grid-cols-2">
+              {me.e && <div className="rounded-md bg-raised p-3"><dt className="text-sm font-semibold">Too hard?</dt><dd className="mt-1 text-sm">{me.e}</dd></div>}
+              {me.h && <div className="rounded-md bg-raised p-3"><dt className="text-sm font-semibold">Too easy?</dt><dd className="mt-1 text-sm">{me.h}</dd></div>}
+            </dl>
+          )}
+
+          {gen.alts.length > 0 && (
+            <section className="mt-6" aria-labelledby="h-swap">
+              <h3 id="h-swap" className="font-semibold">{canSwap ? 'Equipment taken? Do this instead' : 'Similar exercises'}</h3>
+              {!canSwap && <p className="mt-1 text-sm text-muted">You already logged sets of this exercise, so it stays. You can still look at the others.</p>}
+              <ul className="mt-2 divide-y divide-line rounded-lg border border-line">
+                {gen.alts.map((a) => (
+                  <li key={a.n} className="flex items-center justify-between gap-3 px-4 py-3">
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{a.n}</span>
+                      <span className="block truncate text-sm text-muted">{a.m.length ? a.m.map(gear).join(', ') : 'No equipment'}{a.q ? ` · ${a.q}` : ''}</span>
+                    </span>
+                    {canSwap && <button disabled={busy} onClick={() => pick(a)} className="btn btn-quiet min-h-10 shrink-0">Swap</button>}
+                  </li>
+                ))}
+              </ul>
+              {canSwap && <p className="mt-2 text-xs text-muted">The sets and reps stay the same. Your coach sees what you did instead.</p>}
+              <p className="mt-1 text-sm text-muted" aria-live="polite">{state}</p>
+            </section>
+          )}
+        </>
+      )}
+    </Modal>
+  );
+}
