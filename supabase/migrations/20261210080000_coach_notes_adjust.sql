@@ -5,7 +5,7 @@ alter table public.plan_assignments add column next_adjust jsonb
   check (next_adjust is null or (jsonb_typeof(next_adjust) = 'object' and pg_column_size(next_adjust) < 4000));
 
 /** One target made lighter: one set less (at least 1), 10% less weight, 10 points less of the 1RM, 1 RPE lower. */
-create or replace function private.lighter_target(t jsonb) returns jsonb language sql immutable as $$
+create or replace function private.lighter_target(t jsonb) returns jsonb language sql immutable set search_path = '' as $$
   select t
     || case when (t->>'sets')::numeric >= 2 then jsonb_build_object('sets', (t->>'sets')::int - 1) else '{}' end
     || case when (t->>'load_kg')::numeric > 0 then jsonb_build_object('load_kg', round((t->>'load_kg')::numeric * 0.9 * 2) / 2) else '{}' end
