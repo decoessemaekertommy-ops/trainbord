@@ -1,4 +1,6 @@
 'use client';
+import { useEffect, useRef, useState } from 'react';
+import type { Muscle3D } from '@/lib/anatomy3d';
 // A small figure, front and back, with the muscles an exercise trains: the main ones in the accent colour (they pulse
 // gently, unless the phone asks for less motion), the ones that help in a lighter shade, the rest grey.
 // Muscle keys are the library's: shoulders, chest, biceps, triceps, forearms, abs, obliques, back, traps, lowerback,
@@ -66,20 +68,63 @@ function Figure({ shapes, title, main, help }: { shapes: Shape[]; title: string;
   );
 }
 
+/** The anatomical 3D model, turnable with a finger; the flat figure while it loads, or where 3D does not work. */
 export function MuscleMap({ primary, secondary }: { primary: string[]; secondary: string[] }) {
   const main = new Set(primary), help = new Set(secondary.filter((m) => !main.has(m)));
+  const box = useRef<HTMLDivElement>(null);
+  const view = useRef<Muscle3D | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'flat'>('loading');
+  const key = `${primary.join(',')}|${secondary.join(',')}`;
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const m = await import('@/lib/anatomy3d');
+      if (!live || !box.current) return;
+      if (!m.webglOK()) return setState('flat');
+      try {
+        const v = await m.muscleMap3D(box.current, primary, secondary.filter((x) => !primary.includes(x)));
+        if (!live) return v.dispose();
+        view.current = v; setState('ready');
+      } catch { if (live) setState('flat'); }
+    })();
+    return () => { live = false; view.current?.dispose(); view.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the muscles in `key` are what matter
+  }, [key]);
   if (!main.size && !help.size) return null;
   const names = (s: Set<string>) => [...s].map((m) => LABEL[m] ?? m).join(', ');
   return (
     <figure className="mt-4 rounded-md bg-raised p-3">
       <style>{'@keyframes muscle{0%,100%{fill-opacity:1}50%{fill-opacity:.55}}'}</style>
-      <div className="flex justify-center gap-6">
-        <div className="text-center"><Figure shapes={FRONT} title="Front" main={main} help={help} /><span className="text-xs text-muted">Front</span></div>
-        <div className="text-center"><Figure shapes={BACK} title="Back" main={main} help={help} /><span className="text-xs text-muted">Back</span></div>
+      <div className={state === 'flat' ? 'hidden' : 'relative'}>
+        <div ref={box} className="h-80 w-full touch-none" aria-label={`3D model, main: ${names(main)}`} role="img" />
+        {state === 'loading' && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+            <div className="flex justify-center gap-6 opacity-60"><Figure shapes={FRONT} title="Front" main={main} help={help} /><Figure shapes={BACK} title="Back" main={main} help={help} /></div>
+            <span className="text-xs text-muted">Loading the 3D model…</span>
+          </div>
+        )}
+        {state === 'ready' && (
+          <div className="mt-1 flex items-center justify-center gap-2 text-sm">
+            <button type="button" onClick={() => view.current?.front()} className="btn btn-quiet min-h-9 px-3">Front</button>
+            <button type="button" onClick={() => view.current?.back()} className="btn btn-quiet min-h-9 px-3">Back</button>
+            <span className="text-xs text-muted">Drag to turn, pinch to zoom</span>
+          </div>
+        )}
       </div>
+      {state === 'flat' && (
+        <div className="flex justify-center gap-6">
+          <div className="text-center"><Figure shapes={FRONT} title="Front" main={main} help={help} /><span className="text-xs text-muted">Front</span></div>
+          <div className="text-center"><Figure shapes={BACK} title="Back" main={main} help={help} /><span className="text-xs text-muted">Back</span></div>
+        </div>
+      )}
       <figcaption className="mt-2 text-sm">
         {main.size > 0 && <span><span className="mr-1 inline-block size-2.5 rounded-full bg-ember align-middle" aria-hidden />Main: {names(main)}</span>}
         {help.size > 0 && <span className="ml-3 text-muted"><span className="mr-1 inline-block size-2.5 rounded-full bg-ember/40 align-middle" aria-hidden />Also: {names(help)}</span>}
+        {state !== 'flat' && (
+          <span className="mt-1 block text-[11px] leading-snug text-muted">
+            3D model: <a className="underline" href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noreferrer">BodyParts3D</a> © DBCLS (CC BY-SA 2.1 JP) and <a className="underline" href="https://www.z-anatomy.com" target="_blank" rel="noreferrer">Z-Anatomy</a> by Gauthier Kervyn (CC BY-SA 4.0), head scan by Lee Perry-Smith (CC BY 3.0), muscle groups after Kinetic Atlas (MIT).
+          </span>
+        )}
       </figcaption>
     </figure>
   );
