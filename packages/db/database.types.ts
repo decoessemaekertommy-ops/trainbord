@@ -640,6 +640,7 @@ export type Database = {
           slug: string | null
           tracking: Database["public"]["Enums"]["tracking_type"]
           updated_at: string
+          hidden: boolean
         }
         Insert: {
           category?: string
@@ -658,6 +659,7 @@ export type Database = {
           slug?: string | null
           tracking?: Database["public"]["Enums"]["tracking_type"]
           updated_at?: string
+          hidden?: boolean
         }
         Update: {
           category?: string
@@ -676,6 +678,7 @@ export type Database = {
           slug?: string | null
           tracking?: Database["public"]["Enums"]["tracking_type"]
           updated_at?: string
+          hidden?: boolean
         }
         Relationships: []
       }

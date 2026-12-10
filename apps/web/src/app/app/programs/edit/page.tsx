@@ -244,7 +244,7 @@ function ExerciseInput() {
   useEffect(() => {
     if (q.trim().length < 2) return;
     const t = setTimeout(async () => {
-      const { data } = await supabase.from('exercises').select('name').or(`name.ilike.%${q.trim().replace(/[,()%]/g, ' ')}%,names->>en.ilike.%${q.trim().replace(/[,()%]/g, ' ')}%`).order('name').limit(15);
+      const { data } = await supabase.from('exercises').select('name').eq('hidden', false).or(`name.ilike.%${q.trim().replace(/[,()%]/g, ' ')}%,names->>en.ilike.%${q.trim().replace(/[,()%]/g, ' ')}%`).order('name').limit(15);
       setList((data ?? []).map((x) => x.name));
     }, 200);
     return () => clearTimeout(t);

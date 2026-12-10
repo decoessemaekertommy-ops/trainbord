@@ -40,7 +40,7 @@ export function ExerciseLibrary() {
       const cols = 'id, name, names, category, tracking, equipment, primary_muscles, secondary_muscles, is_unilateral';
       const out: Ex[] = [];
       for (let from = 0; ; from += 1000) {   // the API hands out at most 1000 rows at a time
-        const { data, error: e } = await supabase.from('exercises').select(cols).order('name').range(from, from + 999);
+        const { data, error: e } = await supabase.from('exercises').select(cols).eq('hidden', false).order('name').range(from, from + 999);   // odd variants and doubles stay out
         if (e) { if (live) setError('The exercises could not be loaded. Reload the page to try again.'); return; }
         out.push(...(data as Ex[]));
         if (!data || data.length < 1000) break;
