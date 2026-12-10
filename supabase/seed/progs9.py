@@ -18,7 +18,7 @@ DRILLS = I('Loopscholing: A-skips, B-skips, high knees', 'f', 3, rest=60, dist=2
 FAST = 'Maximaal. Volledige rust: stop als je merkbaar trager wordt.'
 JUMP = 'Zacht en stil landen, knieën boven de voeten. Elke sprong maximaal: kwaliteit boven aantal.'
 RIR = 'Zwaar maar snel omhoog. Laat 2 herhalingen in reserve.'
-CALF = I('Kuitheffen op één been', sets=3, r=12, rest=60, note='Traag zakken. Per been. Beschermt kuiten en achillespees.')
+CALF = I('Single-leg calf raise', sets=3, r=12, rest=60, note='Traag zakken. Per been. Beschermt kuiten en achillespees.')
 NORDIC = I('Nordic hamstring curls', sets=2, r=5, rest=90, note='Zo traag mogelijk zakken. Beschermt tegen hamstringblessures.')
 COPEN = I('Copenhagen plank {s} s', 't', 2, dur=20, rest=45, note='Per kant. Beschermt tegen liesblessures.')
 TIB = I('Tibialis raises tegen de muur', 'f', 2, r=15, rest=45, note='Rug tegen de muur, tenen omhoog. Beschermt de schenen.')
@@ -123,7 +123,7 @@ AGI_B = [DYN, I('Zigzagsprint tussen 6 kegels', sets=4, rest=90, note='Kegels 3 
          I('Afremmen: sprint 10 m en stop in 2 passen', sets=5, rest=60, note='Laag zakken, gewicht naar achter. Leert je veilig stoppen.'),
          I('Reactiebal vangen', 'f', 4, rest=45, note='Gooi de bal tegen de muur of grond en vang na de onvoorspelbare stuit.'),
          I('Lateral bounds', sets=3, r=6, rest=60, note='Zijwaarts van been naar been, stabiel landen en even vasthouden. ' + JUMP)]
-STR_LAT = [I('Zijwaartse lunge', sets=3, r=8, rest=60, note='Per kant.'), I('Roemeense deadlift op één been', sets=3, r=8, rest=60, note='Per been.'),
+STR_LAT = [I('Lateral lunges', sets=3, r=8, rest=60, note='Per kant.'), I('Roemeense deadlift op één been', sets=3, r=8, rest=60, note='Per been.'),
            COPEN, I('Pallof press', sets=3, r=10, rest=45, note='Per kant. Romp blijft stil.')]
 
 p = P('Wendbaarheid en reactie (2× per week)', 'conditioning', W8,

@@ -41,7 +41,7 @@ PROGS.append(p)
 p = P('Off-season ploegsport (3× per week)', 'hybrid', off(3),
       'Off-season voor ploegsporters met 3 trainingen per week: maandag kracht A, woensdag conditie, vrijdag kracht B. 8 weken. ' + OFFD)
 p.day(1, 'Kracht A', 'strength', 60, [WARM, I('Back squat', sets=3, r=(6, 8), rest=150, note=RIR), I('Bench press', sets=3, r=(6, 8), rest=120),
-      I('Roemeense deadlift', sets=3, r=8, rest=120), I('Dumbbell row met één arm', sets=3, r=10, note='Per arm.'), NORD])
+      I('Roemeense deadlift', sets=3, r=8, rest=120), I('Dumbbell row', sets=3, r=10, note='Per arm.'), NORD])
 p.day(3, 'Conditie + core', 'conditioning', 50, [I('Inlopen {m} min', 'f', None, dur=600, rest=None, note='Rustig, daarna 4 versnellingen.'),
       I('Intervallen 4 min hard, 3 min rustig: {m} min', 'd', None, dur=1260, rest=None, note=AERO),
       I('Dead bug', 'f', 3, r=10, rest=45, note='10 per kant.'), COP, I('Side plank {s} s', 't', 2, dur=30, rest=30, note='Per kant.')])

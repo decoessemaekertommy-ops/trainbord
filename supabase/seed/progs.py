@@ -76,26 +76,26 @@ p = P('Kracht voor beginners', 'strength',
       'Voor nieuwe klanten die nog weinig of geen krachttraining deden. 8 weken, 3 trainingen per week (A, B, C). Lukt maar 2 keer per week? Doe A en B. '
       'Week 1 tot 4: de basisbewegingen leren met toestellen en dumbbells. Week 5 tot 8: meer vrije gewichten en iets zwaarder. '
       'Kies altijd een gewicht waarbij je nog 2 à 3 herhalingen in reserve hebt.')
-p.day(1, 'Training A', 'strength', 45, [WARM5, I('Leg press', sets=2, r=(10, 12), note=RIR), I('Chest press (toestel)', sets=2, r=(10, 12)),
+p.day(1, 'Training A', 'strength', 45, [WARM5, I('Leg press', sets=2, r=(10, 12), note=RIR), I('Machine chest press', sets=2, r=(10, 12)),
       I('Lat pulldown', sets=2, r=(10, 12), note='Trek naar je borst, schouders laag.'), I('Box squat met dumbbell', sets=2, r=10, note='Zit kort op de bank en sta op zonder te veren.'),
       I('Dead bug', 'f', 2, r=8, rest=45, note='8 per kant. Onderrug blijft op de grond.'), I('Farmers carry 30 m', 'f', 2, rest=60, note='Rechte rug, schouders laag.')], 1, 4)
 p.day(3, 'Training B', 'strength', 45, [WARM5, I('Roemeense deadlift met dumbbells', sets=2, r=10, note='Heupen naar achteren, rug recht. Oefen eerst met een stok.'),
-      I('Seated row (toestel)', sets=2, r=(10, 12)), I('Dumbbell shoulder press', sets=2, r=(10, 12)),
+      I('Seated row', sets=2, r=(10, 12)), I('Dumbbell shoulder press', sets=2, r=(10, 12)),
       I('Step-ups', sets=2, r=8, note='8 per been, op een bank op kniehoogte.'), I('Glute bridge', sets=2, r=12, rest=60),
       I('Plank {s} s', 't', 2, dur=20, rest=45, note='Lichaam in één lijn, buik en billen aanspannen.')], 1, 4)
 p.day(5, 'Training C', 'strength', 45, [WARM5, I('Goblet squat', sets=2, r=10, note='Borst omhoog, knieën in de lijn van de tenen.'),
-      I('Incline dumbbell press', sets=2, r=(10, 12)), I('Dumbbell row met één arm', sets=2, r=10, note='10 per arm.'),
-      I('Leg curl (toestel)', sets=2, r=12, rest=60), I('Pallof press', 'f', 2, r=10, rest=45, note='10 per kant. Weersta de draaiing.'),
+      I('Incline dumbbell press', sets=2, r=(10, 12)), I('Dumbbell row', sets=2, r=10, note='10 per arm.'),
+      I('Leg curl', sets=2, r=12, rest=60), I('Pallof press', 'f', 2, r=10, rest=45, note='10 per kant. Weersta de draaiing.'),
       I('Suitcase carry 20 m', 'f', 2, rest=60, note='Per kant. Blijf rechtop, niet naar opzij hangen.')], 1, 4)
 p.day(1, 'Training A', 'strength', 50, [WARM5, I('Back squat', sets=3, r=8, rest=120, note='Begin met de lege stang. ' + RIR),
       I('Dumbbell bench press', sets=3, r=(8, 10)), I('Lat pulldown', sets=3, r=(8, 10)), I('Walking lunges', 'f', 3, r=8, note='8 per been.'),
       I('Dead bug', 'f', 3, r=10, rest=45, note='10 per kant.'), I('Farmers carry 40 m', 'f', 3, rest=60)], 5, 8)
-p.day(3, 'Training B', 'strength', 50, [WARM5, I('Roemeense deadlift met stang', sets=3, r=8, rest=120, note=RIR),
-      I('Seated cable row', sets=3, r=(8, 10)), I('Shoulder press staand', sets=3, r=(8, 10)), I('Step-ups', 'f', 3, r=8, note='8 per been.'),
+p.day(3, 'Training B', 'strength', 50, [WARM5, I('Roemeense deadlift', sets=3, r=8, rest=120, note=RIR),
+      I('Seated cable row', sets=3, r=(8, 10)), I('Overhead press', sets=3, r=(8, 10)), I('Step-ups', 'f', 3, r=8, note='8 per been.'),
       I('Hip thrust', sets=3, r=10), I('Side plank {s} s', 't', 3, dur=20, rest=45, note='Per kant.')], 5, 8)
 p.day(5, 'Training C', 'strength', 50, [WARM5, I('Trap bar deadlift', sets=3, r=(6, 8), rest=120, note='Of deadlift met dumbbells. ' + RIR),
-      I('Push-ups', sets=3, r=(6, 12), rest=60, note='Te zwaar? Handen op een bank.'), I('Dumbbell row met één arm', sets=3, r=10),
-      I('Bulgarian split squat', 'f', 2, r=8, note='8 per been.'), I('Leg curl (toestel)', 'f', 2, r=(10, 12), rest=60), I('Farmers carry 40 m', 'f', 3, rest=60)], 5, 8)
+      I('Push-ups', sets=3, r=(6, 12), rest=60, note='Te zwaar? Handen op een bank.'), I('Dumbbell row', sets=3, r=10),
+      I('Bulgarian split squat', 'f', 2, r=8, note='8 per been.'), I('Leg curl', 'f', 2, r=(10, 12), rest=60), I('Farmers carry 40 m', 'f', 3, rest=60)], 5, 8)
 PROGS.append(p)
 
 # 2 ---------------------------------------------------------------- Full body 3x
@@ -114,7 +114,7 @@ p.day(1, 'Full body A', 'strength', 60, [WARM, I('Back squat', 'm', rest=150, no
 p.day(3, 'Full body B', 'strength', 60, [WARM, I('Deadlift', 'm', rest=180, note=MAIN), I('Overhead press', 'm', rest=150, note=MAIN),
       I('Pull-ups of lat pulldown', sets=3, r=(6, 10)), I('Bulgarian split squat', sets=3, r=8, note='8 per been.'), I('Face pulls', 'f', 3, r=15, rest=60)])
 p.day(5, 'Full body C', 'strength', 55, [WARM, I('Hip thrust', sets=3, r=(8, 10)), I('Incline dumbbell press', sets=3, r=(8, 12)),
-      I('Dumbbell row met één arm', sets=3, r=10, note='10 per arm.'), I('Walking lunges', sets=3, r=10, note='10 per been.'),
+      I('Dumbbell row', sets=3, r=10, note='10 per arm.'), I('Walking lunges', sets=3, r=10, note='10 per been.'),
       I('Hanging knee raises', 'f', 3, r=12, rest=60), I('Farmers carry 40 m', 'f', 3, rest=60)])
 PROGS.append(p)
 
@@ -125,7 +125,7 @@ p = P('Upper/lower 4× per week', 'strength', BLOCK,
 p.day(1, 'Upper A', 'strength', 65, [WARM, I('Bench press', 'm', rest=150, note=MAIN), I('Barbell row', 'm', rest=120, note=MAIN),
       I('Dumbbell shoulder press', sets=3, r=(8, 10)), I('Lat pulldown', sets=3, r=(10, 12)), I('Biceps curl', 'f', 3, r=12, rest=60), I('Triceps pushdown', 'f', 3, r=12, rest=60)])
 p.day(2, 'Lower A', 'strength', 65, [WARM, I('Back squat', 'm', rest=180, note=MAIN), I('Roemeense deadlift', sets=3, r=(8, 10), rest=120),
-      I('Leg press', sets=3, r=12), I('Leg curl', sets=3, r=12, rest=60), I('Staande calf raise', 'f', 4, r=12, rest=60), I('Ab wheel rollout', 'f', 3, r=10, rest=60)])
+      I('Leg press', sets=3, r=12), I('Leg curl', sets=3, r=12, rest=60), I('Calf raise', 'f', 4, r=12, rest=60), I('Ab wheel rollout', 'f', 3, r=10, rest=60)])
 p.day(4, 'Upper B', 'strength', 65, [WARM, I('Overhead press', 'm', rest=150, note=MAIN), I('Pull-ups', sets=4, r=(6, 10), rest=120, note='Met gewicht als 10 lukt, met band als 6 niet lukt.'),
       I('Incline dumbbell press', sets=3, r=(8, 12)), I('Chest-supported row', sets=3, r=(10, 12)), I('Lateral raises', 'f', 3, r=15, rest=60), I('Hammer curls', 'f', 3, r=12, rest=60)])
 p.day(5, 'Lower B', 'strength', 65, [WARM, I('Deadlift', 'm', rest=180, note=MAIN), I('Front squat', sets=3, r=(6, 8), rest=120),
@@ -145,7 +145,7 @@ p = P('Sterker worden (powerlifting-basis)', 'strength',
 p.day(1, 'Squat + bench', 'strength', 75, [WARM, I('Squat', 'm', rest=180, note=PCT), I('Bench press', 'm', rest=180, note=PCT),
       I('Roemeense deadlift', sets=3, r=8, rest=120), I('Dumbbell row', sets=3, r=10), I('Plank {s} s', 'f', 3, dur=45, rest=45)], 1, 11)
 p.day(3, 'Deadlift', 'strength', 70, [WARM, I('Deadlift', 'm', rest=180, note=PCT), I('Overhead press', sets=3, r=(6, 8), rest=120),
-      I('Paused squat', sets=3, r=4, rest=120, note='2 s stil onderaan, op 60 à 65% van je squat-1RM.'), I('Lat pulldown', sets=3, r=10), I('Back extension', 'f', 3, r=12, rest=60)], 1, 11)
+      I('Pause squat (2 s onderaan)', sets=3, r=4, rest=120, note='2 s stil onderaan, op 60 à 65% van je squat-1RM.'), I('Lat pulldown', sets=3, r=10), I('Back extensions', 'f', 3, r=12, rest=60)], 1, 11)
 p.day(5, 'Bench + squat assistentie', 'strength', 70, [WARM, I('Bench press', 'm', rest=180, note=PCT), I('Front squat', sets=3, r=5, rest=150),
       I('Close-grip bench press', sets=3, r=(6, 8), rest=120), I('Chin-ups', sets=3, r=(6, 10), rest=90), I('Ab wheel rollout', 'f', 3, r=10, rest=60)], 1, 11)
 TEST = 'Opbouwen: 5× 50%, 3× 70%, 2× 80%, 1× 90%, dan 1 tot 3 pogingen op een nieuw maximum. 3 à 5 min rust.'
@@ -163,13 +163,13 @@ p = P('Spieropbouw (hypertrofie)', 'strength',
       'Meer spiermassa. 10 weken, 4 trainingen per week: maandag push, dinsdag pull, donderdag benen, zaterdag bovenlichaam. '
       'Meer herhalingen (8 tot 15) en het volume stijgt over de weken. Week 5 en 10 zijn lichter.')
 p.day(1, 'Push: borst, schouders, triceps', 'strength', 60, [WARM5, I('Bench press', sets=3, r=(8, 10), rest=120, note=HYP), I('Incline dumbbell press', sets=3, r=(10, 12)),
-      I('Dumbbell shoulder press', sets=3, r=(10, 12)), I('Cable fly', sets=3, r=(12, 15), rest=60), I('Lateral raises', sets=3, r=(15, 20), rest=45), I('Triceps pushdown', sets=3, r=(12, 15), rest=60)])
+      I('Dumbbell shoulder press', sets=3, r=(10, 12)), I('Cable flyes', sets=3, r=(12, 15), rest=60), I('Lateral raises', sets=3, r=(15, 20), rest=45), I('Triceps pushdown', sets=3, r=(12, 15), rest=60)])
 p.day(2, 'Pull: rug, biceps', 'strength', 60, [WARM5, I('Pull-ups of lat pulldown', sets=3, r=(8, 12), rest=120, note=HYP), I('Barbell row', sets=3, r=(8, 10), rest=120),
       I('Seated cable row', sets=3, r=(10, 12)), I('Face pulls', sets=3, r=15, rest=60), I('Barbell curl', sets=3, r=(10, 12), rest=60), I('Hammer curls', sets=3, r=12, rest=60)])
 p.day(4, 'Benen', 'strength', 65, [WARM5, I('Back squat', sets=3, r=(8, 10), rest=150, note=HYP), I('Roemeense deadlift', sets=3, r=(8, 10), rest=120),
       I('Leg press', sets=3, r=(12, 15)), I('Leg curl', sets=3, r=(12, 15), rest=60), I('Leg extension', sets=3, r=(12, 15), rest=60), I('Calf raise', sets=4, r=(12, 15), rest=45)])
 p.day(6, 'Bovenlichaam', 'strength', 60, [WARM5, I('Incline bench press', sets=3, r=(8, 12), rest=120, note=HYP), I('Chest-supported row', sets=3, r=(10, 12)),
-      I('Arnold press', sets=3, r=(10, 12)), I('Rear delt fly', sets=3, r=15, rest=45), I('Curl + triceps extension (superset)', sets=3, r=12, rest=60, note='12 van elk, zonder rust ertussen.'),
+      I('Arnold press', sets=3, r=(10, 12)), I('Rear delt flyes', sets=3, r=15, rest=45), I('Curl + triceps extension (superset)', sets=3, r=12, rest=60, note='12 van elk, zonder rust ertussen.'),
       I('Cable crunch', sets=3, r=(12, 15), rest=45)])
 PROGS.append(p)
 
@@ -181,13 +181,13 @@ p = P('Kracht voor lopers', 'strength',
       'Aanvulling op je loopprogramma: sterkere kuiten, heupen en core en minder kans op blessures. 10 weken, 2 trainingen per week (maandag en donderdag), 30 à 40 minuten. '
       'Week 1 tot 5: basiskracht. Week 6 tot 10: zwaarder en explosiever met sprongen.')
 CALF = 'Langzaam zakken (3 s). Achillespees en kuit zijn bij lopers het vaakst geblesseerd.'
-p.day(1, 'Kracht A', 'strength', 35, [WARM5, I('Goblet squat', sets=3, r=10), I('Single-leg Roemeense deadlift', sets=3, r=8, note='8 per been. Heup blijft recht.'),
+p.day(1, 'Kracht A', 'strength', 35, [WARM5, I('Goblet squat', sets=3, r=10), I('Roemeense deadlift op één been', sets=3, r=8, note='8 per been. Heup blijft recht.'),
       I('Step-ups', sets=3, r=8, note='8 per been, rustig zakken.'), I('Single-leg calf raise', sets=3, r=12, rest=60, note='12 per been. ' + CALF),
       I('Side plank {s} s', 't', 3, dur=30, rest=45, note='Per kant.'), I('Copenhagen plank op de knie {s} s', 't', 2, dur=15, rest=45, note='Per kant. Versterkt de adductoren.')], 1, 5)
 p.day(4, 'Kracht B', 'strength', 35, [WARM5, I('Split squat', sets=3, r=8, note='8 per been.'), I('Hip thrust', sets=3, r=10),
       I('Clamshells met band', 'f', 3, r=15, rest=45, note='15 per kant. Werk voor de bilspier die je knie stabiliseert.'), I('Seated calf raise', sets=3, r=15, rest=60, note='Knie gebogen: traint de soleus. ' + CALF),
       I('Pallof press', sets=3, r=10, rest=45, note='10 per kant.'), I('Bird dog', 'f', 2, r=8, rest=30, note='8 per kant, 3 s vasthouden.')], 1, 5)
-p.day(1, 'Kracht A (zwaar)', 'strength', 40, [WARM5, I('Back squat', sets=4, r=5, rest=150, note='Zwaar maar snel omhoog.'), I('Single-leg Roemeense deadlift met dumbbell', sets=3, r=8, note='8 per been, zwaarder dan in fase 1.'),
+p.day(1, 'Kracht A (zwaar)', 'strength', 40, [WARM5, I('Back squat', sets=4, r=5, rest=150, note='Zwaar maar snel omhoog.'), I('Roemeense deadlift op één been', sets=3, r=8, note='8 per been, zwaarder dan in fase 1.'),
       I('Box jumps', sets=3, r=5, rest=90, note='Zacht landen, stap naar beneden.'), I('Single-leg calf raise met gewicht', sets=3, r=10, rest=60, note='10 per been. ' + CALF),
       I('Copenhagen plank {s} s', 't', 3, dur=15, rest=45, note='Per kant, op de voet als het lukt.'), I('Side plank {s} s', 't', 2, dur=30, rest=45, note='Per kant.')], 6, 10)
 p.day(4, 'Kracht B (explosief)', 'strength', 40, [WARM5, I('Bulgarian split squat', sets=3, r=6, rest=120, note='6 per been, zwaar.'), I('Hip thrust', sets=3, r=(6, 8), rest=120),
@@ -328,7 +328,7 @@ CA = [I('Dead bug', sets=3, r=10, rest=30, note='10 per kant. Onderrug blijft op
       I('Bird dog', sets=3, r=8, rest=30, note='8 per kant, 3 s vasthouden.'), I('Hollow hold {s} s', 't', 3, dur=15, rest=30, note='Te zwaar? Knieën gebogen.')]
 CB = [I('Mountain climbers {s} s', 't', 3, dur=30, rest=30), I('Reverse crunch', sets=3, r=12, rest=30, note='Bekken omhoog krullen, rustig zakken.'),
       I('Side plank hip dips', sets=3, r=10, rest=30, note='10 per kant.'), I('Superman', sets=3, r=12, rest=30, note='2 s vasthouden bovenaan.'),
-      I('Plank shoulder taps', sets=3, r=16, rest=30, note='Heupen stil houden.'), I('Russian twist', sets=3, r=20, rest=30, note='Rustig, rug recht. Voeten op de grond als het moeilijk is.')]
+      I('Plank shoulder taps', sets=3, r=16, rest=30, note='Heupen stil houden.'), I('Russian twists', sets=3, r=20, rest=30, note='Rustig, rug recht. Voeten op de grond als het moeilijk is.')]
 p.day(1, 'Core A', 'strength', 20, CA); p.day(3, 'Core B', 'strength', 20, CB); p.day(5, 'Core A', 'strength', 20, CA)
 PROGS.append(p)
 

@@ -128,7 +128,7 @@ p = P('Spieropbouw bovenlichaam (2× per week)', 'strength', STD10,
       'Borst, rug, schouders en armen komen elke training aan bod. ' + UPP)
 p.day(1, 'Bovenlichaam A', 'strength', 60, [WARM5, I('Bench press', sets=3, r=(6, 10), rest=150, note=RIR), I('Lat pulldown', sets=3, r=(8, 12)), I('Dumbbell shoulder press', sets=3, r=(8, 12)),
       I('Seated cable row', sets=3, r=(10, 12)), I('Lateral raises', 'f', 3, r=15, rest=45), I('Biceps curl', 'f', 3, r=12, rest=60), I('Triceps pushdown', 'f', 3, r=12, rest=60)])
-p.day(4, 'Bovenlichaam B', 'strength', 60, [WARM5, I('Pull-ups of assisted pull-ups', sets=3, r=(6, 10), rest=120, note=RIR), I('Incline dumbbell press', sets=3, r=(8, 12)), I('Dumbbell row met één arm', sets=3, r=10, note='Per arm.'),
+p.day(4, 'Bovenlichaam B', 'strength', 60, [WARM5, I('Pull-ups of assisted pull-ups', sets=3, r=(6, 10), rest=120, note=RIR), I('Incline dumbbell press', sets=3, r=(8, 12)), I('Dumbbell row', sets=3, r=10, note='Per arm.'),
       I('Dips of machine dips', sets=3, r=(8, 12), rest=90), I('Face pulls', 'f', 3, r=15, rest=45), I('Hammer curls', 'f', 3, r=12, rest=60), I('Overhead triceps extension', 'f', 3, r=12, rest=60)])
 add(p, 'muscle', 2)
 

@@ -78,7 +78,7 @@ p = P('Kracht thuis met dumbbells (2× per week)', 'strength', [WK(1, note='Je h
       'Sterker worden thuis met alleen een paar dumbbells. 8 weken, 2 trainingen per week (dinsdag en vrijdag). '
       'Worden de dumbbells te licht? Doe meer herhalingen of zak trager (3 seconden).')
 p.day(2, 'Thuis A', 'strength', 40, [WARM5, I('Goblet squat', sets=3, r=(10, 15)), I('Push-ups', sets=3, r=(6, 12), rest=60, note='Te zwaar? Handen op een bank.'),
-      I('Dumbbell row met één arm', sets=3, r=(10, 12), note='Per arm, steun op een stoel.'), I('Roemeense deadlift met dumbbells', sets=3, r=12), I('Dead bug', 'f', 3, r=10, rest=45, note='10 per kant.')])
+      I('Dumbbell row', sets=3, r=(10, 12), note='Per arm, steun op een stoel.'), I('Roemeense deadlift met dumbbells', sets=3, r=12), I('Dead bug', 'f', 3, r=10, rest=45, note='10 per kant.')])
 p.day(5, 'Thuis B', 'strength', 40, [WARM5, I('Bulgarian split squat', sets=3, r=(8, 10), note='Achterste voet op een stoel. Per been.'), I('Dumbbell floor press', sets=3, r=(10, 12)),
       I('Dumbbell shoulder press', sets=3, r=(10, 12)), I('Glute bridge met dumbbell', sets=3, r=15), I('Side plank {s} s', 'f', 3, dur=30, rest=30, note='Per kant.')])
 add(p, 'strength')
@@ -93,7 +93,7 @@ p.day(2, 'Kracht + stations', 'hybrid', 60, [WARM, I('Back squat', sets=3, r=8, 
       I('Farmers carry 3× 50 m', 'a', 3, rest=60), I('Burpee broad jumps', sets=3, r=10, rest=60)])
 p.day(6, 'Lopen + stations', 'hybrid', 60, [I('Inlopen {m} min', 'f', None, dur=600, rest=None, note=TALK),
       I('Rondes: 1 km lopen + 500 m roeien', 'a', 3, rest=120, note='Loop op het tempo dat je in de wedstrijd wil lopen.'),
-      I('Skierg 500 m', 'a', 2, rest=90), I('Sled pull 4× 25 m', 'a', 4, rest=90), I('Duurloop {m} min', 'd', None, dur=1200, rest=None, note=TALK)])
+      I('SkiErg 500 m', 'a', 2, rest=90), I('Sled pull 4× 25 m', 'a', 4, rest=90), I('Duurloop {m} min', 'd', None, dur=1200, rest=None, note=TALK)])
 add(p, 'hyrox')
 
 # ===================================================================== 4x per week
@@ -148,7 +148,7 @@ p.day(2, 'Bovenlichaam', 'strength', 50, [WARM5, I('Lat pulldown', sets=3, r=(10
 p.day(4, 'Benen', 'strength', 55, [WARM5, I('Back squat of hack squat', sets=4, r=(8, 10), rest=150, note=HYP), I('Leg press, voeten hoog', sets=3, r=12),
       I('Walking lunges', sets=3, r=12, note='12 per been.'), I('Leg curl', sets=3, r=12, rest=60), I('Calf raise', 'f', 3, r=15, rest=45)])
 p.day(6, 'Full body', 'strength', 50, [WARM5, I('Sumo deadlift', sets=3, r=8, rest=120), I('Step-ups', sets=3, r=10, note='Per been.'),
-      I('Push-ups', sets=3, r=(8, 12), rest=60), I('Glute bridge single leg', sets=3, r=10, rest=45, note='Per been.'), I('Kettlebell swings', sets=3, r=15, rest=60)])
+      I('Push-ups', sets=3, r=(8, 12), rest=60), I('Glute bridge op één been', sets=3, r=10, rest=45, note='Per been.'), I('Kettlebell swings', sets=3, r=15, rest=60)])
 add(p, 'muscle')
 
 # ===================================================================== 5x per week
@@ -159,13 +159,13 @@ p = P('Push / pull / legs (5× per week)', 'strength',
       'Voor gevorderden die veel spiermassa willen opbouwen. 10 weken, 5 trainingen: maandag push, dinsdag pull, woensdag benen, vrijdag bovenlichaam, zaterdag onderlichaam. '
       'Slaap en eiwit zijn hier minstens zo belangrijk als de training. Week 5 en 10 zijn lichter.')
 p.day(1, 'Push', 'strength', 60, [WARM5, I('Bench press', sets=3, r=(6, 8), rest=150, note=HYP), I('Incline dumbbell press', sets=3, r=(8, 12)),
-      I('Overhead press', sets=3, r=(8, 10)), I('Cable fly', sets=3, r=(12, 15), rest=60), I('Lateral raises', sets=3, r=(15, 20), rest=45), I('Triceps pushdown', sets=3, r=12, rest=60)])
+      I('Overhead press', sets=3, r=(8, 10)), I('Cable flyes', sets=3, r=(12, 15), rest=60), I('Lateral raises', sets=3, r=(15, 20), rest=45), I('Triceps pushdown', sets=3, r=12, rest=60)])
 p.day(2, 'Pull', 'strength', 60, [WARM5, I('Deadlift', sets=3, r=5, rest=180, note=RIR), I('Pull-ups', sets=3, r=(6, 10), rest=120, note='Met band als 6 niet lukt.'),
       I('Chest-supported row', sets=3, r=(10, 12)), I('Face pulls', 'f', 3, r=15, rest=45), I('Barbell curl', sets=3, r=(10, 12), rest=60), I('Hammer curls', sets=3, r=12, rest=60)])
 p.day(3, 'Legs', 'strength', 65, [WARM5, I('Back squat', sets=3, r=(6, 8), rest=180, note=HYP), I('Roemeense deadlift', sets=3, r=(8, 10), rest=120),
       I('Leg press', sets=3, r=(12, 15)), I('Leg curl', sets=3, r=12, rest=60), I('Leg extension', sets=3, r=15, rest=60), I('Calf raise', sets=4, r=(12, 15), rest=45)])
 p.day(5, 'Bovenlichaam', 'strength', 60, [WARM5, I('Incline bench press', sets=3, r=(8, 10), rest=120, note=HYP), I('Barbell row', sets=3, r=(8, 10), rest=120),
-      I('Dips', sets=3, r=(8, 12), rest=90), I('Lat pulldown', sets=3, r=12), I('Rear delt fly', sets=3, r=15, rest=45), I('Curl + triceps extension (superset)', sets=3, r=12, rest=60, note='12 van elk, zonder rust ertussen.')])
+      I('Dips', sets=3, r=(8, 12), rest=90), I('Lat pulldown', sets=3, r=12), I('Rear delt flyes', sets=3, r=15, rest=45), I('Curl + triceps extension (superset)', sets=3, r=12, rest=60, note='12 van elk, zonder rust ertussen.')])
 p.day(6, 'Onderlichaam', 'strength', 60, [WARM5, I('Front squat of hack squat', sets=3, r=(8, 10), rest=150), I('Hip thrust', sets=3, r=(8, 12), rest=120),
       I('Bulgarian split squat', sets=3, r=10, note='Per been.'), I('Seated leg curl', sets=3, r=12, rest=60), I('Hanging knee raises', 'f', 3, r=12, rest=60)])
 add(p, 'muscle')
@@ -214,7 +214,7 @@ p = P('Hyrox gevorderd (5× per week)', 'hybrid',
 p.day(1, 'Kracht', 'strength', 65, [WARM, I('Back squat', sets=4, r=(5, 6), rest=150, note=RIR), I('Deadlift', sets=3, r=5, rest=180),
       I('Overhead press', sets=3, r=(6, 8), rest=120), I('Pull-ups', sets=4, r=(6, 10), rest=90), I('Dumbbell walking lunges', sets=3, r=12, note='Per been.')])
 p.day(2, 'Intervallen', 'run', 50, [WU, I('Intervallen {m} min: 1 km snel, 90 s joggen', 'd', None, dur=1500, rest=None, note='Iets sneller dan je Hyrox-looptempo.'), CD])
-p.day(3, 'Stations', 'hybrid', 60, [WARM5, I('Skierg 1000 m', 'a', 2, rest=120), I('Sled push 4× 25 m (wedstrijdgewicht)', 'a', 3, rest=120),
+p.day(3, 'Stations', 'hybrid', 60, [WARM5, I('SkiErg 1000 m', 'a', 2, rest=120), I('Sled push 4× 25 m (wedstrijdgewicht)', 'a', 3, rest=120),
       I('Sled pull 4× 25 m', 'a', 3, rest=120), I('Burpee broad jumps 40 m', 'a', 2, rest=90), I('Roeien 1000 m', 'a', 2, rest=120),
       I('Wall balls', sets=3, r=(25, 30), rest=60)])
 p.day(4, 'Rustig lopen', 'run', 50, [I('Duurloop {m} min', 'd', None, dur=2700, rest=None, note=TALK)])

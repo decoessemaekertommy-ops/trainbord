@@ -32,7 +32,7 @@ p = P('Calisthenics basis (3× per week)', 'strength', STD8,
       'Sterk worden met je eigen lichaamsgewicht: van je eerste pull-up naar dips, pistols en L-sits. 8 weken, 3 trainingen. Je hebt een stang (of rings) en een dipstation nodig. '
       'Kies telkens de variant waarmee je de herhalingen net haalt.')
 p.day(1, 'Trekken + benen', 'strength', 45, [WARM5, I('Pull-ups (of negatieven / met band)', sets=4, r=(3, 8), rest=120, note='Lukt er geen? Spring omhoog en zak in 5 s.'),
-      I('Inverted row', sets=3, r=(8, 12)), I('Bulgarian split squat', sets=3, r=10, note='Per been.'), I('Hangend knieheffen', sets=3, r=(8, 12), rest=60)])
+      I('Inverted row', sets=3, r=(8, 12)), I('Bulgarian split squat', sets=3, r=10, note='Per been.'), I('Hanging knee raises', sets=3, r=(8, 12), rest=60)])
 p.day(3, 'Duwen + core', 'strength', 45, [WARM5, I('Dips (of bankdips)', sets=4, r=(5, 10), rest=120), I('Push-ups (moeilijker: voeten hoger)', sets=3, r=(8, 15)),
       I('Pike push-up', sets=3, r=(5, 10), note='Voorbereiding op de handstand push-up.'), I('Hollow hold {s} s', 't', 3, dur=20, rest=45), I('L-zit voorbereiding {s} s', 't', 3, dur=10, rest=60, note='Op de grond of tussen twee stoelen.')])
 p.day(5, 'Full body skills', 'strength', 45, [WARM5, I('Chin-ups', sets=3, r=(3, 8), rest=120), I('Pistol squat naar een bank', sets=3, r=(4, 8), note='Per been. Bank lager naarmate het lukt.'),
@@ -45,7 +45,7 @@ p = P('Powerbuilding (4× per week)', 'strength', [WK(1), WK(2), WK(3, da=1), WK
 p.day(1, 'Squat + benen', 'strength', 70, [WARM, I('Back squat', sets=4, r=(3, 5), rest=180, note=RIR), I('Leg press', sets=3, r=(10, 12)), I('Roemeense deadlift', sets=3, r=10, rest=120), I('Leg curl', sets=3, r=12, rest=60), I('Calf raise', sets=3, r=15, rest=45)])
 p.day(2, 'Bench + borst/rug', 'strength', 70, [WARM, I('Bench press', sets=4, r=(3, 5), rest=180, note=RIR), I('Incline dumbbell press', sets=3, r=(8, 12)), I('Chest-supported row', sets=3, r=(10, 12)), I('Lateral raises', sets=3, r=15, rest=45), I('Triceps pushdown', sets=3, r=12, rest=60)])
 p.day(4, 'Deadlift + rug', 'strength', 70, [WARM, I('Deadlift', sets=3, r=(3, 5), rest=210, note=RIR), I('Pull-ups', sets=4, r=(6, 10), rest=120), I('Barbell row', sets=3, r=(8, 10)), I('Face pulls', 'f', 3, r=15, rest=45), I('Barbell curl', sets=3, r=(10, 12), rest=60)])
-p.day(5, 'Press + armen', 'strength', 65, [WARM, I('Overhead press', sets=4, r=(4, 6), rest=150, note=RIR), I('Bench press met smalle greep', sets=3, r=(6, 8), rest=120), I('Dips', sets=3, r=(8, 12), rest=90), I('Hammer curls', sets=3, r=12, rest=60), I('Hanging knee raises', 'f', 3, r=12, rest=60)])
+p.day(5, 'Press + armen', 'strength', 65, [WARM, I('Overhead press', sets=4, r=(4, 6), rest=150, note=RIR), I('Close-grip bench press', sets=3, r=(6, 8), rest=120), I('Dips', sets=3, r=(8, 12), rest=90), I('Hammer curls', sets=3, r=12, rest=60), I('Hanging knee raises', 'f', 3, r=12, rest=60)])
 add(p, 'strength')
 
 # 4 Kracht en balans 50+ 2x
@@ -57,7 +57,7 @@ p.day(2, 'Kracht + balans A', 'strength', 45, [I('Opwarming {m} min', 'f', None,
       I('Roeien met elastiek', sets=3, r=12, rest=60), I('Op één been staan {s} s', 't', 3, dur=20, rest=30, note='Per been, hou je vast aan een stoel als dat nodig is.'), I('Tandem lopen 5 m', 'f', 3, rest=30, note='Hiel tegen tenen, alsof je op een lijn loopt.')])
 p.day(5, 'Kracht + balans B', 'strength', 45, [I('Opwarming {m} min', 'f', None, dur=480, rest=None, note='Rustig wandelen of fietsen.'),
       I('Step-ups op een lage trede', sets=3, r=8, rest=60, note='Per been, hou de leuning vast als dat nodig is.'), I('Dumbbell deadlift of een zware tas', sets=3, r=10, rest=60, note='Rug recht, vanuit de heupen.'),
-      I('Shoulder press met lichte dumbbells', sets=3, r=10, rest=60), I('Boodschappen dragen 30 m', 'f', 3, rest=45, note='Een gewicht in elke hand, rechtop wandelen.'), I('Hielen- en tenengang 10 m', 'f', 2, rest=30)])
+      I('Dumbbell shoulder press', sets=3, r=10, rest=60), I('Boodschappen dragen 30 m', 'f', 3, rest=45, note='Een gewicht in elke hand, rechtop wandelen.'), I('Hielen- en tenengang 10 m', 'f', 2, rest=30)])
 add(p, 'strength')
 
 # 5 Billen thuis met band 3x
@@ -102,7 +102,7 @@ add(p, 'running')
 p = P('Functional fitness: AMRAP, EMOM en Tabata (3× per week)', 'conditioning', TM8,
       'Afwisselende, intensieve trainingen in CrossFit-stijl: elke training een andere vorm. 8 weken, 3 trainingen. Schaal gewichten en herhalingen zodat je techniek goed blijft.')
 p.day(1, 'EMOM kracht', 'conditioning', 45, [WARM, I('EMOM {m} min: min 1 = 5 deadlifts, min 2 = 10 push-ups, min 3 = 12 wall balls', 'd', None, dur=900, rest=None, note='Elke minuut een nieuwe opdracht, de rest van de minuut rust.'),
-      I('Core: hollow rocks', 'f', 3, r=15, rest=45)])
+      I('Hollow rocks', 'f', 3, r=15, rest=45)])
 p.day(3, 'AMRAP', 'conditioning', 40, [WARM, I('AMRAP {m} min: 10 kettlebell swings, 10 box step-ups, 10 burpees, 200 m roeien', 'd', None, dur=1080, rest=None, note='Zoveel mogelijk rondes in de tijd. Noteer je score.'),
       I('Stretchen {m} min', 'f', None, dur=300, rest=None, note='Heupen, hamstrings, schouders.')])
 p.day(5, 'Tabata + kracht', 'conditioning', 45, [WARM, I('Front squat', sets=4, r=6, rest=120), I('Tabata {m} min: air bike of roeier', 'd', None, dur=240, rest=None, note='20 s maximaal, 10 s rust, 8 keer.'),
@@ -128,7 +128,7 @@ p = P('Gezonde rug en betere houding (2× per week)', 'mobility', [WK(1, tm=100)
       'Heb je uitstralende pijn of tintelingen? Laat dat eerst nakijken door een arts of kinesitherapeut.')
 p.day(2, 'Rug A', 'mobility', 30, [I('Kat-koe {s} s', 'f', 2, dur=45, rest=15, note='Rustig met je ademhaling mee.'), I('Bird dog', sets=3, r=8, rest=30, note='Per kant, 2 s vasthouden.'),
       I('Glute bridge', sets=3, r=12, rest=30), I('Band pull-aparts', sets=3, r=15, rest=30), I('Heupbuigerstretch {s} s', 'f', 2, dur=45, rest=15, note='Per kant.'), I('Borststretch in een deuropening {s} s', 'f', 2, dur=45, rest=15)])
-p.day(5, 'Rug B', 'mobility', 30, [I('Thoracale rotatie in zijlig', 'f', 2, r=8, rest=15, note='Per kant.'), I('Dead bug', sets=3, r=8, rest=30, note='Per kant.'),
+p.day(5, 'Rug B', 'mobility', 30, [I('Thoracale rotatie in zijligging', 'f', 2, r=8, rest=15, note='Per kant.'), I('Dead bug', sets=3, r=8, rest=30, note='Per kant.'),
       I('Superman {s} s', 't', 3, dur=20, rest=30), I('Wall slides', sets=3, r=10, rest=30, note='Rug en armen tegen de muur.'), I('Side plank {s} s', 't', 2, dur=20, rest=30, note='Per kant.'), I('Kinderhouding {s} s', 'f', 2, dur=60, rest=15)])
 add(p, 'core_mobility')
 
