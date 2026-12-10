@@ -49,6 +49,7 @@ function Workout() {
   const [finishing, setFinishing] = useState(false);
   const [loads, setLoads] = useState(0);
   const [info, setInfo] = useState<Ex | null>(null);   // the exercise whose explanation is open
+  const [swapping, setSwapping] = useState<Ex | null>(null);   // choosing another exercise for this one
   const pending = usePendingSets();   // sets saved on this phone, waiting for a connection   // set rows start over each time fresh data (and weights) arrive
   const [error, setError] = useState('');
 
@@ -201,9 +202,14 @@ function Workout() {
                     <TestResultField t={testFor(e.exercise_name)!} workoutId={w.id} athleteId={w.athlete_id} day={isoDay(new Date(w.started_at ?? w.scheduled_at ?? Date.now()))} />
                   )}
                   {w.status !== 'completed' && (
-                    <button onClick={() => skip(e, !e.skipped)} className="mt-3 block text-sm text-muted underline underline-offset-4 hover:text-ink print:hidden">
-                      {e.skipped ? 'Undo skip' : 'Skip exercise'}
-                    </button>
+                    <span className="mt-3 flex flex-wrap gap-x-6 gap-y-2 print:hidden">
+                      {!e.skipped && !e.workout_sets.some((x) => x.completed) && (
+                        <button onClick={() => setSwapping(e)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Other exercise</button>
+                      )}
+                      <button onClick={() => skip(e, !e.skipped)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">
+                        {e.skipped ? 'Undo skip' : 'Skip exercise'}
+                      </button>
+                    </span>
                   )}
                 </Row>
               );
@@ -237,6 +243,9 @@ function Workout() {
       {info && (
         <ExerciseInfo name={info.exercise_name} onClose={() => setInfo(null)}
           canSwap={w.status !== 'completed' && !info.workout_sets.some((x) => x.completed)} onSwap={(to, id) => swapExercise(info, to, id)} />
+      )}
+      {swapping && (
+        <ExerciseInfo name={swapping.exercise_name} swapOnly canSwap onClose={() => setSwapping(null)} onSwap={(to, id) => swapExercise(swapping, to, id)} />
       )}
       {rest && <RestTimer key={rest.end} end={rest.end} total={rest.total} onDone={() => setRest(null)} onAdd={(s) => setRest({ end: rest.end + s * 1000, total: rest.total + s })} />}
     </article>

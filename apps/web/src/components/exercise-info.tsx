@@ -21,10 +21,12 @@ async function findExercise(name: string): Promise<Db | null> {
   return (data as unknown as Db) ?? null;
 }
 
-export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false }: {
+export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, swapOnly = false }: {
   name: string; canSwap: boolean; onSwap: (to: string, id: string | null) => Promise<string | null>; onClose: () => void;
   /** Looking at a program before training: no swap, and no note about logged sets. */
   preview?: boolean;
+  /** Straight from the "Other exercise" button: only the similar exercises to swap to. */
+  swapOnly?: boolean;
 }) {
   const [db, setDb] = useState<Db | null | undefined>(undefined);
   const [gen, setGen] = useState<{ me: GenExercise | null; alts: GenExercise[] } | null>(null);
@@ -53,9 +55,11 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false }
   }
 
   return (
-    <Modal title={name} onClose={onClose}>
+    <Modal title={swapOnly ? `Instead of ${name}` : name} onClose={onClose}>
       {db === undefined || !gen ? <p className="text-muted">Loading…</p> : (
         <>
+          {swapOnly && !gen.alts.length && <p className="text-muted">No similar exercise found for this one. Ask your coach what to do instead, or skip it.</p>}
+          {!swapOnly && <>
           <ExerciseVideo media={db?.media ?? null} name={db?.name ?? name} />
           {db && <p className="text-sm text-muted">{db.equipment.length ? db.equipment.map(gear).join(', ') : 'No equipment'}</p>}
           {db && db.name.toLowerCase() !== name.trim().toLowerCase() && <p className="mt-1 text-sm text-muted">From the library: {db.name}</p>}
@@ -75,9 +79,10 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false }
               {me.h && <div className="rounded-md bg-raised p-3"><dt className="text-sm font-semibold">Too easy?</dt><dd className="mt-1 text-sm">{me.h}</dd></div>}
             </dl>
           )}
+          </>}
 
           {gen.alts.length > 0 && (
-            <section className="mt-6" aria-labelledby="h-swap">
+            <section className={swapOnly ? '' : 'mt-6'} aria-labelledby="h-swap">
               <h3 id="h-swap" className="font-semibold">{canSwap ? 'Equipment taken? Do this instead' : 'Similar exercises'}</h3>
               {!canSwap && !preview && <p className="mt-1 text-sm text-muted">You already logged sets of this exercise, so it stays. You can still look at the others.</p>}
               <ul className="mt-2 divide-y divide-line rounded-lg border border-line">
