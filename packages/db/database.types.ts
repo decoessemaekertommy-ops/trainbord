@@ -2628,6 +2628,10 @@ export type Database = {
         Args: { p_use: string }
         Returns: Json
       }
+      find_exercise: {
+        Args: { p_name: string }
+        Returns: string
+      }
       book_class: { Args: { p_class: string }; Returns: Json }
       news_mix: {
         Args: { p_lang?: string; p_offset?: number; p_limit?: number }

@@ -5,6 +5,7 @@ import { MATERIALS } from '@trainbord/core/materials';
 import { useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/modal';
 import { supabase } from '@/lib/supabase';
+import { ExerciseVideo } from '@/components/exercise-video';
 
 type Ex = { id: string; name: string; names: { en?: string } | null; category: string; tracking: string; equipment: string[]; primary_muscles: string[]; secondary_muscles: string[]; is_unilateral: boolean };
 
@@ -124,17 +125,19 @@ export function ExerciseLibrary() {
 
 function ExerciseDetail({ ex, onClose }: { ex: Ex; onClose: () => void }) {
   const [steps, setSteps] = useState<string[] | null>(null);
+  const [media, setMedia] = useState<{ video?: string; poster?: string } | null>(null);
   useEffect(() => {
     let live = true;
-    supabase.from('exercises').select('instructions').eq('id', ex.id).single().then(({ data }) => {
+    supabase.from('exercises').select('instructions, media').eq('id', ex.id).single().then(({ data }) => {
       const i = (data?.instructions ?? {}) as Record<string, string[]>;
-      if (live) setSteps(i.nl ?? i.en ?? Object.values(i)[0] ?? []);
+      if (live) { setSteps(i.nl ?? i.en ?? Object.values(i)[0] ?? []); setMedia((data?.media ?? null) as { video?: string; poster?: string } | null); }
     });
     return () => { live = false; };
   }, [ex.id]);
   const row = (label: string, value: string) => (value ? <div className="grid grid-cols-[110px_1fr] gap-3 py-2"><dt className="text-muted">{label}</dt><dd>{value}</dd></div> : null);
   return (
     <Modal title={ex.name} onClose={onClose}>
+      <ExerciseVideo media={media} name={ex.name} />
       <dl className="divide-y divide-line text-sm">
         {row('Body part', catLabel(ex.category))}
         {row('Main muscles', ex.primary_muscles.map(muscle).join(', '))}

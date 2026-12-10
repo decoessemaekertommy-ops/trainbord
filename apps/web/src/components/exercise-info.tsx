@@ -7,17 +7,17 @@ import { Modal } from '@/components/modal';
 import { gear, muscle } from '@/components/exercise-library';
 import { loadData } from '@/lib/generator';
 import { supabase } from '@/lib/supabase';
+import { ExerciseVideo } from '@/components/exercise-video';
 
-type Db = { id: string; name: string; equipment: string[]; primary_muscles: string[]; instructions: Record<string, string[]> };
+import type { Media } from '@/components/exercise-video';
+type Db = { id: string; name: string; equipment: string[]; primary_muscles: string[]; instructions: Record<string, string[]>; media: Media };
 
-/** The exercise from the library: by its exact name (Dutch), or its English name. */
+/** The library exercise for a name from a program: its exact name, or the checked list ("Back squat" is "Squat met langhalter"). */
 async function findExercise(name: string): Promise<Db | null> {
-  const clean = name.trim().replace(/[%_,()]/g, '');
-  const cols = 'id, name, equipment, primary_muscles, instructions';
-  const { data } = await supabase.from('exercises').select(cols).ilike('name', clean).limit(1);
-  if (data?.length) return data[0] as unknown as Db;
-  const { data: en } = await supabase.from('exercises').select(cols).ilike('names->>en', clean).limit(1);
-  return (en?.[0] as unknown as Db) ?? null;
+  const { data: id } = await supabase.rpc('find_exercise', { p_name: name });
+  if (!id) return null;
+  const { data } = await supabase.from('exercises').select('id, name, equipment, primary_muscles, instructions, media').eq('id', id as string).single();
+  return (data as unknown as Db) ?? null;
 }
 
 export function ExerciseInfo({ name, canSwap, onSwap, onClose }: {
@@ -53,9 +53,11 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose }: {
     <Modal title={name} onClose={onClose}>
       {db === undefined || !gen ? <p className="text-muted">Loading…</p> : (
         <>
+          <ExerciseVideo media={db?.media ?? null} name={db?.name ?? name} />
           {(db?.primary_muscles.length || db?.equipment.length) ? (
             <p className="text-sm text-muted">{[db.primary_muscles.map(muscle).join(', '), db.equipment.length ? db.equipment.map(gear).join(', ') : 'No equipment'].filter(Boolean).join(' · ')}</p>
           ) : null}
+          {db && db.name.toLowerCase() !== name.trim().toLowerCase() && <p className="mt-1 text-sm text-muted">From the library: {db.name}</p>}
           {me?.q && <p className="mt-3 text-lg">{me.q}</p>}
           {steps.length > 0 && (
             <>
