@@ -22,10 +22,6 @@ const groups = () => (groupsP ??= fetch(url('data3d/muscles.json')).then((r) => 
 export function webglOK(): boolean {
   try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch { return false; }
 }
-function cssColor(el: HTMLElement, v: string, fb: string): string {
-  const d = document.createElement('span'); d.style.color = `var(${v}, ${fb})`; el.appendChild(d);
-  const c = getComputedStyle(d).color; d.remove(); return c || fb;
-}
 
 /** Renderer, camera, light and turning; draws only when something changed, and not when off screen. */
 function stage(el: HTMLElement) {
@@ -64,15 +60,15 @@ function stage(el: HTMLElement) {
   };
 }
 
+export const MAIN_RED = '#d32f2f', HELP_ORANGE = '#f5a03c', MAIN_GREY = '#d9d5cf';
 const HEAD_FIT = { scale: 1.3, dropY: 0.02, neckCut: 0.04 };
 export type Muscle3D = { dispose: () => void; front: () => void; back: () => void };
 
 /** The model with the main muscles in the accent colour and the helping ones in a lighter shade. */
 export async function muscleMap3D(el: HTMLElement, pri: string[], sec: string[]): Promise<Muscle3D> {
   const S = stage(el);
-  const acc = new THREE.Color(cssColor(el, '--ember', '#e8470f'));
-  const base = new THREE.Color(0xd9d5cf);
-  const C = { base, tissue: new THREE.Color(0xe6e3de), pri: acc, sec: acc.clone().lerp(base, 0.55), skin: new THREE.Color(0xcfc9c1) };
+  // fixed colours: the theme colour can be in a format three.js cannot read (it then turns black)
+  const C = { base: new THREE.Color(MAIN_GREY), tissue: new THREE.Color(0xe6e3de), pri: new THREE.Color(MAIN_RED), sec: new THREE.Color(HELP_ORANGE), skin: new THREE.Color(0xcfc9c1) };
   const mat = (c: THREE.Color) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
   let gl: GLTF, map: Record<string, string[]>;
   try { [gl, map] = await Promise.all([load('data3d/anatomy.glb'), groups()]); } catch (e) { S.dispose(); throw e; }

@@ -6,6 +6,8 @@ import type { Muscle3D } from '@/lib/anatomy3d';
 // Muscle keys are the library's: shoulders, chest, biceps, triceps, forearms, abs, obliques, back, traps, lowerback,
 // glutes, quads, hamstrings, calves, adductors, abductors, neck.
 
+const RED = '#d32f2f', ORANGE = '#f5a03c';   // main muscles red, helping ones orange (same as the 3D model)
+
 const LABEL: Record<string, string> = {
   shoulders: 'Shoulders', chest: 'Chest', back: 'Back', triceps: 'Triceps', biceps: 'Biceps', quads: 'Quads', abs: 'Abs',
   glutes: 'Glutes', hamstrings: 'Hamstrings', calves: 'Calves', forearms: 'Forearms', obliques: 'Obliques', lowerback: 'Lower back',
@@ -58,7 +60,7 @@ function Figure({ shapes, title, main, help }: { shapes: Shape[]; title: string;
       {shapes.map((s, i) => {
         const on = main.has(s.m), half = !on && help.has(s.m);
         const props = {
-          fill: on || half ? 'var(--ember)' : 'var(--line)', fillOpacity: on ? 1 : half ? 0.4 : 1,
+          fill: on ? RED : half ? ORANGE : 'var(--line)', fillOpacity: 1,
           stroke: 'var(--surface)', strokeWidth: 0.8,
           className: on ? 'motion-safe:animate-[muscle_2.4s_ease-in-out_infinite]' : undefined,
         };
@@ -118,8 +120,8 @@ export function MuscleMap({ primary, secondary }: { primary: string[]; secondary
         </div>
       )}
       <figcaption className="mt-2 text-sm">
-        {main.size > 0 && <span><span className="mr-1 inline-block size-2.5 rounded-full bg-ember align-middle" aria-hidden />Main: {names(main)}</span>}
-        {help.size > 0 && <span className="ml-3 text-muted"><span className="mr-1 inline-block size-2.5 rounded-full bg-ember/40 align-middle" aria-hidden />Also: {names(help)}</span>}
+        {main.size > 0 && <span><span className="mr-1 inline-block size-2.5 rounded-full align-middle" style={{ background: RED }} aria-hidden />Main: {names(main)}</span>}
+        {help.size > 0 && <span className="ml-3 text-muted"><span className="mr-1 inline-block size-2.5 rounded-full align-middle" style={{ background: ORANGE }} aria-hidden />Also: {names(help)}</span>}
         {state !== 'flat' && (
           <span className="mt-1 block text-[11px] leading-snug text-muted">
             3D model: <a className="underline" href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noreferrer">BodyParts3D</a> © DBCLS (CC BY-SA 2.1 JP) and <a className="underline" href="https://www.z-anatomy.com" target="_blank" rel="noreferrer">Z-Anatomy</a> by Gauthier Kervyn (CC BY-SA 4.0), head scan by Lee Perry-Smith (CC BY 3.0), muscle groups after Kinetic Atlas (MIT).
