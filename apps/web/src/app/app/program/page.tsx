@@ -8,9 +8,11 @@ import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, ses
 import { PlanTimeDialog } from '../plan-time';
 import { LockIcon, LockedWeek, type LockedWorkout } from '@/components/locked-week';
 import { supabase, userId } from '@/lib/supabase';
+import { ExerciseInfo } from '@/components/exercise-info';
 
 // An athlete's assigned program: every week and workout, what is done, and a Start button for each workout.
 
+type Item = { id: string; exercise_name: string; sets: number | null; reps_min: number | null; reps_max: number | null; duration_s: number | null; distance_m: number | null; group_label: string | null };
 type Plan = { title: string; description: string; duration_weeks: number | null };
 type Data = { today: string; me: string; a: Assignment; plan: Plan; workouts: PlanWorkout[]; linked: Linked[]; locked: LockedWorkout[] };
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -28,6 +30,17 @@ function Program() {
   const [open, setOpen] = useState<number | null>(null);
   const [planning, setPlanning] = useState<PlanWorkout | null>(null);   // choosing a day and time
   const [v, setV] = useState(0);
+  const [shownItems, setShownItems] = useState<string | null>(null);   // workout whose exercises are open
+  const [items, setItems] = useState<Record<string, Item[] | 'error'>>({});
+  const [info, setInfo] = useState<string | null>(null);   // exercise name in the info dialog
+
+  async function toggleItems(w: string) {
+    if (shownItems === w) return setShownItems(null);
+    setShownItems(w);
+    if (items[w]) return;
+    const { data, error } = await supabase.from('plan_items').select('id, exercise_name, sets, reps_min, reps_max, duration_s, distance_m, group_label').eq('plan_workout_id', w).order('position');
+    setItems((x) => ({ ...x, [w]: error ? 'error' : (data ?? []) as Item[] }));
+  }
 
   useEffect(() => {
     let live = true;
@@ -130,7 +143,7 @@ function Program() {
           const s = by.get(w.id);
           const label = s?.status === 'completed' ? 'Done' : s?.status === 'in_progress' ? 'In progress' : s?.status === 'planned' ? 'Planned' : s?.status === 'skipped' ? 'Skipped' : '';
           return (
-            <li key={w.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
+            <li key={w.id} className="px-5 py-4"><div className="flex flex-wrap items-center gap-4">
               <span className={`h-10 w-1 shrink-0 rounded-full ${kindBar[w.kind]}`} aria-hidden="true" />
               <span className="w-10 shrink-0 text-sm text-muted">{w.day ? DAY[w.day - 1] : ''}</span>
               <span className="min-w-0 flex-1">
@@ -143,11 +156,17 @@ function Program() {
               {s?.status === 'completed'
                 ? <Link href={`/app/workout?id=${s.id}`} className="btn btn-quiet">View</Link>
                 : <button onClick={() => start(w)} disabled={!!busy} className="btn btn-quiet">{busy === w.id ? 'Starting…' : s && s.status !== 'skipped' ? 'Continue' : 'Start'}</button>}
+              </div>
+              <button onClick={() => toggleItems(w.id)} aria-expanded={shownItems === w.id} className="mt-2 ml-[5.5rem] text-sm text-muted underline underline-offset-4 hover:text-ink">
+                {shownItems === w.id ? 'Hide exercises' : 'Show exercises'}
+              </button>
+              {shownItems === w.id && <ItemList list={items[w.id]} onInfo={setInfo} />}
             </li>
           );
         })}
       </ul>
       )}
+      {info && <ExerciseInfo name={info} canSwap={false} preview onSwap={async () => null} onClose={() => setInfo(null)} />}
       {planning && (() => {
         const s = by.get(planning.id);
         const sug = suggestedDay(d.a.start_date, planning); sug.setHours(18, 0, 0, 0);
@@ -156,5 +175,29 @@ function Program() {
           onClose={() => setPlanning(null)} onSave={async (when) => { await planProgramWorkout(d.a, planning, when, s); setPlanning(null); setV((x) => x + 1); }} />;
       })()}
     </div>
+  );
+}
+
+function amount(i: Item) {
+  const reps = i.reps_min && i.reps_max && i.reps_max !== i.reps_min ? `${i.reps_min}–${i.reps_max}` : i.reps_min ?? i.reps_max;
+  const what = reps ? `${reps} reps` : i.duration_s ? `${i.duration_s >= 60 && i.duration_s % 60 === 0 ? `${i.duration_s / 60} min` : `${i.duration_s} s`}` : i.distance_m ? `${i.distance_m} m` : '';
+  return [i.sets && i.sets > 1 ? `${i.sets} ×` : '', what].filter(Boolean).join(' ');
+}
+
+/** The exercises of one workout; tap a name for how it is done and which muscles it trains. */
+function ItemList({ list, onInfo }: { list: Item[] | 'error' | undefined; onInfo: (name: string) => void }) {
+  if (!list) return <p className="mt-2 ml-[5.5rem] text-sm text-muted">Loading exercises…</p>;
+  if (list === 'error') return <p role="alert" className="mt-2 ml-[5.5rem] text-sm text-danger">The exercises could not be loaded. Try again.</p>;
+  if (!list.length) return <p className="mt-2 ml-[5.5rem] text-sm text-muted">No exercises in this workout.</p>;
+  return (
+    <ol className="mt-2 ml-[5.5rem] space-y-1">
+      {list.map((i) => (
+        <li key={i.id} className="flex flex-wrap items-baseline gap-x-3 text-sm">
+          <button onClick={() => onInfo(i.exercise_name)} className="text-left font-medium underline decoration-line underline-offset-4 hover:decoration-ink">{i.exercise_name}</button>
+          <span className="text-muted tabular-nums">{amount(i)}</span>
+        </li>
+      ))}
+      <li className="pt-1 text-xs text-muted">Tap an exercise to see how it is done and which muscles it trains.</li>
+    </ol>
   );
 }

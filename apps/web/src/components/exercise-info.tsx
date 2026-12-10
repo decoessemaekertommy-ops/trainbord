@@ -21,8 +21,10 @@ async function findExercise(name: string): Promise<Db | null> {
   return (data as unknown as Db) ?? null;
 }
 
-export function ExerciseInfo({ name, canSwap, onSwap, onClose }: {
+export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false }: {
   name: string; canSwap: boolean; onSwap: (to: string, id: string | null) => Promise<string | null>; onClose: () => void;
+  /** Looking at a program before training: no swap, and no note about logged sets. */
+  preview?: boolean;
 }) {
   const [db, setDb] = useState<Db | null | undefined>(undefined);
   const [gen, setGen] = useState<{ me: GenExercise | null; alts: GenExercise[] } | null>(null);
@@ -77,7 +79,7 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose }: {
           {gen.alts.length > 0 && (
             <section className="mt-6" aria-labelledby="h-swap">
               <h3 id="h-swap" className="font-semibold">{canSwap ? 'Equipment taken? Do this instead' : 'Similar exercises'}</h3>
-              {!canSwap && <p className="mt-1 text-sm text-muted">You already logged sets of this exercise, so it stays. You can still look at the others.</p>}
+              {!canSwap && !preview && <p className="mt-1 text-sm text-muted">You already logged sets of this exercise, so it stays. You can still look at the others.</p>}
               <ul className="mt-2 divide-y divide-line rounded-lg border border-line">
                 {gen.alts.map((a) => (
                   <li key={a.n} className="flex items-center justify-between gap-3 px-4 py-3">
