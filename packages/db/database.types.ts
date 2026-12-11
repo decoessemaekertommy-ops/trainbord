@@ -386,6 +386,12 @@ export type Database = {
           },
         ]
       }
+      coach_assessments: {
+        Row: { id: string; athlete_id: string; coach_id: string; kind: string; held_on: string; workout_id: string | null; answers: Json; next_review: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; athlete_id: string; coach_id?: string; kind: string; held_on?: string; workout_id?: string | null; answers?: Json; next_review?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; athlete_id?: string; coach_id?: string; kind?: string; held_on?: string; workout_id?: string | null; answers?: Json; next_review?: string | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
       coach_athletes: {
         Row: {
           athlete_id: string
@@ -2464,6 +2470,7 @@ export type Database = {
           notes: string
           paused_s: number
           plan_workout_id: string | null
+          purpose: string | null
           planned_minutes: number
           rpe: number | null
           scheduled_at: string | null
@@ -2492,6 +2499,7 @@ export type Database = {
           notes?: string
           paused_s?: number
           plan_workout_id?: string | null
+          purpose?: string | null
           planned_minutes?: number
           rpe?: number | null
           scheduled_at?: string | null
@@ -2520,6 +2528,7 @@ export type Database = {
           notes?: string
           paused_s?: number
           plan_workout_id?: string | null
+          purpose?: string | null
           planned_minutes?: number
           rpe?: number | null
           scheduled_at?: string | null

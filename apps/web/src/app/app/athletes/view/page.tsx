@@ -9,6 +9,7 @@ import { type Screening, ScreeningSummary } from '@/components/health-screening'
 import { ProgramSuggestions } from '@/components/program-suggestions';
 import { CoachPasses } from '@/components/session-passes';
 import { CoachNotes, LightenNext, ShiftProgram } from '@/components/coach-actions';
+import { Assessments } from '@/components/assessments';
 import { type Kind, kindBar } from '@/lib/data';
 import { SPORT_COLUMNS, type SportProfile, daysLabel, equipmentLabel, levelLabel, sportLabel } from '@/lib/sport';
 import { supabase } from '@/lib/supabase';
@@ -137,6 +138,8 @@ function AthleteView() {
         </div>
 
         <div className="min-w-0 space-y-10">
+          <Assessments link={id} athleteId={a.id} name={a.first_name} />
+
           <CoachNotes athleteId={a.id} />
 
           <section aria-labelledby="h-sport">

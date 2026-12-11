@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { weekStart } from '@trainbord/core';
 import { type FeedbackFlags, daysLeft, feedbackFlags } from '@trainbord/core/feedback';
 import { type WatchDay, watchReadiness } from '@trainbord/core/recovery';
+import { reviewDue } from '@trainbord/core/assessment';
 import { isoDay, myAthletes } from '@/lib/data';
 import { hm } from '@/lib/health';
 import { type Linked, programStatus } from '@/lib/program';
@@ -22,6 +23,7 @@ type Row = {
   fb: FeedbackFlags;
   screenYes: boolean;
   videos: number;   // technique videos waiting for feedback
+  review: 'none' | 'due' | null;   // no intake yet, or a follow-up review due and not planned
   pass: string | null;   // a pass almost used up or ending   // health check with a yes and no doctor's OK yet
   checkIn: boolean;
   last: string | null;                                       // iso time of the last completed session
@@ -68,10 +70,13 @@ export function CoachOverview() {
         supabase.from('session_passes').select('athlete_id, kind, total, used, valid_until, created_at').in('athlete_id', ids).order('created_at', { ascending: false }),
       ]);
       const since = new Date(Date.now() - 7 * 864e5).toISOString();
-      const [skips, prs] = await Promise.all([
+      const [skips, prs, assess, talks] = await Promise.all([
         supabase.from('workouts').select('athlete_id').in('athlete_id', ids).eq('status', 'skipped').gte('scheduled_at', since),
         supabase.from('personal_records').select('athlete_id, exercise_name').in('athlete_id', ids).gte('achieved_at', since),
+        supabase.from('coach_assessments').select('athlete_id, next_review, held_on').in('athlete_id', ids).order('held_on', { ascending: false }),
+        supabase.from('workouts').select('athlete_id, purpose').in('athlete_id', ids).not('purpose', 'is', null).eq('status', 'planned').gte('scheduled_at', new Date(Date.now() - 864e5).toISOString()),
       ]);
+      const todayKey = isoDay(new Date());
       const as = assigns.data ?? [];
       const [pws, linked] = as.length ? await Promise.all([
         supabase.from('plan_workouts').select('id, plan_id, week, day').in('plan_id', as.map((a) => a.plan_id)).then((r) => r.data ?? []),
@@ -103,6 +108,12 @@ export function CoachOverview() {
             prs: [...new Set((prs.data ?? []).filter((x) => x.athlete_id === a.athlete).map((x) => x.exercise_name))],
           },
           days: days.map((d) => ({ day: d, score: watchReadiness(mine.find((m) => m.day === d) ?? null, mine)?.score ?? null })),
+          review: (() => {
+            const latest = (assess.data ?? []).find((x) => x.athlete_id === a.athlete);
+            const planned = (talks.data ?? []).some((x) => x.athlete_id === a.athlete);
+            if (!latest) return planned ? null : 'none';
+            return reviewDue(latest.next_review, todayKey, planned) ? 'due' : null;
+          })(),
           program, fb, screenYes: (screens.data ?? []).some((x) => x.athlete_id === a.athlete), videos: (vids.data ?? []).filter((x) => x.athlete_id === a.athlete).length, pass: passFlag((passes.data ?? []).filter((x) => x.athlete_id === a.athlete)), checkIn: checked.has(a.link), last: last ? (last.ended_at ?? last.scheduled_at) : null,
           watch: (watch.data ?? []).find((h) => h.athlete_id === a.athlete) ?? null,
         };
@@ -146,6 +157,11 @@ export function CoachOverview() {
                 <div>
                   <Link href={`/app/athletes/view?id=${r.link}`} className="font-semibold underline-offset-4 hover:underline">{r.name}</Link>
                   {flags.length > 0 && <p className="text-sm font-semibold text-danger">{flags.join(', ')}</p>}
+                  {r.review && (
+                    <Link href={`/app/athletes/assess?id=${r.link}&kind=${r.review === 'none' ? 'intake' : 'review'}`} className="mt-1 inline-block text-sm underline underline-offset-4">
+                      {r.review === 'none' ? 'Fill in the intake' : 'Start the review'}
+                    </Link>
+                  )}
                   {(r.fb.pain || r.fb.lighterWeek || r.fb.lowFeeling >= 2 || (r.program?.behind ?? 0) > 0) && (
                     <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
                       {(r.fb.pain || r.fb.lighterWeek || r.fb.lowFeeling >= 2) && (
@@ -205,6 +221,8 @@ function flagsOf(r: Row): string[] {
     r.program && r.program.behind > 0 && `${r.program.behind} workout${r.program.behind === 1 ? '' : 's'} behind`,
     idle != null && idle >= 7 && `No training for ${idle} days`,
     r.screenYes && 'Health check: a yes, no doctor\u2019s OK yet',
+    r.review === 'due' && 'Follow-up review due: plan it',
+    r.review === 'none' && 'No intake yet',
     r.videos > 0 && `${r.videos} technique video${r.videos === 1 ? '' : 's'} to watch`,
     r.pass,
     r.fb.pain && `Pain: ${r.fb.pain.area.toLowerCase()} ${r.fb.pain.level}/10`,
@@ -220,7 +238,7 @@ function attention(r: Row): number {
   const pain = r.fb.pain ? (r.fb.pain.level >= 5 ? 5 : 3) : 0;
   const ending = r.program?.left != null && r.program.left >= 0 && r.program.left <= 7 ? 1 : 0;
   return pain + (r.screenYes ? 3 : 0) + (r.videos ? 1.5 : 0) + (r.pass ? 1 : 0) + (today != null && today < LOW ? 4 : 0) + Math.min(3, r.program?.behind ?? 0) + (idle >= 7 ? 2 : 0) + (r.fb.lighterWeek ? 2 : 0)
-    + (r.fb.lowFeeling >= 2 ? 1 : 0) + ending + (r.checkIn ? 0 : 0.5);
+    + (r.fb.lowFeeling >= 2 ? 1 : 0) + ending + (r.checkIn ? 0 : 0.5) + (r.review === 'due' ? 1 : r.review === 'none' ? 0.5 : 0);
 }
 
 /** The newest pass per kind: almost used up (1 left), used up, or ending within 14 days. */

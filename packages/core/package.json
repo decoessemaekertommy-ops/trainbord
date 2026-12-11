@@ -21,7 +21,8 @@
     "./feedback": "./src/feedback.ts",
     "./intake": "./src/intake.ts",
     "./tests": "./src/tests.ts",
-    "./quick": "./src/quick.ts"
+    "./quick": "./src/quick.ts",
+    "./assessment": "./src/assessment.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

@@ -1,0 +1,180 @@
+'use client';
+// The intake or a follow-up review, filled in by the coach about one client, during or after the conversation.
+// Saves as you go; at the end the next review date is set and can be planned in the calendar right away.
+import { FORM, KIND_LABEL, type Field, type Kind, answered, nextReview } from '@trainbord/core/assessment';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import type { Screening } from '@/components/health-screening';
+import { PlanReview } from '@/components/plan-review';
+import { isoDay } from '@/lib/data';
+import { supabase } from '@/lib/supabase';
+
+type A = Record<string, string | number>;
+type Loaded = { athlete: string; name: string; id: string | null; kind: Kind; held_on: string; next_review: string; answers: A; prev: { held_on: string; answers: A; kind: Kind }[]; screening: Screening; workout: string | null };
+
+export default function Page() {
+  return <Suspense fallback={<p className="text-muted">Loading…</p>}><Assess /></Suspense>;
+}
+
+function Assess() {
+  const q = useSearchParams();
+  const router = useRouter();
+  const [link, setLink] = useState(q.get('id') ?? '');   // from a calendar session we only know the athlete
+  const [d, setD] = useState<Loaded | null>(null);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const timer = useRef(0);
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const by = q.get('athlete');
+      const { data: l } = by
+        ? await supabase.from('coach_athletes').select('id, athlete_id, athletes(first_name, last_name)').eq('athlete_id', by).limit(1).maybeSingle()
+        : await supabase.from('coach_athletes').select('id, athlete_id, athletes(first_name, last_name)').eq('id', link).maybeSingle();
+      if (!l) { if (live) setError('This athlete could not be found.'); return; }
+      const athlete = l.athlete_id as string;
+      if (live && l.id !== link) setLink(l.id as string);
+      const p = l.athletes as unknown as { first_name: string; last_name: string };
+      const [all, hs] = await Promise.all([
+        supabase.from('coach_assessments').select('id, kind, held_on, next_review, answers, workout_id').eq('athlete_id', athlete).order('held_on', { ascending: false }),
+        supabase.from('health_screenings').select('answers, any_yes, doctor_ok, note, completed_at').eq('athlete_id', athlete).maybeSingle(),
+      ]);
+      const list = (all.data ?? []) as { id: string; kind: Kind; held_on: string; next_review: string | null; answers: A; workout_id: string | null }[];
+      const workout = q.get('w');
+      const open = q.get('a') ? list.find((x) => x.id === q.get('a')) : workout ? list.find((x) => x.workout_id === workout) : undefined;
+      const kind: Kind = open?.kind ?? (q.get('kind') === 'review' || (q.get('kind') !== 'intake' && list.some((x) => x.kind === 'intake')) ? 'review' : 'intake');
+      const today = isoDay(new Date());
+      if (!live) return;
+      setD({
+        athlete, name: [p.first_name, p.last_name].filter(Boolean).join(' '), id: open?.id ?? null, kind,
+        held_on: open?.held_on ?? today, next_review: open?.next_review ?? nextReview(kind, open?.held_on ?? today),
+        answers: open?.answers ?? {}, prev: list.filter((x) => x.id !== open?.id), screening: (hs.data as unknown as Screening) ?? null, workout: open?.workout_id ?? workout,
+      });
+    })();
+    return () => { live = false; };
+  }, [link, q]);
+
+  // save a moment after the last change; the first save creates the row
+  function change(patch: Partial<Loaded>) {
+    if (!d) return;
+    const next = { ...d, ...patch };
+    setD(next);
+    window.clearTimeout(timer.current);
+    setSaved('saving');
+    timer.current = window.setTimeout(() => save(next), 700);
+  }
+  async function save(x: Loaded): Promise<string | null> {
+    const row = { athlete_id: x.athlete, kind: x.kind, held_on: x.held_on, next_review: x.next_review || null, answers: x.answers, workout_id: x.workout };
+    const res = x.id ? await supabase.from('coach_assessments').update(row).eq('id', x.id).select('id').single()
+      : await supabase.from('coach_assessments').insert(row).select('id').single();
+    if (res.error || !res.data) { setSaved('error'); return null; }
+    if (!x.id) setD((cur) => (cur ? { ...cur, id: res.data.id } : cur));
+    setSaved('saved');
+    return res.data.id;
+  }
+
+  if (error) return <p role="alert" className="text-danger">{error}</p>;
+  if (!d) return <p className="text-muted">Loading…</p>;
+  const set = (key: string, v: string | number) => change({ answers: { ...d.answers, [key]: v } });
+  const prog = answered(d.kind, d.answers);
+  const intake = d.prev.find((x) => x.kind === 'intake');
+  const last = d.prev[0];
+
+  return (
+    <article className="max-w-[820px] pb-24">
+      <title>{`${KIND_LABEL[d.kind]} · ${d.name} · Trainbord`}</title>
+      <Link href={`/app/athletes/view?id=${link}`} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← {d.name}</Link>
+      <h1 className="mt-4 text-[clamp(36px,5vw,52px)]">{KIND_LABEL[d.kind]}</h1>
+      <p className="mt-1 text-muted">{d.name} · only you see this · {prog.done} of {prog.total} answered ·{' '}
+        <span role="status">{saved === 'saving' ? 'Saving…' : saved === 'saved' ? 'Saved' : saved === 'error' ? <span className="text-danger">Not saved, check your connection</span> : 'Saves as you type'}</span>
+      </p>
+
+      <div className="mt-6 flex flex-wrap items-end gap-4">
+        <label className="text-sm"><span className="mb-1 block font-semibold">Date</span>
+          <input type="date" value={d.held_on} onChange={(e) => change({ held_on: e.target.value, next_review: nextReview(d.kind, e.target.value) })} className="field" /></label>
+        {!d.id && !d.prev.length && (
+          <fieldset className="text-sm"><legend className="mb-1 font-semibold">Kind</legend>
+            <div className="flex gap-2">{(['intake', 'review'] as Kind[]).map((k) => (
+              <button key={k} type="button" aria-pressed={d.kind === k} onClick={() => setD({ ...d, kind: k, next_review: nextReview(k, d.held_on) })}
+                className="btn btn-quiet min-h-10 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{KIND_LABEL[k]}</button>
+            ))}</div>
+          </fieldset>
+        )}
+      </div>
+
+      {d.kind === 'review' && (intake || last) && (
+        <aside className="mt-6 rounded-lg border border-line bg-surface p-4 text-sm">
+          <p className="font-semibold">To compare with</p>
+          {intake?.answers.goal && <p className="mt-1"><span className="text-muted">Goal at the intake ({short(intake.held_on)}):</span> {String(intake.answers.goal)}</p>}
+          {intake?.answers.measure && <p><span className="text-muted">How we would know:</span> {String(intake.answers.measure)}</p>}
+          {intake?.answers.start && <p><span className="text-muted">Start values:</span> {String(intake.answers.start)}</p>}
+          {last && last.kind === 'review' && last.answers.plan && <p className="mt-1"><span className="text-muted">Plan from the last review ({short(last.held_on)}):</span> {String(last.answers.plan)}</p>}
+          <p className="mt-2"><Link href={`/app/progress?c=${link}`} className="underline underline-offset-4">Open their progress and tests</Link></p>
+        </aside>
+      )}
+
+      {FORM[d.kind].map((sec) => (
+        <section key={sec.title} className="mt-10" aria-labelledby={`h-${sec.title}`}>
+          <h2 id={`h-${sec.title}`} className="text-[26px]">{sec.title}</h2>
+          {sec.intro && <p className="mt-1 max-w-[65ch] text-sm text-muted">{sec.intro}</p>}
+          {sec.title === 'Health' && (
+            <div className="mt-3 rounded-md border border-line bg-surface p-4 text-sm">
+              {d.screening ? <p>{d.screening.any_yes ? <b className="text-danger">The health check has a yes.</b> : 'Health check: all no.'} <span className="text-muted">Filled in by them on {short(d.screening.completed_at ?? '')}.</span></p>
+                : <p className="text-muted">They have not filled in the health check yet. Ask them to do it in the app under Get started (2 minutes, 8 yes/no questions), or before the first training.</p>}
+            </div>
+          )}
+          <div className="mt-4 space-y-5">{sec.fields.map((f) => <Question key={f.key} f={f} v={d.answers[f.key]} onChange={(v) => set(f.key, v)} />)}</div>
+        </section>
+      ))}
+
+      <section className="mt-12 rounded-lg bg-ink p-5 text-ground sm:p-7" aria-labelledby="h-next">
+        <h2 id="h-next" className="text-[26px]">Next review</h2>
+        <p className="mt-1 text-sm text-ground/75">{d.kind === 'intake' ? 'The first review comes 4 weeks after the intake: early enough to adjust while habits form.' : 'Every 6 weeks: one training block, then retest and set the next goals.'} Change the date if it suits better.</p>
+        <div className="mt-4 flex flex-wrap items-end gap-3">
+          <label className="text-sm"><span className="mb-1 block font-semibold">Date</span>
+            <input type="date" value={d.next_review} onChange={(e) => change({ next_review: e.target.value })} className="field text-ink" /></label>
+          <PlanReview key={d.next_review} athleteId={d.athlete} name={d.name.split(" ")[0]} date={d.next_review} dark />
+        </div>
+        <button className="btn btn-volt mt-6" onClick={async () => { window.clearTimeout(timer.current); if (await save(d)) router.push(`/app/athletes/view?id=${link}`); }}>Done</button>
+      </section>
+    </article>
+  );
+}
+
+const short = (iso: string) => (iso ? new Date(`${iso.slice(0, 10)}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+
+function Question({ f, v, onChange }: { f: Field; v: string | number | undefined; onChange: (v: string | number) => void }) {
+  const id = `q-${f.key}`;
+  return (
+    <div>
+      {f.type === 'text' && (
+        <>
+          <label htmlFor={id} className="block font-semibold">{f.label}</label>
+          {f.hint && <p className="text-sm text-muted">{f.hint}</p>}
+          {f.rows === 1
+            ? <input id={id} value={String(v ?? '')} onChange={(e) => onChange(e.target.value)} maxLength={300} className="field mt-1 w-full" />
+            : <textarea id={id} value={String(v ?? '')} onChange={(e) => onChange(e.target.value)} rows={f.rows ?? 3} maxLength={4000} className="mt-1 w-full rounded-md border border-line bg-surface p-3" />}
+        </>
+      )}
+      {f.type !== 'text' && (
+        <fieldset>
+          <legend className="font-semibold">{f.label}</legend>
+          {f.hint && <p className="text-sm text-muted">{f.hint}</p>}
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            {f.type === 'scale' && <span className="text-sm text-muted">{f.low}</span>}
+            {(f.type === 'choice' ? f.options : ['1', '2', '3', '4', '5']).map((o) => {
+              const val = f.type === 'scale' ? Number(o) : o;
+              return (
+                <button key={o} type="button" aria-pressed={v === val} onClick={() => onChange(val)}
+                  className={`btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface ${f.type === 'scale' ? 'w-11 px-0' : ''}`}>{o}</button>
+              );
+            })}
+            {f.type === 'scale' && <span className="text-sm text-muted">{f.high}</span>}
+          </div>
+        </fieldset>
+      )}
+    </div>
+  );
+}

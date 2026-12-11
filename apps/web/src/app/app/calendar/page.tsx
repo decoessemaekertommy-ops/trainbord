@@ -24,7 +24,7 @@ import { supabase, userId } from '@/lib/supabase';
 
 type Athlete = { first_name: string; last_name: string; phone: string; email: string };
 type Session = {
-  id: string; athlete_id: string; plan_workout_id: string | null; group_id: string | null; format: string; title: string; kind: Kind; status: string; scheduled_at: string;
+  id: string; athlete_id: string; plan_workout_id: string | null; group_id: string | null; format: string; purpose: 'intake' | 'review' | null; title: string; kind: Kind; status: string; scheduled_at: string;
   ended_at: string | null; started_at: string | null; planned_minutes: number;
   athletes: Athlete | null; workout_exercises: { exercise_name: string; position: number }[];
   plan_workouts: { week: number; day: number | null; title: string; plans: { title: string; duration_weeks: number | null } | null } | null;
@@ -46,7 +46,7 @@ type Ev = { u: Unit; st: number; en: number; lane: number; lanes: number };
 
 const PX = 52;                       // pixels per hour
 const HOURS = [...Array(24).keys()];
-const SEL = 'id, athlete_id, plan_workout_id, group_id, format, title, kind, status, scheduled_at, started_at, ended_at, planned_minutes, athletes(first_name, last_name, phone, email), workout_exercises(exercise_name, position), plan_workouts(week, day, title, plans(title, duration_weeks))';
+const SEL = 'id, athlete_id, plan_workout_id, group_id, format, purpose, title, kind, status, scheduled_at, started_at, ended_at, planned_minutes, athletes(first_name, last_name, phone, email), workout_exercises(exercise_name, position), plan_workouts(week, day, title, plans(title, duration_weeks))';
 const monday = (d: Date) => { const m = new Date(d); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; };
 const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const hhmm = (t: number | string | Date) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -72,7 +72,7 @@ function units(list: Session[], classes: Cls[]): Unit[] {
 }
 const classMinutes = (c: Cls) => Math.round((new Date(c.ends_at).getTime() - new Date(c.starts_at).getTime()) / 60e3);
 const classSession = (c: Cls): Session => ({
-  id: c.id, athlete_id: '', plan_workout_id: null, group_id: c.id, format: c.format, title: classTitle(c), kind: 'conditioning', status: 'planned',
+  id: c.id, athlete_id: '', plan_workout_id: null, group_id: c.id, format: c.format, purpose: null, title: classTitle(c), kind: 'conditioning', status: 'planned',
   scheduled_at: c.starts_at, started_at: null, ended_at: null, planned_minutes: classMinutes(c), athletes: null, workout_exercises: [], plan_workouts: null,
 });
 
@@ -590,6 +590,7 @@ function PlanDialog({ at, athletes, programs, onClose, onDone }: { at: string; a
   const [pending, setPending] = useState(false);
   const [minutes, setMinutes] = useState(60);
   const [format, setFormat] = useState<Format>('pt');
+  const [purpose, setPurpose] = useState<'' | 'intake' | 'review'>('');   // a PT slot can be an intake or a review talk
   const [picked, setPicked] = useState<string[]>([]);
   const [day, setDay] = useState(date);
   const many = format !== 'pt';
@@ -623,13 +624,14 @@ function PlanDialog({ at, athletes, programs, onClose, onDone }: { at: string; a
     if (!ids.length) return setError(many ? 'Tick at least one athlete.' : 'Choose an athlete.');
     if (format === 'duo' && ids.length !== 2) return setError('A duo training has exactly two athletes.');
     const when = new Date(`${day}T${form.get('time') || '09:00'}`);
-    const tpl = templates.find((t) => t.id === tplId);
-    const title = String(form.get('title') ?? '').trim() || tpl?.title || formatLabel(format);
+    const talk = format === 'pt' && purpose ? purpose : null;
+    const tpl = talk ? undefined : templates.find((t) => t.id === tplId);
+    const title = String(form.get('title') ?? '').trim() || (talk === 'intake' ? 'Intake' : talk === 'review' ? 'Follow-up review' : '') || tpl?.title || formatLabel(format);
     const group = many ? crypto.randomUUID() : null;
     const me = await userId();
     setPending(true); setError('');
     const { data: wos, error } = await supabase.from('workouts').insert(ids.map((id) => ({
-      athlete_id: id, coach_id: me, title, kind: (form.get('kind') as Kind) || tpl?.kind || 'strength', format, group_id: group,
+      athlete_id: id, coach_id: me, title, kind: talk ? 'other' : (form.get('kind') as Kind) || tpl?.kind || 'strength', format, group_id: group, purpose: talk,
       scheduled_at: when.toISOString(), plan_workout_id: tpl?.id ?? null, source: 'coach', planned_minutes: clampMin(minutes),
       assignment_id: tpl ? assigns.find((a) => a.athlete_id === id && a.plan_id === tpl.plan_id)?.id ?? null : null,
     }))).select('id');
@@ -690,6 +692,18 @@ function PlanDialog({ at, athletes, programs, onClose, onDone }: { at: string; a
               ))}
             </div>
           </fieldset>
+          {format === 'pt' && (
+            <fieldset className="sm:col-span-2">
+              <legend className="mb-1.5 text-sm">What kind of session</legend>
+              <div className="flex flex-wrap gap-2">
+                {([['', 'Training'], ['intake', 'Intake'], ['review', 'Follow-up review']] as const).map(([v, l]) => (
+                  <button key={v} type="button" aria-pressed={purpose === v} onClick={() => { setPurpose(v); if (v) setMinutes(v === 'intake' ? 60 : 45); }}
+                    className="btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
+                ))}
+              </div>
+              {purpose && <p className="mt-1.5 text-sm text-muted">{purpose === 'intake' ? 'Goal, background, health and agreements. Open the session afterwards to fill in the intake.' : 'Look back, retest and set the next goals. Open the session to fill in the review.'}</p>}
+            </fieldset>
+          )}
           {(format === 'group' || format === 'spinning' || format === 'swissjump') && (
             <p className="text-sm text-muted sm:col-span-2">Want athletes to sign up themselves? <Link href="/app/classes" className="underline underline-offset-4">Publish a class</Link> instead.</p>
           )}
@@ -718,6 +732,7 @@ function PlanDialog({ at, athletes, programs, onClose, onDone }: { at: string; a
           <label><span className="mb-1.5 block text-sm">Date</span><input type="date" required value={day} onChange={(e) => setDay(e.target.value)} className="field" /></label>
           <label><span className="mb-1.5 block text-sm">Time</span><input name="time" type="time" required defaultValue={time} step={900} className="field" /></label>
           <Duration value={minutes} onChange={setMinutes} />
+          {!(format === 'pt' && purpose) && <>
           <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Program</span>
             <select value={planId} onChange={(e) => { setPlanId(e.target.value); const nx = lead && e.target.value ? progressOf(lead, e.target.value).next : null; pickTpl(nx?.id ?? tplsOf(e.target.value)[0]?.id ?? ''); }} className="field">
               <option value="">No program: empty session</option>
@@ -735,6 +750,7 @@ function PlanDialog({ at, athletes, programs, onClose, onDone }: { at: string; a
           <label><span className="mb-1.5 block text-sm">Focus</span>
             <select name="kind" className="field"><option value="">From program</option>{kinds.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}</select>
           </label>
+          </>}
           {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
           <button className="btn btn-primary sm:col-span-2" disabled={pending}>{pending ? 'Planning…' : 'Plan session'}</button>
         </form>
@@ -865,10 +881,19 @@ function SessionDialog({ u, coach, onClose, onChanged }: { u: Unit; coach: boole
           ))}
         </ul>
       )}
+      {s.purpose ? (
+        <>
+          <p className="mt-3 text-sm">{s.purpose === 'intake'
+            ? (coach ? 'Intake talk: goal, background, health, life around training and what you agree.' : 'A first talk with your coach about your goal, your background and your health. Wear sports clothes: there may be a few short tests.')
+            : (coach ? 'Follow-up review: look back, retest and set the next goals.' : 'A follow-up with your coach: how it went, a few retests, and the plan for the next weeks.')}</p>
+          {coach && <Link href={`/app/athletes/assess?athlete=${s.athlete_id}&w=${s.id}&kind=${s.purpose}`} className="btn btn-primary mt-5 w-full">{s.purpose === 'intake' ? 'Fill in the intake' : 'Fill in the review'}</Link>}
+        </>
+      ) : <>
       {ex.length ? (
         <ol className="mt-4 list-decimal space-y-1 pl-5">{ex.map((e) => <li key={e.position + e.exercise_name}>{e.exercise_name}</li>)}</ol>
       ) : <p className="mt-3 text-sm text-muted">{coach || !own ? (coach ? 'No exercises yet.' : 'Your coach has not added exercises yet.') : 'No exercises listed.'}</p>}
       <Link href={`/app/workout?id=${s.id}`} className="btn btn-primary mt-5 w-full">Open workout</Link>
+      </>}
       {coach && !own && s.status === 'planned' && !cls && (
         <div className="mt-5 flex items-end gap-3">
           <Duration value={minutes} onChange={setMinutes} />
