@@ -11,6 +11,7 @@ import { bookingError } from '@/lib/classes';
 import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, sessionFor, startProgramWorkout, suggestedDay } from '@/lib/program';
 import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
+import { readCache, writeCache } from '@/lib/cache';
 import { supabase, userId } from '@/lib/supabase';
 
 // Same agenda as the original Trainbord app: 24-hour week grid that opens around the current hour,
@@ -129,6 +130,10 @@ function Calendar() {
   useEffect(() => {
     let live = true;
     (async () => {
+      // the week as it was last time, at once; fresh data replaces it a moment later
+      const ck = `cal:${coach ? 'c' : 'a'}:${monKey}:${showOwn ? 1 : 0}`;
+      const had = readCache<{ s: Session[]; c: Cls[]; t: Session[] }>(ck);
+      if (had) { setSessions(had.s); setClasses(had.c); setTomorrow(had.t); }
       // coach: everything they planned; athlete: their own sessions, whoever planned them
       const [col, id] = coach ? ['coach_id', await userId()] : ['athlete_id', await myAthleteId().catch(() => '')];
       const from = new Date(`${monKey}T00:00`);
@@ -145,9 +150,9 @@ function Calendar() {
       ]);
       if (!live) return;
       if (week.error) setError('The calendar could not be loaded. Reload the page to try again.');
-      setSessions((week.data as Session[] | null) ?? []);
-      setClasses((cls.data as Cls[] | null) ?? []);
-      setTomorrow((tom.data as Session[] | null) ?? []);
+      const fresh = { s: (week.data as Session[] | null) ?? [], c: (cls.data as Cls[] | null) ?? [], t: (tom.data as Session[] | null) ?? [] };
+      if (!week.error) writeCache(ck, fresh);
+      setSessions(fresh.s); setClasses(fresh.c); setTomorrow(fresh.t);
     })();
     return () => { live = false; };
   }, [monKey, v, coach, showOwn]);
@@ -157,6 +162,8 @@ function Calendar() {
     if (coach) return;
     let live = true;
     (async () => {
+      const had = readCache<Mine>('cal:mine');
+      if (had) setMine(had);
       const { data: assigns } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, plans(title, duration_weeks)').eq('status', 'active');
       const list = (assigns ?? []) as Mine['assigns'];
       if (!list.length) { if (live) setMine({ assigns: [], workouts: [], linked: [] }); return; }
@@ -164,7 +171,9 @@ function Calendar() {
         supabase.from('plan_workouts').select('id, plan_id, week, day, position, title, kind, est_minutes, notes').in('plan_id', list.map((a) => a.plan_id)),
         supabase.from('workouts').select('id, plan_workout_id, assignment_id, status, scheduled_at').in('assignment_id', list.map((a) => a.id)),
       ]);
-      if (live) setMine({ assigns: list, workouts: ((w.data ?? []) as (PlanWorkout & { plan_id: string })[]).sort(byProgramOrder), linked: (l.data ?? []) as Mine['linked'] });
+      const fresh: Mine = { assigns: list, workouts: ((w.data ?? []) as (PlanWorkout & { plan_id: string })[]).sort(byProgramOrder), linked: (l.data ?? []) as Mine['linked'] };
+      writeCache('cal:mine', fresh);
+      if (live) setMine(fresh);
     })();
     return () => { live = false; };
   }, [coach, v]);

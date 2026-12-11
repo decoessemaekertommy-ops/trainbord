@@ -9,6 +9,7 @@ import { type WatchDay, watchReadiness } from '@trainbord/core/recovery';
 import { isoDay, myAthletes } from '@/lib/data';
 import { hm } from '@/lib/health';
 import { type Linked, programStatus } from '@/lib/program';
+import { readCache, writeCache } from '@/lib/cache';
 import { supabase } from '@/lib/supabase';
 import { LightenNext, ShiftProgram } from '@/components/coach-actions';
 
@@ -44,7 +45,7 @@ function ago(iso: string | null): string {
 const tone = (s: number | null) => (s == null ? 'bg-line' : s >= 70 ? 'bg-turf' : s >= LOW ? 'bg-lane' : 'bg-danger');
 
 export function CoachOverview() {
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const [rows, setRows] = useState<Row[] | null>(() => readCache<Row[]>('coach-overview'));
 
   const [v, setV] = useState(0);
   const [msg, setMsg] = useState('');
@@ -106,7 +107,9 @@ export function CoachOverview() {
           watch: (watch.data ?? []).find((h) => h.athlete_id === a.athlete) ?? null,
         };
       });
-      if (live) setRows(out.sort((x, y) => attention(y) - attention(x) || x.name.localeCompare(y.name)));
+      out.sort((x, y) => attention(y) - attention(x) || x.name.localeCompare(y.name));
+      writeCache('coach-overview', out);
+      if (live) setRows(out);
     })();
     return () => { live = false; };
   }, [v]);

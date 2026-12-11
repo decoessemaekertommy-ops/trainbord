@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ModeIcon, modes } from '@/components/modes';
 import { fullName, myAthletes } from '@/lib/data';
 import { useRole } from '@/lib/role';
+import { readCache, writeCache } from '@/lib/cache';
 import { supabase, userId } from '@/lib/supabase';
 import { AthleteHome } from './athlete-home';
 import { CoachOverview } from './coach-overview';
@@ -19,7 +20,7 @@ export default function Home() {
 }
 
 function CoachHome() {
-  const [c, setC] = useState<Counts | null>(null);
+  const [c, setC] = useState<Counts | null>(() => readCache<Counts>('home-coach'));
 
   useEffect(() => {
     (async () => {
@@ -39,10 +40,12 @@ function CoachHome() {
           ? supabase.from('messages').select('id', { count: 'exact', head: true }).in('coach_athlete_id', links).neq('sender_id', me).is('read_at', null)
           : Promise.resolve({ count: 0 }),
       ]);
-      setC({
+      const fresh: Counts = {
         name: profile.data?.first_name ?? '', athletes: links.length, today: today.count ?? 0, next: next.data as Next,
         programs: programs.count ?? 0, checkIns: checkIns.count ?? 0, unread: unread.count ?? 0,
-      });
+      };
+      setC(fresh);
+      writeCache('home-coach', fresh);
     })();
   }, []);
 

@@ -7,6 +7,7 @@ import { isoDay, kindBar } from '@/lib/data';
 import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, sessionFor, startProgramWorkout, suggestedDay } from '@/lib/program';
 import { PlanTimeDialog } from '../plan-time';
 import { LockIcon, LockedWeek, type LockedWorkout } from '@/components/locked-week';
+import { readCache, writeCache } from '@/lib/cache';
 import { supabase, userId } from '@/lib/supabase';
 import { ExerciseInfo } from '@/components/exercise-info';
 import { CatchUp } from '@/components/catch-up';
@@ -26,7 +27,7 @@ export default function Page() {
 function Program() {
   const id = useSearchParams().get('a') ?? '';
   const router = useRouter();
-  const [d, setD] = useState<Data | null>(null);
+  const [d, setD] = useState<Data | null>(() => readCache<Data>(`program:${id}`));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [open, setOpen] = useState<number | null>(null);
@@ -57,7 +58,9 @@ function Program() {
       ]);
       if (!live) return;
       const { plans, ...rest } = a;
-      setD({ today: isoDay(new Date()), me, locked: (lk.data ?? []) as LockedWorkout[], a: rest as Assignment, plan: plans as Plan, workouts: ((w.data ?? []) as PlanWorkout[]).sort(byProgramOrder), linked: (l.data ?? []) as Linked[] });
+      const fresh: Data = { today: isoDay(new Date()), me, locked: (lk.data ?? []) as LockedWorkout[], a: rest as Assignment, plan: plans as Plan, workouts: ((w.data ?? []) as PlanWorkout[]).sort(byProgramOrder), linked: (l.data ?? []) as Linked[] };
+      writeCache(`program:${id}`, fresh);
+      setD(fresh);
     })();
     return () => { live = false; };
   }, [id, v]);

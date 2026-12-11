@@ -15,6 +15,7 @@ import { type Kind, formatLabel, isoDay, kindBar } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
 import { type Linked, type PlanWorkout, planProgramWorkout, sessionFor, skipProgramWorkout, skipSession, startProgramWorkout, suggestedDay } from '@/lib/program';
 import { PlanTimeDialog } from './plan-time';
+import { readCache, writeCache } from '@/lib/cache';
 import { supabase } from '@/lib/supabase';
 import { IntakeCard } from '@/components/intake-card';
 import { MyPasses } from '@/components/session-passes';
@@ -43,11 +44,13 @@ function recordLabel(r: Record) {
   return `${r.exercise_name}${r.metric === 'e1rm' ? ', estimated 1RM' : r.metric === 'max_reps' ? ', most reps' : ''}`;
 }
 
+const cacheHome = (d: Data) => { writeCache('home-athlete', d); return d; };
+
 export function AthleteHome() {
   const router = useRouter();
   const [busy, setBusy] = useState('');
   const [startErr, setStartErr] = useState('');
-  const [d, setD] = useState<Data | null>(null);
+  const [d, setD] = useState<Data | null>(() => readCache<Data>('home-athlete'));   // last time's screen at once, then fresh
   const [error, setError] = useState('');
   const [active, setActive] = useState(0);
   const [home, setHome] = useState(false);
@@ -89,7 +92,7 @@ export function AthleteHome() {
         const seen = new Set<string>();
         const best = (records.data ?? []).filter((r) => { const k = `${r.exercise_name}|${r.metric}|${r.distance_m}`; return !seen.has(k) && !!seen.add(k); });
         if (!live) return;
-        setD({
+        setD(cacheHome({
           me, first: self.data?.first_name ?? '', noProfile: !self.data?.sport,
           coaches: (links.data ?? []).map((l) => {
             const p = names.find((n) => n.id === l.coach_id);
@@ -104,7 +107,7 @@ export function AthleteHome() {
             const min = w.started_at && w.ended_at ? Math.round((new Date(w.ended_at).getTime() - s.getTime()) / 60e3) : w.planned_minutes;
             return { day: isoDay(s), minutes: Math.max(0, Math.min(600, min)) };
           }),
-        });
+        }));
       } catch (e) {
         if (live) setError(e instanceof Error ? e.message : 'Your home screen could not be loaded.');
       }

@@ -1,6 +1,7 @@
 'use client';
 import type { Database } from '@trainbord/db';
 import { supabase } from './supabase';
+import { shared } from './cache';
 
 export type Food = Database['public']['Tables']['foods']['Row'];
 export type Item = Database['public']['Tables']['food_diary_items']['Row'] & { foods: Pick<Food, 'name' | 'brand' | 'basis'> | null };
@@ -47,7 +48,10 @@ export async function goalsFor(athleteId: string, day: string): Promise<Goals | 
   return data;
 }
 
-export async function myAthleteId(): Promise<string> {
+export function myAthleteId(): Promise<string> {
+  return shared('athlete-id', loadAthleteId);   // asked by almost every screen: once per visit
+}
+async function loadAthleteId(): Promise<string> {
   const { data: s } = await supabase.auth.getSession();
   const { data, error } = await supabase.from('athletes').select('id').eq('user_id', s.session?.user.id ?? '').single();
   if (error || !data) throw new Error('Your profile could not be loaded. Reload the page or sign in again.');

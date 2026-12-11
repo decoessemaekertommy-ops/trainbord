@@ -9,6 +9,7 @@ import { Logo } from '@/components/logo';
 import { PRIVACY_VERSION } from '@/lib/privacy';
 import { acceptInvite, pendingInvite } from '@/lib/invite';
 import { type Role, RoleContext } from '@/lib/role';
+import { readCache, writeCache } from '@/lib/cache';
 import { supabase } from '@/lib/supabase';
 import { Nav, SettingsIcon, TabBar } from './nav';
 
@@ -32,6 +33,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!session) return;
     let live = true;
+    type P = { name: string; role: Role; consent: 'ok' | 'new' | 'again' };
+    const apply = (p: P) => { setName(p.name); setRole(p.role); setConsent(p.consent); };
+    const had = readCache<P>('profile');
+    if (had) apply(had);   // show the app at once; the profile below refreshes it
     (async () => {
       // an invite opened before sign-up is accepted here, once the account exists
       const token = pendingInvite();
@@ -40,9 +45,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       if (!live) return;
       setJoinError(err);
       if (!data) return setProfileError(true);
-      setName([data?.first_name, data?.last_name].filter(Boolean).join(' '));
-      setRole(data?.is_coach ? 'coach' : 'athlete');
-      setConsent(data.privacy_version === PRIVACY_VERSION && data.health_consent_at ? 'ok' : data.privacy_version ? 'again' : 'new');
+      const p: P = { name: [data?.first_name, data?.last_name].filter(Boolean).join(' '), role: data?.is_coach ? 'coach' : 'athlete',
+        consent: data.privacy_version === PRIVACY_VERSION && data.health_consent_at ? 'ok' : data.privacy_version ? 'again' : 'new' };
+      apply(p);
+      writeCache('profile', p);
     })();
     return () => { live = false; };
   }, [session]);

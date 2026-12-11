@@ -7,6 +7,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Line, StackedColumns, Stat } from '@/components/charts';
 import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
+import { readCache, writeCache } from '@/lib/cache';
 import { supabase } from '@/lib/supabase';
 import { TestsCard } from '@/components/test-results';
 import { isoDay } from '@/lib/data';
@@ -31,7 +32,7 @@ export default function Page() {
 function Progress() {
   const link = useSearchParams().get('c');
   const coach = useRole() === 'coach';
-  const [d, setD] = useState<Data | null>(null);
+  const [d, setD] = useState<Data | null>(() => readCache<Data>(`progress:${link ?? 'me'}`));
   const [error, setError] = useState('');
   const [lift, setLift] = useState('');
   const [reload, setReload] = useState(0);
@@ -67,7 +68,9 @@ function Progress() {
         const e1rm = ((sets.data ?? []) as unknown as SRow[]).map((s) => ({ name: s.workout_exercises.exercise_name, value: Number(s.e1rm_kg), at: s.workouts.started_at ?? s.workouts.scheduled_at ?? s.completed_at ?? '' })).filter((p) => p.at);
         const waist = (bm.data ?? []).map((r) => ({ at: r.measured_on, value: Number((r.extra as { waist_cm?: number } | null)?.waist_cm ?? 0) })).filter((r) => r.value > 0);
         const weight = [...(bm.data ?? []).filter((r) => r.weight_kg != null).map((r) => ({ at: r.measured_on, value: Number(r.weight_kg) })), ...(ci.data ?? []).map((r) => ({ at: r.week_start, value: Number(r.bodyweight_kg) }))];
-        if (live) setD({ now, name, athlete, workouts, e1rm, prs: (pr.data ?? []) as Rec[], weight, waist });
+        const fresh: Data = { now, name, athlete, workouts, e1rm, prs: (pr.data ?? []) as Rec[], weight, waist };
+        writeCache(`progress:${link ?? 'me'}`, fresh);
+        if (live) setD(fresh);
       } catch (e) { if (live) setError(e instanceof Error ? e.message : 'Your progress could not be loaded.'); }
     })();
     return () => { live = false; };
