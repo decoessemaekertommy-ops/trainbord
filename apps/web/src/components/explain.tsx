@@ -4,7 +4,19 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from '@/components/modal';
 
-export type Term = 'rpe' | 'pr' | 'e1rm';
+export type Term = 'rpe' | 'pr' | 'e1rm' | 'zones';
+
+/** Running and cardio text that talks about zones or paces: these get the zones explanation. */
+export const ZONE_WORDS = /\bzone ?[1-5]\b|\bz[1-5]\b|praattempo|drempel|marathontempo|km-tempo|wedstrijdtempo|halve marathon-tempo|hartslag/i;
+export const mentionsZones = (t: string | null | undefined) => !!t && ZONE_WORDS.test(t);
+
+const ZONE_ROWS: [string, string, string, string, string][] = [
+  ['1', 'Very easy', '50–60%', 'RPE 2–3', 'Full sentences, easily. Warm-up, cool-down, recovery.'],
+  ['2', 'Easy (praattempo)', '60–70%', 'RPE 3–4', 'You can still chat. Most of your running belongs here: it builds your engine.'],
+  ['3', 'Steady (marathontempo)', '70–80%', 'RPE 5–6', 'Short sentences. Comfortable but you notice the effort.'],
+  ['4', 'Threshold (drempeltempo, 10 km-tempo)', '80–90%', 'RPE 7–8', 'A few words at a time. Hard but controlled; you could hold it for about an hour.'],
+  ['5', 'Very hard (5 km-tempo and faster)', '90–100%', 'RPE 9–10', 'No talking. Short intervals only.'],
+];
 
 const RPE_ROWS: [string, string, string][] = [
   ['10', 'Maximal', 'Nothing left: not one more rep.'],
@@ -15,9 +27,25 @@ const RPE_ROWS: [string, string, string][] = [
   ['1–5', 'Easy to moderate', 'You could keep going for a long time.'],
 ];
 
-const TITLE: Record<Term, string> = { rpe: 'What is RPE?', pr: 'What is a PR?', e1rm: 'What is the estimated 1RM?' };
+const TITLE: Record<Term, string> = { rpe: 'What is RPE?', pr: 'What is a PR?', e1rm: 'What is the estimated 1RM?', zones: 'Running zones and paces' };
 
 function Body({ term }: { term: Term }) {
+  if (term === 'zones') return (
+    <>
+      <p>Your workouts tell you how hard to run with a <b>zone</b> (1 to 5) or a <b>pace word</b>. Each zone is a range of your heart rate, but you do not need a watch: the talk test works just as well.</p>
+      <ul className="mt-3 space-y-2">
+        {ZONE_ROWS.map(([z, n, hr, rpe, talk]) => (
+          <li key={z} className="flex gap-3">
+            <span className="figure w-8 shrink-0 text-2xl leading-tight">Z{z}</span>
+            <span><b>{n}</b> <span className="text-sm text-muted">· {hr} of max heart rate · {rpe}</span><br /><span className="text-sm">{talk}</span></span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4"><b>Rustig</b> means zone 1 to 2. <b>Vlot</b> means zone 3 to 4: faster, but you stay in control. A <b>race pace</b> (5 km-, 10 km-, marathontempo) is the speed you could hold in that race today, not the one you hope for.</p>
+      <p className="mt-3"><b>Max heart rate:</b> the formula 220 minus your age is only a rough guess and can be 10 beats off. A better value is the highest heart rate your watch saw at the end of a hard race or test. When in doubt, go by the talk test.</p>
+      <p className="mt-3">Easy days really should feel easy. Running them too fast is the most common mistake: it makes the hard sessions worse and slows down your progress.</p>
+    </>
+  );
   if (term === 'rpe') return (
     <>
       <p>RPE stands for <b>Rating of Perceived Exertion</b>: how hard something felt, on a scale from 1 to 10. There is no right or wrong answer, only how it felt to you.</p>

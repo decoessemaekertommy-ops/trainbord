@@ -10,10 +10,11 @@ import { LockIcon, LockedWeek, type LockedWorkout } from '@/components/locked-we
 import { supabase, userId } from '@/lib/supabase';
 import { ExerciseInfo } from '@/components/exercise-info';
 import { CatchUp } from '@/components/catch-up';
+import { Explain, mentionsZones } from '@/components/explain';
 
 // An athlete's assigned program: every week and workout, what is done, and a Start button for each workout.
 
-type Item = { id: string; exercise_name: string; sets: number | null; reps_min: number | null; reps_max: number | null; duration_s: number | null; distance_m: number | null; group_label: string | null };
+type Item = { id: string; exercise_name: string; notes: string | null; sets: number | null; reps_min: number | null; reps_max: number | null; duration_s: number | null; distance_m: number | null; group_label: string | null };
 type Plan = { title: string; description: string; duration_weeks: number | null };
 type Data = { today: string; me: string; a: Assignment; plan: Plan; workouts: PlanWorkout[]; linked: Linked[]; locked: LockedWorkout[] };
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -39,7 +40,7 @@ function Program() {
     if (shownItems === w) return setShownItems(null);
     setShownItems(w);
     if (items[w]) return;
-    const { data, error } = await supabase.from('plan_items').select('id, exercise_name, sets, reps_min, reps_max, duration_s, distance_m, group_label').eq('plan_workout_id', w).order('position');
+    const { data, error } = await supabase.from('plan_items').select('id, exercise_name, notes, sets, reps_min, reps_max, duration_s, distance_m, group_label').eq('plan_workout_id', w).order('position');
     setItems((x) => ({ ...x, [w]: error ? 'error' : (data ?? []) as Item[] }));
   }
 
@@ -207,6 +208,9 @@ function ItemList({ list, onInfo }: { list: Item[] | 'error' | undefined; onInfo
           <span className="text-muted tabular-nums">{amount(i)}</span>
         </li>
       ))}
+      {list.some((i) => mentionsZones(i.exercise_name) || mentionsZones(i.notes) || /rustig|vlot|duurloop|interval/i.test(i.exercise_name)) && (
+        <li className="pt-1 text-xs text-muted">How fast is rustig, zone 2 or drempeltempo?<Explain term="zones" /></li>
+      )}
       <li className="pt-1 text-xs text-muted">Tap an exercise to see how it is done and which muscles it trains.</li>
     </ol>
   );

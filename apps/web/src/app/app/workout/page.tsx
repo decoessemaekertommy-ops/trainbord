@@ -1,5 +1,5 @@
 'use client';
-import { Explain } from '@/components/explain';
+import { Explain, mentionsZones } from '@/components/explain';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -154,6 +154,9 @@ function Workout() {
           {kinds.find((k) => k.v === w.kind)?.l} · {formatLabel(w.format)} · <span className={w.status === 'completed' ? 'text-turf' : ''}>{STATUS[w.status] ?? w.status}</span>
         </p>
         <h1 className="mt-2 text-[clamp(2.25rem,6vw,3.75rem)] uppercase">{w.title}</h1>
+        {(w.kind === 'run' || mentionsZones(w.title) || mentionsZones(pw?.notes) || ex.some((e) => mentionsZones(e.notes) || mentionsZones(e.exercise_name))) && (
+          <p className="mt-2 text-sm text-muted print:hidden">How fast is rustig, zone 2 or drempeltempo?<Explain term="zones" /></p>
+        )}
         {start && end && (
           <p className="mt-3 text-lg">
             {start.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} · {t(start)}–{t(end)}
@@ -178,7 +181,7 @@ function Workout() {
 
       {pw?.notes && (
         <div className="mt-6 space-y-2 rounded-md bg-raised px-5 py-4">
-          {pw?.notes && <p>{pw.notes}</p>}
+          {pw?.notes && <p>{pw.notes}{mentionsZones(pw.notes) && <Explain term="zones" />}</p>}
         </div>
       )}
 
@@ -278,7 +281,7 @@ function Row({ n, e, onInfo, children }: { n: number; e: Ex; onInfo: () => void;
           </button>
         </h3>
         {e.skipped && <p className="mt-1 text-sm text-muted">Skipped</p>}
-        {e.notes && <p className="mt-1 max-w-[60ch] text-sm text-muted">{e.notes}</p>}
+        {e.notes && <p className="mt-1 max-w-[60ch] text-sm text-muted">{e.notes}{mentionsZones(e.notes) && <Explain term="zones" />}</p>}
         {children}
       </div>
       {figs.length > 0 && (
