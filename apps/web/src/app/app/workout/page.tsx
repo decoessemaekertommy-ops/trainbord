@@ -1,4 +1,5 @@
 'use client';
+import { Explain } from '@/components/explain';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -286,7 +287,7 @@ function Row({ n, e, onInfo, children }: { n: number; e: Ex; onInfo: () => void;
             <div key={f.label}>
               <dt className="sr-only">{f.label}</dt>
               <dd className={`figure whitespace-nowrap ${i === 0 ? 'text-3xl text-ember' : 'text-2xl'}`}>{f.value}</dd>
-              <dd aria-hidden className="mt-1 text-xs text-muted">{f.label}</dd>
+              <dd className="mt-1 text-xs text-muted"><span aria-hidden>{f.label}</span>{f.label === 'effort' && <Explain term="rpe" />}</dd>
             </div>
           ))}
         </dl>

@@ -1,4 +1,5 @@
 'use client';
+import { Explain, type Term } from '@/components/explain';
 import { bestPerDay, kmPerWeek, sessionsPerWeek, weekStreak } from '@trainbord/core/stats';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -117,7 +118,7 @@ function Progress() {
 
       {v.tiles.length > 0 && (
         <section aria-labelledby="h-lifts" className="mt-10">
-          <h2 id="h-lifts" className="text-[26px]">Main lifts</h2>
+          <h2 id="h-lifts" className="text-[26px]">Main lifts<Explain term="e1rm" className="text-base" /></h2>
           <p className="text-sm text-muted">Best estimated 1RM, and the change over the last 8 weeks. Tap one to see its chart.</p>
           <ul className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {v.tiles.map((t) => (
@@ -147,7 +148,7 @@ function Progress() {
           ) : <Empty>Finish a session to see your weeks fill up.</Empty>}
         </Card>
 
-        <Card id="h-strength" title="Strength" sub="Estimated 1RM per session, from the heaviest logged set." action={v.lifts.length > 1 && (
+        <Card id="h-strength" title="Strength" info="e1rm" sub="Estimated 1RM per session, from the heaviest logged set." action={v.lifts.length > 1 && (
           <label className="text-sm"><span className="sr-only">Exercise</span>
             <select value={shown} onChange={(e) => setLift(e.target.value)} className="field min-h-9 py-1">{v.lifts.map((l) => <option key={l}>{l}</option>)}</select>
           </label>
@@ -189,11 +190,11 @@ function Progress() {
   );
 }
 
-function Card({ id, title, sub, action, children }: { id?: string; title: string; sub: string; action?: React.ReactNode; children: React.ReactNode }) {
+function Card({ id, title, sub, info, action, children }: { id?: string; title: string; sub: string; info?: Term; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section id={id} className="min-w-0 scroll-mt-4 rounded-lg border border-line bg-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><h2 className="text-[26px]">{title}</h2><p className="text-sm text-muted">{sub}</p></div>
+        <div><h2 className="text-[26px]">{title}{info && <Explain term={info} className="text-base" />}</h2><p className="text-sm text-muted">{sub}</p></div>
         {action}
       </div>
       {children}
@@ -251,7 +252,7 @@ function Records({ list, now }: { list: Rec[]; now: number }) {
   const fresh = best.filter((r) => r.achieved_at >= week).length;
   return (
     <section aria-labelledby="h-recs" className="mt-10">
-      <h2 id="h-recs" className="text-[26px]">Records</h2>
+      <h2 id="h-recs" className="text-[26px]">Records<Explain term="pr" className="text-base" /></h2>
       <p className="text-sm text-muted">{fresh ? `${fresh} new this week. Well done!` : 'Your best so far. Beat one and it shows up here as new.'}</p>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {best.map((r) => {

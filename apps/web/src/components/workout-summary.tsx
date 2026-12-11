@@ -1,6 +1,7 @@
 'use client';
 // After the last set: what you did, in numbers. Sets, total weight moved, time, new records, and how it compares
 // with the last time you did this workout.
+import { Explain } from '@/components/explain';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
@@ -68,7 +69,7 @@ export function WorkoutSummary({ id, athleteId, title, planWorkoutId, startedAt,
       )}
       {prs.length > 0 && (
         <div className="mt-4">
-          <p className="font-semibold">{prs.length === 1 ? 'New record' : `${prs.length} new records`}</p>
+          <p className="font-semibold">{prs.length === 1 ? 'New record' : `${prs.length} new records`}<Explain term="pr" /></p>
           <ul className="mt-1 space-y-1 text-sm">
             {prs.map((r) => <li key={`${r.exercise_name}${r.metric}`}><span className="mr-2 rounded-sm bg-volt px-1.5 py-0.5 text-xs font-semibold text-volt-ink">PR</span>{r.exercise_name}: {val(r)} ({METRIC[r.metric] ?? r.metric})</li>)}
           </ul>

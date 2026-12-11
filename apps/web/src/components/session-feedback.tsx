@@ -1,6 +1,7 @@
 'use client';
 // After a session: how hard it was (RPE 1-10), how the athlete felt and whether anything hurt.
 // The athlete fills it in; the coach reads it here and in "Needs attention". Pain is a signal to talk, never a diagnosis.
+import { Explain } from '@/components/explain';
 import { useState } from 'react';
 import { FEELING_LABEL, PAIN_AREAS, RPE_LABEL, painAdvice } from '@trainbord/core/feedback';
 import { supabase } from '@/lib/supabase';
@@ -66,7 +67,7 @@ export function SessionFeedback({ id, initial, canEdit, asked }: { id: string; i
       <p className="text-sm text-muted">Takes 20 seconds. Your coach uses it to adjust your training.</p>
 
       <fieldset className="mt-5">
-        <legend className="text-sm font-semibold">How hard was the whole session?</legend>
+        <legend className="text-sm font-semibold">How hard was the whole session? <span className="font-normal text-muted">(RPE)</span><Explain term="rpe" /></legend>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
             <button key={n} type="button" aria-pressed={f.rpe === n} onClick={() => setF({ ...f, rpe: n })} className={`${chip} w-10 px-0`} aria-label={`${n}: ${RPE_LABEL[n]}`}>{n}</button>
