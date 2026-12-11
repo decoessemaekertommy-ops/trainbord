@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { weekStart } from '@trainbord/core';
 import { type FeedbackFlags, daysLeft, feedbackFlags } from '@trainbord/core/feedback';
-import { readinessScore } from '@trainbord/core/recovery';
+import { type WatchDay, watchReadiness } from '@trainbord/core/recovery';
 import { isoDay, myAthletes } from '@/lib/data';
 import { hm } from '@/lib/health';
 import { type Linked, programStatus } from '@/lib/program';
@@ -56,7 +56,8 @@ export function CoachOverview() {
       const ids = athletes.map((a) => a.athlete);
       const days = lastDays(7);
       const [ready, assigns, checks, sessions, watch, screens, vids, passes] = await Promise.all([
-        supabase.from('readiness').select('athlete_id, day, sleep_hours, sleep_quality, energy, soreness, stress').in('athlete_id', ids).gte('day', days[0]),
+        // readiness comes from the watch: 5 weeks of days, so each athlete is compared with their own normal
+        supabase.from('health_daily').select('athlete_id, day, sleep_minutes, resting_hr, hrv_ms').in('athlete_id', ids).gte('day', isoDay(new Date(Date.now() - 35 * 864e5))).order('day', { ascending: false }).limit(5000),
         supabase.from('plan_assignments').select('id, athlete_id, plan_id, start_date, plans(title, duration_weeks)').in('athlete_id', ids).eq('status', 'active').order('start_date', { ascending: false }),
         supabase.from('check_ins').select('coach_athlete_id').in('coach_athlete_id', athletes.map((a) => a.link)).eq('week_start', weekStart(new Date())).not('submitted_at', 'is', null),
         supabase.from('workouts').select('athlete_id, scheduled_at, ended_at, rpe, feeling, pain_area, pain_level').in('athlete_id', ids).eq('status', 'completed').order('scheduled_at', { ascending: false }).limit(500),
@@ -78,7 +79,7 @@ export function CoachOverview() {
 
       const checked = new Set((checks.data ?? []).map((c) => c.coach_athlete_id));
       const out: Row[] = athletes.map((a) => {
-        const mine = (ready.data ?? []).filter((r) => r.athlete_id === a.athlete);
+        const mine = (ready.data ?? []).filter((r) => r.athlete_id === a.athlete) as (WatchDay & { athlete_id: string })[];
         const current = as.find((x) => x.athlete_id === a.athlete);   // newest active program
         let program: Row['program'] = null;
         if (current) {
@@ -100,7 +101,7 @@ export function CoachOverview() {
             pain: wk.filter((s) => (s.pain_level ?? 0) > 0).length,
             prs: [...new Set((prs.data ?? []).filter((x) => x.athlete_id === a.athlete).map((x) => x.exercise_name))],
           },
-          days: days.map((d) => { const r = mine.find((m) => m.day === d); return { day: d, score: r ? readinessScore(r) : null }; }),
+          days: days.map((d) => ({ day: d, score: watchReadiness(mine.find((m) => m.day === d) ?? null, mine)?.score ?? null })),
           program, fb, screenYes: (screens.data ?? []).some((x) => x.athlete_id === a.athlete), videos: (vids.data ?? []).filter((x) => x.athlete_id === a.athlete).length, pass: passFlag((passes.data ?? []).filter((x) => x.athlete_id === a.athlete)), checkIn: checked.has(a.link), last: last ? (last.ended_at ?? last.scheduled_at) : null,
           watch: (watch.data ?? []).find((h) => h.athlete_id === a.athlete) ?? null,
         };

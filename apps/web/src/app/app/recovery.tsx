@@ -1,101 +1,85 @@
 'use client';
-import { RECOVERY_ROUTINES, type Readiness, advice, load, readinessScore } from '@trainbord/core/recovery';
-import { useEffect, useState } from 'react';
+import { RECOVERY_ROUTINES, type Readiness, type WatchDay, load, watchReadiness } from '@trainbord/core/recovery';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { HealthConnect } from '@/components/health-connect';
 import { isoDay } from '@/lib/data';
-import { HEALTH_EVENT, hm } from '@/lib/health';
+import { HEALTH_EVENT, hm, inApp, providerName } from '@/lib/health';
 import { supabase } from '@/lib/supabase';
 import { OwnWorkoutsDialog } from './home-workouts';
 
-// Recovery on the athlete's home screen: how do you feel today (30 seconds), what that means for today's
-// training, the load of the last 7 days and short recovery routines.
+const noop = () => () => {};
+
+// Recovery on the athlete's home screen: a readiness score from the watch (no questions), what that means for
+// today's training, the load of the last 7 days and short recovery routines. Feelings go in the weekly check-in.
 
 export type Today = Readiness & { note: string };
-const SCALES = [
-  ['sleep_quality', 'Sleep quality', 'Bad', 'Great'], ['energy', 'Energy', 'Low', 'High'],
-  ['soreness', 'Muscle soreness', 'None', 'A lot'], ['stress', 'Stress', 'Low', 'High'],
-] as const;
-type Watch = { sleep_minutes: number | null; resting_hr: number | null; hrv_ms: number | null; steps: number | null };
 const LEVEL = { go: 'bg-turf-soft text-ink border-turf', steady: 'bg-surface text-ink border-lane', easy: 'bg-lane-soft text-ink border-lane' };
+const PART: Record<'sleep' | 'hrv' | 'rhr', string> = { sleep: 'Sleep', hrv: 'HRV', rhr: 'Resting heart rate' };
 
-export function Recovery({ athleteId, today, done }: { athleteId: string; today: Today | null; done: { day: string; minutes: number }[] }) {
-  const [row, setRow] = useState<Today | null>(today);
-  const [editing, setEditing] = useState(!today);
-  const [msg, setMsg] = useState('');
-  const [routines, setRoutines] = useState(false);
+/**
+ * Today's readiness straight from the watch: no questions. Loads the last 5 weeks of watch days and refreshes
+ * when the phone app finishes a sync. `today` is the newest values, for showing them.
+ */
+export function useWatchReadiness(athleteId: string) {
+  const [days, setDays] = useState<WatchDay[] | null>(null);
   const [day] = useState(() => isoDay(new Date()));
-  const l = load(done, day);
-  const tip = row ? advice(row) : null;
-  const score = row ? readinessScore(row) : null;
-  const [watch, setWatch] = useState<Watch | null>(null);
-
-  // values from the watch (phone app); refreshed when a sync finishes
   useEffect(() => {
     let live = true;
-    const get = () => supabase.from('health_daily').select('sleep_minutes, resting_hr, hrv_ms, steps').eq('athlete_id', athleteId).eq('day', day).maybeSingle()
-      .then(({ data }) => { if (live) setWatch(data); });
+    const from = new Date(); from.setDate(from.getDate() - 35);
+    const get = () => supabase.from('health_daily').select('day, sleep_minutes, resting_hr, hrv_ms, steps').eq('athlete_id', athleteId).gte('day', isoDay(from)).order('day')
+      .then(({ data }) => { if (live) setDays((data ?? []) as WatchDay[]); });
     get();
     window.addEventListener(HEALTH_EVENT, get);
     return () => { live = false; window.removeEventListener(HEALTH_EVENT, get); };
-  }, [athleteId, day]);
-  const watchSleep = watch?.sleep_minutes ? Math.round(watch.sleep_minutes / 6) / 10 : null;   // hours, one decimal
+  }, [athleteId]);
+  const today = days?.find((d) => d.day === day) ?? null;
+  return { loading: days == null, hasWatch: !!days?.length, today: today as (WatchDay & { steps?: number | null }) | null, r: days ? watchReadiness(today, days) : null };
+}
 
-  async function save(f: FormData) {
-    setMsg('');
-    const n = (k: string) => (f.get(k) ? Number(f.get(k)) : null);
-    const hours = String(f.get('sleep_hours') ?? '').replace(',', '.').trim();
-    const next: Today = { sleep_hours: hours ? Number(hours) : null, sleep_quality: n('sleep_quality'), energy: n('energy'), soreness: n('soreness'), stress: n('stress'), note: '' };
-    if (next.sleep_hours != null && !(next.sleep_hours >= 0 && next.sleep_hours <= 16)) return setMsg('Enter your hours of sleep, between 0 and 16.');
-    if (readinessScore(next) == null) return setMsg('Answer at least one question.');
-    const { error } = await supabase.from('readiness').upsert({ athlete_id: athleteId, day, ...next }, { onConflict: 'athlete_id,day' });
-    if (error) return setMsg('Your answers were not saved. Check your connection and try again.');
-    setRow(next); setEditing(false);
-  }
+export function Recovery({ athleteId, done }: { athleteId: string; done: { day: string; minutes: number }[] }) {
+  const [routines, setRoutines] = useState(false);
+  const [day] = useState(() => isoDay(new Date()));
+  const l = load(done, day);
+  const { loading, hasWatch, today: watch, r } = useWatchReadiness(athleteId);
+  const app = useSyncExternalStore(noop, inApp, () => false);
 
   return (
     <section id="recovery" aria-labelledby="h-recovery" className="scroll-mt-6">
       <h2 id="h-recovery" className="text-[28px]">Recovery</h2>
 
-      {editing ? (
-        <form key={watchSleep ?? 'none'} action={save} className="mt-4 rounded-lg border border-line bg-surface p-5">
-          <p className="font-semibold">How do you feel today?</p>
-          <p className="text-sm text-muted">Takes 30 seconds. You get advice for today&apos;s training{row ? '' : ', and your coach sees how you are doing'}.</p>
-          <label className="mt-4 flex items-center gap-3">
-            <span className="text-sm font-semibold">Hours of sleep last night</span>
-            <input name="sleep_hours" inputMode="decimal" defaultValue={row?.sleep_hours ?? watchSleep ?? ''} placeholder="7.5" className="field w-24" />
-            {watchSleep != null && row?.sleep_hours == null && <span className="text-sm text-muted">from your watch</span>}
-          </label>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {SCALES.map(([k, label, lo, hi]) => (
-              <fieldset key={k}>
-                <legend className="text-sm font-semibold">{label}</legend>
-                <div className="mt-1.5 flex gap-1.5">
-                  {[1, 2, 3, 4, 5].map((v) => (
-                    <label key={v} className="grid size-10 cursor-pointer place-items-center rounded-md border border-line bg-raised text-sm font-semibold has-checked:border-ink has-checked:bg-ink has-checked:text-ground has-focus-visible:ring-2 has-focus-visible:ring-ember">
-                      <input type="radio" name={k} value={v} defaultChecked={row?.[k] === v} className="sr-only" />{v}
-                    </label>
-                  ))}
-                </div>
-                <p className="mt-1 flex justify-between text-xs text-muted" style={{ width: 'calc(5 * 2.5rem + 4 * 0.375rem)' }}><span>{lo}</span><span>{hi}</span></p>
-              </fieldset>
+      {loading ? <p className="mt-4 text-muted">Loading…</p> : r ? (
+        <div className={`mt-4 rounded-lg border-l-4 p-5 ${LEVEL[r.advice.level]}`}>
+          <p className="text-sm text-muted">Today&apos;s readiness, from your watch</p>
+          <p className="figure text-5xl">{r.score}<span className="text-2xl text-muted">/100</span></p>
+          <p className="mt-2 text-lg font-semibold">{r.advice.title}</p>
+          <ul className="mt-3 space-y-1 text-sm">
+            {r.parts.map((p) => (
+              <li key={p.key} className="flex items-center gap-2">
+                <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${p.value >= 0.7 ? 'bg-turf' : p.value >= 0.4 ? 'bg-lane' : 'bg-danger'}`} />
+                <span><b>{PART[p.key]}:</b> {p.text}</span>
+              </li>
             ))}
-          </div>
-          {msg && <p role="alert" className="mt-3 text-sm text-danger">{msg}</p>}
-          <div className="mt-4 flex gap-2">
-            <button className="btn btn-primary">See my advice</button>
-            {row && <button type="button" onClick={() => setEditing(false)} className="btn btn-quiet">Cancel</button>}
-          </div>
-        </form>
-      ) : tip && (
-        <div className={`mt-4 rounded-lg border-l-4 p-5 ${LEVEL[tip.level]}`}>
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-sm text-muted">Today&apos;s readiness</p>
-              <p className="figure text-5xl">{score}<span className="text-2xl text-muted">/100</span></p>
-            </div>
-            <button onClick={() => setEditing(true)} className="text-sm font-semibold underline underline-offset-4">Change</button>
-          </div>
-          <p className="mt-2 text-lg font-semibold">{tip.title}</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{tip.tips.map((t) => <li key={t}>{t}</li>)}</ul>
+          </ul>
+          {r.baselineDaysLeft > 0 && (
+            <p className="mt-3 text-sm text-muted">HRV and resting heart rate count once your watch knows your normal: {r.baselineDaysLeft} more {r.baselineDaysLeft === 1 ? 'day' : 'days'} of wearing it at night.</p>
+          )}
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">{r.advice.tips.map((t) => <li key={t}>{t}</li>)}</ul>
+        </div>
+      ) : (
+        <div className="mt-4 rounded-lg border border-line bg-surface p-5">
+          {hasWatch ? (
+            <>
+              <p className="font-semibold">No sleep or heart data from last night yet.</p>
+              <p className="mt-1 text-sm text-muted">{app ? 'Open the app after you wake up, or sync now, and your readiness score appears here.' : 'It appears once the phone app has synced this morning.'} Wear your watch at night for sleep and HRV.</p>
+              {app && <HealthConnect />}
+            </>
+          ) : (
+            <>
+              <p className="font-semibold">Get a readiness score every morning, without filling anything in</p>
+              <p className="mt-1 text-sm text-muted">Connect {app ? providerName() : 'Apple Health or Health Connect'} in the Trainbord phone app. From your sleep, HRV and resting heart rate you get a score and advice for today&apos;s training, and your coach sees how you recover.</p>
+              {app && <div className="mt-3"><HealthConnect /></div>}
+            </>
+          )}
         </div>
       )}
 

@@ -36,6 +36,62 @@ export function advice(r: Readiness): Advice | null {
   return { level: 'easy', title: 'Take it easy today: an easy session or a recovery routine instead of the hard work.', tips };
 }
 
+/** One day from the watch (Apple Health or Health Connect). */
+export type WatchDay = { day: string; sleep_minutes: number | null; resting_hr: number | null; hrv_ms: number | null };
+export type WatchReadiness = {
+  score: number;
+  /** what the score is made of, for the athlete: 0 (bad) to 1 (good) per part, and a short reason */
+  parts: { key: 'sleep' | 'hrv' | 'rhr'; value: number; text: string }[];
+  /** days of watch data still needed before HRV and resting heart rate count (they need the athlete's own normal) */
+  baselineDaysLeft: number;
+  advice: Advice;
+};
+
+const median = (xs: number[]) => { const a = [...xs].sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+export const BASELINE_MIN = 5;   // days of history before HRV and resting heart rate count
+
+/**
+ * Today's readiness from the watch alone, no questions: last night's sleep, and today's HRV and resting heart rate
+ * compared with the athlete's own normal (the median of up to 28 earlier days). HRV 20% under normal or a resting
+ * heart rate 7 beats above it counts as fully bad. Null when there is nothing from the watch for today.
+ */
+export function watchReadiness(today: WatchDay | null, history: WatchDay[]): WatchReadiness | null {
+  if (!today) return null;
+  const before = history.filter((h) => h.day < today.day).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 28);
+  const parts: WatchReadiness['parts'] = [];
+  const weights: number[] = [];
+  if (today.sleep_minutes) {
+    const h = today.sleep_minutes / 60;
+    parts.push({ key: 'sleep', value: clamp01((h - 5) / 3), text: h >= 7.5 ? 'You slept well.' : h >= 6 ? 'A bit short on sleep.' : 'Short night.' });
+    weights.push(1);
+  }
+  const hrvs = before.map((h) => h.hrv_ms).filter((x): x is number => !!x);
+  if (today.hrv_ms && hrvs.length >= BASELINE_MIN) {
+    const ratio = today.hrv_ms / median(hrvs);
+    parts.push({ key: 'hrv', value: clamp01((ratio - 0.8) / 0.2), text: ratio >= 0.97 ? 'HRV is normal for you.' : ratio >= 0.88 ? 'HRV is a bit lower than normal.' : 'HRV is clearly lower than normal: your body is still recovering.' });
+    weights.push(1.5);
+  }
+  const rhrs = before.map((h) => h.resting_hr).filter((x): x is number => !!x);
+  if (today.resting_hr && rhrs.length >= BASELINE_MIN) {
+    const diff = today.resting_hr - median(rhrs);
+    parts.push({ key: 'rhr', value: clamp01(1 - diff / 7), text: diff <= 2 ? 'Resting heart rate is normal for you.' : diff <= 5 ? 'Resting heart rate is a bit higher than normal.' : 'Resting heart rate is clearly higher than normal: tired, stressed or getting ill?' });
+    weights.push(1);
+  }
+  if (!parts.length) return null;
+  const score = Math.round((parts.reduce((a, p, i) => a + p.value * weights[i], 0) / weights.reduce((a, b) => a + b, 0)) * 100);
+  const tips: string[] = [];
+  const sleep = parts.find((p) => p.key === 'sleep'), hrv = parts.find((p) => p.key === 'hrv'), rhr = parts.find((p) => p.key === 'rhr');
+  if (sleep && sleep.value < 0.5) tips.push('Short night: keep the intensity a notch lower and aim for bed 30 minutes earlier tonight.');
+  if (hrv && hrv.value < 0.5) tips.push('Your HRV is down: a sign your body is busy recovering from training, stress or a cold coming on. Easy training helps more than hard training today.');
+  if (rhr && rhr.value < 0.5) tips.push('A higher resting heart rate than normal often comes before a cold. Feeling ill? Skip training today.');
+  tips.push('The score is a guide, not a rule: if you feel great, you can train; if you feel bad despite a good score, listen to your body.');
+  const adv: Advice = score >= 70 ? { level: 'go', title: 'Ready to train. Go for it as planned.', tips }
+    : score >= 45 ? { level: 'steady', title: 'Train, but keep the hard parts under control.', tips }
+    : { level: 'easy', title: 'Take it easy today: an easy session or a recovery routine instead of the hard work.', tips };
+  return { score, parts, baselineDaysLeft: Math.max(0, BASELINE_MIN - Math.max(hrvs.length, rhrs.length)), advice: adv };
+}
+
 export type Done = { day: string; minutes: number };   // day: yyyy-mm-dd (local)
 
 /** Sessions and minutes of the last 7 days, and how many days in a row the athlete trained (up to today). */

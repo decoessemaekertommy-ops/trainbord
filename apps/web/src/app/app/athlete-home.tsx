@@ -3,14 +3,13 @@ import type { Database } from '@trainbord/db';
 import { duration, kg, weekStart } from '@trainbord/core';
 import Link from 'next/link';
 import { byProgramOrder } from '@trainbord/core/progress';
-import { readinessScore } from '@trainbord/core/recovery';
 import { ProgressRing } from '@/components/magic';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Thread } from '@/components/thread';
 import { HOME_WORKOUTS } from '@trainbord/core/home-workouts';
 import { OwnWorkoutsDialog } from './home-workouts';
-import { Recovery, type Today } from './recovery';
+import { Recovery, useWatchReadiness } from './recovery';
 import { MEAL_LABEL, type Recipe, TAG_LABEL, loadRecipes, recipeOfDay } from '@/lib/recipes';
 import { type Kind, formatLabel, isoDay, kindBar } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
@@ -28,7 +27,7 @@ type Program = { id: string; plan_id: string; start_date: string; assigned_by: s
   workouts: PlanWorkout[]; linked: Linked[] };
 type Record = { exercise_name: string; metric: string; distance_m: number | null; value: number; achieved_at: string };
 type Data = { me: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[];
-  readiness: Today | null; done: { day: string; minutes: number }[]; checkinSent: boolean; meal: Recipe | null };
+  done: { day: string; minutes: number }[]; checkinSent: boolean; meal: Recipe | null };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -66,14 +65,13 @@ export function AthleteHome() {
         const me = await myAthleteId();
         const today = new Date(); today.setHours(0, 0, 0, 0);
         const twoWeeks = new Date(today.getTime() - 14 * 864e5);
-        const [self, links, sessions, programs, records, ready, done, recipes] = await Promise.all([
+        const [self, links, sessions, programs, records, done, recipes] = await Promise.all([
           supabase.from('athletes').select('first_name, sport').eq('id', me).single(),
           supabase.from('coach_athletes').select('id, coach_id').eq('athlete_id', me).neq('status', 'ended').order('created_at'),
           supabase.from('workouts').select('id, title, format, kind, scheduled_at, planned_minutes, status').eq('athlete_id', me).in('status', ['planned', 'in_progress'])
             .gte('scheduled_at', today.toISOString()).order('scheduled_at').limit(10),
           supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, plans(title, description, duration_weeks)').eq('athlete_id', me).eq('status', 'active').order('start_date', { ascending: false }),
           supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', me).order('achieved_at', { ascending: false }).limit(60),
-          supabase.from('readiness').select('sleep_hours, sleep_quality, energy, soreness, stress, note').eq('athlete_id', me).eq('day', isoDay(today)).maybeSingle(),
           supabase.from('workouts').select('started_at, ended_at, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'completed').gte('scheduled_at', twoWeeks.toISOString()),
           loadRecipes().catch(() => [] as Recipe[]),   // the meal of the day is a bonus: no error if it fails
         ]);
@@ -100,7 +98,7 @@ export function AthleteHome() {
           sessions: (sessions.data ?? []) as Session[], records: best.slice(0, 4),
           programs: assigns.map((a) => ({ ...a, workouts: ((pws.data ?? []) as (PlanWorkout & { plan_id: string })[]).filter((w) => w.plan_id === a.plan_id).sort(byProgramOrder),
             linked: ((linked.data ?? []) as (Linked & { assignment_id: string })[]).filter((l) => l.assignment_id === a.id) })) as Program[],
-          readiness: (ready.data as Today | null) ?? null, checkinSent: sent, meal: recipeOfDay(recipes),
+          checkinSent: sent, meal: recipeOfDay(recipes),
           done: (done.data ?? []).map((w) => {
             const s = new Date(w.started_at ?? w.scheduled_at ?? Date.now());
             const min = w.started_at && w.ended_at ? Math.round((new Date(w.ended_at).getTime() - s.getTime()) / 60e3) : w.planned_minutes;
@@ -197,17 +195,12 @@ export function AthleteHome() {
         {skipBtn(() => { const fp = firstProg, w = fp.next!; skip(w.title, () => skipProgramWorkout(fp.p, w, fp.by.get(w.id))); })}
       </span>,
     }] : []),
-    ...(!d.readiness ? [{
-      key: 'ready', when: '30 s', title: 'How do you feel today?', meta: 'Sleep, energy, soreness: get advice for your training', bar: 'bg-turf',
-      action: <a href="#recovery" className="btn border border-ground/30 text-ground hover:bg-ground/10">Fill in</a>,
-    }] : []),
     ...(coach && !d.checkinSent ? [{
       key: 'checkin', when: 'This week', title: 'Weekly check-in', meta: `${d.coaches[0].name} reads it to adjust your training`, bar: 'bg-ember',
       action: <button onClick={() => { setCheckin(true); setTimeout(() => document.getElementById('checkin')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
         className="btn border border-ground/30 text-ground hover:bg-ground/10">Fill in</button>,
     }] : []),
   ];
-  const score = d.readiness ? readinessScore(d.readiness) : null;
 
   return (
     <>
@@ -219,7 +212,7 @@ export function AthleteHome() {
       <section aria-labelledby="h-today" className="mt-6 rounded-lg bg-ink p-5 text-ground sm:p-7">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="h-today" className="text-[clamp(28px,3vw,36px)]">Today</h2>
-          {score != null && <a href="#recovery" className="rounded-sm bg-volt px-2 py-1 text-sm font-semibold text-volt-ink">Readiness {score}/100</a>}
+          <ReadinessBadge athleteId={d.me} />
         </div>
         {todos.length ? (
           <ul className="mt-4 divide-y divide-ground/15">
@@ -287,7 +280,7 @@ export function AthleteHome() {
             </section>
           )}
 
-          <Recovery athleteId={d.me} today={d.readiness} done={d.done} />
+          <Recovery athleteId={d.me} done={d.done} />
           <MyPasses athleteId={d.me} />
 
           {d.noProfile && (
@@ -512,4 +505,11 @@ function CheckIn({ link, athlete, coach, open, onOpen }: { link: string; athlete
       <button className="btn btn-primary w-full">Send check-in</button>
     </form>
   );
+}
+
+/** The readiness score from the watch next to the greeting; nothing without watch data. */
+function ReadinessBadge({ athleteId }: { athleteId: string }) {
+  const { r } = useWatchReadiness(athleteId);
+  if (!r) return null;
+  return <a href="#recovery" className="rounded-sm bg-volt px-2 py-1 text-sm font-semibold text-volt-ink">Readiness {r.score}/100</a>;
 }
