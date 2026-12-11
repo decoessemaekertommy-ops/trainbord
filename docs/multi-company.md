@@ -33,3 +33,18 @@ Rollback: `supabase/rollback/20261211120000_companies_down.sql`; tested by runni
 A copy of every touched table taken right before the migration is in schema `backup_20261211`.
 
 Known follow-ups: class bookings and passes work company-wide; group-class notifications still go to the class's coach.
+
+## Phase 2: joining with a link or code (migration 20261211130000_invite_codes.sql, applied 11 Dec 2026)
+
+- `company_members.coach_code`: a coach's fixed code (e.g. `TOMMYDEC-W8ZV`), shared as the link `/join?c=CODE`.
+  `renew_coach_code(company)` makes a new one; the old one stops at once.
+- `invite_codes`: invite links for one person or a campaign: optional end date (`expires_at`) and number of uses
+  (`max_uses`), withdraw with `revoked_at`. Only a SHA-256 hash and the last 4 characters are stored; the code is
+  shown once by `create_invite_code(company, label, days, uses)`. Coaches can select every column but the hash.
+- `redeem_code(code)`: checks the code, makes or reopens the person's client profile at that company, links the coach
+  (referring and guiding), counts the use, logs the try in `code_redemptions` and notifies the coach.
+  Ten wrong tries an hour per account, then it refuses. A coach cannot join their own company as a client.
+- Screens: `/join` (link or typed code, sign-up or sign-in on the way), Athletes → Invite clients, Settings → Gyms &
+  coaches. A link opened before sign-up is used right after the first sign-in (layout).
+
+Tests: `tests/sql/99o_codes.sql` (brief scenarios 1, 2, 5, 6, 11).
