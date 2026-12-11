@@ -6,8 +6,11 @@ import { supabase, userId } from '@/lib/supabase';
 
 type Planned = { id: string; scheduled_at: string } | null;
 
+const TITLE = { intake: 'Intake', review: 'Follow-up review', nutrition: 'Nutrition talk' } as const;
+const SHORT = { intake: 'Intake', review: 'Review', nutrition: 'Nutrition talk' } as const;
+
 export function PlanReview({ athleteId, name, date, kind = 'review', dark = false, onPlanned }: {
-  athleteId: string; name: string; date: string; kind?: 'intake' | 'review'; dark?: boolean; onPlanned?: () => void;
+  athleteId: string; name: string; date: string; kind?: 'intake' | 'review' | 'nutrition'; dark?: boolean; onPlanned?: () => void;
 }) {
   const [planned, setPlanned] = useState<Planned | undefined>(undefined);
   const [time, setTime] = useState('18:00');
@@ -28,8 +31,8 @@ export function PlanReview({ athleteId, name, date, kind = 'review', dark = fals
     if (Number.isNaN(at.getTime()) || at.getTime() < Date.now()) return setError('Choose a moment in the future.');
     setBusy(true); setError('');
     const { error } = await supabase.from('workouts').insert({
-      athlete_id: athleteId, coach_id: await userId(), title: kind === 'intake' ? 'Intake' : 'Follow-up review', kind: 'other', format: 'pt',
-      purpose: kind, scheduled_at: at.toISOString(), planned_minutes: kind === 'intake' ? 60 : 45, source: 'coach',
+      athlete_id: athleteId, coach_id: await userId(), title: TITLE[kind], kind: 'other', format: 'pt',
+      purpose: kind, scheduled_at: at.toISOString(), planned_minutes: kind === 'review' ? 45 : 60, source: 'coach',
     });
     setBusy(false);
     if (error) return setError('It could not be planned. Try again.');
@@ -39,7 +42,7 @@ export function PlanReview({ athleteId, name, date, kind = 'review', dark = fals
   const muted = dark ? 'text-ground/75' : 'text-muted';
   if (planned === undefined) return null;
   if (planned) return (
-    <p className="text-sm">{kind === 'intake' ? 'Intake' : 'Review'} with {name} planned on{' '}
+    <p className="text-sm">{SHORT[kind]} with {name} planned on{' '}
       <b>{new Date(planned.scheduled_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b>.
       <span className={muted}> Move it in the calendar.</span></p>
   );

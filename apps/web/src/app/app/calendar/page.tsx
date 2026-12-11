@@ -12,6 +12,7 @@ import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, ses
 import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
 import { readCache, writeCache } from '@/lib/cache';
+import { TALK } from '@/lib/talks';
 import { supabase, userId } from '@/lib/supabase';
 
 // Same agenda as the original Trainbord app: 24-hour week grid that opens around the current hour,
@@ -24,7 +25,7 @@ import { supabase, userId } from '@/lib/supabase';
 
 type Athlete = { first_name: string; last_name: string; phone: string; email: string };
 type Session = {
-  id: string; athlete_id: string; plan_workout_id: string | null; group_id: string | null; format: string; purpose: 'intake' | 'review' | null; title: string; kind: Kind; status: string; scheduled_at: string;
+  id: string; athlete_id: string; plan_workout_id: string | null; group_id: string | null; format: string; purpose: 'intake' | 'review' | 'nutrition' | null; title: string; kind: Kind; status: string; scheduled_at: string;
   ended_at: string | null; started_at: string | null; planned_minutes: number;
   athletes: Athlete | null; workout_exercises: { exercise_name: string; position: number }[];
   plan_workouts: { week: number; day: number | null; title: string; plans: { title: string; duration_weeks: number | null } | null } | null;
@@ -590,7 +591,7 @@ function PlanDialog({ at, athletes, programs, onClose, onDone }: { at: string; a
   const [pending, setPending] = useState(false);
   const [minutes, setMinutes] = useState(60);
   const [format, setFormat] = useState<Format>('pt');
-  const [purpose, setPurpose] = useState<'' | 'intake' | 'review'>('');   // a PT slot can be an intake or a review talk
+  const [purpose, setPurpose] = useState<'' | 'intake' | 'review' | 'nutrition'>('');   // a PT slot can be an intake or a review talk
   const [picked, setPicked] = useState<string[]>([]);
   const [day, setDay] = useState(date);
   const many = format !== 'pt';
@@ -626,7 +627,7 @@ function PlanDialog({ at, athletes, programs, onClose, onDone }: { at: string; a
     const when = new Date(`${day}T${form.get('time') || '09:00'}`);
     const talk = format === 'pt' && purpose ? purpose : null;
     const tpl = talk ? undefined : templates.find((t) => t.id === tplId);
-    const title = String(form.get('title') ?? '').trim() || (talk === 'intake' ? 'Intake' : talk === 'review' ? 'Follow-up review' : '') || tpl?.title || formatLabel(format);
+    const title = String(form.get('title') ?? '').trim() || (talk ? TALK[talk].title : '') || tpl?.title || formatLabel(format);
     const group = many ? crypto.randomUUID() : null;
     const me = await userId();
     setPending(true); setError('');
@@ -696,12 +697,12 @@ function PlanDialog({ at, athletes, programs, onClose, onDone }: { at: string; a
             <fieldset className="sm:col-span-2">
               <legend className="mb-1.5 text-sm">What kind of session</legend>
               <div className="flex flex-wrap gap-2">
-                {([['', 'Training'], ['intake', 'Intake'], ['review', 'Follow-up review']] as const).map(([v, l]) => (
-                  <button key={v} type="button" aria-pressed={purpose === v} onClick={() => { setPurpose(v); if (v) setMinutes(v === 'intake' ? 60 : 45); }}
+                {([['', 'Training'], ['intake', 'Intake'], ['review', 'Follow-up review'], ['nutrition', 'Nutrition talk']] as const).map(([v, l]) => (
+                  <button key={v} type="button" aria-pressed={purpose === v} onClick={() => { setPurpose(v); if (v) setMinutes(v === 'review' ? 45 : 60); }}
                     className="btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
                 ))}
               </div>
-              {purpose && <p className="mt-1.5 text-sm text-muted">{purpose === 'intake' ? 'Goal, background, health and agreements. Open the session afterwards to fill in the intake.' : 'Look back, retest and set the next goals. Open the session to fill in the review.'}</p>}
+              {purpose && <p className="mt-1.5 text-sm text-muted">{TALK[purpose].coach} Open the session to fill in the form.</p>}
             </fieldset>
           )}
           {(format === 'group' || format === 'spinning' || format === 'swissjump') && (
@@ -883,10 +884,8 @@ function SessionDialog({ u, coach, onClose, onChanged }: { u: Unit; coach: boole
       )}
       {s.purpose ? (
         <>
-          <p className="mt-3 text-sm">{s.purpose === 'intake'
-            ? (coach ? 'Intake talk: goal, background, health, life around training and what you agree.' : 'A first talk with your coach about your goal, your background and your health. Wear sports clothes: there may be a few short tests.')
-            : (coach ? 'Follow-up review: look back, retest and set the next goals.' : 'A follow-up with your coach: how it went, a few retests, and the plan for the next weeks.')}</p>
-          {coach && <Link href={`/app/athletes/assess?athlete=${s.athlete_id}&w=${s.id}&kind=${s.purpose}`} className="btn btn-primary mt-5 w-full">{s.purpose === 'intake' ? 'Fill in the intake' : 'Fill in the review'}</Link>}
+          <p className="mt-3 text-sm">{coach ? TALK[s.purpose].coach : TALK[s.purpose].athlete}</p>
+          {coach && <Link href={`/app/athletes/assess?athlete=${s.athlete_id}&w=${s.id}&kind=${s.purpose}`} className="btn btn-primary mt-5 w-full">{TALK[s.purpose].fill}</Link>}
         </>
       ) : <>
       {ex.length ? (

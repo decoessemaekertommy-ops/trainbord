@@ -1,7 +1,7 @@
 'use client';
 // The intake or a follow-up review, filled in by the coach about one client, during or after the conversation.
 // Saves as you go; at the end the next review date is set and can be planned in the calendar right away.
-import { FORM, KIND_LABEL, type Field, type Kind, answered, nextReview } from '@trainbord/core/assessment';
+import { FORM, KIND_LABEL, type Field, type Kind, answered, nextReview, track } from '@trainbord/core/assessment';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -11,7 +11,7 @@ import { isoDay } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
 
 type A = Record<string, string | number>;
-type Loaded = { athlete: string; name: string; id: string | null; kind: Kind; held_on: string; next_review: string; answers: A; prev: { held_on: string; answers: A; kind: Kind }[]; screening: Screening; workout: string | null };
+type Loaded = { athlete: string; name: string; id: string | null; kind: Kind; held_on: string; next_review: string; answers: A; prev: { id: string; held_on: string; answers: A; kind: Kind }[]; screening: Screening; workout: string | null };
 
 export default function Page() {
   return <Suspense fallback={<p className="text-muted">Loading…</p>}><Assess /></Suspense>;
@@ -44,7 +44,8 @@ function Assess() {
       const list = (all.data ?? []) as { id: string; kind: Kind; held_on: string; next_review: string | null; answers: A; workout_id: string | null }[];
       const workout = q.get('w');
       const open = q.get('a') ? list.find((x) => x.id === q.get('a')) : workout ? list.find((x) => x.workout_id === workout) : undefined;
-      const kind: Kind = open?.kind ?? (q.get('kind') === 'review' || (q.get('kind') !== 'intake' && list.some((x) => x.kind === 'intake')) ? 'review' : 'intake');
+      const asked = q.get('kind');
+      const kind: Kind = open?.kind ?? (asked === 'nutrition' ? 'nutrition' : asked === 'review' || (asked !== 'intake' && list.some((x) => x.kind === 'intake')) ? 'review' : 'intake');
       const today = isoDay(new Date());
       if (!live) return;
       setD({
@@ -80,7 +81,8 @@ function Assess() {
   const set = (key: string, v: string | number) => change({ answers: { ...d.answers, [key]: v } });
   const prog = answered(d.kind, d.answers);
   const intake = d.prev.find((x) => x.kind === 'intake');
-  const last = d.prev[0];
+  const last = d.prev.find((x) => track(x.kind) === 'training');
+  const lastFood = d.prev.find((x) => x.kind === 'nutrition');
 
   return (
     <article className="max-w-[820px] pb-24">
@@ -94,9 +96,9 @@ function Assess() {
       <div className="mt-6 flex flex-wrap items-end gap-4">
         <label className="text-sm"><span className="mb-1 block font-semibold">Date</span>
           <input type="date" value={d.held_on} onChange={(e) => change({ held_on: e.target.value, next_review: nextReview(d.kind, e.target.value) })} className="field" /></label>
-        {!d.id && !d.prev.length && (
+        {!d.id && (
           <fieldset className="text-sm"><legend className="mb-1 font-semibold">Kind</legend>
-            <div className="flex gap-2">{(['intake', 'review'] as Kind[]).map((k) => (
+            <div className="flex flex-wrap gap-2">{(['intake', 'review', 'nutrition'] as Kind[]).map((k) => (
               <button key={k} type="button" aria-pressed={d.kind === k} onClick={() => setD({ ...d, kind: k, next_review: nextReview(k, d.held_on) })}
                 className="btn btn-quiet min-h-10 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{KIND_LABEL[k]}</button>
             ))}</div>
@@ -104,6 +106,14 @@ function Assess() {
         )}
       </div>
 
+      {d.kind === 'nutrition' && lastFood && (
+        <aside className="mt-6 rounded-lg border border-line bg-surface p-4 text-sm">
+          <p className="font-semibold">Last nutrition talk ({short(lastFood.held_on)})</p>
+          {lastFood.answers.habits && <p className="mt-1"><span className="text-muted">Agreed:</span> {String(lastFood.answers.habits)}</p>}
+          {lastFood.answers.followup && <p><span className="text-muted">To check:</span> {String(lastFood.answers.followup)}</p>}
+          <p className="mt-2"><Link href={`/app/athletes/assess?id=${link}&a=${lastFood.id}`} className="underline underline-offset-4">Open it</Link></p>
+        </aside>
+      )}
       {d.kind === 'review' && (intake || last) && (
         <aside className="mt-6 rounded-lg border border-line bg-surface p-4 text-sm">
           <p className="font-semibold">To compare with</p>
@@ -130,12 +140,12 @@ function Assess() {
       ))}
 
       <section className="mt-12 rounded-lg bg-ink p-5 text-ground sm:p-7" aria-labelledby="h-next">
-        <h2 id="h-next" className="text-[26px]">Next review</h2>
-        <p className="mt-1 text-sm text-ground/75">{d.kind === 'intake' ? 'The first review comes 4 weeks after the intake: early enough to adjust while habits form.' : 'Every 6 weeks: one training block, then retest and set the next goals.'} Change the date if it suits better.</p>
+        <h2 id="h-next" className="text-[26px]">{d.kind === 'nutrition' ? 'Next nutrition check' : 'Next review'}</h2>
+        <p className="mt-1 text-sm text-ground/75">{d.kind === 'intake' ? 'The first review comes 4 weeks after the intake: early enough to adjust while habits form.' : d.kind === 'nutrition' ? 'After 4 weeks: long enough to try the new habits, short enough to adjust.' : 'Every 6 weeks: one training block, then retest and set the next goals.'} Change the date if it suits better.</p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <label className="text-sm"><span className="mb-1 block font-semibold">Date</span>
             <input type="date" value={d.next_review} onChange={(e) => change({ next_review: e.target.value })} className="field text-ink" /></label>
-          <PlanReview key={d.next_review} athleteId={d.athlete} name={d.name.split(" ")[0]} date={d.next_review} dark />
+          <PlanReview key={d.next_review} athleteId={d.athlete} name={d.name.split(" ")[0]} date={d.next_review} kind={d.kind === 'nutrition' ? 'nutrition' : 'review'} dark />
         </div>
         <button className="btn btn-volt mt-6" onClick={async () => { window.clearTimeout(timer.current); if (await save(d)) router.push(`/app/athletes/view?id=${link}`); }}>Done</button>
       </section>

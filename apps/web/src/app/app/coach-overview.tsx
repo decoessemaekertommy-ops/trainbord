@@ -24,6 +24,7 @@ type Row = {
   screenYes: boolean;
   videos: number;   // technique videos waiting for feedback
   review: 'none' | 'due' | null;   // no intake yet, or a follow-up review due and not planned
+  food: boolean;   // the nutrition check agreed at the last nutrition talk is due and not planned
   pass: string | null;   // a pass almost used up or ending   // health check with a yes and no doctor's OK yet
   checkIn: boolean;
   last: string | null;                                       // iso time of the last completed session
@@ -73,7 +74,7 @@ export function CoachOverview() {
       const [skips, prs, assess, talks] = await Promise.all([
         supabase.from('workouts').select('athlete_id').in('athlete_id', ids).eq('status', 'skipped').gte('scheduled_at', since),
         supabase.from('personal_records').select('athlete_id, exercise_name').in('athlete_id', ids).gte('achieved_at', since),
-        supabase.from('coach_assessments').select('athlete_id, next_review, held_on').in('athlete_id', ids).order('held_on', { ascending: false }),
+        supabase.from('coach_assessments').select('athlete_id, kind, next_review, held_on').in('athlete_id', ids).order('held_on', { ascending: false }),
         supabase.from('workouts').select('athlete_id, purpose').in('athlete_id', ids).not('purpose', 'is', null).eq('status', 'planned').gte('scheduled_at', new Date(Date.now() - 864e5).toISOString()),
       ]);
       const todayKey = isoDay(new Date());
@@ -109,10 +110,14 @@ export function CoachOverview() {
           },
           days: days.map((d) => ({ day: d, score: watchReadiness(mine.find((m) => m.day === d) ?? null, mine)?.score ?? null })),
           review: (() => {
-            const latest = (assess.data ?? []).find((x) => x.athlete_id === a.athlete);
-            const planned = (talks.data ?? []).some((x) => x.athlete_id === a.athlete);
+            const latest = (assess.data ?? []).find((x) => x.athlete_id === a.athlete && x.kind !== 'nutrition');
+            const planned = (talks.data ?? []).some((x) => x.athlete_id === a.athlete && x.purpose !== 'nutrition');
             if (!latest) return planned ? null : 'none';
             return reviewDue(latest.next_review, todayKey, planned) ? 'due' : null;
+          })(),
+          food: (() => {
+            const last = (assess.data ?? []).find((x) => x.athlete_id === a.athlete && x.kind === 'nutrition');
+            return !!last && reviewDue(last.next_review, todayKey, (talks.data ?? []).some((x) => x.athlete_id === a.athlete && x.purpose === 'nutrition'));
           })(),
           program, fb, screenYes: (screens.data ?? []).some((x) => x.athlete_id === a.athlete), videos: (vids.data ?? []).filter((x) => x.athlete_id === a.athlete).length, pass: passFlag((passes.data ?? []).filter((x) => x.athlete_id === a.athlete)), checkIn: checked.has(a.link), last: last ? (last.ended_at ?? last.scheduled_at) : null,
           watch: (watch.data ?? []).find((h) => h.athlete_id === a.athlete) ?? null,
@@ -157,6 +162,9 @@ export function CoachOverview() {
                 <div>
                   <Link href={`/app/athletes/view?id=${r.link}`} className="font-semibold underline-offset-4 hover:underline">{r.name}</Link>
                   {flags.length > 0 && <p className="text-sm font-semibold text-danger">{flags.join(', ')}</p>}
+                  {r.food && !r.review && (
+                    <Link href={`/app/athletes/assess?id=${r.link}&kind=nutrition`} className="mt-1 inline-block text-sm underline underline-offset-4">Start the nutrition talk</Link>
+                  )}
                   {r.review && (
                     <Link href={`/app/athletes/assess?id=${r.link}&kind=${r.review === 'none' ? 'intake' : 'review'}`} className="mt-1 inline-block text-sm underline underline-offset-4">
                       {r.review === 'none' ? 'Fill in the intake' : 'Start the review'}
@@ -223,6 +231,7 @@ function flagsOf(r: Row): string[] {
     r.screenYes && 'Health check: a yes, no doctor\u2019s OK yet',
     r.review === 'due' && 'Follow-up review due: plan it',
     r.review === 'none' && 'No intake yet',
+    r.food && 'Nutrition check due',
     r.videos > 0 && `${r.videos} technique video${r.videos === 1 ? '' : 's'} to watch`,
     r.pass,
     r.fb.pain && `Pain: ${r.fb.pain.area.toLowerCase()} ${r.fb.pain.level}/10`,

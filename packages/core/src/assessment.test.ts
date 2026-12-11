@@ -16,9 +16,13 @@ test('a review is due from 3 days before, unless one is already planned', () => 
 });
 
 test('every question has its own key', () => {
-  for (const kind of ['intake', 'review'] as const) {
+  for (const kind of ['intake', 'review', 'nutrition'] as const) {
     const keys = FORM[kind].flatMap((s) => s.fields.map((f) => f.key));
     assert.equal(new Set(keys).size, keys.length, kind);
   }
   assert.deepEqual(answered('review', { progress: 4, plan: '  ', hard: 'Time' }), { done: 2, total: 9 });
+});
+
+test('a nutrition talk is followed up after 4 weeks', () => {
+  assert.equal(nextReview('nutrition', '2026-12-11'), '2027-01-08');
 });

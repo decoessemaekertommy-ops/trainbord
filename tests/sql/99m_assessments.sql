@@ -32,7 +32,13 @@ insert into coach_assessments (athlete_id, kind, workout_id, answers, next_revie
   values (:'aid', 'intake', 'cae0a000-0000-0000-0000-000000000001', '{"goal":"Run 10 km","pain":"left knee"}', current_date + 28);
 select pg_temp.ok((select answers->>'goal' from coach_assessments where athlete_id = :'aid') = 'Run 10 km', 'the coach keeps the intake');
 select pg_temp.fails(format($$insert into coach_assessments (athlete_id, kind) values (%L, 'retro')$$, :'aid'), 'only intake or review');
-select pg_temp.fails(format($$insert into workouts (athlete_id, coach_id, title, purpose, scheduled_at) values (%L, 'cae00000-0000-0000-0000-000000000001', 'x', 'party', now())$$, :'aid'), 'only intake or review sessions');
+select pg_temp.fails(format($$insert into workouts (athlete_id, coach_id, title, purpose, scheduled_at) values (%L, 'cae00000-0000-0000-0000-000000000001', 'x', 'party', now())$$, :'aid'), 'only intake, review or nutrition sessions');
+
+-- a nutrition talk is a session and a form of its own
+insert into workouts (athlete_id, coach_id, title, kind, format, purpose, scheduled_at, source)
+  values (:'aid', 'cae00000-0000-0000-0000-000000000001', 'Nutrition talk', 'other', 'pt', 'nutrition', now() + interval '2 days', 'coach');
+insert into coach_assessments (athlete_id, kind, answers) values (:'aid', 'nutrition', '{"change":"more breakfast"}');
+select pg_temp.ok((select count(*) from coach_assessments where kind = 'nutrition') = 1, 'a nutrition talk is kept');
 
 -- the athlete sees the session in the calendar, not the coach's notes
 select pg_temp.act('cae00000-0000-0000-0000-000000000002');

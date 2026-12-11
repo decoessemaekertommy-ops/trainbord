@@ -1,7 +1,7 @@
 // The intake and the follow-up reviews a coach fills in about a client: the questions, and when the next review is.
 // Answers are stored as { key: value }; the questions can grow without a database change.
 
-export type Kind = 'intake' | 'review';
+export type Kind = 'intake' | 'review' | 'nutrition';
 export type Field =
   | { key: string; label: string; type: 'text'; hint?: string; rows?: number }
   | { key: string; label: string; type: 'choice'; options: string[]; hint?: string }
@@ -66,11 +66,44 @@ export const REVIEW: Section[] = [
   ] },
 ];
 
-export const FORM: Record<Kind, Section[]> = { intake: INTAKE, review: REVIEW };
-export const KIND_LABEL: Record<Kind, string> = { intake: 'Intake', review: 'Follow-up review' };
+export const NUTRITION: Section[] = [
+  { title: 'Goal', intro: 'Advice stays at the level of habits. Medical conditions, allergies with risk, signs of disordered eating or big weight changes: refer to a dietitian or doctor.', fields: [
+    { key: 'goal', label: 'What do they want from their eating?', type: 'choice', options: ['More energy', 'Better performance', 'Lose weight', 'Gain muscle', 'Eat healthier', 'Other'] },
+    { key: 'change', label: 'In their words: what should change?', type: 'text', rows: 2 },
+  ] },
+  { title: 'A normal day now', fields: [
+    { key: 'day', label: 'What do they eat on a normal day?', type: 'text', rows: 5, hint: 'Breakfast, lunch, dinner, snacks, and when.' },
+    { key: 'meals', label: 'Meals a day', type: 'choice', options: ['1–2', '3', '4–5', '6+'] },
+    { key: 'drinks', label: 'Drinks', type: 'text', rows: 2, hint: 'Water, coffee, soft drinks, alcohol.' },
+    { key: 'training', label: 'Eating around training', type: 'text', rows: 2, hint: 'Before, during, after. Train on an empty stomach?' },
+  ] },
+  { title: 'Habits', fields: [
+    { key: 'cooking', label: 'Time and skill to cook', type: 'scale', low: 'Little', high: 'A lot' },
+    { key: 'hunger', label: 'Hunger and energy during the day', type: 'scale', low: 'Low', high: 'Good' },
+    { key: 'hard', label: 'Hard moments', type: 'text', rows: 2, hint: 'Evenings, weekends, work, eating out, stress.' },
+  ] },
+  { title: 'Needs', fields: [
+    { key: 'diet', label: 'Diet choices', type: 'text', rows: 1, hint: 'Vegetarian, vegan, halal, no pork…' },
+    { key: 'allergies', label: 'Allergies or intolerances', type: 'text', rows: 1 },
+    { key: 'refer', label: 'Dietitian or doctor', type: 'choice', options: ['Not needed', 'Advised to go', 'Already followed by one'] },
+  ] },
+  { title: 'Advice', intro: 'One to three small changes they can keep up beat a full plan they drop after a week.', fields: [
+    { key: 'habits', label: 'The changes we agreed', type: 'text', hint: 'For example: protein at breakfast, a bottle of water at work, a snack 1–2 h before training.' },
+    { key: 'tips', label: 'Tips, recipes, shopping list', type: 'text', rows: 2 },
+    { key: 'followup', label: 'What we check next time', type: 'text', rows: 2 },
+  ] },
+];
 
-/** Weeks to the next review: 4 after the intake (adjust early, while habits form), then every 6 (one training block). */
-export const REVIEW_WEEKS: Record<Kind, number> = { intake: 4, review: 6 };
+export const FORM: Record<Kind, Section[]> = { intake: INTAKE, review: REVIEW, nutrition: NUTRITION };
+export const KIND_LABEL: Record<Kind, string> = { intake: 'Intake', review: 'Follow-up review', nutrition: 'Nutrition talk' };
+
+/**
+ * Weeks to the next talk: 4 after the intake (adjust early, while habits form), then every 6 (one training block).
+ * A nutrition talk is followed up after 4 weeks: long enough to try the new habits.
+ */
+export const REVIEW_WEEKS: Record<Kind, number> = { intake: 4, review: 6, nutrition: 4 };
+/** The training follow-up (intake, reviews) and the nutrition follow-up run on their own schedules. */
+export const track = (k: Kind): 'training' | 'nutrition' => (k === 'nutrition' ? 'nutrition' : 'training');
 
 export function nextReview(kind: Kind, heldOn: string): string {
   const d = new Date(`${heldOn}T12:00:00Z`);

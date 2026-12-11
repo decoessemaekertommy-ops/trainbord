@@ -7,6 +7,7 @@ import { type LastTime, type Suggestion, describeLast, suggestLoad } from '@trai
 import { type Target, prescription, sections } from '@trainbord/core/workout';
 import { type Kind, formatLabel, fullName, kindBorder, kinds } from '@/lib/data';
 import { useRole } from '@/lib/role';
+import { TALK } from '@/lib/talks';
 import { supabase } from '@/lib/supabase';
 import { SessionFeedback } from '@/components/session-feedback';
 import { TestResultField } from '@/components/test-results';
@@ -26,7 +27,7 @@ type Ex = { id: string; position: number; exercise_name: string; notes: string; 
 type Help = { sug: Suggestion | null; last: string };
 type Person = { first_name: string; last_name: string };
 type W = {
-  id: string; athlete_id: string; plan_workout_id: string | null; purpose: 'intake' | 'review' | null; title: string; kind: Kind; format: string; status: string; scheduled_at: string | null; started_at: string | null; planned_minutes: number;
+  id: string; athlete_id: string; plan_workout_id: string | null; purpose: 'intake' | 'review' | 'nutrition' | null; title: string; kind: Kind; format: string; status: string; scheduled_at: string | null; started_at: string | null; planned_minutes: number;
   group_id: string | null; notes: string; coach_feedback: string; athletes: Person | null; workout_exercises: Ex[];
   rpe: number | null; feeling: number | null; pain_area: string; pain_level: number | null;
   plan_workouts: { plan_id: string; week: number; day: number | null; title: string; notes: string; plans: { title: string; duration_weeks: number | null } | null } | null;
@@ -156,9 +157,8 @@ function Workout() {
         <h1 className="mt-2 text-[clamp(2.25rem,6vw,3.75rem)] uppercase">{w.title}</h1>
         {w.purpose && (
           <div className="mt-4 rounded-md border border-line bg-surface p-4">
-            <p>{w.purpose === 'intake' ? (coach ? 'Intake talk: goal, background, health, life around training and what you agree.' : 'A first talk with your coach about your goal, background and health. Wear sports clothes: there may be a few short tests.')
-              : (coach ? 'Follow-up review: look back, retest and set the next goals.' : 'A follow-up with your coach: how it went, a few retests and the plan for the next weeks.')}</p>
-            {coach && <Link href={`/app/athletes/assess?athlete=${w.athlete_id}&w=${w.id}&kind=${w.purpose}`} className="btn btn-primary mt-3">{w.purpose === 'intake' ? 'Fill in the intake' : 'Fill in the review'}</Link>}
+            <p>{coach ? TALK[w.purpose].coach : TALK[w.purpose].athlete}</p>
+            {coach && <Link href={`/app/athletes/assess?athlete=${w.athlete_id}&w=${w.id}&kind=${w.purpose}`} className="btn btn-primary mt-3">{TALK[w.purpose].fill}</Link>}
           </div>
         )}
         {(w.kind === 'run' || mentionsZones(w.title) || mentionsZones(pw?.notes) || ex.some((e) => mentionsZones(e.notes) || mentionsZones(e.exercise_name))) && (
