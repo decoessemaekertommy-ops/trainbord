@@ -48,3 +48,14 @@ Known follow-ups: class bookings and passes work company-wide; group-class notif
   coaches. A link opened before sign-up is used right after the first sign-in (layout).
 
 Tests: `tests/sql/99o_codes.sql` (brief scenarios 1, 2, 5, 6, 11).
+
+## Phase 3: intake per company
+
+Migration `20261211140000_company_intake.sql`, tests in `tests/sql/99p_intake.sql`.
+
+- `intake_templates` (one per company, with an intro), `intake_questions`, `intake_responses` (one answer per company, client and question).
+- Base questions (`coach_id` null) are managed by the admins of the company; every coach can add extra questions, which only go to the clients they follow. Questions are switched off, never deleted, so given answers stay readable.
+- A new company gets 16 standard questions (goal, health check based on PAR-Q, life around training). Old health screenings were moved into answers.
+- `intake_status(company, athlete)` gives total, answered and needed questions still open.
+- Screens: after joining via a code the client lands on `/app/intake?company=…` (sport profile, then the questions of that company); a home card reminds them while needed questions are open; coaches see the answers on the client page (health "yes" in red) and manage the questions at `/app/intake-questions`.
+- Answers of one company are never visible to another company (RLS, tested).
