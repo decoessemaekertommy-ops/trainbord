@@ -110,7 +110,7 @@ function Calendar() {
   const [planAt, setPlanAt] = useState<string | null>(null);   // 'YYYY-MM-DDTHH:MM' when the plan dialog is open
   const [open, setOpen] = useState<Unit | null>(null);
   // a planned session being dragged to another moment: mouse (move a few pixels) or finger (hold, then move)
-  const drag = useRef<{ u: Unit; grabPx: number; x: number; y: number; active: boolean; timer: number; touch: boolean } | null>(null);
+  const drag = useRef<{ u?: Unit; t?: Todo; key: string; len: number; grabPx: number; x: number; y: number; active: boolean; timer: number; touch: boolean } | null>(null);
   const [ghost, setGhost] = useState<{ key: string; day: string; mins: number; len: number } | null>(null);
   const ghostRef = useRef<typeof ghost>(null);
   const dragged = useRef(false);   // swallow the click that follows a drag
@@ -246,9 +246,10 @@ function Calendar() {
     return { total: ws.length, done: ws.filter((w) => by.get(w.id)?.status === 'completed').length, planned: ws.filter((w) => ['planned', 'in_progress'].includes(by.get(w.id)?.status ?? '')).length, skipped: ws.filter((w) => by.get(w.id)?.status === 'skipped').length };
   };
   const todoChip = (t: Todo) => (
-    <button key={t.pw.id} type="button" onClick={() => setPlanOwn({ at: `${t.day < today ? today : t.day}T18:00`, todo: t })}
-      aria-label={`Not planned yet: ${t.plan}, ${t.pw.title}. Choose when.`}
-      className={`block w-full rounded-md border border-dashed border-line px-2 py-1 text-left text-xs hover:border-ember ${kindBorder[t.pw.kind]}`}>
+    <button key={t.pw.id} type="button" onClick={() => { if (!dragged.current) setPlanOwn({ at: `${t.day < today ? today : t.day}T18:00`, todo: t }); }}
+      onPointerDown={(ev) => startDrag(ev, { t })} onContextMenu={(ev) => ev.preventDefault()}
+      aria-label={`Not planned yet: ${t.plan}, ${t.pw.title}. Choose when, or drag it onto an hour.`}
+      className={`block w-full cursor-grab select-none rounded-md border border-dashed border-line px-2 py-1 text-left text-xs [-webkit-touch-callout:none] hover:border-ember ${ghost?.key === `todo-${t.pw.id}` ? 'opacity-40' : ''} ${kindBorder[t.pw.kind]}`}>
       <b className="block truncate">{t.pw.title}</b><span className="block truncate text-muted">Week {t.pw.week} · Plan it</span>
     </button>
   );
@@ -366,16 +367,25 @@ function Calendar() {
     if (!col) return;
     const r = col.getBoundingClientRect();
     const mins = Math.max(0, Math.min(24 * 60 - 15, Math.round(((y - r.top - g.grabPx) / PX) * 60 / 15) * 15));
-    ghostRef.current = { key: g.u.key, day: col.dataset.day!, mins, len: g.u.s.planned_minutes || 60 };
+    ghostRef.current = { key: g.key, day: col.dataset.day!, mins, len: g.len };
     setGhost(ghostRef.current);
   }
-  function startDrag(ev: React.PointerEvent<HTMLButtonElement>, u: Unit) {
-    if (ev.button !== 0 || !canDrag(u)) return;
+  // a session to move, or (athlete) a program workout not planned yet, dragged from "To plan" onto an hour
+  function startDrag(ev: React.PointerEvent<HTMLButtonElement>, it: { u: Unit } | { t: Todo }) {
+    if (ev.button !== 0 || ('u' in it && !canDrag(it.u))) return;
     const touch = ev.pointerType !== 'mouse';
-    const grabPx = ev.clientY - ev.currentTarget.getBoundingClientRect().top;
-    const g = { u, grabPx, x: ev.clientX, y: ev.clientY, active: false, timer: 0, touch };
+    const grabPx = 'u' in it ? ev.clientY - ev.currentTarget.getBoundingClientRect().top : 8;
+    const g = { ...it, key: 'u' in it ? it.u.key : `todo-${it.t.pw.id}`, len: 'u' in it ? it.u.s.planned_minutes || 60 : it.t.pw.est_minutes || 60,
+      grabPx, x: ev.clientX, y: ev.clientY, active: false, timer: 0, touch };
     if (touch) g.timer = window.setTimeout(() => { g.active = true; try { navigator.vibrate?.(30); } catch {} aim(g.x, g.y); }, 350);
     drag.current = g;
+  }
+  async function planTodo(t: Todo, day: string, mins: number) {
+    const at = new Date(`${day}T00:00`); at.setMinutes(mins);
+    if (at.getTime() < now) return setMoved('A workout cannot be planned in the past.');
+    try { await planProgramWorkout(t.a, t.pw, at); } catch (e) { return setMoved((e as Error).message || 'This workout could not be planned. Try again.'); }
+    setMoved(`${t.pw.title} planned on ${longDay(at)} at ${hhmm(at.getTime())}.`);
+    reload();
   }
   async function moveTo(u: Unit, day: string, mins: number) {
     const at = new Date(`${day}T00:00`); at.setMinutes(mins);
@@ -409,7 +419,7 @@ function Calendar() {
       ghostRef.current = null;
       setGhost(null);
       if (g.active) { dragged.current = true; setTimeout(() => { dragged.current = false; }, 50); }
-      if (g.active && t) void moveTo(g.u, t.day, t.mins);
+      if (g.active && t) void (g.u ? moveTo(g.u, t.day, t.mins) : g.t && planTodo(g.t, t.day, t.mins));
     };
     const block = (ev: TouchEvent) => { if (drag.current?.active) ev.preventDefault(); };   // no scrolling while dragging
     window.addEventListener('pointermove', move);
@@ -425,7 +435,7 @@ function Calendar() {
     const s = e.u.s, label = who(e.u, coach);
     return (
       <button key={e.u.key} type="button" onClick={() => { if (!dragged.current) setOpen(e.u); }} style={style}
-        onPointerDown={grid ? (ev) => startDrag(ev, e.u) : undefined}
+        onPointerDown={grid ? (ev) => startDrag(ev, { u: e.u }) : undefined}
         onContextMenu={grid && canDrag(e.u) ? (ev) => ev.preventDefault() : undefined}
         aria-label={`${status(s.status)}: ${hhmm(e.st)} to ${hhmm(e.en)}, ${formatLabel(s.format)}, ${coach ? e.u.all.map((x) => fullName(x.athletes)).join(', ') + ', ' : ''}${s.title}`}
         className={`${grid ? 'absolute z-10 overflow-hidden' : 'block w-full'} rounded-md border-l-[3px] px-2 py-1 text-left text-xs transition hover:brightness-125 ${kindBorder[s.kind]} ${s.status === 'completed' ? 'opacity-60' : ''} ${ghost?.key === e.u.key ? 'opacity-40' : ''} ${grid && canDrag(e.u) ? 'cursor-grab select-none [-webkit-touch-callout:none]' : ''} ${openClass(e.u) ? 'border border-dashed bg-surface' : 'bg-raised'}`}>
@@ -462,7 +472,7 @@ function Calendar() {
         </label>
       )}
       <div className="md:hidden">{dayView(dayScroller)}</div>
-      <p className="mt-2 text-xs text-muted md:hidden">Hold a planned session, then slide it to another hour.</p>
+      <p className="mt-2 text-xs text-muted md:hidden">{coach ? 'Hold a planned session, then slide it to another hour.' : 'Hold a workout (also one to plan), then slide it to an hour.'}</p>
 
       {!coach && mine && mine.assigns.length > 0 && (
         <section className="mt-6 rounded-lg border border-line bg-surface p-5" aria-labelledby="h-prog">
@@ -483,7 +493,9 @@ function Calendar() {
                       <p className="text-sm">From earlier weeks, not planned yet:</p>
                       <div className="mt-1 flex flex-wrap gap-2">
                         {late.slice(0, 6).map((t) => (
-                          <button key={t.pw.id} onClick={() => setPlanOwn({ at: `${today}T18:00`, todo: t })} className="btn btn-quiet min-h-9 px-3 text-sm">
+                          <button key={t.pw.id} onClick={() => { if (!dragged.current) setPlanOwn({ at: `${today}T18:00`, todo: t }); }}
+                            onPointerDown={(ev) => startDrag(ev, { t })} onContextMenu={(ev) => ev.preventDefault()}
+                            className="btn btn-quiet min-h-9 cursor-grab select-none px-3 text-sm [-webkit-touch-callout:none]">
                             Week {t.pw.week} · {t.pw.title}
                           </button>
                         ))}
@@ -530,7 +542,7 @@ function Calendar() {
 
       <p className="mt-6 text-sm text-muted max-md:hidden">
         {coach ? 'Click an empty hour to plan a session there. Click a session to see it, or drag it to another day or hour (on a phone: hold it, then move). Dashed blocks are classes nobody booked yet.'
-          : 'Click an empty hour to plan a program workout there. Drag your own workouts to another day or hour (on a phone: hold one, then move). Your coach plans PT and duo sessions; book a class with Classes or by tapping a dashed block.'}
+          : 'Click an empty hour to plan a program workout there, or drag a workout from "To plan" onto an hour. Drag your own workouts to another day or hour (on a phone: hold one, then move). Your coach plans PT and duo sessions; book a class with Classes or by tapping a dashed block.'}
       </p>
       {moved && <p role="status" className="mt-2 text-sm">{moved}</p>}
 
