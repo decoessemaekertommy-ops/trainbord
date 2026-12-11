@@ -149,7 +149,7 @@ function JoinCompany({ code: fromLink }: { code: string }) {
       <p className="mt-4 text-muted">{state.j.joined
         ? `${state.j.coach || 'Your coach'} can now plan your training. First, a few questions so they know where you start.`
         : `You were already a client here; you are now also connected to ${state.j.coach || 'this coach'}.`}</p>
-      <Link href={state.j.joined ? '/app/intake' : '/app'} className="btn btn-primary mt-8 w-full">{state.j.joined ? 'Start the intake' : 'Open Trainbord'}</Link>
+      <Link href={state.j.joined ? `/app/intake?company=${state.j.company_id}` : '/app'} className="btn btn-primary mt-8 w-full">{state.j.joined ? 'Start the intake' : 'Open Trainbord'}</Link>
     </div>
   );
 

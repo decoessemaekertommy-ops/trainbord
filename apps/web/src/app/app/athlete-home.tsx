@@ -21,6 +21,7 @@ import { IntakeCard } from '@/components/intake-card';
 import { MyPasses } from '@/components/session-passes';
 import { CatchUp, type Missed } from '@/components/catch-up';
 import { QuickWorkout } from '@/components/quick-workout';
+import { IntakeReminder } from '@/components/intake-reminder';
 
 type Coach = { link: string; name: string };
 type Session = { id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number; status: string };
@@ -285,6 +286,7 @@ export function AthleteHome() {
 
           <Recovery athleteId={d.me} done={d.done} />
           <MyPasses athleteId={d.me} />
+          <IntakeReminder athleteId={d.me} />
 
           {d.noProfile && (
             <section className="rounded-lg border border-line bg-surface p-5">

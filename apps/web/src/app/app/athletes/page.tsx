@@ -36,7 +36,10 @@ export default function AthletesPage() {
   return (
     <>
       <title>Athletes · Trainbord</title>
-      <h1 className="text-[clamp(40px,5vw,56px)]">Athletes</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-4">
+        <h1 className="text-[clamp(40px,5vw,56px)]">Athletes</h1>
+        <Link href="/app/intake-questions" className="text-sm font-semibold underline underline-offset-4">Intake questions</Link>
+      </div>
       <div className="mt-8"><InviteClients /></div>
       <div className="mt-8"><AddAthlete onAdded={() => setV((x) => x + 1)} /></div>
       {error ? (

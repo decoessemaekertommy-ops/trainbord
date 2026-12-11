@@ -404,6 +404,24 @@ export type Database = {
         Update: { id?: string; company_id?: string; athlete_id?: string; referred_by?: string | null; status?: string; started_on?: string; ended_at?: string | null; created_at?: string; updated_at?: string }
         Relationships: []
       }
+      intake_templates: {
+        Row: { id: string; company_id: string; name: string; intro: string; created_at: string; updated_at: string }
+        Insert: { id?: string; company_id: string; name?: string; intro?: string; created_at?: string; updated_at?: string }
+        Update: { id?: string; company_id?: string; name?: string; intro?: string; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      intake_questions: {
+        Row: { id: string; template_id: string; company_id: string; coach_id: string | null; section: string; label: string; hint: string; kind: string; options: Json; required: boolean; sensitive: boolean; position: number; active: boolean; created_at: string; updated_at: string }
+        Insert: { id?: string; template_id: string; company_id?: string; coach_id?: string | null; section?: string; label: string; hint?: string; kind: string; options?: Json; required?: boolean; sensitive?: boolean; position?: number; active?: boolean; created_at?: string; updated_at?: string }
+        Update: { id?: string; template_id?: string; company_id?: string; coach_id?: string | null; section?: string; label?: string; hint?: string; kind?: string; options?: Json; required?: boolean; sensitive?: boolean; position?: number; active?: boolean; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      intake_responses: {
+        Row: { id: string; company_id: string; athlete_id: string; question_id: string; value: Json; answered_by: string | null; answered_at: string }
+        Insert: { id?: string; company_id: string; athlete_id: string; question_id: string; value: Json; answered_by?: string | null; answered_at?: string }
+        Update: { id?: string; company_id?: string; athlete_id?: string; question_id?: string; value?: Json; answered_by?: string | null; answered_at?: string }
+        Relationships: []
+      }
       invite_codes: {
         Row: { id: string; company_id: string; coach_id: string; hint: string; label: string; max_uses: number | null; uses: number; expires_at: string | null; revoked_at: string | null; created_at: string }
         Insert: { id?: string; company_id: string; coach_id: string; hint?: string; label?: string; max_uses?: number | null; uses?: number; expires_at?: string | null; revoked_at?: string | null; created_at?: string }
@@ -2699,6 +2717,7 @@ export type Database = {
       }
       lighten_next: { Args: { p_athlete: string; p_note?: string }; Returns: string }
       apply_next_adjust: { Args: { p_workout: string }; Returns: boolean }
+      intake_status: { Args: { p_company: string; p_athlete?: string }; Returns: Json }
       redeem_code: { Args: { p_code: string }; Returns: Json }
       create_invite_code: { Args: { p_company: string; p_label?: string; p_days?: number | null; p_uses?: number | null }; Returns: Json }
       renew_coach_code: { Args: { p_company: string }; Returns: string }

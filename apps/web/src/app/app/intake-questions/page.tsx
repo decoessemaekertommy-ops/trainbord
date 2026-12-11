@@ -1,0 +1,138 @@
+'use client';
+// The intake of the company, for its coaches. Admins manage the base questions every client answers; every coach can
+// add their own questions, which go to the clients they follow. Questions are switched off, never deleted, so the
+// answers already given stay readable.
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { supabase, userId } from '@/lib/supabase';
+
+type Q = { id: string; section: string; label: string; hint: string; kind: string; options: string[]; required: boolean; sensitive: boolean; position: number; active: boolean; coach_id: string | null };
+type Ctx = { me: string; company: string; name: string; admin: boolean; template: string; intro: string };
+
+const KINDS: [string, string][] = [['text', 'Short answer'], ['long', 'Long answer'], ['choice', 'Choice'], ['yesno', 'Yes / no'], ['scale', 'Scale 1–5'], ['number', 'Number']];
+const kindLabel = (k: string) => KINDS.find(([v]) => v === k)?.[1] ?? k;
+
+export default function IntakeQuestions() {
+  const [c, setC] = useState<Ctx | null | undefined>(undefined);
+  const [qs, setQs] = useState<Q[]>([]);
+  const [v, setV] = useState(0);
+  const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const me = await userId();
+      const { data: m } = await supabase.from('company_members').select('company_id, is_admin, companies(name)').eq('user_id', me).eq('status', 'active').order('joined_at').limit(1).maybeSingle();
+      if (!m) { if (live) setC(null); return; }
+      const [t, q] = await Promise.all([
+        supabase.from('intake_templates').select('id, intro').eq('company_id', m.company_id).single(),
+        supabase.from('intake_questions').select('id, section, label, hint, kind, options, required, sensitive, position, active, coach_id').eq('company_id', m.company_id).order('position'),
+      ]);
+      if (!live) return;
+      setC({ me, company: m.company_id, name: (m.companies as unknown as { name: string } | null)?.name ?? '', admin: m.is_admin, template: t.data?.id ?? '', intro: t.data?.intro ?? '' });
+      setQs((q.data ?? []) as unknown as Q[]);
+    })();
+    return () => { live = false; };
+  }, [v]);
+
+  if (c === undefined) return <p className="text-muted">Loading…</p>;
+  if (c === null) return <p className="text-muted">You do not work in a company yet.</p>;
+  const base = qs.filter((q) => !q.coach_id);
+  const mine = qs.filter((q) => q.coach_id === c.me);
+
+  async function save(q: Partial<Q> & { id?: string }) {
+    const { error } = q.id ? await supabase.from('intake_questions').update(q).eq('id', q.id)
+      : await supabase.from('intake_questions').insert({ ...q, template_id: c!.template, company_id: c!.company } as never);
+    setMsg(error ? 'That could not be saved. Try again.' : 'Saved.');
+    setV((x) => x + 1);
+  }
+  async function move(list: Q[], i: number, d: -1 | 1) {
+    const a = list.at(i), b = list.at(i + d);
+    if (!a || !b) return;
+    await Promise.all([supabase.from('intake_questions').update({ position: b.position }).eq('id', a.id), supabase.from('intake_questions').update({ position: a.position }).eq('id', b.id)]);
+    setV((x) => x + 1);
+  }
+  async function saveIntro(intro: string) {
+    const { error } = await supabase.from('intake_templates').update({ intro }).eq('id', c!.template);
+    setMsg(error ? 'The introduction could not be saved.' : 'Saved.');
+  }
+
+  const list = (rows: Q[], editable: boolean) => (
+    <ol className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
+      {rows.map((q, i) => (
+        <li key={q.id} className={`flex flex-wrap items-start justify-between gap-3 px-4 py-3 ${q.active ? '' : 'opacity-60'}`}>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{q.label}{q.required && <span className="font-normal text-muted"> · needed</span>}</span>
+            <span className="block text-sm text-muted">{q.section || 'No section'} · {kindLabel(q.kind)}{q.kind === 'choice' ? `: ${q.options.join(', ')}` : ''}{q.sensitive ? ' · health' : ''}{q.active ? '' : ' · switched off'}</span>
+          </span>
+          {editable && (
+            <span className="flex flex-wrap gap-x-3 text-sm">
+              <button onClick={() => move(rows, i, -1)} disabled={i === 0} aria-label="Move up" className="underline underline-offset-4 disabled:opacity-40">Up</button>
+              <button onClick={() => move(rows, i, 1)} disabled={i === rows.length - 1} aria-label="Move down" className="underline underline-offset-4 disabled:opacity-40">Down</button>
+              <button onClick={() => save({ id: q.id, required: !q.required })} className="underline underline-offset-4">{q.required ? 'Make optional' : 'Make needed'}</button>
+              <button onClick={() => save({ id: q.id, active: !q.active })} className="underline underline-offset-4">{q.active ? 'Switch off' : 'Switch on'}</button>
+            </span>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+
+  return (
+    <article className="max-w-[860px] pb-24">
+      <title>Intake questions · Trainbord</title>
+      <Link href="/app/athletes" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← Athletes</Link>
+      <h1 className="mt-4 text-[clamp(36px,5vw,52px)]">Intake questions</h1>
+      <p className="mt-2 max-w-[65ch] text-muted">A new client of {c.name} answers these after joining, together with their sport profile. What is answered is never asked again; a question you add later is asked as soon as they open the app. Switching a question off keeps the answers already given.</p>
+
+      <section className="mt-10" aria-labelledby="h-base">
+        <h2 id="h-base" className="text-[28px]">Questions of {c.name}</h2>
+        <p className="mt-1 text-sm text-muted">{c.admin ? 'Every client answers these. You manage them as admin of the company.' : 'Every client answers these. The admins of the company manage them.'}</p>
+        {c.admin && (
+          <label className="mt-3 block text-sm"><span className="mb-1 block font-semibold">Introduction the client reads first</span>
+            <textarea defaultValue={c.intro} onBlur={(e) => e.target.value !== c.intro && saveIntro(e.target.value)} maxLength={600} rows={2} className="w-full rounded-md border border-line bg-surface p-3" /></label>
+        )}
+        {list(base, c.admin)}
+        {c.admin && <NewQuestion onAdd={(q) => save({ ...q, coach_id: null, position: (base.at(-1)?.position ?? 0) + 10 })} />}
+      </section>
+
+      <section className="mt-12" aria-labelledby="h-mine">
+        <h2 id="h-mine" className="text-[28px]">Your extra questions</h2>
+        <p className="mt-1 text-sm text-muted">Only the clients you follow get these, after the questions of the company. Other coaches see the answers too.</p>
+        {mine.length ? list(mine, true) : <p className="mt-3 text-muted">No extra questions yet.</p>}
+        <NewQuestion onAdd={(q) => save({ ...q, coach_id: c.me, section: q.section || 'More questions', position: 1000 + (mine.at(-1)?.position ?? 0) + 10 })} />
+      </section>
+      {msg && <p role="status" className="mt-4 text-sm">{msg}</p>}
+    </article>
+  );
+}
+
+function NewQuestion({ onAdd }: { onAdd: (q: Partial<Q>) => void }) {
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState('text');
+  if (!open) return <button onClick={() => setOpen(true)} className="btn btn-quiet mt-3">Add a question</button>;
+  return (
+    <form className="mt-3 grid gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2" action={(f) => {
+      const label = String(f.get('label') ?? '').trim();
+      if (!label) return;
+      const options = kind === 'choice' ? String(f.get('options') ?? '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 20)
+        : kind === 'scale' ? [String(f.get('low') || 'Low'), String(f.get('high') || 'High')] : [];
+      onAdd({ label, hint: String(f.get('hint') ?? '').trim(), section: String(f.get('section') ?? '').trim(), kind, options, required: f.get('required') === 'on', sensitive: f.get('sensitive') === 'on' });
+      setOpen(false);
+    }}>
+      <label className="text-sm sm:col-span-2"><span className="mb-1 block font-semibold">Question</span><input name="label" required maxLength={300} className="field w-full" /></label>
+      <label className="text-sm sm:col-span-2"><span className="mb-1 block font-semibold">Help text (optional)</span><input name="hint" maxLength={300} className="field w-full" /></label>
+      <label className="text-sm"><span className="mb-1 block font-semibold">Section</span><input name="section" maxLength={60} placeholder="Your goal, Health check…" className="field w-full" /></label>
+      <label className="text-sm"><span className="mb-1 block font-semibold">Answer</span>
+        <select value={kind} onChange={(e) => setKind(e.target.value)} className="field w-full">{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+      {kind === 'choice' && <label className="text-sm sm:col-span-2"><span className="mb-1 block font-semibold">Options, separated by commas</span><input name="options" required className="field w-full" placeholder="Morning, Afternoon, Evening" /></label>}
+      {kind === 'scale' && <>
+        <label className="text-sm"><span className="mb-1 block font-semibold">Word at 1</span><input name="low" maxLength={20} placeholder="Low" className="field w-full" /></label>
+        <label className="text-sm"><span className="mb-1 block font-semibold">Word at 5</span><input name="high" maxLength={20} placeholder="High" className="field w-full" /></label>
+      </>}
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="required" className="size-4" /> Needed to finish the intake</label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="sensitive" className="size-4" /> Health question</label>
+      <div className="flex gap-2 sm:col-span-2"><button className="btn btn-primary">Add</button><button type="button" onClick={() => setOpen(false)} className="btn btn-quiet">Cancel</button></div>
+    </form>
+  );
+}
