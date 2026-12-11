@@ -45,7 +45,10 @@ export function Recovery({ athleteId, done }: { athleteId: string; done: { day: 
 
   return (
     <section id="recovery" aria-labelledby="h-recovery" className="scroll-mt-6">
-      <h2 id="h-recovery" className="text-[28px]">Recovery</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="h-recovery" className="text-[28px]">Recovery</h2>
+        {app && <HealthConnect compact />}
+      </div>
 
       {loading ? <p className="mt-4 text-muted">Loading…</p> : r ? (
         <div className={`mt-4 rounded-lg border-l-4 p-5 ${LEVEL[r.advice.level]}`}>
@@ -71,13 +74,11 @@ export function Recovery({ athleteId, done }: { athleteId: string; done: { day: 
             <>
               <p className="font-semibold">No sleep or heart data from last night yet.</p>
               <p className="mt-1 text-sm text-muted">{app ? 'Open the app after you wake up, or sync now, and your readiness score appears here.' : 'It appears once the phone app has synced this morning.'} Wear your watch at night for sleep and HRV.</p>
-              {app && <HealthConnect />}
             </>
           ) : (
             <>
               <p className="font-semibold">Get a readiness score every morning, without filling anything in</p>
-              <p className="mt-1 text-sm text-muted">Connect {app ? providerName() : 'Apple Health or Health Connect'} in the Trainbord phone app. From your sleep, HRV and resting heart rate you get a score and advice for today&apos;s training, and your coach sees how you recover.</p>
-              {app && <div className="mt-3"><HealthConnect /></div>}
+              <p className="mt-1 text-sm text-muted">{app ? `Tap Connect ${providerName()} above.` : 'Connect Apple Health or Health Connect in the Trainbord app for iPhone or Android (works with Apple Watch, Garmin, Polar, Coros, Fitbit and more).'} From your sleep, HRV and resting heart rate you get a score and advice for today&apos;s training, and your coach sees how you recover.</p>
             </>
           )}
         </div>

@@ -6,17 +6,21 @@ import { connectHealth, disconnectHealth, healthState, inApp, providerName, sync
 
 const noop = () => () => {};
 
-export function HealthConnect() {
+/** `compact`: just the button and a status line, for the Recovery card. */
+export function HealthConnect({ compact = false }: { compact?: boolean }) {
   const app = useSyncExternalStore(noop, inApp, () => false);
   const [state, setState] = useState(() => (typeof window === 'undefined' ? { connected: false } : healthState()));
   const [busy, setBusy] = useState<'connect' | 'sync' | 'off' | null>(null);
   const [msg, setMsg] = useState('');
 
+  if (!app && compact) return (
+    <p className="text-sm text-muted">Connect your watch in the Trainbord app for iPhone or Android: Apple Health or Health Connect, with Apple Watch, Garmin, Polar, Coros, Fitbit and more.</p>
+  );
   if (!app) {
     return (
       <div className="space-y-2">
         <p>In the Trainbord app for iPhone and Android, your watch data comes in by itself: through Apple Health on iPhone and Health Connect on Android. That works with Apple Watch, Garmin, Polar, Coros, Suunto, Fitbit and other watches that share with those apps.</p>
-        <p className="text-sm text-muted">Sleep, resting heart rate and HRV fill in your morning check-in, and a workout from your watch ticks off the session planned that day.</p>
+        <p className="text-sm text-muted">Sleep, resting heart rate and HRV give you a readiness score every morning, and a workout from your watch ticks off the session planned that day.</p>
       </div>
     );
   }
@@ -40,6 +44,20 @@ export function HealthConnect() {
       setState(healthState()); setBusy(null);
     }
   }
+
+  if (compact) return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      {state.connected ? (
+        <>
+          <span className="text-sm"><span className="font-semibold text-turf">{providerName()} connected</span>{state.last ? <span className="text-muted"> · synced {new Date(state.last).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span> : null}</span>
+          <button className="btn btn-quiet min-h-10 px-3 text-sm" disabled={!!busy} onClick={() => run('sync')}>{busy === 'sync' ? 'Syncing…' : 'Sync now'}</button>
+        </>
+      ) : (
+        <button className="btn btn-primary" disabled={!!busy} onClick={() => run('connect')}>{busy === 'connect' ? 'Connecting…' : `Connect ${providerName()}`}</button>
+      )}
+      {msg && <p role="status" className="w-full text-sm">{msg}</p>}
+    </div>
+  );
 
   return (
     <div className="space-y-4">
