@@ -108,7 +108,11 @@ function Calendar() {
   const [error, setError] = useState('');
   const [planAt, setPlanAt] = useState<string | null>(null);   // 'YYYY-MM-DDTHH:MM' when the plan dialog is open
   const [open, setOpen] = useState<Unit | null>(null);
-  const drag = useRef<{ u: Unit; grabPx: number } | null>(null);   // a planned session being dragged to another moment
+  // a planned session being dragged to another moment: mouse (move a few pixels) or finger (hold, then move)
+  const drag = useRef<{ u: Unit; grabPx: number; x: number; y: number; active: boolean; timer: number; touch: boolean } | null>(null);
+  const [ghost, setGhost] = useState<{ key: string; day: string; mins: number; len: number } | null>(null);
+  const ghostRef = useRef<typeof ghost>(null);
+  const dragged = useRef(false);   // swallow the click that follows a drag
   const [moved, setMoved] = useState('');
   const [v, setV] = useState(0);
   const [showClasses, setShowClasses] = useState(() => params.get('classes') === '1');   // ?classes=1 opens the popup (links from messages)
@@ -282,8 +286,7 @@ function Calendar() {
     const dayEv = lanes(evs.filter((e) => isoDay(new Date(e.st)) === key));
     return (
       <div key={key} className={`relative border-l border-line ${key === today ? 'bg-ember-soft/20' : ''}`} style={{ height: 24 * PX }}
-        onDragOver={(ev) => { if (drag.current) ev.preventDefault(); }}
-        onDrop={(ev) => { ev.preventDefault(); const r = ev.currentTarget.getBoundingClientRect(); dropOn(d, ev.clientY - r.top); }}>
+        data-day={key}>
         {HOURS.map((h) => {
           const at = new Date(d); at.setHours(h, 0, 0, 0);
           const past = at.getTime() + 36e5 <= now;
@@ -296,6 +299,12 @@ function Calendar() {
         })}
         {key === today && <div className="absolute inset-x-0 z-10 h-0.5 bg-ember" style={{ top: (now - new Date(d).setHours(0, 0, 0, 0)) / 36e5 * PX }} aria-hidden="true" />}
         {dayEv.map((e) => evButton(e, true))}
+        {ghost?.day === key && (
+          <div aria-hidden className="pointer-events-none absolute inset-x-1 z-20 rounded-md border-2 border-dashed border-ember bg-ember-soft/60 px-2 py-1 text-xs font-semibold"
+            style={{ top: (ghost.mins / 60) * PX, height: Math.max(26, (ghost.len / 60) * PX - 3) }}>
+            {String(Math.floor(ghost.mins / 60)).padStart(2, '0')}:{String(ghost.mins % 60).padStart(2, '0')}
+          </div>
+        )}
       </div>
     );
   };
@@ -339,32 +348,78 @@ function Calendar() {
 
   // a class the athlete has not booked (yet): shown dashed, with a Book button in its dialog
   const openClass = (u: Unit) => !!u.cls && u.all.length === 0;
-  // drag a planned session to another day or hour (mouse); it keeps its length, the start snaps to 15 minutes
+  // drag a planned session to another day or hour; it keeps its length, the start snaps to 15 minutes
   const canDrag = (u: Unit) => !u.cls && u.s.status === 'planned' && (coach || u.s.format === 'self');
-  async function dropOn(d: Date, y: number) {
-    const g = drag.current; drag.current = null;
+  function aim(x: number, y: number) {
+    const g = drag.current;
     if (!g) return;
-    const mins = Math.max(0, Math.min(24 * 60 - 15, Math.round(((y - g.grabPx) / PX) * 60 / 15) * 15));
-    const at = new Date(d); at.setHours(0, mins, 0, 0);
+    const col = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-day]');
+    if (!col) return;
+    const r = col.getBoundingClientRect();
+    const mins = Math.max(0, Math.min(24 * 60 - 15, Math.round(((y - r.top - g.grabPx) / PX) * 60 / 15) * 15));
+    ghostRef.current = { key: g.u.key, day: col.dataset.day!, mins, len: g.u.s.planned_minutes || 60 };
+    setGhost(ghostRef.current);
+  }
+  function startDrag(ev: React.PointerEvent<HTMLButtonElement>, u: Unit) {
+    if (ev.button !== 0 || !canDrag(u)) return;
+    const touch = ev.pointerType !== 'mouse';
+    const grabPx = ev.clientY - ev.currentTarget.getBoundingClientRect().top;
+    const g = { u, grabPx, x: ev.clientX, y: ev.clientY, active: false, timer: 0, touch };
+    if (touch) g.timer = window.setTimeout(() => { g.active = true; try { navigator.vibrate?.(30); } catch {} aim(g.x, g.y); }, 350);
+    drag.current = g;
+  }
+  async function moveTo(u: Unit, day: string, mins: number) {
+    const at = new Date(`${day}T00:00`); at.setMinutes(mins);
     if (at.getTime() < now) return setMoved('A session cannot be moved to the past.');
-    if (at.getTime() === new Date(g.u.s.scheduled_at).getTime()) return;
-    const { error } = await supabase.from('workouts').update({ scheduled_at: at.toISOString() }).in('id', g.u.all.map((x) => x.id));
+    if (at.getTime() === new Date(u.s.scheduled_at).getTime()) return;
+    const { error } = await supabase.from('workouts').update({ scheduled_at: at.toISOString() }).in('id', u.all.map((x) => x.id));
     if (error) return setMoved('This session could not be moved. Open it to change the time.');
     setMoved(`Moved to ${longDay(at)} at ${hhmm(at.getTime())}.`);
     reload();
   }
+
+  useEffect(() => {
+    const move = (ev: PointerEvent) => {
+      const g = drag.current;
+      if (!g) return;
+      const far = Math.abs(ev.clientX - g.x) + Math.abs(ev.clientY - g.y) > 6;
+      if (!g.active) {
+        if (!far) return;
+        if (g.touch) { clearTimeout(g.timer); drag.current = null; return; }   // a finger that moves first is scrolling
+        g.active = true;
+      }
+      g.x = ev.clientX; g.y = ev.clientY;
+      aim(ev.clientX, ev.clientY);
+    };
+    const up = () => {
+      const g = drag.current;
+      if (!g) return;
+      clearTimeout(g.timer);
+      drag.current = null;
+      const t = ghostRef.current;
+      ghostRef.current = null;
+      setGhost(null);
+      if (g.active) { dragged.current = true; setTimeout(() => { dragged.current = false; }, 50); }
+      if (g.active && t) void moveTo(g.u, t.day, t.mins);
+    };
+    const block = (ev: TouchEvent) => { if (drag.current?.active) ev.preventDefault(); };   // no scrolling while dragging
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    window.addEventListener('touchmove', block, { passive: false });
+    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); window.removeEventListener('touchmove', block); };
+  });
 
   const evButton = (e: Ev, grid: boolean) => {
     const top = (e.st - new Date(e.st).setHours(0, 0, 0, 0)) / 36e5 * PX;
     const style = grid ? { top, height: Math.max(26, (e.en - e.st) / 36e5 * PX - 3), left: `calc(${(100 * e.lane) / e.lanes}% + 2px)`, width: `calc(${100 / e.lanes}% - 4px)` } : undefined;
     const s = e.u.s, label = who(e.u, coach);
     return (
-      <button key={e.u.key} type="button" onClick={() => setOpen(e.u)} style={style}
-        draggable={grid && canDrag(e.u)}
-        onDragStart={(ev) => { drag.current = { u: e.u, grabPx: ev.clientY - ev.currentTarget.getBoundingClientRect().top }; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', e.u.key); }}
-        onDragEnd={() => { setTimeout(() => { drag.current = null; }, 0); }}
+      <button key={e.u.key} type="button" onClick={() => { if (!dragged.current) setOpen(e.u); }} style={style}
+        onPointerDown={grid ? (ev) => startDrag(ev, e.u) : undefined}
+        onContextMenu={grid && canDrag(e.u) ? (ev) => ev.preventDefault() : undefined}
         aria-label={`${status(s.status)}: ${hhmm(e.st)} to ${hhmm(e.en)}, ${formatLabel(s.format)}, ${coach ? e.u.all.map((x) => fullName(x.athletes)).join(', ') + ', ' : ''}${s.title}`}
-        className={`${grid ? 'absolute z-10 overflow-hidden' : 'block w-full'} rounded-md border-l-[3px] px-2 py-1 text-left text-xs transition hover:brightness-125 ${kindBorder[s.kind]} ${s.status === 'completed' ? 'opacity-60' : ''} ${openClass(e.u) ? 'border border-dashed bg-surface' : 'bg-raised'}`}>
+        className={`${grid ? 'absolute z-10 overflow-hidden' : 'block w-full'} rounded-md border-l-[3px] px-2 py-1 text-left text-xs transition hover:brightness-125 ${kindBorder[s.kind]} ${s.status === 'completed' ? 'opacity-60' : ''} ${ghost?.key === e.u.key ? 'opacity-40' : ''} ${grid && canDrag(e.u) ? 'cursor-grab select-none [-webkit-touch-callout:none]' : ''} ${openClass(e.u) ? 'border border-dashed bg-surface' : 'bg-raised'}`}>
         <b className="block truncate text-[13px]">{label}</b>
         <span className="block truncate text-muted">{hhmm(e.st)}{grid ? '' : ` – ${hhmm(e.en)}`} · {s.title}</span>
       </button>
@@ -398,6 +453,7 @@ function Calendar() {
         </label>
       )}
       <div className="md:hidden">{dayView(dayScroller)}</div>
+      <p className="mt-2 text-xs text-muted md:hidden">Hold a planned session, then slide it to another hour.</p>
 
       {!coach && mine && mine.assigns.length > 0 && (
         <section className="mt-6 rounded-lg border border-line bg-surface p-5" aria-labelledby="h-prog">
@@ -464,8 +520,8 @@ function Calendar() {
       )}
 
       <p className="mt-6 text-sm text-muted max-md:hidden">
-        {coach ? 'Click an empty hour to plan a session there. Click a session to see it, or drag it to another day or hour. Dashed blocks are classes nobody booked yet.'
-          : 'Click an empty hour to plan a program workout there. Drag your own workouts to another day or hour. Your coach plans PT and duo sessions; book a class with Classes or by tapping a dashed block.'}
+        {coach ? 'Click an empty hour to plan a session there. Click a session to see it, or drag it to another day or hour (on a phone: hold it, then move). Dashed blocks are classes nobody booked yet.'
+          : 'Click an empty hour to plan a program workout there. Drag your own workouts to another day or hour (on a phone: hold one, then move). Your coach plans PT and duo sessions; book a class with Classes or by tapping a dashed block.'}
       </p>
       {moved && <p role="status" className="mt-2 text-sm">{moved}</p>}
 
