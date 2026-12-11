@@ -5,39 +5,43 @@ import { useEffect, useState } from 'react';
 import { PasswordInput } from '@/components/password-input';
 import { basePath, supabase } from '@/lib/supabase';
 
-/** Sign in or sign up. With `invite`, the account is always an athlete one and the flow returns to the invite page. */
-export function AuthForm({ invite }: { invite?: string } = {}) {
+/**
+ * Sign in or sign up. With `invite` (a coach's invite link) or `code` (a company code), the account is always an athlete
+ * one and the flow returns to the join page.
+ */
+export function AuthForm({ invite, code }: { invite?: string; code?: string } = {}) {
+  const join = invite ? `t=${invite}` : code ? `c=${encodeURIComponent(code)}` : '';
   const params = useSearchParams();
   const mode = params.get('mode');
   // who is signing in: invited people are always athletes; otherwise the choice at the top of the page
-  const role: 'athlete' | 'coach' = invite || params.get('as') === 'athlete' ? 'athlete' : 'coach';
+  const role: 'athlete' | 'coach' = join || params.get('as') === 'athlete' ? 'athlete' : 'coach';
   // invited people are usually new: they start on sign-up
-  const signup = invite ? mode !== 'signin' : mode === 'signup';
-  const next = invite ? `/join?t=${invite}` : '/app';
+  const signup = join ? mode !== 'signin' : mode === 'signup';
+  const next = join ? `/join?${join}` : '/app';
   const as = role === 'athlete' ? 'as=athlete' : 'as=trainer';
-  const toggle = invite ? `/join?t=${invite}&mode=${signup ? 'signin' : 'signup'}` : signup ? `/login?${as}` : `/login?mode=signup&${as}`;
+  const toggle = join ? `/join?${join}&mode=${signup ? 'signin' : 'signup'}` : signup ? `/login?${as}` : `/login?mode=signup&${as}`;
   const router = useRouter();
   const [error, setError] = useState('');
   const [sent, setSent] = useState('');
   const [pending, setPending] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState('');   // signed in before confirming: offer a new link
   const [forgot, setForgot] = useState(mode === 'forgot');
-  const redirect = () => (invite ? `${location.origin}${basePath}/join/?t=${invite}` : `${location.origin}${basePath}/app/`);
+  const redirect = () => (join ? `${location.origin}${basePath}/join/?${join}` : `${location.origin}${basePath}/app/`);
 
   // remember athlete/trainer on this device; without a choice in the URL, open on the last one
   useEffect(() => {
-    if (invite) return;
+    if (join) return;
     const as = params.get('as');
     try {
       if (as) localStorage.setItem('trainbord.as', as);
       else if (localStorage.getItem('trainbord.as') === 'athlete') router.replace(`/login?${mode ? `mode=${mode}&` : ''}as=athlete`);
     } catch {}
-  }, [params, mode, invite, router]);
+  }, [params, mode, join, router]);
 
   // already signed in → straight to the app
   useEffect(() => {
-    if (!invite) supabase.auth.getSession().then(({ data }) => data.session && router.replace('/app'));
-  }, [router, invite]);
+    if (!join) supabase.auth.getSession().then(({ data }) => data.session && router.replace('/app'));
+  }, [router, join]);
 
   async function submit(form: FormData) {
     const email = String(form.get('email') ?? '').trim();
@@ -87,18 +91,21 @@ export function AuthForm({ invite }: { invite?: string } = {}) {
 
   return (
     <>
-      {!invite && <RoleTabs role={role} signup={signup} />}
+      {!join && <RoleTabs role={role} signup={signup} />}
       <h1 className="text-[44px]">
-        {invite ? (signup ? 'Create your account' : 'Sign in to accept')
+        {join ? (signup ? 'Create your account' : 'Sign in to accept')
           : role === 'athlete' ? (signup ? 'Create an athlete account' : 'Sign in as athlete')
           : signup ? 'Create a trainer account' : 'Sign in as trainer'}
       </h1>
-      {!invite && (
+      {!join && (
         <p className="mt-3 text-muted">
           {role === 'athlete'
             ? signup ? 'Train on your own with a ready-made program, week 1 free. Got an invite link from your trainer? Open that link instead: it connects you straight away.' : 'See your sessions, log your weights and follow your program.'
             : signup ? 'Plan sessions, build programs and follow your clients.' : 'Plan sessions, build programs and follow your clients.'}
         </p>
+      )}
+      {!join && role === 'athlete' && (
+        <p className="mt-2 text-sm"><Link href="/join" className="underline underline-offset-4">Got a code from your coach or gym? Enter it here</Link></p>
       )}
       <form action={submit} className="mt-8 space-y-5">
         {signup && (

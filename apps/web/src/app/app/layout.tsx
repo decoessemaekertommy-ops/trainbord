@@ -7,7 +7,7 @@ import { ConsentGate } from '@/components/consent';
 import { HealthSync } from '@/components/health-sync';
 import { Logo } from '@/components/logo';
 import { PRIVACY_VERSION } from '@/lib/privacy';
-import { acceptInvite, pendingInvite } from '@/lib/invite';
+import { acceptInvite, pendingCode, pendingInvite, redeemCode } from '@/lib/invite';
 import { type Role, RoleContext } from '@/lib/role';
 import { readCache, writeCache } from '@/lib/cache';
 import { supabase } from '@/lib/supabase';
@@ -40,7 +40,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     (async () => {
       // an invite opened before sign-up is accepted here, once the account exists
       const token = pendingInvite();
-      const err = token ? await acceptInvite(token) : '';
+      let err = token ? await acceptInvite(token) : '';
+      // a company link opened before sign-up (or before confirming the e-mail) is used here, once the account exists
+      const code = pendingCode();
+      if (code) { const r = await redeemCode(code); if ('error' in r) err = r.error; }
       const { data } = await supabase.from('profiles').select('first_name, last_name, is_coach, privacy_version, health_consent_at').eq('id', session.user.id).single();
       if (!live) return;
       setJoinError(err);

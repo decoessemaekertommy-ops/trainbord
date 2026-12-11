@@ -23,3 +23,42 @@ export async function acceptInvite(token: string): Promise<string> {
   }
   return error ? error.message : '';
 }
+
+// ---- company codes and invite links ----------------------------------------------------------------
+const CODE_KEY = 'trainbord.code';
+
+/** The link a coach shares: opening it signs you up (or in) and joins you to their company. */
+export const codeUrl = (code: string) => `${location.origin}${basePath}/join/?c=${encodeURIComponent(code)}`;
+
+export function rememberCode(code: string) {
+  try { localStorage.setItem(CODE_KEY, code); } catch {}
+}
+export function pendingCode(): string | null {
+  try { return localStorage.getItem(CODE_KEY); } catch { return null; }
+}
+export function forgetCode() {
+  try { localStorage.removeItem(CODE_KEY); } catch {}
+}
+
+export type Joined = { company_id: string; company: string; coach: string; client_id: string; joined: boolean };
+
+/** Join the company behind a coach code or invite code. Returns what was joined, or an error message. */
+export async function redeemCode(code: string): Promise<{ ok: Joined } | { error: string }> {
+  const { data, error } = await supabase.rpc('redeem_code', { p_code: code.trim() });
+  if (error) {
+    if (/fetch|network/i.test(error.message)) return { error: 'No connection. Check your internet and try again.' };
+    forgetCode();
+    return { error: error.message };
+  }
+  forgetCode();
+  const r = data as unknown as Joined & { error?: string };
+  return r.error ? { error: r.error } : { ok: r };
+}
+
+/** Share a link with the phone's share sheet where there is one, else copy it. Returns what happened. */
+export async function shareLink(url: string, title: string): Promise<'shared' | 'copied' | 'failed'> {
+  try {
+    if (navigator.share) { await navigator.share({ title, text: title, url }); return 'shared'; }
+  } catch (e) { if ((e as Error).name === 'AbortError') return 'failed'; }
+  try { await navigator.clipboard.writeText(url); return 'copied'; } catch { return 'failed'; }
+}

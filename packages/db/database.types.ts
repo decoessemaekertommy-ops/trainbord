@@ -386,6 +386,36 @@ export type Database = {
           },
         ]
       }
+      companies: {
+        Row: { id: string; name: string; status: string; created_by: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; name: string; status?: string; created_by?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; name?: string; status?: string; created_by?: string | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      company_members: {
+        Row: { id: string; company_id: string; user_id: string; is_admin: boolean; is_coach: boolean; coach_code: string | null; status: string; joined_at: string; left_at: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; company_id: string; user_id: string; is_admin?: boolean; is_coach?: boolean; coach_code?: string | null; status?: string; joined_at?: string; left_at?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; company_id?: string; user_id?: string; is_admin?: boolean; is_coach?: boolean; coach_code?: string | null; status?: string; joined_at?: string; left_at?: string | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      company_clients: {
+        Row: { id: string; company_id: string; athlete_id: string; referred_by: string | null; status: string; started_on: string; ended_at: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; company_id: string; athlete_id: string; referred_by?: string | null; status?: string; started_on?: string; ended_at?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; company_id?: string; athlete_id?: string; referred_by?: string | null; status?: string; started_on?: string; ended_at?: string | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      invite_codes: {
+        Row: { id: string; company_id: string; coach_id: string; hint: string; label: string; max_uses: number | null; uses: number; expires_at: string | null; revoked_at: string | null; created_at: string }
+        Insert: { id?: string; company_id: string; coach_id: string; hint?: string; label?: string; max_uses?: number | null; uses?: number; expires_at?: string | null; revoked_at?: string | null; created_at?: string }
+        Update: { id?: string; company_id?: string; coach_id?: string; hint?: string; label?: string; max_uses?: number | null; uses?: number; expires_at?: string | null; revoked_at?: string | null; created_at?: string }
+        Relationships: []
+      }
+      platform_admins: {
+        Row: { user_id: string; created_at: string }
+        Insert: { user_id: string; created_at?: string }
+        Update: { user_id?: string; created_at?: string }
+        Relationships: []
+      }
       coach_assessments: {
         Row: { id: string; athlete_id: string; coach_id: string; kind: string; held_on: string; workout_id: string | null; answers: Json; next_review: string | null; created_at: string; updated_at: string }
         Insert: { id?: string; athlete_id: string; coach_id?: string; kind: string; held_on?: string; workout_id?: string | null; answers?: Json; next_review?: string | null; created_at?: string; updated_at?: string }
@@ -394,6 +424,7 @@ export type Database = {
       }
       coach_athletes: {
         Row: {
+          company_id: string | null
           athlete_id: string
           coach_id: string
           created_at: string
@@ -407,6 +438,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          company_id?: string | null
           athlete_id: string
           coach_id?: string
           created_at?: string
@@ -420,6 +452,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          company_id?: string | null
           athlete_id?: string
           coach_id?: string
           created_at?: string
@@ -488,6 +521,7 @@ export type Database = {
       }
       coach_notes: {
         Row: {
+          company_id: string | null
           athlete_id: string
           body: string
           coach_id: string
@@ -497,6 +531,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          company_id?: string | null
           athlete_id: string
           body: string
           coach_id?: string
@@ -506,6 +541,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          company_id?: string | null
           athlete_id?: string
           body?: string
           coach_id?: string
@@ -954,6 +990,7 @@ export type Database = {
       }
       group_classes: {
         Row: {
+          company_id: string | null
           booked: number
           capacity: number
           coach_id: string
@@ -968,6 +1005,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          company_id?: string | null
           booked?: number
           capacity: number
           coach_id?: string
@@ -982,6 +1020,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          company_id?: string | null
           booked?: number
           capacity?: number
           coach_id?: string
@@ -1471,6 +1510,7 @@ export type Database = {
       }
       plan_assignments: {
         Row: {
+          company_id: string | null
           assigned_by: string | null
           athlete_id: string
           created_at: string
@@ -1482,6 +1522,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          company_id?: string | null
           assigned_by?: string | null
           athlete_id: string
           created_at?: string
@@ -1493,6 +1534,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          company_id?: string | null
           assigned_by?: string | null
           athlete_id?: string
           created_at?: string
@@ -1884,6 +1926,7 @@ export type Database = {
       }
       session_passes: {
         Row: {
+          company_id: string | null
           athlete_id: string
           coach_id: string
           created_at: string
@@ -1895,6 +1938,7 @@ export type Database = {
           valid_until: string | null
         }
         Insert: {
+          company_id?: string | null
           athlete_id: string
           coach_id?: string
           created_at?: string
@@ -1906,6 +1950,7 @@ export type Database = {
           valid_until?: string | null
         }
         Update: {
+          company_id?: string | null
           athlete_id?: string
           coach_id?: string
           created_at?: string
@@ -2181,6 +2226,7 @@ export type Database = {
       }
       test_results: {
         Row: {
+          company_id: string | null
           athlete_id: string
           created_at: string
           created_by: string | null
@@ -2192,6 +2238,7 @@ export type Database = {
           workout_id: string | null
         }
         Insert: {
+          company_id?: string | null
           athlete_id: string
           created_at?: string
           created_by?: string | null
@@ -2203,6 +2250,7 @@ export type Database = {
           workout_id?: string | null
         }
         Update: {
+          company_id?: string | null
           athlete_id?: string
           created_at?: string
           created_by?: string | null
@@ -2285,6 +2333,7 @@ export type Database = {
       }
       workout_videos: {
         Row: {
+          company_id: string | null
           athlete_id: string
           coach_comment: string
           commented_at: string | null
@@ -2297,6 +2346,7 @@ export type Database = {
           workout_id: string
         }
         Insert: {
+          company_id?: string | null
           athlete_id: string
           coach_comment?: string
           commented_at?: string | null
@@ -2309,6 +2359,7 @@ export type Database = {
           workout_id: string
         }
         Update: {
+          company_id?: string | null
           athlete_id?: string
           coach_comment?: string
           commented_at?: string | null
@@ -2455,6 +2506,7 @@ export type Database = {
       }
       workouts: {
         Row: {
+          company_id: string | null
           assignment_id: string | null
           athlete_id: string
           coach_feedback: string
@@ -2484,6 +2536,7 @@ export type Database = {
           pain_level: number | null
         }
         Insert: {
+          company_id?: string | null
           assignment_id?: string | null
           athlete_id: string
           coach_feedback?: string
@@ -2513,6 +2566,7 @@ export type Database = {
           pain_level?: number | null
         }
         Update: {
+          company_id?: string | null
           assignment_id?: string | null
           athlete_id?: string
           coach_feedback?: string
@@ -2645,6 +2699,9 @@ export type Database = {
       }
       lighten_next: { Args: { p_athlete: string; p_note?: string }; Returns: string }
       apply_next_adjust: { Args: { p_workout: string }; Returns: boolean }
+      redeem_code: { Args: { p_code: string }; Returns: Json }
+      create_invite_code: { Args: { p_company: string; p_label?: string; p_days?: number | null; p_uses?: number | null }; Returns: Json }
+      renew_coach_code: { Args: { p_company: string }; Returns: string }
       find_exercise: {
         Args: { p_name: string }
         Returns: string

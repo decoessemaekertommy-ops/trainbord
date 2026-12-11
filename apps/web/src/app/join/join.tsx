@@ -3,14 +3,19 @@ import type { Session } from '@supabase/supabase-js';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { acceptInvite, rememberInvite } from '@/lib/invite';
+import { type Joined, acceptInvite, redeemCode, rememberCode, rememberInvite } from '@/lib/invite';
 import { supabase } from '@/lib/supabase';
 import { AuthForm } from '../login/form';
 
 type State = { k: 'checking' } | { k: 'signed-out' } | { k: 'accepting' } | { k: 'done' } | { k: 'failed'; msg: string };
 
 export function Join() {
-  const token = useSearchParams().get('t') ?? '';
+  const q = useSearchParams();
+  if (q.get('c') || !q.get('t')) return <JoinCompany code={q.get('c') ?? ''} />;
+  return <JoinCoach token={q.get('t') ?? ''} />;
+}
+
+function JoinCoach({ token }: { token: string }) {
   const router = useRouter();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [state, setState] = useState<State>({ k: 'checking' });
@@ -88,4 +93,77 @@ export function Join() {
   }
 
   return <p role="status" className="text-muted">{state.k === 'accepting' ? 'Connecting you to your coach…' : 'One moment…'}</p>;
+}
+
+type CodeState = { k: 'checking' } | { k: 'ask' } | { k: 'signed-out' } | { k: 'joining' } | { k: 'done'; j: Joined } | { k: 'failed'; msg: string };
+
+/** Joining a company with a coach's link (?c=CODE) or a code typed in. */
+function JoinCompany({ code: fromLink }: { code: string }) {
+  const [code, setCode] = useState(fromLink);
+  const [typed, setTyped] = useState('');
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [state, setState] = useState<CodeState>({ k: 'checking' });
+
+  useEffect(() => {
+    if (code) rememberCode(code);
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, [code]);
+
+  useEffect(() => {
+    if (session === undefined) return;
+    let live = true;
+    (async () => {
+      if (!code) { if (live) setState({ k: 'ask' }); return; }
+      if (!session) { if (live) setState({ k: 'signed-out' }); return; }
+      if (live) setState({ k: 'joining' });
+      const r = await redeemCode(code);
+      if (live) setState('ok' in r ? { k: 'done', j: r.ok } : { k: 'failed', msg: r.error });
+    })();
+    return () => { live = false; };
+  }, [session, code]);
+
+  if (state.k === 'ask' || (state.k === 'failed' && !fromLink)) return (
+    <form onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { setState({ k: 'checking' }); setCode(typed.trim()); } }}>
+      <h1 className="text-[44px]">Join your coach</h1>
+      <p className="mt-4 text-muted">Enter the code your coach or gym gave you. You use the same account for every gym or coach you train with.</p>
+      <label className="mt-8 block"><span className="mb-1.5 block text-sm font-semibold">Code</span>
+        <input value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="characters" autoComplete="off" spellCheck={false}
+          placeholder="TOMMY-7K4Q or X8F2-M9QP-T3LD" className="field w-full uppercase tracking-wide" /></label>
+      {state.k === 'failed' && <p role="alert" className="mt-3 text-sm text-danger">{state.msg}</p>}
+      <button className="btn btn-primary mt-6 w-full" disabled={!typed.trim()}>Join</button>
+    </form>
+  );
+
+  if (state.k === 'signed-out') return (
+    <>
+      <p className="mb-6 rounded-md bg-ember-soft px-4 py-3 text-sm">You were invited to train with a coach on Trainbord. Create an account, or sign in if you already have one: you keep one account for every gym or coach.</p>
+      <AuthForm code={code} />
+    </>
+  );
+
+  if (state.k === 'done') return (
+    <div role="status">
+      <h1 className="text-[44px]">{state.j.joined ? `Welcome to ${state.j.company}` : `You are with ${state.j.company}`}</h1>
+      <p className="mt-4 text-muted">{state.j.joined
+        ? `${state.j.coach || 'Your coach'} can now plan your training. First, a few questions so they know where you start.`
+        : `You were already a client here; you are now also connected to ${state.j.coach || 'this coach'}.`}</p>
+      <Link href={state.j.joined ? '/app/intake' : '/app'} className="btn btn-primary mt-8 w-full">{state.j.joined ? 'Start the intake' : 'Open Trainbord'}</Link>
+    </div>
+  );
+
+  if (state.k === 'failed') return (
+    <div role="alert">
+      <h1 className="text-[44px]">This link did not work</h1>
+      <p className="mt-4 text-muted">{state.msg}</p>
+      <p className="mt-4 text-muted">You are signed in as {session?.user.email}.</p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link href="/join" className="btn btn-primary">Type a code</Link>
+        <Link href="/app" className="btn btn-quiet">Open Trainbord</Link>
+      </div>
+    </div>
+  );
+
+  return <p role="status" className="text-muted">{state.k === 'joining' ? 'Joining…' : 'Checking…'}</p>;
 }

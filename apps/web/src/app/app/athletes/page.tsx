@@ -5,6 +5,7 @@ import { levelLabel, sportLabel } from '@/lib/sport';
 import { supabase, userId } from '@/lib/supabase';
 import { AddAthlete } from './add-form';
 import { InviteDialog } from './invite';
+import { InviteClients } from '@/components/invite-clients';
 
 const statusLabel = { active: 'Active', invited: 'Invited', paused: 'Paused', ended: 'Ended' } as const;
 type Row = { id: string; status: keyof typeof statusLabel; started_on: string; athletes: { first_name: string; last_name: string; email: string; phone: string; user_id: string | null; sport: string; level: string; goal: string } | null };
@@ -36,6 +37,7 @@ export default function AthletesPage() {
     <>
       <title>Athletes · Trainbord</title>
       <h1 className="text-[clamp(40px,5vw,56px)]">Athletes</h1>
+      <div className="mt-8"><InviteClients /></div>
       <div className="mt-8"><AddAthlete onAdded={() => setV((x) => x + 1)} /></div>
       {error ? (
         <p role="alert" className="mt-8 text-danger">Your athletes could not be loaded. Reload the page to try again.</p>
