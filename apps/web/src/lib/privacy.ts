@@ -1,8 +1,8 @@
 import { supabase } from './supabase';
 
 // Version of the privacy statement (app/privacy). Raise it after an important change: everyone is asked again.
-export const PRIVACY_VERSION = '2026-12';
-export const PRIVACY_UPDATED = '4 december 2026';
+export const PRIVACY_VERSION = '2026-12-12';   // gyms and teams: every coach of a company sees its clients
+export const PRIVACY_UPDATED = '12 december 2026';
 
 /** Record consent: the database stamps the moment itself. */
 export async function giveConsent(userId: string) {

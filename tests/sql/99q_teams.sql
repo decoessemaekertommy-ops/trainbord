@@ -34,7 +34,7 @@ select pg_temp.ok((select name from companies where id = :'co_a') = 'Studio Anna
 
 -- Anna invites Arno as coach; Bo (other company) cannot invite into A
 select pg_temp.act('7ea00000-0000-0000-0000-0000000000b1');
-select pg_temp.fails(format($q$select create_team_invite(%L)$q$, :'co_a'), 'scenario 8: a coach of B cannot invite into A');
+select pg_temp.fails(format($q$select create_team_invite(%L)$q$, :'co_a'), 'scenario 4: a coach of B cannot invite into A');
 select pg_temp.act('7ea00000-0000-0000-0000-0000000000a1');
 select create_team_invite(:'co_a', 'coach', 'Arno') ->> 'code' as team_code \gset
 select pg_temp.act('7ea00000-0000-0000-0000-0000000000a2');
@@ -112,13 +112,13 @@ select pg_temp.ok((select jsonb_array_length(coaches) from company_client_list(:
 select assign_client(:'co_a', :'dirk') \gset
 
 -- the platform: Anna is not a platform admin; Eva becomes one
-select pg_temp.fails('select * from admin_companies()', 'scenario 12: a company admin is not a platform admin');
+select pg_temp.fails('select * from admin_companies()', 'a company admin is not a platform admin');
 select pg_temp.fails('select admin_create_company(''X'')', 'and cannot create companies');
 reset role;
 insert into platform_admins (user_id) values ('7ea00000-0000-0000-0000-0000000000e1') on conflict do nothing;
 select pg_temp.act('7ea00000-0000-0000-0000-0000000000e1');
 select pg_temp.ok((select clients from admin_companies() where id = :'co_a') = 2, 'the platform admin sees the count of clients of A');
-select pg_temp.ok((select count(*) from athletes where id in (:'cleo', :'dirk')) = 0, 'scenario 13: but not the clients themselves');
+select pg_temp.ok((select count(*) from athletes where id in (:'cleo', :'dirk')) = 0, 'but not the clients themselves');
 select admin_create_company('Gym Nieuw') as nc \gset
 select pg_temp.ok((:'nc'::jsonb) ? 'code', 'a new company comes with an admin invite');
 reset role;

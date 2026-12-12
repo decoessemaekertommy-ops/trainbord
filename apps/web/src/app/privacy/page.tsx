@@ -24,7 +24,7 @@ export default function PrivacyPage() {
           <h2 id="kort" className="text-2xl">In het kort</h2>
           <ul className="list-disc pl-6">
             <li>Trainbord helpt coaches en sporters met trainen, herstel en voeding. We bewaren alleen wat daarvoor nodig is.</li>
-            <li>Je gegevens staan in een database in Frankfurt (Duitsland, EU). Je coach ziet alleen de gegevens van zijn eigen sporters.</li>
+            <li>Je gegevens staan in een database in Frankfurt (Duitsland, EU). Train je bij een gym of coachingbedrijf, dan zien de coaches van dat bedrijf je gegevens om je te begeleiden. Andere bedrijven zien niets.</li>
             <li>Hoe je slaapt, hoe je je voelt, wat je eet en je lichaamsmetingen zijn gezondheidsgegevens. Die bewaren we alleen met je uitdrukkelijke toestemming.</li>
             <li>Geen advertenties, geen tracking, geen cookies. We verkopen niets door.</li>
             <li>Je kan al je gegevens downloaden en je account met alles erin zelf verwijderen, via Settings.</li>
@@ -34,10 +34,14 @@ export default function PrivacyPage() {
         <H id="wie">1. Wie is verantwoordelijk</H>
         <p>Trainbord is een project van Tommy De Coessemaeker (Gent, België). Hij is de verwerkingsverantwoordelijke in de zin van de Algemene Verordening Gegevensbescherming (AVG/GDPR).</p>
         <p>Contact over privacy: <a className="underline" href="mailto:decoessemaekertommy@gmail.com">decoessemaekertommy@gmail.com</a>.</p>
+        <p>Op Trainbord werken ook andere gyms en coachingbedrijven. Train je bij zo&apos;n bedrijf, dan is dat bedrijf verantwoordelijk voor de begeleiding en voor wat het met je gegevens doet; Trainbord bewaart en verwerkt die gegevens in zijn opdracht, volgens een verwerkersovereenkomst. Met vragen over die begeleiding kan je bij het bedrijf zelf terecht, of bij ons.</p>
 
         <H id="rollen">2. Coaches en sporters</H>
         <p>Er zijn twee soorten accounts. Een <b>coach</b> maakt programma&apos;s, plant sessies en publiceert groepslessen. Een <b>sporter</b> traint, logt zijn trainingen en kan zich koppelen aan een coach via een uitnodiging.</p>
-        <p>Zodra je gekoppeld bent, ziet je coach je trainingen, check-ins, herstel, voeding en metingen, zodat hij je kan begeleiden. Een coach ziet nooit gegevens van sporters die niet aan hem gekoppeld zijn. Je kan de koppeling laten stopzetten; vanaf dan ziet die coach je nieuwe gegevens niet meer.</p>
+        <p>Je wordt klant van een gym of coachingbedrijf met de code of uitnodigingslink die je van hen krijgt. Je kan met één account bij meer dan één bedrijf trainen.</p>
+        <p>Ben je klant van een bedrijf, dan zien <b>alle coaches van dat bedrijf</b> je trainingen, check-ins, herstel, voeding, metingen en je antwoorden op hun intakevragen, zodat ze je kunnen begeleiden en elkaar kunnen vervangen. Een ander bedrijf ziet daar niets van, ook niet als je er ook klant bent: wat je bij bedrijf A invult of wat een coach van A over je schrijft, blijft bij A. Wat je zelf traint zonder coach, zien de coaches van een bedrijf ook, tenzij je dat per coach uitzet.</p>
+        <p>Stopt een coach bij een bedrijf, dan ziet die coach je gegevens niet meer; je begeleiding en de geschiedenis blijven bij het bedrijf. Je kan zelf stoppen bij een bedrijf (Settings → Gyms &amp; coaches); vanaf dan ziet dat bedrijf je nieuwe gegevens niet meer.</p>
+        <p>De beheerders van het Trainbord-platform zien per bedrijf alleen aantallen (hoeveel coaches en klanten), niet wie de klanten zijn of wat er over hen bewaard wordt.</p>
 
         <H id="welke">3. Welke gegevens</H>
         <ul>
@@ -72,7 +76,8 @@ export default function PrivacyPage() {
 
         <H id="bewaren">6. Hoe lang we bewaren</H>
         <ul>
-          <li>Je gegevens blijven bewaard zolang je account bestaat. Verwijder je je account, dan worden het account en alle bijhorende gegevens meteen definitief verwijderd.</li>
+          <li>Je gegevens blijven bewaard zolang je account bestaat. Verwijder je je account, dan worden het account en alle bijhorende gegevens meteen definitief verwijderd, ook wat bedrijven over je bewaarden.</li>
+          <li>Verwijdert een coach zijn account, dan blijven de sessies en notities die hij voor zijn klanten maakte bij het bedrijf, zodat de begeleiding verder kan.</li>
           <li>Nieuwsberichten (alleen titel, inleiding en link) blijven 90 dagen staan.</li>
           <li>Technische logbestanden van onze dienstverleners worden na een beperkte periode automatisch gewist.</li>
           <li>Een account dat langer dan 2 jaar niet gebruikt werd, mogen we na een waarschuwing per mail verwijderen.</li>
@@ -81,7 +86,7 @@ export default function PrivacyPage() {
         <H id="beveiliging">7. Beveiliging</H>
         <ul>
           <li>Alle verkeer loopt over een versleutelde verbinding (HTTPS). Wachtwoorden worden alleen versleuteld (gehasht) opgeslagen.</li>
-          <li>De database controleert bij elke vraag wie wat mag zien (row level security): een sporter ziet alleen zijn eigen gegevens, een coach alleen die van zijn eigen sporters.</li>
+          <li>De database controleert bij elke vraag wie wat mag zien (row level security): een sporter ziet alleen zijn eigen gegevens, een coach alleen die van de klanten van zijn bedrijf, en een bedrijf nooit die van een ander bedrijf. Dat wordt bij elke wijziging automatisch getest.</li>
           <li>Gebeurt er toch een datalek met risico voor jou, dan melden we dat binnen de wettelijke termijnen aan de Gegevensbeschermingsautoriteit en, waar nodig, aan jou.</li>
         </ul>
 
