@@ -30,7 +30,9 @@ select create_coached_athlete('Lisa', 'V', 'lisa@trainbord.test') as ph_a \gset
 select l.id as link_a, l.company_id as co_a from coach_athletes l where l.athlete_id = :'ph_a' \gset
 select pg_temp.ok(:'co_a' is not null, 'a coach link lives in a company');
 select pg_temp.ok((select is_admin and is_coach and coach_code ~ '^ANNA-[A-Z2-9]{4}$' from company_members where user_id = 'c0a00000-0000-0000-0000-0000000000a1'), 'the first coach is admin and coach, with a coach code');
+reset role;
 insert into company_members (company_id, user_id, is_admin, is_coach) values (:'co_a', 'c0a00000-0000-0000-0000-0000000000a2', false, true);
+select pg_temp.act('c0a00000-0000-0000-0000-0000000000a1');
 select create_coach_invite(:'link_a', 'lisa@trainbord.test') as tok_a \gset
 
 -- B: b1
@@ -120,9 +122,8 @@ select pg_temp.fails(format($$insert into coach_athletes (coach_id, athlete_id, 
 
 -- scenarios 12 and 13: a1 leaves A; her sessions and notes stay with A and a2
 select pg_temp.act('c0a00000-0000-0000-0000-0000000000a1');
-update company_members set status = 'inactive', left_at = now() where user_id = 'c0a00000-0000-0000-0000-0000000000a1' and company_id = :'co_a';
-reset role;
-update company_members set is_admin = true where user_id = 'c0a00000-0000-0000-0000-0000000000a2';   -- A names a new admin
+select set_member(:'co_a', 'c0a00000-0000-0000-0000-0000000000a2', true, true, true) \gset
+select set_member(:'co_a', 'c0a00000-0000-0000-0000-0000000000a1', false, true, false) \gset
 select pg_temp.act('c0a00000-0000-0000-0000-0000000000a1');
 select pg_temp.ok(pg_temp.n('select 1 from workouts where title like ''A:%''') = 0 and pg_temp.n('select 1 from coach_notes') = 0, 'scenario 12: a coach who left sees nothing anymore');
 select pg_temp.act('c0a00000-0000-0000-0000-0000000000a2');
@@ -141,7 +142,7 @@ select pg_temp.ok((select name from companies where id = :'co_a') = 'Studio A', 
 reset role;
 insert into platform_admins (user_id) values ('c0a00000-0000-0000-0000-0000000000b1') on conflict do nothing;
 select pg_temp.act('c0a00000-0000-0000-0000-0000000000b1');
-update companies set status = 'inactive' where id = :'co_a';
+select admin_set_company_status(:'co_a', 'inactive');
 select pg_temp.ok(pg_temp.n('select 1 from coach_notes') = 0, 'a platform admin does not read client files');
 select pg_temp.act('c0a00000-0000-0000-0000-0000000000a2');
 select pg_temp.ok(pg_temp.n('select 1 from workouts where title like ''A:%''') = 0, 'an inactive company''s coaches lose access');
