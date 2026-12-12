@@ -1,4 +1,5 @@
 'use client';
+import { workingCompany } from './company';
 import type { Database } from '@trainbord/db';
 import { supabase, userId } from './supabase';
 
@@ -17,13 +18,16 @@ export const kindBorder: Record<Kind, string> = {
 export type AthleteOption = { link: string; athlete: string; name: string };
 
 /** The coach's active athletes, for pickers. */
+/** The coach's clients; in more than one company, those of the company they work in now. */
 export async function myAthletes(): Promise<AthleteOption[]> {
-  const { data } = await supabase
+  const [me, co] = await Promise.all([userId(), workingCompany()]);
+  let q = supabase
     .from('coach_athletes')
     .select('id, athlete_id, athletes(first_name, last_name)')
-    .eq('coach_id', await userId())
-    .in('status', ['active', 'paused'])
-    .order('created_at');
+    .eq('coach_id', me)
+    .in('status', ['active', 'paused']);
+  if (co) q = q.eq('company_id', co);
+  const { data } = await q.order('created_at');
   return (data ?? []).map((r) => ({
     link: r.id,
     athlete: r.athlete_id,

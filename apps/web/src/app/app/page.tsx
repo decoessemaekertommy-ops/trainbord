@@ -5,6 +5,7 @@ import { ModeIcon, modes } from '@/components/modes';
 import { fullName, myAthletes } from '@/lib/data';
 import { useRole } from '@/lib/role';
 import { readCache, writeCache } from '@/lib/cache';
+import { workingCompany } from '@/lib/company';
 import { supabase, userId } from '@/lib/supabase';
 import { AthleteHome } from './athlete-home';
 import { CoachOverview } from './coach-overview';
@@ -27,15 +28,18 @@ function CoachHome() {
       const me = await userId();
       const start = new Date(); start.setHours(0, 0, 0, 0);
       const end = new Date(start); end.setDate(end.getDate() + 1);
-      const links = (await myAthletes()).map((a) => a.link);
+      const [list, co] = await Promise.all([myAthletes(), workingCompany()]);
+      const links = list.map((a) => a.link);
+      // in more than one company: only what belongs to the company you work in now
+      const inCo = <T extends { eq: (c: string, v: string) => T }>(q: T) => (co ? q.eq('company_id', co) : q);
       const [profile, today, next, programs, checkIns, unread] = await Promise.all([
         supabase.from('profiles').select('first_name').eq('id', me).single(),
-        supabase.from('workouts').select('id', { count: 'exact', head: true }).eq('coach_id', me).gte('scheduled_at', start.toISOString()).lt('scheduled_at', end.toISOString()),
-        supabase.from('workouts').select('title, scheduled_at, athletes(first_name, last_name)').eq('coach_id', me).eq('status', 'planned')
+        inCo(supabase.from('workouts').select('id', { count: 'exact', head: true }).eq('coach_id', me)).gte('scheduled_at', start.toISOString()).lt('scheduled_at', end.toISOString()),
+        inCo(supabase.from('workouts').select('title, scheduled_at, athletes(first_name, last_name)').eq('coach_id', me)).eq('status', 'planned')
           .gte('scheduled_at', new Date().toISOString()).order('scheduled_at').limit(1).maybeSingle(),
         supabase.from('plans').select('id', { count: 'exact', head: true }).eq('owner_id', me).is('archived_at', null),
         supabase.from('check_ins').select('id, coach_athletes!inner(coach_id)', { count: 'exact', head: true })
-          .eq('coach_athletes.coach_id', me).not('submitted_at', 'is', null).is('reviewed_at', null),
+          .eq('coach_athletes.coach_id', me).in('coach_athlete_id', links.length ? links : ['00000000-0000-0000-0000-000000000000']).not('submitted_at', 'is', null).is('reviewed_at', null),
         links.length
           ? supabase.from('messages').select('id', { count: 'exact', head: true }).in('coach_athlete_id', links).neq('sender_id', me).is('read_at', null)
           : Promise.resolve({ count: 0 }),

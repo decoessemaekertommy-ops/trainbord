@@ -1,4 +1,5 @@
 'use client';
+import { workingCompany } from '@/lib/company';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Modal } from '@/components/modal';
@@ -40,6 +41,8 @@ export function ClassesView({ embedded = false, onChange }: { embedded?: boolean
     (async () => {
       const now = new Date(), from = new Date(now.getTime() - 30 * 864e5);
       let q = supabase.from('group_classes').select(SEL);
+      const co = coach ? await workingCompany() : null;
+      if (co) q = q.eq('company_id', co);
       q = past ? q.gte('starts_at', from.toISOString()).lt('starts_at', now.toISOString()).order('starts_at', { ascending: false })
         : q.gte('ends_at', now.toISOString()).order('starts_at');
       const { data, error } = await q.limit(100);
@@ -60,7 +63,7 @@ export function ClassesView({ embedded = false, onChange }: { embedded?: boolean
       if ((n.data ?? []).some((x) => !x.read_at)) await supabase.rpc('mark_notifications_read', { p_kind_prefix: 'class_' });
     })();
     return () => { live = false; };
-  }, [past, v]);
+  }, [past, v, coach]);
 
   // places taken change live while someone else books
   useEffect(() => {
@@ -242,7 +245,8 @@ function ClassForm({ c, onClose, onDone }: { c: Cls | null; onClose: () => void;
       location: String(form.get('location') ?? '').trim(), capacity, info: String(form.get('info') ?? '').trim(),
     };
     setPending(true); setError('');
-    const { error } = c ? await supabase.from('group_classes').update(row).eq('id', c.id) : await supabase.from('group_classes').insert(row);
+    const co = c ? null : await workingCompany();   // a new class goes to the company you work in now
+    const { error } = c ? await supabase.from('group_classes').update(row).eq('id', c.id) : await supabase.from('group_classes').insert({ ...row, company_id: co ?? undefined });
     setPending(false);
     if (error) return setError(error.message.includes('capacity') ? 'The number of places cannot be lower than the bookings.' : 'The class could not be saved. Check the fields and try again.');
     onDone();

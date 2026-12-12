@@ -12,6 +12,7 @@ import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, ses
 import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
 import { readCache, writeCache } from '@/lib/cache';
+import { workingCompany } from '@/lib/company';
 import { TALK } from '@/lib/talks';
 import { supabase, userId } from '@/lib/supabase';
 
@@ -137,16 +138,20 @@ function Calendar() {
       if (had) { setSessions(had.s); setClasses(had.c); setTomorrow(had.t); }
       // coach: everything they planned; athlete: their own sessions, whoever planned them
       const [col, id] = coach ? ['coach_id', await userId()] : ['athlete_id', await myAthleteId().catch(() => '')];
+      // a coach in more than one company sees the company they work in now (and their own training)
+      const co = coach ? await workingCompany() : null;
       const from = new Date(`${monKey}T00:00`);
       const t0 = new Date(); t0.setHours(0, 0, 0, 0); const tm = addDays(t0, 1);
       let wq = supabase.from('workouts').select(SEL).eq(col, id).gte('scheduled_at', from.toISOString()).lt('scheduled_at', addDays(from, 7).toISOString());
       if (coach && !showOwn) wq = wq.neq('format', 'self');
+      if (co) wq = wq.or(`company_id.eq.${co},company_id.is.null`);
       const [week, tom, cls] = await Promise.all([
         wq.order('scheduled_at'),
-        coach ? supabase.from('workouts').select(SEL).eq(col, id).neq('format', 'self').eq('status', 'planned').gte('scheduled_at', tm.toISOString()).lt('scheduled_at', addDays(tm, 1).toISOString()).order('scheduled_at')
+        coach ? (co ? supabase.from('workouts').select(SEL).eq('company_id', co) : supabase.from('workouts').select(SEL)).eq(col, id).neq('format', 'self').eq('status', 'planned').gte('scheduled_at', tm.toISOString()).lt('scheduled_at', addDays(tm, 1).toISOString()).order('scheduled_at')
           : Promise.resolve({ data: [] }),
         // classes: the coach's own; for an athlete the classes of their coaches (row-level security decides)
-        supabase.from('group_classes').select('id, format, title, starts_at, ends_at, location, capacity, booked, info')
+        (co ? supabase.from('group_classes').select('id, format, title, starts_at, ends_at, location, capacity, booked, info').eq('company_id', co)
+          : supabase.from('group_classes').select('id, format, title, starts_at, ends_at, location, capacity, booked, info'))
           .gte('starts_at', from.toISOString()).lt('starts_at', addDays(from, 7).toISOString()).order('starts_at'),
       ]);
       if (!live) return;

@@ -3,7 +3,7 @@
 // per account; every screen that works per company (athletes, invites, team, intake questions) follows it.
 // What a coach may see is decided by the database, not by this pick: switching only chooses which company a screen shows.
 import { useEffect, useState } from 'react';
-import { shared, forgetShared } from '@/lib/cache';
+import { clearCache, shared, forgetShared } from '@/lib/cache';
 import { supabase, userId } from '@/lib/supabase';
 
 export type Membership = { company_id: string; name: string; is_admin: boolean; is_coach: boolean; active: boolean };
@@ -34,8 +34,22 @@ export function refreshCompanies() {
 export function pickCompany(id: string) {
   shared('companies', load).then((s) => {
     try { localStorage.setItem(key(s.me), id); } catch { /* private mode: this page only */ }
+    clearCache();   // screens cached for the other company
+    forgetShared('companies');
     window.dispatchEvent(new Event(EVENT));
   });
+}
+
+/**
+ * The company coach screens show: only for someone in more than one company; null means "everything", as with one company.
+ * Data access is decided by the database either way; this only narrows what a screen lists.
+ */
+export async function workingCompany(): Promise<string | null> {
+  const s = await shared('companies', load);
+  if (s.list.length < 2) return null;
+  let picked: string | null = null;
+  try { picked = localStorage.getItem(key(s.me)); } catch {}
+  return (s.list.find((c) => c.company_id === picked) ?? s.list[0]).company_id;
 }
 
 /** The companies of the signed-in user and the one picked (the first one until they pick). undefined while loading. */

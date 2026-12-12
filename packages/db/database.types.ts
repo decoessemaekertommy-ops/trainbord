@@ -3675,6 +3675,7 @@ export type Database = {
       create_coached_athlete: {
         Args: {
           p_email?: string
+          p_company?: string
           p_first_name: string
           p_goals?: string[]
           p_last_name?: string

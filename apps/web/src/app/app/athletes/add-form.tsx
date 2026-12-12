@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { workingCompany } from '@/lib/company';
 import { supabase } from '@/lib/supabase';
 
 export function AddAthlete({ onAdded }: { onAdded: () => void }) {
@@ -13,7 +14,8 @@ export function AddAthlete({ onAdded }: { onAdded: () => void }) {
     if (!first) return setMsg({ error: 'Enter a first name.' });
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setMsg({ error: 'That e-mail address does not look right.' });
     setPending(true);
-    const { error } = await supabase.rpc('create_coached_athlete', { p_first_name: first, p_last_name: last, p_email: email });
+    const co = await workingCompany();   // in more than one company: the one you work in now
+    const { error } = await supabase.rpc('create_coached_athlete', { p_first_name: first, p_last_name: last, p_email: email, ...(co ? { p_company: co } : {}) });
     setPending(false);
     if (error) return setMsg({ error: 'The athlete could not be saved. Try again.' });
     setMsg({ added: first });
