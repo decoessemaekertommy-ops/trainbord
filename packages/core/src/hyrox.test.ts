@@ -109,3 +109,12 @@ test('one treadmill is one runner: a group shares it out and swaps every round',
   const s = generateHyrox({ ...fit, type: 'compromised' }, data, 5);
   assert.match(addRound(s, { ...fit, type: 'compromised' }, 0).blocks[0].items.at(-2)!.name, /^Loopband of high knees/);
 });
+
+test('the material list never asks for more treadmills than there are', () => {
+  const fit: HyroxOptions = { ...gym, mode: 'group', people: 6, space: 'fitness', mats: { loopband: 1, roei: 2, kb: 6, db: 6, matten: 6 } };
+  for (const type of ['compromised', 'simulation', 'intervals', 'stations'] as HyroxType[]) {
+    const m = generateHyrox({ ...fit, type }, data, 1).materials;
+    assert.equal(m.find((x) => x.key === 'loopband')?.count, 1, type);
+    assert.ok((m.find((x) => x.key === 'roei')?.count ?? 0) <= 2, type);
+  }
+});

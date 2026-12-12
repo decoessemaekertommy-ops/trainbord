@@ -302,7 +302,11 @@ export function generateHyrox(o: HyroxOptions, data: GenData, seed: number): Ses
 
 function materials(o: HyroxOptions, blocks: Block[]) {
   const mats: Record<string, number> = {};
-  for (const b of blocks) for (const it of b.items) for (const m of it.use) mats[m] = Math.max(mats[m] ?? 0, need(o, MACHINES.has(m)));
+  for (const b of blocks) for (const it of b.items) for (const m of it.use) {
+    // running machines: as many as run at once, never more than there are
+    const n = it.slot === 'hx:run' ? Math.min(o.mats[m] ?? 0, b.form === 'circuit' ? runners(o, b.items.length) : runners(o)) : need(o, MACHINES.has(m));
+    mats[m] = Math.max(mats[m] ?? 0, n);
+  }
   return Object.entries(mats).map(([key, count]) => ({ key, count }));
 }
 
