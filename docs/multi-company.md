@@ -72,3 +72,10 @@ Migration `20261212100000_teams.sql`, tests in `tests/sql/99q_teams.sql` (and 99
 - Platform admins: `admin_companies` (counts, admins, never client files), `admin_create_company` (empty company + first-admin link, 14 days), `admin_set_company_status`, `admin_platform_admins`, `admin_set_platform_admin(email)`. There is always one platform admin.
 - `delete_my_account` refuses when you are the only admin of a company with a team (make someone else admin first); alone in a company, the company closes. Export already covers the new tables (they carry `user_id` / `athlete_id`).
 - Screens: company and view switcher in the rail (and under Settings → Where you work on a phone), "My training" shows the app as athlete; `/app/team` (team, invites, all clients with their coaches); `/app/admin` (platform); the client page shows the client's coaches. The Athletes list, invites and intake questions follow the company you work in.
+
+## Retention
+
+Migration `20261212120000_retention.sql`, tests in `tests/sql/99r_retention.sql`. Every night at 03:41 (pg_cron, `trainbord-retention`):
+
+- a company deactivated more than 12 months ago (`companies.deactivated_at`) is wiped. Completed sessions and test results stay with the person, without company (only they see them). Planned sessions, notes, assessments, intake, passes, classes, codes, team, client list and links go, and so do profiles a coach made for people without an account who are with no one else. Activating the company again before then keeps everything.
+- `code_redemptions` older than 6 months are wiped.
