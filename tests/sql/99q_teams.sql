@@ -154,3 +154,21 @@ select pg_temp.ok((select count(*) from company_members where company_id = ((:'n
 
 -- clean up the platform admin we added for this file
 delete from platform_admins where user_id = '7ea00000-0000-0000-0000-0000000000e1';
+
+-- a coach in two companies adds a person to the one they pick
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values ('7ea00000-0000-0000-0000-0000000000f1', 'tmf1@trainbord.test', '{"first_name":"Fien","role":"coach"}');
+select private.ensure_coach_company('7ea00000-0000-0000-0000-0000000000f1') as co_f \gset
+insert into company_members (company_id, user_id, is_admin, is_coach, coach_code) values (:'co_a', '7ea00000-0000-0000-0000-0000000000f1', false, true, 'FIENTEST-AB12');
+select pg_temp.act('7ea00000-0000-0000-0000-0000000000f1');
+select create_coached_athlete('Gust', '', '', '{}', :'co_a') as gust \gset
+select create_coached_athlete('Hilde') as hilde \gset
+reset role;
+select pg_temp.ok((select company_id from coach_athletes where athlete_id = :'gust') = :'co_a', 'a new person goes to the company the coach picked');
+select pg_temp.ok((select company_id from coach_athletes where athlete_id = :'hilde') = :'co_f', 'without a pick: the first company, as before');
+select pg_temp.act('7ea00000-0000-0000-0000-0000000000f1');
+select pg_temp.fails(format($q$select create_coached_athlete('X', '', '', '{}', %L)$q$, :'co_b'), 'not into a company you do not work in');
+select pg_temp.fails(format($q$insert into group_classes (coach_id, company_id, format, capacity, title, starts_at, ends_at) values (auth.uid(), %L, 'group', 10, 'Spin', now() + interval '1 day', now() + interval '1 day 1 hour')$q$, :'co_b'), 'nor a class');
+insert into group_classes (coach_id, company_id, format, capacity, title, starts_at, ends_at) values (auth.uid(), :'co_a', 'group', 10, 'Spin', now() + interval '1 day', now() + interval '1 day 1 hour');
+reset role;
+select pg_temp.ok((select company_id from group_classes where title = 'Spin' and coach_id = '7ea00000-0000-0000-0000-0000000000f1') = :'co_a', 'a class lands in the company it is given');
