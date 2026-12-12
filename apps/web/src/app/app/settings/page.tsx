@@ -1,5 +1,7 @@
 'use client';
 import { MyCompanies } from '@/components/my-companies';
+import { CompanySwitcher } from '@/components/company-switcher';
+import { useCompanies } from '@/lib/company';
 import { MATERIAL_GROUPS, MATERIALS, type Material, WEIGHTS, defaultCount, storedCount } from '@trainbord/core/materials';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -32,6 +34,7 @@ export default function SettingsPage() {
         <a href="#data" className="underline-offset-4 hover:underline">Your data</a>
       </nav>
       <div className="mt-8 space-y-12">
+        <WorkSection />
         <ProfileSection coach={coach} />
         {coach && <MaterialSection />}
         {!coach && (
@@ -54,6 +57,21 @@ export default function SettingsPage() {
         <DataSection coach={coach} />
       </div>
     </>
+  );
+}
+
+/** For coaches: where they work and how they see the app (on a phone this is the only place to switch). */
+function WorkSection() {
+  const { list, platformAdmin } = useCompanies();
+  if (!list?.some((c) => c.is_coach)) return null;
+  return (
+    <Section id="work" title="Where you work" intro="Pick the company you work in now, or switch to your own training.">
+      <div className="max-w-sm"><CompanySwitcher /></div>
+      <p className="mt-4 flex flex-wrap gap-x-5 text-sm">
+        <Link href="/app/team" className="font-semibold underline underline-offset-4">Team and clients</Link>
+        {platformAdmin && <Link href="/app/admin" className="font-semibold underline underline-offset-4">Platform</Link>}
+      </p>
+    </Section>
   );
 }
 
@@ -285,7 +303,7 @@ function DataSection({ coach }: { coach: boolean }) {
   async function remove() {
     setBusy('delete'); setMsg('');
     const { error } = await supabase.rpc('delete_my_account');
-    if (error) { setBusy(''); return setMsg('Your account could not be deleted. Try again, or mail us.'); }
+    if (error) { setBusy(''); return setMsg(/only (platform )?admin/.test(error.message) ? error.message : 'Your account could not be deleted. Try again, or mail us.'); }
     await supabase.auth.signOut();
   }
 

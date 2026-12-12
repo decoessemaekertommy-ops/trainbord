@@ -1,4 +1,3 @@
-// Generated from Supabase project trainbord. Do not edit by hand.
 export type Json =
   | string
   | number
@@ -22,41 +21,42 @@ export type Database = {
           created_by: string | null
           email: string
           equipment: string[]
-          goal: string
-          level: string
-          limitations: string
-          session_minutes: number | null
-          sport: string
-          training_days: number[]
           first_name: string
+          goal: string
           height_cm: number | null
           id: string
           last_name: string
+          level: string
+          limitations: string
           phone: string
           photo_path: string | null
+          session_minutes: number | null
           sex: string
+          sport: string
+          training_days: number[]
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           birth_date?: string | null
           created_at?: string
           created_by?: string | null
           email?: string
           equipment?: string[]
-          goal?: string
-          level?: string
-          limitations?: string
-          session_minutes?: number | null
-          sport?: string
-          training_days?: number[]
           first_name: string
+          goal?: string
           height_cm?: number | null
           id?: string
           last_name?: string
+          level?: string
+          limitations?: string
           phone?: string
           photo_path?: string | null
+          session_minutes?: number | null
           sex?: string
+          sport?: string
+          training_days?: number[]
           updated_at?: string
           user_id?: string | null
         }
@@ -66,19 +66,19 @@ export type Database = {
           created_by?: string | null
           email?: string
           equipment?: string[]
-          goal?: string
-          level?: string
-          limitations?: string
-          session_minutes?: number | null
-          sport?: string
-          training_days?: number[]
           first_name?: string
+          goal?: string
           height_cm?: number | null
           id?: string
           last_name?: string
+          level?: string
+          limitations?: string
           phone?: string
           photo_path?: string | null
+          session_minutes?: number | null
           sex?: string
+          sport?: string
+          training_days?: number[]
           updated_at?: string
           user_id?: string | null
         }
@@ -90,7 +90,7 @@ export type Database = {
           body_fat_pct: number | null
           created_at: string
           created_by: string | null
-          extra: Json
+          extra: NonNullable<Json>
           hrv_ms: number | null
           id: string
           measured_on: string
@@ -98,12 +98,13 @@ export type Database = {
           sleep_h: number | null
           weight_kg: number | null
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           body_fat_pct?: number | null
           created_at?: string
           created_by?: string | null
-          extra?: Json
+          extra?: NonNullable<Json>
           hrv_ms?: number | null
           id?: string
           measured_on?: string
@@ -116,7 +117,7 @@ export type Database = {
           body_fat_pct?: number | null
           created_at?: string
           created_by?: string | null
-          extra?: Json
+          extra?: NonNullable<Json>
           hrv_ms?: number | null
           id?: string
           measured_on?: string
@@ -141,6 +142,7 @@ export type Database = {
           token: string
           trainer_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_min?: number
@@ -157,7 +159,7 @@ export type Database = {
       }
       check_ins: {
         Row: {
-          answers: Json
+          answers: NonNullable<Json>
           athlete_id: string
           bodyweight_kg: number | null
           coach_athlete_id: string
@@ -179,8 +181,9 @@ export type Database = {
           week_start: string
           wins: string
         }
+        ComputedFields: never
         Insert: {
-          answers?: Json
+          answers?: NonNullable<Json>
           athlete_id: string
           bodyweight_kg?: number | null
           coach_athlete_id: string
@@ -203,7 +206,7 @@ export type Database = {
           wins?: string
         }
         Update: {
-          answers?: Json
+          answers?: NonNullable<Json>
           athlete_id?: string
           bodyweight_kg?: number | null
           coach_athlete_id?: string
@@ -242,6 +245,97 @@ export type Database = {
           },
         ]
       }
+      class_bookings: {
+        Row: {
+          athlete_id: string
+          class_id: string
+          created_at: string
+          id: string
+          workout_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_id: string
+          class_id: string
+          created_at?: string
+          id?: string
+          workout_id?: string | null
+        }
+        Update: {
+          athlete_id?: string
+          class_id?: string
+          created_at?: string
+          id?: string
+          workout_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_bookings_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_bookings_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "group_classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_bookings_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "exercise_history"
+            referencedColumns: ["workout_id"]
+          },
+          {
+            foreignKeyName: "class_bookings_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      class_waitlist: {
+        Row: {
+          athlete_id: string
+          class_id: string
+          created_at: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_id: string
+          class_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          athlete_id?: string
+          class_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_waitlist_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_waitlist_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "group_classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_invites: {
         Row: {
           client_id: string
@@ -252,6 +346,7 @@ export type Database = {
           used_at: string | null
           used_by: string | null
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           created_at?: string
@@ -288,6 +383,7 @@ export type Database = {
           trainer_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           email?: string
@@ -322,8 +418,8 @@ export type Database = {
           goals: string[]
           id: string
           last_name: string
-          measures: Json
-          notes: Json
+          measures: NonNullable<Json>
+          notes: NonNullable<Json>
           phone: string
           photo: string
           program_id: string | null
@@ -334,6 +430,7 @@ export type Database = {
           trainer_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           birth_date?: string | null
           consent_at?: string | null
@@ -343,8 +440,8 @@ export type Database = {
           goals?: string[]
           id?: string
           last_name: string
-          measures?: Json
-          notes?: Json
+          measures?: NonNullable<Json>
+          notes?: NonNullable<Json>
           phone?: string
           photo?: string
           program_id?: string | null
@@ -364,8 +461,8 @@ export type Database = {
           goals?: string[]
           id?: string
           last_name?: string
-          measures?: Json
-          notes?: Json
+          measures?: NonNullable<Json>
+          notes?: NonNullable<Json>
           phone?: string
           photo?: string
           program_id?: string | null
@@ -386,65 +483,83 @@ export type Database = {
           },
         ]
       }
-      companies: {
-        Row: { id: string; name: string; status: string; created_by: string | null; created_at: string; updated_at: string }
-        Insert: { id?: string; name: string; status?: string; created_by?: string | null; created_at?: string; updated_at?: string }
-        Update: { id?: string; name?: string; status?: string; created_by?: string | null; created_at?: string; updated_at?: string }
-        Relationships: []
-      }
-      company_members: {
-        Row: { id: string; company_id: string; user_id: string; is_admin: boolean; is_coach: boolean; coach_code: string | null; status: string; joined_at: string; left_at: string | null; created_at: string; updated_at: string }
-        Insert: { id?: string; company_id: string; user_id: string; is_admin?: boolean; is_coach?: boolean; coach_code?: string | null; status?: string; joined_at?: string; left_at?: string | null; created_at?: string; updated_at?: string }
-        Update: { id?: string; company_id?: string; user_id?: string; is_admin?: boolean; is_coach?: boolean; coach_code?: string | null; status?: string; joined_at?: string; left_at?: string | null; created_at?: string; updated_at?: string }
-        Relationships: []
-      }
-      company_clients: {
-        Row: { id: string; company_id: string; athlete_id: string; referred_by: string | null; status: string; started_on: string; ended_at: string | null; created_at: string; updated_at: string }
-        Insert: { id?: string; company_id: string; athlete_id: string; referred_by?: string | null; status?: string; started_on?: string; ended_at?: string | null; created_at?: string; updated_at?: string }
-        Update: { id?: string; company_id?: string; athlete_id?: string; referred_by?: string | null; status?: string; started_on?: string; ended_at?: string | null; created_at?: string; updated_at?: string }
-        Relationships: []
-      }
-      intake_templates: {
-        Row: { id: string; company_id: string; name: string; intro: string; created_at: string; updated_at: string }
-        Insert: { id?: string; company_id: string; name?: string; intro?: string; created_at?: string; updated_at?: string }
-        Update: { id?: string; company_id?: string; name?: string; intro?: string; created_at?: string; updated_at?: string }
-        Relationships: []
-      }
-      intake_questions: {
-        Row: { id: string; template_id: string; company_id: string; coach_id: string | null; section: string; label: string; hint: string; kind: string; options: Json; required: boolean; sensitive: boolean; position: number; active: boolean; created_at: string; updated_at: string }
-        Insert: { id?: string; template_id: string; company_id?: string; coach_id?: string | null; section?: string; label: string; hint?: string; kind: string; options?: Json; required?: boolean; sensitive?: boolean; position?: number; active?: boolean; created_at?: string; updated_at?: string }
-        Update: { id?: string; template_id?: string; company_id?: string; coach_id?: string | null; section?: string; label?: string; hint?: string; kind?: string; options?: Json; required?: boolean; sensitive?: boolean; position?: number; active?: boolean; created_at?: string; updated_at?: string }
-        Relationships: []
-      }
-      intake_responses: {
-        Row: { id: string; company_id: string; athlete_id: string; question_id: string; value: Json; answered_by: string | null; answered_at: string }
-        Insert: { id?: string; company_id: string; athlete_id: string; question_id: string; value: Json; answered_by?: string | null; answered_at?: string }
-        Update: { id?: string; company_id?: string; athlete_id?: string; question_id?: string; value?: Json; answered_by?: string | null; answered_at?: string }
-        Relationships: []
-      }
-      invite_codes: {
-        Row: { id: string; company_id: string; coach_id: string; hint: string; label: string; max_uses: number | null; uses: number; expires_at: string | null; revoked_at: string | null; created_at: string }
-        Insert: { id?: string; company_id: string; coach_id: string; hint?: string; label?: string; max_uses?: number | null; uses?: number; expires_at?: string | null; revoked_at?: string | null; created_at?: string }
-        Update: { id?: string; company_id?: string; coach_id?: string; hint?: string; label?: string; max_uses?: number | null; uses?: number; expires_at?: string | null; revoked_at?: string | null; created_at?: string }
-        Relationships: []
-      }
-      platform_admins: {
-        Row: { user_id: string; created_at: string }
-        Insert: { user_id: string; created_at?: string }
-        Update: { user_id?: string; created_at?: string }
-        Relationships: []
-      }
       coach_assessments: {
-        Row: { id: string; athlete_id: string; coach_id: string; kind: string; held_on: string; workout_id: string | null; answers: Json; next_review: string | null; created_at: string; updated_at: string }
-        Insert: { id?: string; athlete_id: string; coach_id?: string; kind: string; held_on?: string; workout_id?: string | null; answers?: Json; next_review?: string | null; created_at?: string; updated_at?: string }
-        Update: { id?: string; athlete_id?: string; coach_id?: string; kind?: string; held_on?: string; workout_id?: string | null; answers?: Json; next_review?: string | null; created_at?: string; updated_at?: string }
-        Relationships: []
+        Row: {
+          answers: NonNullable<Json>
+          athlete_id: string
+          coach_id: string
+          company_id: string | null
+          created_at: string
+          held_on: string
+          id: string
+          kind: string
+          next_review: string | null
+          updated_at: string
+          workout_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          athlete_id: string
+          coach_id?: string
+          company_id?: string | null
+          created_at?: string
+          held_on?: string
+          id?: string
+          kind: string
+          next_review?: string | null
+          updated_at?: string
+          workout_id?: string | null
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          athlete_id?: string
+          coach_id?: string
+          company_id?: string | null
+          created_at?: string
+          held_on?: string
+          id?: string
+          kind?: string
+          next_review?: string | null
+          updated_at?: string
+          workout_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coach_assessments_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coach_assessments_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coach_assessments_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "exercise_history"
+            referencedColumns: ["workout_id"]
+          },
+          {
+            foreignKeyName: "coach_assessments_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       coach_athletes: {
         Row: {
-          company_id: string | null
           athlete_id: string
           coach_id: string
+          company_id: string | null
           created_at: string
           ended_at: string | null
           goals: string[]
@@ -455,10 +570,11 @@ export type Database = {
           tags: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          company_id?: string | null
           athlete_id: string
           coach_id?: string
+          company_id?: string | null
           created_at?: string
           ended_at?: string | null
           goals?: string[]
@@ -470,9 +586,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          company_id?: string | null
           athlete_id?: string
           coach_id?: string
+          company_id?: string | null
           created_at?: string
           ended_at?: string | null
           goals?: string[]
@@ -491,6 +607,13 @@ export type Database = {
             referencedRelation: "athletes"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "coach_athletes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
         ]
       }
       coach_invites: {
@@ -505,6 +628,7 @@ export type Database = {
           used_at: string | null
           used_by: string | null
         }
+        ComputedFields: never
         Insert: {
           coach_athlete_id: string
           coach_id: string
@@ -539,30 +663,31 @@ export type Database = {
       }
       coach_notes: {
         Row: {
-          company_id: string | null
           athlete_id: string
           body: string
           coach_id: string
+          company_id: string | null
           created_at: string
           id: string
           pinned: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          company_id?: string | null
           athlete_id: string
           body: string
           coach_id?: string
+          company_id?: string | null
           created_at?: string
           id?: string
           pinned?: boolean
           updated_at?: string
         }
         Update: {
-          company_id?: string | null
           athlete_id?: string
           body?: string
           coach_id?: string
+          company_id?: string | null
           created_at?: string
           id?: string
           pinned?: boolean
@@ -576,6 +701,13 @@ export type Database = {
             referencedRelation: "athletes"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "coach_notes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
         ]
       }
       coach_profiles: {
@@ -585,20 +717,21 @@ export type Database = {
           city: string
           country: string
           created_at: string
-          equipment: Json
+          equipment: NonNullable<Json>
           phone: string
           specialties: string[]
           updated_at: string
           user_id: string
           vat: string
         }
+        ComputedFields: never
         Insert: {
           bio?: string
           business?: string
           city?: string
           country?: string
           created_at?: string
-          equipment?: Json
+          equipment?: NonNullable<Json>
           phone?: string
           specialties?: string[]
           updated_at?: string
@@ -611,7 +744,7 @@ export type Database = {
           city?: string
           country?: string
           created_at?: string
-          equipment?: Json
+          equipment?: NonNullable<Json>
           phone?: string
           specialties?: string[]
           updated_at?: string
@@ -620,6 +753,186 @@ export type Database = {
         }
         Relationships: []
       }
+      code_redemptions: {
+        Row: {
+          coach_id: string | null
+          company_id: string | null
+          created_at: string
+          id: string
+          invite_id: string | null
+          ok: boolean
+          reason: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coach_id?: string | null
+          company_id?: string | null
+          created_at?: string
+          id?: string
+          invite_id?: string | null
+          ok: boolean
+          reason?: string
+          user_id: string
+        }
+        Update: {
+          coach_id?: string | null
+          company_id?: string | null
+          created_at?: string
+          id?: string
+          invite_id?: string | null
+          ok?: boolean
+          reason?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "code_redemptions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "code_redemptions_invite_id_fkey"
+            columns: ["invite_id"]
+            isOneToOne: false
+            referencedRelation: "invite_codes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      companies: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      company_clients: {
+        Row: {
+          athlete_id: string
+          company_id: string
+          created_at: string
+          ended_at: string | null
+          id: string
+          referred_by: string | null
+          started_on: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_id: string
+          company_id: string
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          referred_by?: string | null
+          started_on?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          athlete_id?: string
+          company_id?: string
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          referred_by?: string | null
+          started_on?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_clients_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_clients_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_members: {
+        Row: {
+          coach_code: string | null
+          company_id: string
+          created_at: string
+          id: string
+          is_admin: boolean
+          is_coach: boolean
+          joined_at: string
+          left_at: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coach_code?: string | null
+          company_id: string
+          created_at?: string
+          id?: string
+          is_admin?: boolean
+          is_coach?: boolean
+          joined_at?: string
+          left_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          coach_code?: string | null
+          company_id?: string
+          created_at?: string
+          id?: string
+          is_admin?: boolean
+          is_coach?: boolean
+          joined_at?: string
+          left_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_members_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       custom_exercises: {
         Row: {
           category: string
@@ -627,6 +940,7 @@ export type Database = {
           name: string
           trainer_id: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           id?: string
@@ -652,6 +966,7 @@ export type Database = {
           valid_from: string
           water_ml: number | null
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           carbs_g?: number | null
@@ -682,63 +997,88 @@ export type Database = {
           },
         ]
       }
+      exercise_aliases: {
+        Row: {
+          alias: string
+          exercise_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alias: string
+          exercise_id: string
+        }
+        Update: {
+          alias?: string
+          exercise_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exercise_aliases_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercises: {
         Row: {
           category: string
           created_at: string
           equipment: string[]
+          hidden: boolean
           id: string
-          instructions: Json
+          instructions: NonNullable<Json>
           is_unilateral: boolean
-          media: Json
+          media: NonNullable<Json>
           modality: string
           name: string
-          names: Json
+          names: NonNullable<Json>
           owner_id: string | null
           primary_muscles: string[]
           secondary_muscles: string[]
           slug: string | null
           tracking: Database["public"]["Enums"]["tracking_type"]
           updated_at: string
-          hidden: boolean
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
           equipment?: string[]
+          hidden?: boolean
           id?: string
-          instructions?: Json
+          instructions?: NonNullable<Json>
           is_unilateral?: boolean
-          media?: Json
+          media?: NonNullable<Json>
           modality?: string
           name: string
-          names?: Json
+          names?: NonNullable<Json>
           owner_id?: string | null
           primary_muscles?: string[]
           secondary_muscles?: string[]
           slug?: string | null
           tracking?: Database["public"]["Enums"]["tracking_type"]
           updated_at?: string
-          hidden?: boolean
         }
         Update: {
           category?: string
           created_at?: string
           equipment?: string[]
+          hidden?: boolean
           id?: string
-          instructions?: Json
+          instructions?: NonNullable<Json>
           is_unilateral?: boolean
-          media?: Json
+          media?: NonNullable<Json>
           modality?: string
           name?: string
-          names?: Json
+          names?: NonNullable<Json>
           owner_id?: string | null
           primary_muscles?: string[]
           secondary_muscles?: string[]
           slug?: string | null
           tracking?: Database["public"]["Enums"]["tracking_type"]
           updated_at?: string
-          hidden?: boolean
         }
         Relationships: []
       }
@@ -748,6 +1088,7 @@ export type Database = {
           created_at: string
           food_id: string
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           created_at?: string
@@ -783,6 +1124,7 @@ export type Database = {
           id: string
           notes: string
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           created_at?: string
@@ -825,6 +1167,7 @@ export type Database = {
           sugars_g: number | null
           unit: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           carbs_g?: number | null
@@ -883,6 +1226,7 @@ export type Database = {
           nutrient: string
           unit: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           food_id: string
@@ -912,6 +1256,7 @@ export type Database = {
           id: string
           label: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           food_id: string
@@ -958,6 +1303,7 @@ export type Database = {
           sugars_g: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           barcode?: string | null
           basis?: string
@@ -1008,10 +1354,10 @@ export type Database = {
       }
       group_classes: {
         Row: {
-          company_id: string | null
           booked: number
           capacity: number
           coach_id: string
+          company_id: string | null
           created_at: string
           ends_at: string
           format: string
@@ -1022,11 +1368,12 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          company_id?: string | null
           booked?: number
           capacity: number
           coach_id?: string
+          company_id?: string | null
           created_at?: string
           ends_at: string
           format: string
@@ -1038,10 +1385,10 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          company_id?: string | null
           booked?: number
           capacity?: number
           coach_id?: string
+          company_id?: string | null
           created_at?: string
           ends_at?: string
           format?: string
@@ -1052,71 +1399,64 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "group_classes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
-      class_bookings: {
+      health_daily: {
         Row: {
+          active_kcal: number | null
           athlete_id: string
-          class_id: string
-          created_at: string
-          id: string
-          workout_id: string | null
+          day: string
+          hrv_ms: number | null
+          provider: string
+          resting_hr: number | null
+          sleep_minutes: number | null
+          steps: number | null
+          updated_at: string
         }
+        ComputedFields: never
         Insert: {
+          active_kcal?: number | null
           athlete_id: string
-          class_id: string
-          created_at?: string
-          id?: string
-          workout_id?: string | null
+          day: string
+          hrv_ms?: number | null
+          provider: string
+          resting_hr?: number | null
+          sleep_minutes?: number | null
+          steps?: number | null
+          updated_at?: string
         }
         Update: {
+          active_kcal?: number | null
           athlete_id?: string
-          class_id?: string
-          created_at?: string
-          id?: string
-          workout_id?: string | null
+          day?: string
+          hrv_ms?: number | null
+          provider?: string
+          resting_hr?: number | null
+          sleep_minutes?: number | null
+          steps?: number | null
+          updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "class_bookings_athlete_id_fkey"
+            foreignKeyName: "health_daily_athlete_id_fkey"
             columns: ["athlete_id"]
             isOneToOne: false
             referencedRelation: "athletes"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "class_bookings_class_id_fkey"
-            columns: ["class_id"]
-            isOneToOne: false
-            referencedRelation: "group_classes"
-            referencedColumns: ["id"]
-          },
         ]
-      }
-      class_waitlist: {
-        Row: { athlete_id: string; class_id: string; created_at: string; id: string }
-        Insert: { athlete_id: string; class_id: string; created_at?: string; id?: string }
-        Update: { athlete_id?: string; class_id?: string; created_at?: string; id?: string }
-        Relationships: [
-          { foreignKeyName: "class_waitlist_athlete_id_fkey"; columns: ["athlete_id"]; isOneToOne: false; referencedRelation: "athletes"; referencedColumns: ["id"] },
-          { foreignKeyName: "class_waitlist_class_id_fkey"; columns: ["class_id"]; isOneToOne: false; referencedRelation: "group_classes"; referencedColumns: ["id"] },
-        ]
-      }
-      notifications: {
-        Row: { body: string; created_at: string; id: string; kind: string; pushed_at: string | null; read_at: string | null; title: string; url: string; user_id: string }
-        Insert: { body?: string; created_at?: string; id?: string; kind: string; pushed_at?: string | null; read_at?: string | null; title: string; url?: string; user_id: string }
-        Update: { body?: string; created_at?: string; id?: string; kind?: string; pushed_at?: string | null; read_at?: string | null; title?: string; url?: string; user_id?: string }
-        Relationships: []
-      }
-      health_daily: {
-        Row: { active_kcal: number | null; athlete_id: string; day: string; hrv_ms: number | null; provider: string; resting_hr: number | null; sleep_minutes: number | null; steps: number | null; updated_at: string }
-        Insert: { active_kcal?: number | null; athlete_id: string; day: string; hrv_ms?: number | null; provider: string; resting_hr?: number | null; sleep_minutes?: number | null; steps?: number | null; updated_at?: string }
-        Update: { active_kcal?: number | null; athlete_id?: string; day?: string; hrv_ms?: number | null; provider?: string; resting_hr?: number | null; sleep_minutes?: number | null; steps?: number | null; updated_at?: string }
-        Relationships: []
       }
       health_screenings: {
         Row: {
-          answers: Json
+          answers: NonNullable<Json>
           any_yes: boolean
           athlete_id: string
           completed_at: string
@@ -1124,8 +1464,9 @@ export type Database = {
           note: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          answers: Json
+          answers: NonNullable<Json>
           any_yes?: boolean
           athlete_id: string
           completed_at?: string
@@ -1134,7 +1475,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          answers?: Json
+          answers?: NonNullable<Json>
           any_yes?: boolean
           athlete_id?: string
           completed_at?: string
@@ -1153,10 +1494,333 @@ export type Database = {
         ]
       }
       health_workouts: {
-        Row: { athlete_id: string; avg_hr: number | null; created_at: string; distance_m: number | null; ended_at: string; external_id: string; id: string; kcal: number | null; matched: boolean; max_hr: number | null; provider: string; source_name: string; sport: string; started_at: string; workout_id: string | null }
-        Insert: { athlete_id: string; avg_hr?: number | null; created_at?: string; distance_m?: number | null; ended_at: string; external_id: string; id?: string; kcal?: number | null; matched?: boolean; max_hr?: number | null; provider: string; source_name?: string; sport: string; started_at: string; workout_id?: string | null }
-        Update: { athlete_id?: string; avg_hr?: number | null; created_at?: string; distance_m?: number | null; ended_at?: string; external_id?: string; id?: string; kcal?: number | null; matched?: boolean; max_hr?: number | null; provider?: string; source_name?: string; sport?: string; started_at?: string; workout_id?: string | null }
-        Relationships: []
+        Row: {
+          athlete_id: string
+          avg_hr: number | null
+          created_at: string
+          distance_m: number | null
+          ended_at: string
+          external_id: string
+          id: string
+          kcal: number | null
+          matched: boolean
+          max_hr: number | null
+          provider: string
+          source_name: string
+          sport: string
+          started_at: string
+          workout_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_id: string
+          avg_hr?: number | null
+          created_at?: string
+          distance_m?: number | null
+          ended_at: string
+          external_id: string
+          id?: string
+          kcal?: number | null
+          matched?: boolean
+          max_hr?: number | null
+          provider: string
+          source_name?: string
+          sport: string
+          started_at: string
+          workout_id?: string | null
+        }
+        Update: {
+          athlete_id?: string
+          avg_hr?: number | null
+          created_at?: string
+          distance_m?: number | null
+          ended_at?: string
+          external_id?: string
+          id?: string
+          kcal?: number | null
+          matched?: boolean
+          max_hr?: number | null
+          provider?: string
+          source_name?: string
+          sport?: string
+          started_at?: string
+          workout_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_workouts_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_workouts_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "exercise_history"
+            referencedColumns: ["workout_id"]
+          },
+          {
+            foreignKeyName: "health_workouts_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      intake_questions: {
+        Row: {
+          active: boolean
+          coach_id: string | null
+          company_id: string
+          created_at: string
+          hint: string
+          id: string
+          kind: string
+          label: string
+          options: NonNullable<Json>
+          position: number
+          required: boolean
+          section: string
+          sensitive: boolean
+          template_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          coach_id?: string | null
+          company_id: string
+          created_at?: string
+          hint?: string
+          id?: string
+          kind: string
+          label: string
+          options?: NonNullable<Json>
+          position?: number
+          required?: boolean
+          section?: string
+          sensitive?: boolean
+          template_id: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          coach_id?: string | null
+          company_id?: string
+          created_at?: string
+          hint?: string
+          id?: string
+          kind?: string
+          label?: string
+          options?: NonNullable<Json>
+          position?: number
+          required?: boolean
+          section?: string
+          sensitive?: boolean
+          template_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intake_questions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "intake_questions_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "intake_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      intake_responses: {
+        Row: {
+          answered_at: string
+          answered_by: string | null
+          athlete_id: string
+          company_id: string
+          id: string
+          question_id: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          answered_at?: string
+          answered_by?: string | null
+          athlete_id: string
+          company_id: string
+          id?: string
+          question_id: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          answered_at?: string
+          answered_by?: string | null
+          athlete_id?: string
+          company_id?: string
+          id?: string
+          question_id?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intake_responses_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "intake_responses_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "intake_responses_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "intake_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      intake_templates: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          intro: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          intro?: string
+          name?: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          intro?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intake_templates_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invite_codes: {
+        Row: {
+          coach_id: string
+          code_hash: string
+          company_id: string
+          created_at: string
+          expires_at: string | null
+          hint: string
+          id: string
+          label: string
+          max_uses: number | null
+          revoked_at: string | null
+          role: string
+          uses: number
+        }
+        ComputedFields: never
+        Insert: {
+          coach_id: string
+          code_hash: string
+          company_id: string
+          created_at?: string
+          expires_at?: string | null
+          hint?: string
+          id?: string
+          label?: string
+          max_uses?: number | null
+          revoked_at?: string | null
+          role?: string
+          uses?: number
+        }
+        Update: {
+          coach_id?: string
+          code_hash?: string
+          company_id?: string
+          created_at?: string
+          expires_at?: string | null
+          hint?: string
+          id?: string
+          label?: string
+          max_uses?: number | null
+          revoked_at?: string | null
+          role?: string
+          uses?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invite_codes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          attachments: NonNullable<Json>
+          body: string
+          coach_athlete_id: string
+          created_at: string
+          id: string
+          read_at: string | null
+          sender_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attachments?: NonNullable<Json>
+          body: string
+          coach_athlete_id: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id?: string | null
+        }
+        Update: {
+          attachments?: NonNullable<Json>
+          body?: string
+          coach_athlete_id?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_coach_athlete_id_fkey"
+            columns: ["coach_athlete_id"]
+            isOneToOne: false
+            referencedRelation: "coach_athletes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       news_items: {
         Row: {
@@ -1171,6 +1835,7 @@ export type Database = {
           title: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -1218,9 +1883,11 @@ export type Database = {
           name: string
           site_url: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           category: string
+          exclude?: string | null
           feed_url: string
           id: string
           lang: string
@@ -1232,6 +1899,7 @@ export type Database = {
         Update: {
           active?: boolean
           category?: string
+          exclude?: string | null
           feed_url?: string
           id?: string
           lang?: string
@@ -1242,171 +1910,76 @@ export type Database = {
         }
         Relationships: []
       }
-      readiness: {
+      notifications: {
         Row: {
-          athlete_id: string
+          body: string
           created_at: string
-          day: string
-          energy: number | null
           id: string
-          note: string
-          sleep_hours: number | null
-          sleep_quality: number | null
-          soreness: number | null
-          stress: number | null
-          updated_at: string
-        }
-        Insert: {
-          athlete_id: string
-          created_at?: string
-          day: string
-          energy?: number | null
-          id?: string
-          note?: string
-          sleep_hours?: number | null
-          sleep_quality?: number | null
-          soreness?: number | null
-          stress?: number | null
-          updated_at?: string
-        }
-        Update: {
-          athlete_id?: string
-          created_at?: string
-          day?: string
-          energy?: number | null
-          id?: string
-          note?: string
-          sleep_hours?: number | null
-          sleep_quality?: number | null
-          soreness?: number | null
-          stress?: number | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "readiness_athlete_id_fkey"
-            columns: ["athlete_id"]
-            isOneToOne: false
-            referencedRelation: "athletes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      recipe_ingredients: {
-        Row: {
-          amount: number | null
-          food_id: string | null
-          label: string
-          position: number
-          recipe_id: string
-        }
-        Insert: {
-          amount?: number | null
-          food_id?: string | null
-          label: string
-          position: number
-          recipe_id: string
-        }
-        Update: {
-          amount?: number | null
-          food_id?: string | null
-          label?: string
-          position?: number
-          recipe_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "recipe_ingredients_food_id_fkey"
-            columns: ["food_id"]
-            isOneToOne: false
-            referencedRelation: "foods"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "recipe_ingredients_recipe_id_fkey"
-            columns: ["recipe_id"]
-            isOneToOne: false
-            referencedRelation: "recipes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      recipes: {
-        Row: {
-          id: string
-          intro: string
-          meal: string
-          minutes: number
-          position: number
-          servings: number
-          steps: string[]
-          tags: string[]
-          tip: string
+          kind: string
+          pushed_at: string | null
+          read_at: string | null
           title: string
+          url: string
+          user_id: string
         }
+        ComputedFields: never
         Insert: {
-          id: string
-          intro?: string
-          meal: string
-          minutes: number
-          position?: number
-          servings: number
-          steps: string[]
-          tags?: string[]
-          tip?: string
+          body?: string
+          created_at?: string
+          id?: string
+          kind: string
+          pushed_at?: string | null
+          read_at?: string | null
           title: string
+          url?: string
+          user_id: string
         }
         Update: {
+          body?: string
+          created_at?: string
           id?: string
-          intro?: string
-          meal?: string
-          minutes?: number
-          position?: number
-          servings?: number
-          steps?: string[]
-          tags?: string[]
-          tip?: string
+          kind?: string
+          pushed_at?: string | null
+          read_at?: string | null
           title?: string
+          url?: string
+          user_id?: string
         }
         Relationships: []
       }
-      messages: {
+      own_workouts: {
         Row: {
-          attachments: Json
-          body: string
-          coach_athlete_id: string
           created_at: string
+          data: NonNullable<Json>
           id: string
-          read_at: string | null
-          sender_id: string | null
+          kind: string
+          minutes: number | null
+          owner_id: string
+          title: string
+          updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          attachments?: Json
-          body: string
-          coach_athlete_id: string
           created_at?: string
+          data: NonNullable<Json>
           id?: string
-          read_at?: string | null
-          sender_id?: string | null
+          kind?: string
+          minutes?: number | null
+          owner_id?: string
+          title: string
+          updated_at?: string
         }
         Update: {
-          attachments?: Json
-          body?: string
-          coach_athlete_id?: string
           created_at?: string
+          data?: NonNullable<Json>
           id?: string
-          read_at?: string | null
-          sender_id?: string | null
+          kind?: string
+          minutes?: number | null
+          owner_id?: string
+          title?: string
+          updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "messages_coach_athlete_id_fkey"
-            columns: ["coach_athlete_id"]
-            isOneToOne: false
-            referencedRelation: "coach_athletes"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       pass_uses: {
         Row: {
@@ -1417,6 +1990,7 @@ export type Database = {
           used_at: string
           workout_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_by?: string | null
           id?: string
@@ -1433,7 +2007,29 @@ export type Database = {
           used_at?: string
           workout_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "pass_uses_pass_id_fkey"
+            columns: ["pass_id"]
+            isOneToOne: false
+            referencedRelation: "session_passes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pass_uses_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: true
+            referencedRelation: "exercise_history"
+            referencedColumns: ["workout_id"]
+          },
+          {
+            foreignKeyName: "pass_uses_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: true
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       personal_records: {
         Row: {
@@ -1449,6 +2045,7 @@ export type Database = {
           workout_id: string
           workout_set_id: string | null
         }
+        ComputedFields: never
         Insert: {
           achieved_at: string
           athlete_id: string
@@ -1520,17 +2117,11 @@ export type Database = {
           },
         ]
       }
-      own_workouts: {
-        Row: { id: string; owner_id: string; title: string | null; kind: string; minutes: number | null; data: Json | null; created_at: string; updated_at: string }
-        Insert: { id?: string; owner_id?: string; title?: string | null; kind?: string; minutes?: number | null; data?: Json | null; created_at?: string; updated_at?: string }
-        Update: { id?: string; owner_id?: string; title?: string | null; kind?: string; minutes?: number | null; data?: Json | null; created_at?: string; updated_at?: string }
-        Relationships: []
-      }
       plan_assignments: {
         Row: {
-          company_id: string | null
           assigned_by: string | null
           athlete_id: string
+          company_id: string | null
           created_at: string
           id: string
           next_adjust: Json | null
@@ -1539,10 +2130,11 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          company_id?: string | null
           assigned_by?: string | null
           athlete_id: string
+          company_id?: string | null
           created_at?: string
           id?: string
           next_adjust?: Json | null
@@ -1552,9 +2144,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          company_id?: string | null
           assigned_by?: string | null
           athlete_id?: string
+          company_id?: string | null
           created_at?: string
           id?: string
           next_adjust?: Json | null
@@ -1569,6 +2161,13 @@ export type Database = {
             columns: ["athlete_id"]
             isOneToOne: false
             referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_assignments_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
           {
@@ -1600,6 +2199,7 @@ export type Database = {
           rpe: number | null
           sets: number | null
         }
+        ComputedFields: never
         Insert: {
           distance_m?: number | null
           duration_s?: number | null
@@ -1670,6 +2270,7 @@ export type Database = {
           updated_at: string
           week: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day?: number | null
@@ -1710,49 +2311,66 @@ export type Database = {
       }
       plans: {
         Row: {
-          goal: string
-          sessions_per_week: number
           archived_at: string | null
           created_at: string
           description: string
           duration_weeks: number | null
+          goal: string
           id: string
           is_public: boolean
           kind: Database["public"]["Enums"]["workout_kind"]
           level: number | null
           owner_id: string
+          sessions_per_week: number
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          goal?: string
-          sessions_per_week?: number
           archived_at?: string | null
           created_at?: string
           description?: string
           duration_weeks?: number | null
+          goal?: string
           id?: string
           is_public?: boolean
           kind?: Database["public"]["Enums"]["workout_kind"]
           level?: number | null
           owner_id?: string
+          sessions_per_week?: number
           title: string
           updated_at?: string
         }
         Update: {
-          goal?: string
-          sessions_per_week?: number
           archived_at?: string | null
           created_at?: string
           description?: string
           duration_weeks?: number | null
+          goal?: string
           id?: string
           is_public?: boolean
           kind?: Database["public"]["Enums"]["workout_kind"]
           level?: number | null
           owner_id?: string
+          sessions_per_week?: number
           title?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      platform_admins: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1774,6 +2392,7 @@ export type Database = {
           units: Database["public"]["Enums"]["unit_system"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_path?: string | null
           created_at?: string
@@ -1818,8 +2437,9 @@ export type Database = {
           name: string
           trainer_id: string
           updated_at: string
-          workouts: Json
+          workouts: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string
@@ -1827,7 +2447,7 @@ export type Database = {
           name: string
           trainer_id?: string
           updated_at?: string
-          workouts?: Json
+          workouts?: NonNullable<Json>
         }
         Update: {
           created_at?: string
@@ -1836,7 +2456,232 @@ export type Database = {
           name?: string
           trainer_id?: string
           updated_at?: string
-          workouts?: Json
+          workouts?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          device: string
+          endpoint: string
+          id: string
+          p256dh: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          device?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          user_id?: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          device?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      readiness: {
+        Row: {
+          athlete_id: string
+          created_at: string
+          day: string
+          energy: number | null
+          id: string
+          note: string
+          sleep_hours: number | null
+          sleep_quality: number | null
+          soreness: number | null
+          stress: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_id: string
+          created_at?: string
+          day: string
+          energy?: number | null
+          id?: string
+          note?: string
+          sleep_hours?: number | null
+          sleep_quality?: number | null
+          soreness?: number | null
+          stress?: number | null
+          updated_at?: string
+        }
+        Update: {
+          athlete_id?: string
+          created_at?: string
+          day?: string
+          energy?: number | null
+          id?: string
+          note?: string
+          sleep_hours?: number | null
+          sleep_quality?: number | null
+          soreness?: number | null
+          stress?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "readiness_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recipe_ingredients: {
+        Row: {
+          amount: number | null
+          food_id: string | null
+          label: string
+          position: number
+          recipe_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          food_id?: string | null
+          label: string
+          position: number
+          recipe_id: string
+        }
+        Update: {
+          amount?: number | null
+          food_id?: string | null
+          label?: string
+          position?: number
+          recipe_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_ingredients_food_id_fkey"
+            columns: ["food_id"]
+            isOneToOne: false
+            referencedRelation: "foods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipe_ingredients_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipe_nutrition"
+            referencedColumns: ["recipe_id"]
+          },
+          {
+            foreignKeyName: "recipe_ingredients_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recipes: {
+        Row: {
+          id: string
+          intro: string
+          meal: string
+          minutes: number
+          position: number
+          servings: number
+          steps: string[]
+          tags: string[]
+          tip: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          intro?: string
+          meal: string
+          minutes: number
+          position?: number
+          servings: number
+          steps: string[]
+          tags?: string[]
+          tip?: string
+          title: string
+        }
+        Update: {
+          id?: string
+          intro?: string
+          meal?: string
+          minutes?: number
+          position?: number
+          servings?: number
+          steps?: string[]
+          tags?: string[]
+          tip?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      reminder_log: {
+        Row: {
+          kind: string
+          on_date: string
+          sent_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          on_date: string
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          kind?: string
+          on_date?: string
+          sent_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reminder_settings: {
+        Row: {
+          checkin_dow: number
+          checkin_hour: number
+          checkin_on: boolean
+          tz: string
+          updated_at: string
+          user_id: string
+          workout_hour: number
+          workout_on: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          checkin_dow?: number
+          checkin_hour?: number
+          checkin_on?: boolean
+          tz?: string
+          updated_at?: string
+          user_id?: string
+          workout_hour?: number
+          workout_on?: boolean
+        }
+        Update: {
+          checkin_dow?: number
+          checkin_hour?: number
+          checkin_on?: boolean
+          tz?: string
+          updated_at?: string
+          user_id?: string
+          workout_hour?: number
+          workout_on?: boolean
         }
         Relationships: []
       }
@@ -1853,13 +2698,14 @@ export type Database = {
           max_hr: number | null
           moving_time_s: number
           route_polyline: string | null
-          splits: Json
+          splits: NonNullable<Json>
           workout_id: string
         }
+        ComputedFields: never
         Insert: {
           avg_cadence?: number | null
           avg_hr?: number | null
-          avg_pace_s_per_km?: number | null
+          avg_pace_s_per_km?: never
           calories?: number | null
           device?: string
           distance_m: number
@@ -1868,13 +2714,13 @@ export type Database = {
           max_hr?: number | null
           moving_time_s: number
           route_polyline?: string | null
-          splits?: Json
+          splits?: NonNullable<Json>
           workout_id: string
         }
         Update: {
           avg_cadence?: number | null
           avg_hr?: number | null
-          avg_pace_s_per_km?: number | null
+          avg_pace_s_per_km?: never
           calories?: number | null
           device?: string
           distance_m?: number
@@ -1883,7 +2729,7 @@ export type Database = {
           max_hr?: number | null
           moving_time_s?: number
           route_polyline?: string | null
-          splits?: Json
+          splits?: NonNullable<Json>
           workout_id?: string
         }
         Relationships: [
@@ -1910,20 +2756,21 @@ export type Database = {
           minutes: number | null
           mode: string
           name: string
-          options: Json
-          people: Json
+          options: NonNullable<Json>
+          people: NonNullable<Json>
           saved_at: string
           snapshot: string
           trainer_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           injall?: boolean
           minutes?: number | null
           mode: string
           name: string
-          options?: Json
-          people?: Json
+          options?: NonNullable<Json>
+          people?: NonNullable<Json>
           saved_at?: string
           snapshot: string
           trainer_id?: string
@@ -1934,8 +2781,8 @@ export type Database = {
           minutes?: number | null
           mode?: string
           name?: string
-          options?: Json
-          people?: Json
+          options?: NonNullable<Json>
+          people?: NonNullable<Json>
           saved_at?: string
           snapshot?: string
           trainer_id?: string
@@ -1944,9 +2791,9 @@ export type Database = {
       }
       session_passes: {
         Row: {
-          company_id: string | null
           athlete_id: string
           coach_id: string
+          company_id: string | null
           created_at: string
           id: string
           kind: string
@@ -1955,10 +2802,11 @@ export type Database = {
           used: number
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
-          company_id?: string | null
           athlete_id: string
           coach_id?: string
+          company_id?: string | null
           created_at?: string
           id?: string
           kind: string
@@ -1968,9 +2816,9 @@ export type Database = {
           valid_until?: string | null
         }
         Update: {
-          company_id?: string | null
           athlete_id?: string
           coach_id?: string
+          company_id?: string | null
           created_at?: string
           id?: string
           kind?: string
@@ -1979,14 +2827,29 @@ export type Database = {
           used?: number
           valid_until?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "session_passes_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_passes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sessions: {
         Row: {
           client_ids: string[]
           created_at: string
           ended_at: string | null
-          exercises: Json
+          exercises: NonNullable<Json>
           id: string
           logged_by: string
           name: string
@@ -2001,11 +2864,12 @@ export type Database = {
           updated_at: string
           workout_index: number | null
         }
+        ComputedFields: never
         Insert: {
           client_ids: string[]
           created_at?: string
           ended_at?: string | null
-          exercises?: Json
+          exercises?: NonNullable<Json>
           id?: string
           logged_by?: string
           name?: string
@@ -2024,7 +2888,7 @@ export type Database = {
           client_ids?: string[]
           created_at?: string
           ended_at?: string | null
-          exercises?: Json
+          exercises?: NonNullable<Json>
           id?: string
           logged_by?: string
           name?: string
@@ -2056,6 +2920,7 @@ export type Database = {
           set_type: string
           trainer_id: string
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           exercise_name: string
@@ -2105,16 +2970,17 @@ export type Database = {
         Row: {
           created_at: string
           description: string
-          exercises: Json
+          exercises: NonNullable<Json>
           id: string
           name: string
           trainer_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string
-          exercises?: Json
+          exercises?: NonNullable<Json>
           id?: string
           name: string
           trainer_id?: string
@@ -2123,7 +2989,7 @@ export type Database = {
         Update: {
           created_at?: string
           description?: string
-          exercises?: Json
+          exercises?: NonNullable<Json>
           id?: string
           name?: string
           trainer_id?: string
@@ -2131,121 +2997,10 @@ export type Database = {
         }
         Relationships: []
       }
-      trainer_profiles: {
-        Row: {
-          business: string
-          city: string
-          created_at: string
-          first_name: string
-          last_name: string
-          mats: Json
-          onboarded_at: string | null
-          phone: string
-          specialties: string[]
-          trainer_id: string
-          updated_at: string
-          vat: string
-          weights: Json
-        }
-        Insert: {
-          business?: string
-          city?: string
-          created_at?: string
-          first_name?: string
-          last_name?: string
-          mats?: Json
-          onboarded_at?: string | null
-          phone?: string
-          specialties?: string[]
-          trainer_id?: string
-          updated_at?: string
-          vat?: string
-          weights?: Json
-        }
-        Update: {
-          business?: string
-          city?: string
-          created_at?: string
-          first_name?: string
-          last_name?: string
-          mats?: Json
-          onboarded_at?: string | null
-          phone?: string
-          specialties?: string[]
-          trainer_id?: string
-          updated_at?: string
-          vat?: string
-          weights?: Json
-        }
-        Relationships: []
-      }
-      push_subscriptions: {
-        Row: {
-          auth: string
-          created_at: string
-          device: string
-          endpoint: string
-          id: string
-          p256dh: string
-          user_id: string
-        }
-        Insert: {
-          auth: string
-          created_at?: string
-          device?: string
-          endpoint: string
-          id?: string
-          p256dh: string
-          user_id?: string
-        }
-        Update: {
-          auth?: string
-          created_at?: string
-          device?: string
-          endpoint?: string
-          id?: string
-          p256dh?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      reminder_settings: {
-        Row: {
-          checkin_dow: number
-          checkin_hour: number
-          checkin_on: boolean
-          tz: string
-          updated_at: string
-          user_id: string
-          workout_hour: number
-          workout_on: boolean
-        }
-        Insert: {
-          checkin_dow?: number
-          checkin_hour?: number
-          checkin_on?: boolean
-          tz?: string
-          updated_at?: string
-          user_id?: string
-          workout_hour?: number
-          workout_on?: boolean
-        }
-        Update: {
-          checkin_dow?: number
-          checkin_hour?: number
-          checkin_on?: boolean
-          tz?: string
-          updated_at?: string
-          user_id?: string
-          workout_hour?: number
-          workout_on?: boolean
-        }
-        Relationships: []
-      }
       test_results: {
         Row: {
-          company_id: string | null
           athlete_id: string
+          company_id: string | null
           created_at: string
           created_by: string | null
           id: string
@@ -2255,9 +3010,10 @@ export type Database = {
           value: number
           workout_id: string | null
         }
+        ComputedFields: never
         Insert: {
-          company_id?: string | null
           athlete_id: string
+          company_id?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
@@ -2268,8 +3024,8 @@ export type Database = {
           workout_id?: string | null
         }
         Update: {
-          company_id?: string | null
           athlete_id?: string
+          company_id?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
@@ -2278,6 +3034,84 @@ export type Database = {
           test?: string
           value?: number
           workout_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_results_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_results_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_results_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "exercise_history"
+            referencedColumns: ["workout_id"]
+          },
+          {
+            foreignKeyName: "test_results_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trainer_profiles: {
+        Row: {
+          business: string
+          city: string
+          created_at: string
+          first_name: string
+          last_name: string
+          mats: NonNullable<Json>
+          onboarded_at: string | null
+          phone: string
+          specialties: string[]
+          trainer_id: string
+          updated_at: string
+          vat: string
+          weights: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          business?: string
+          city?: string
+          created_at?: string
+          first_name?: string
+          last_name?: string
+          mats?: NonNullable<Json>
+          onboarded_at?: string | null
+          phone?: string
+          specialties?: string[]
+          trainer_id?: string
+          updated_at?: string
+          vat?: string
+          weights?: NonNullable<Json>
+        }
+        Update: {
+          business?: string
+          city?: string
+          created_at?: string
+          first_name?: string
+          last_name?: string
+          mats?: NonNullable<Json>
+          onboarded_at?: string | null
+          phone?: string
+          specialties?: string[]
+          trainer_id?: string
+          updated_at?: string
+          vat?: string
+          weights?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -2291,8 +3125,10 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
+          exercise_key?: never
           exercise_name: string
           id?: string
           kg: number
@@ -2301,6 +3137,7 @@ export type Database = {
         }
         Update: {
           athlete_id?: string
+          exercise_key?: never
           exercise_name?: string
           id?: string
           kg?: number
@@ -2325,6 +3162,7 @@ export type Database = {
           logged_at: string
           ml: number
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           day: string
@@ -2349,48 +3187,6 @@ export type Database = {
           },
         ]
       }
-      workout_videos: {
-        Row: {
-          company_id: string | null
-          athlete_id: string
-          coach_comment: string
-          commented_at: string | null
-          created_at: string
-          created_by: string | null
-          exercise_name: string
-          id: string
-          note: string
-          path: string
-          workout_id: string
-        }
-        Insert: {
-          company_id?: string | null
-          athlete_id: string
-          coach_comment?: string
-          commented_at?: string | null
-          created_at?: string
-          created_by?: string | null
-          exercise_name?: string
-          id?: string
-          note?: string
-          path: string
-          workout_id: string
-        }
-        Update: {
-          company_id?: string | null
-          athlete_id?: string
-          coach_comment?: string
-          commented_at?: string | null
-          created_at?: string
-          created_by?: string | null
-          exercise_name?: string
-          id?: string
-          note?: string
-          path?: string
-          workout_id?: string
-        }
-        Relationships: []
-      }
       workout_exercises: {
         Row: {
           exercise_id: string | null
@@ -2400,9 +3196,10 @@ export type Database = {
           notes: string
           position: number
           skipped: boolean
-          target: Json
+          target: NonNullable<Json>
           workout_id: string
         }
+        ComputedFields: never
         Insert: {
           exercise_id?: string | null
           exercise_name: string
@@ -2411,7 +3208,7 @@ export type Database = {
           notes?: string
           position?: number
           skipped?: boolean
-          target?: Json
+          target?: NonNullable<Json>
           workout_id: string
         }
         Update: {
@@ -2422,7 +3219,7 @@ export type Database = {
           notes?: string
           position?: number
           skipped?: boolean
-          target?: Json
+          target?: NonNullable<Json>
           workout_id?: string
         }
         Relationships: [
@@ -2466,12 +3263,13 @@ export type Database = {
           workout_exercise_id: string
           workout_id: string
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean
           completed_at?: string | null
           distance_m?: number | null
           duration_s?: number | null
-          e1rm_kg?: number | null
+          e1rm_kg?: never
           id?: string
           kind?: Database["public"]["Enums"]["set_kind"]
           load_kg?: number | null
@@ -2487,7 +3285,7 @@ export type Database = {
           completed_at?: string | null
           distance_m?: number | null
           duration_s?: number | null
-          e1rm_kg?: number | null
+          e1rm_kg?: never
           id?: string
           kind?: Database["public"]["Enums"]["set_kind"]
           load_kg?: number | null
@@ -2522,26 +3320,101 @@ export type Database = {
           },
         ]
       }
+      workout_videos: {
+        Row: {
+          athlete_id: string
+          coach_comment: string
+          commented_at: string | null
+          company_id: string | null
+          created_at: string
+          created_by: string | null
+          exercise_name: string
+          id: string
+          note: string
+          path: string
+          workout_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          athlete_id: string
+          coach_comment?: string
+          commented_at?: string | null
+          company_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          exercise_name?: string
+          id?: string
+          note?: string
+          path: string
+          workout_id: string
+        }
+        Update: {
+          athlete_id?: string
+          coach_comment?: string
+          commented_at?: string | null
+          company_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          exercise_name?: string
+          id?: string
+          note?: string
+          path?: string
+          workout_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_videos_athlete_id_fkey"
+            columns: ["athlete_id"]
+            isOneToOne: false
+            referencedRelation: "athletes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workout_videos_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workout_videos_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "exercise_history"
+            referencedColumns: ["workout_id"]
+          },
+          {
+            foreignKeyName: "workout_videos_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workouts: {
         Row: {
-          company_id: string | null
           assignment_id: string | null
           athlete_id: string
           coach_feedback: string
           coach_id: string | null
+          company_id: string | null
           created_at: string
           created_by: string | null
           ended_at: string | null
-          format: string
           external_id: string | null
+          feeling: number | null
+          format: string
           group_id: string | null
           id: string
           kind: Database["public"]["Enums"]["workout_kind"]
           notes: string
+          pain_area: string
+          pain_level: number | null
           paused_s: number
           plan_workout_id: string | null
-          purpose: string | null
           planned_minutes: number
+          purpose: string | null
           rpe: number | null
           scheduled_at: string | null
           source: string
@@ -2549,29 +3422,30 @@ export type Database = {
           status: Database["public"]["Enums"]["workout_status"]
           title: string
           updated_at: string
-          feeling: number | null
-          pain_area: string
-          pain_level: number | null
         }
+        ComputedFields: never
         Insert: {
-          company_id?: string | null
           assignment_id?: string | null
           athlete_id: string
           coach_feedback?: string
           coach_id?: string | null
+          company_id?: string | null
           created_at?: string
           created_by?: string | null
           ended_at?: string | null
-          format?: string
           external_id?: string | null
+          feeling?: number | null
+          format?: string
           group_id?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["workout_kind"]
           notes?: string
+          pain_area?: string
+          pain_level?: number | null
           paused_s?: number
           plan_workout_id?: string | null
-          purpose?: string | null
           planned_minutes?: number
+          purpose?: string | null
           rpe?: number | null
           scheduled_at?: string | null
           source?: string
@@ -2579,29 +3453,29 @@ export type Database = {
           status?: Database["public"]["Enums"]["workout_status"]
           title?: string
           updated_at?: string
-          feeling?: number | null
-          pain_area?: string
-          pain_level?: number | null
         }
         Update: {
-          company_id?: string | null
           assignment_id?: string | null
           athlete_id?: string
           coach_feedback?: string
           coach_id?: string | null
+          company_id?: string | null
           created_at?: string
           created_by?: string | null
           ended_at?: string | null
-          format?: string
           external_id?: string | null
+          feeling?: number | null
+          format?: string
           group_id?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["workout_kind"]
           notes?: string
+          pain_area?: string
+          pain_level?: number | null
           paused_s?: number
           plan_workout_id?: string | null
-          purpose?: string | null
           planned_minutes?: number
+          purpose?: string | null
           rpe?: number | null
           scheduled_at?: string | null
           source?: string
@@ -2609,9 +3483,6 @@ export type Database = {
           status?: Database["public"]["Enums"]["workout_status"]
           title?: string
           updated_at?: string
-          feeling?: number | null
-          pain_area?: string
-          pain_level?: number | null
         }
         Relationships: [
           {
@@ -2629,6 +3500,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "workouts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "workouts_plan_workout_id_fkey"
             columns: ["plan_workout_id"]
             isOneToOne: false
@@ -2639,17 +3517,6 @@ export type Database = {
       }
     }
     Views: {
-      recipe_nutrition: {
-        Row: {
-          carbs_g: number | null
-          fat_g: number | null
-          fiber_g: number | null
-          kcal: number | null
-          protein_g: number | null
-          recipe_id: string | null
-        }
-        Relationships: []
-      }
       exercise_history: {
         Row: {
           athlete_id: string | null
@@ -2668,6 +3535,7 @@ export type Database = {
           volume_kg: number | null
           workout_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "workout_exercises_exercise_id_fkey"
@@ -2701,43 +3569,25 @@ export type Database = {
           sugars_g: number | null
           water_ml: number | null
         }
+        ComputedFields: never
+        Relationships: []
+      }
+      recipe_nutrition: {
+        Row: {
+          carbs_g: number | null
+          fat_g: number | null
+          fiber_g: number | null
+          kcal: number | null
+          protein_g: number | null
+          recipe_id: string | null
+        }
+        ComputedFields: never
         Relationships: []
       }
     }
     Functions: {
       accept_client_invite: { Args: { p_token: string }; Returns: Json }
       accept_coach_invite: { Args: { p_token: string }; Returns: string }
-      use_pass_credit: {
-        Args: { p_pass: string; p_note?: string }
-        Returns: Json
-      }
-      return_pass_credit: {
-        Args: { p_use: string }
-        Returns: Json
-      }
-      lighten_next: { Args: { p_athlete: string; p_note?: string }; Returns: string }
-      apply_next_adjust: { Args: { p_workout: string }; Returns: boolean }
-      intake_status: { Args: { p_company: string; p_athlete?: string }; Returns: Json }
-      redeem_code: { Args: { p_code: string }; Returns: Json }
-      create_invite_code: { Args: { p_company: string; p_label?: string; p_days?: number | null; p_uses?: number | null }; Returns: Json }
-      renew_coach_code: { Args: { p_company: string }; Returns: string }
-      find_exercise: {
-        Args: { p_name: string }
-        Returns: string
-      }
-      book_class: { Args: { p_class: string }; Returns: Json }
-      news_mix: {
-        Args: { p_lang?: string; p_offset?: number; p_limit?: number }
-        Returns: { id: string; url: string; title: string; summary: string; image_url: string | null; published_at: string; category: string; lang: string; source_name: string }[]
-      }
-      cancel_booking: { Args: { p_class: string; p_athlete?: string }; Returns: Json }
-      join_waitlist: { Args: { p_class: string }; Returns: Json }
-      locked_preview: { Args: { p_plan: string }; Returns: { week: number; day: number | null; position: number; title: string; kind: Database["public"]["Enums"]["workout_kind"]; est_minutes: number | null }[] }
-      import_health: { Args: { p_provider: string; p_days?: Json; p_workouts?: Json; p_tz?: string }; Returns: Json }
-      clear_health_data: { Args: never; Returns: undefined }
-      leave_waitlist: { Args: { p_class: string }; Returns: undefined }
-      my_waitlist: { Args: never; Returns: { class_id: string; place: number }[] }
-      mark_notifications_read: { Args: { p_kind_prefix?: string }; Returns: undefined }
       add_diary_item: {
         Args: {
           p_amount: number
@@ -2747,6 +3597,75 @@ export type Database = {
           p_unit: string
         }
         Returns: string
+      }
+      admin_companies: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          admins: string[]
+          clients: number
+          coaches: number
+          created_at: string
+          id: string
+          name: string
+          open_invites: number
+          status: string
+        }[]
+      }
+      admin_create_company: { Args: { p_name: string }; Returns: Json }
+      admin_platform_admins: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          name: string
+          since: string
+          user_id: string
+        }[]
+      }
+      admin_set_company_status: {
+        Args: { p_company: string; p_status: string }
+        Returns: undefined
+      }
+      admin_set_platform_admin: {
+        Args: { p_email: string; p_on: boolean }
+        Returns: undefined
+      }
+      apply_next_adjust: { Args: { p_workout: string }; Returns: boolean }
+      assign_client: {
+        Args: { p_athlete: string; p_coach?: string; p_company: string }
+        Returns: string
+      }
+      book_class: { Args: { p_class: string }; Returns: Json }
+      cancel_booking: {
+        Args: { p_athlete?: string; p_class: string }
+        Returns: Json
+      }
+      clear_health_data: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      company_client_list: {
+        Args: { p_company: string }
+        Returns: {
+          athlete_id: string
+          coaches: Json
+          name: string
+          started_on: string
+          status: string
+        }[]
+      }
+      company_team: {
+        Args: { p_company: string }
+        Returns: {
+          clients: number
+          coach_code: string
+          email: string
+          is_admin: boolean
+          is_coach: boolean
+          joined_at: string
+          name: string
+          status: string
+          user_id: string
+        }[]
       }
       create_client_invite: { Args: { p_client: string }; Returns: string }
       create_coach_invite: {
@@ -2762,15 +3681,131 @@ export type Database = {
         }
         Returns: string
       }
-      delete_my_account: { Args: never; Returns: undefined }
-      export_my_data: { Args: never; Returns: Json }
-      portal_data: { Args: never; Returns: Json }
+      create_invite_code: {
+        Args: {
+          p_company: string
+          p_days?: number
+          p_label?: string
+          p_uses?: number
+        }
+        Returns: Json
+      }
+      create_team_invite: {
+        Args: {
+          p_company: string
+          p_days?: number
+          p_label?: string
+          p_role?: string
+        }
+        Returns: Json
+      }
+      delete_my_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      due_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          body: string
+          kind: string
+          title: string
+          url: string
+          user_id: string
+        }[]
+      }
+      due_reminders: {
+        Args: { p_now?: string }
+        Returns: {
+          body: string
+          kind: string
+          title: string
+          url: string
+          user_id: string
+        }[]
+      }
+      export_my_data: { Args: Record<PropertyKey, never>; Returns: Json }
+      find_exercise: { Args: { p_name: string }; Returns: string }
+      import_health: {
+        Args: {
+          p_days?: Json
+          p_provider: string
+          p_tz?: string
+          p_workouts?: Json
+        }
+        Returns: Json
+      }
+      intake_status: {
+        Args: { p_athlete?: string; p_company: string }
+        Returns: Json
+      }
+      join_waitlist: { Args: { p_class: string }; Returns: Json }
+      leave_waitlist: { Args: { p_class: string }; Returns: undefined }
+      lighten_next: {
+        Args: { p_athlete: string; p_note?: string }
+        Returns: string
+      }
+      locked_preview: {
+        Args: { p_plan: string }
+        Returns: {
+          day: number
+          est_minutes: number
+          kind: Database["public"]["Enums"]["workout_kind"]
+          position: number
+          title: string
+          week: number
+        }[]
+      }
+      mark_notifications_read: {
+        Args: { p_kind_prefix?: string }
+        Returns: undefined
+      }
+      my_waitlist: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          class_id: string
+          place: number
+        }[]
+      }
+      news_mix: {
+        Args: { p_lang?: string; p_limit?: number; p_offset?: number }
+        Returns: {
+          category: string
+          id: string
+          image_url: string
+          lang: string
+          published_at: string
+          source_name: string
+          summary: string
+          title: string
+          url: string
+        }[]
+      }
+      portal_data: { Args: Record<PropertyKey, never>; Returns: Json }
       portal_log_session: { Args: { p: Json }; Returns: string }
-      portal_me: { Args: never; Returns: Json }
-      reset_cal_feed: { Args: never; Returns: string }
+      portal_me: { Args: Record<PropertyKey, never>; Returns: Json }
+      push_config: { Args: Record<PropertyKey, never>; Returns: Json }
+      redeem_code: { Args: { p_code: string }; Returns: Json }
+      renew_coach_code: { Args: { p_company: string }; Returns: string }
+      reset_cal_feed: { Args: Record<PropertyKey, never>; Returns: string }
+      return_pass_credit: { Args: { p_use: string }; Returns: Json }
       set_coach_sharing: {
         Args: { p_link: string; p_share: boolean }
         Returns: undefined
+      }
+      set_member: {
+        Args: {
+          p_active: boolean
+          p_admin: boolean
+          p_coach: boolean
+          p_company: string
+          p_user: string
+        }
+        Returns: number
+      }
+      unassign_client: { Args: { p_link: string }; Returns: undefined }
+      use_pass_credit: {
+        Args: { p_note?: string; p_pass: string }
+        Returns: Json
       }
     }
     Enums: {

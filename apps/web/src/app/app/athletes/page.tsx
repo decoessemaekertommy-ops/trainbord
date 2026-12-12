@@ -6,6 +6,7 @@ import { supabase, userId } from '@/lib/supabase';
 import { AddAthlete } from './add-form';
 import { InviteDialog } from './invite';
 import { InviteClients } from '@/components/invite-clients';
+import { useCompanies } from '@/lib/company';
 
 const statusLabel = { active: 'Active', invited: 'Invited', paused: 'Paused', ended: 'Ended' } as const;
 type Row = { id: string; status: keyof typeof statusLabel; started_on: string; athletes: { first_name: string; last_name: string; email: string; phone: string; user_id: string | null; sport: string; level: string; goal: string } | null };
@@ -17,28 +18,35 @@ export default function AthletesPage() {
   const [q, setQ] = useState('');
 
   const [v, setV] = useState(0);
+  const { list: companies, current } = useCompanies();
+  // with more than one company, the list shows the clients of the company you work in now
+  const only = companies && companies.length > 1 ? current?.company_id : undefined;
   useEffect(() => {
     let live = true;
     (async () => {
-    const { data, error } = await supabase
+    let query = supabase
       .from('coach_athletes')
       .select('id, status, started_on, athletes(first_name, last_name, email, phone, user_id, sport, level, goal)')
       .eq('coach_id', await userId())
-      .neq('status', 'ended')
-      .order('created_at', { ascending: false });
+      .neq('status', 'ended');
+    if (only) query = query.eq('company_id', only);
+    const { data, error } = await query.order('created_at', { ascending: false });
     if (!live) return;
     setError(!!error);
     setRows((data as Row[] | null) ?? []);
     })();
     return () => { live = false; };
-  }, [v]);
+  }, [v, only]);
 
   return (
     <>
       <title>Athletes · Trainbord</title>
       <div className="flex flex-wrap items-baseline justify-between gap-4">
         <h1 className="text-[clamp(40px,5vw,56px)]">Athletes</h1>
-        <Link href="/app/intake-questions" className="text-sm font-semibold underline underline-offset-4">Intake questions</Link>
+        <span className="flex gap-x-5 text-sm font-semibold">
+          <Link href="/app/team" className="underline underline-offset-4">All clients of {current?.name || 'the company'}</Link>
+          <Link href="/app/intake-questions" className="underline underline-offset-4">Intake questions</Link>
+        </span>
       </div>
       <div className="mt-8"><InviteClients /></div>
       <div className="mt-8"><AddAthlete onAdded={() => setV((x) => x + 1)} /></div>

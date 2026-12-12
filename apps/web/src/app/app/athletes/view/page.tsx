@@ -11,6 +11,7 @@ import { CoachPasses } from '@/components/session-passes';
 import { CoachNotes, LightenNext, ShiftProgram } from '@/components/coach-actions';
 import { Assessments } from '@/components/assessments';
 import { IntakeAnswers } from '@/components/intake-answers';
+import { ClientCoaches } from '@/components/client-coaches';
 import { type Kind, kindBar } from '@/lib/data';
 import { SPORT_COLUMNS, type SportProfile, daysLabel, equipmentLabel, levelLabel, sportLabel } from '@/lib/sport';
 import { supabase } from '@/lib/supabase';
@@ -84,6 +85,7 @@ function AthleteView() {
             {[a.sport && sportLabel(a.sport), a.level && levelLabel(a.level), age != null && `${age} years`, a.height_cm && `${a.height_cm} cm`].filter(Boolean).join(' · ') || 'No sport profile yet'}
           </p>
           <p className="mt-1 text-sm text-muted">{[a.email, a.phone].filter(Boolean).join(' · ')}{a.user_id ? '' : ' · not connected yet'}</p>
+          <ClientCoaches link={d.link.id} athleteId={a.id} />
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/app/calendar" className="btn btn-primary">Plan a session</Link>

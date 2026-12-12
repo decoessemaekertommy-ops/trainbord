@@ -11,6 +11,8 @@ import { acceptInvite, pendingCode, pendingInvite, redeemCode } from '@/lib/invi
 import { type Role, RoleContext } from '@/lib/role';
 import { readCache, writeCache } from '@/lib/cache';
 import { supabase } from '@/lib/supabase';
+import { refreshCompanies, useView } from '@/lib/company';
+import { CompanySwitcher } from '@/components/company-switcher';
 import { Nav, SettingsIcon, TabBar } from './nav';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -18,7 +20,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [session, setSession] = useState<Session | null>(null);
   const [name, setName] = useState('');
-  const [role, setRole] = useState<Role>(null);
+  const [accountRole, setRole] = useState<Role>(null);
+  const view = useView();
+  // a coach who picked "My training" sees the app as an athlete, with their own profile
+  const role: Role = accountRole === 'coach' && view === 'athlete' ? 'athlete' : accountRole;
   const [joinError, setJoinError] = useState('');
   const [profileError, setProfileError] = useState(false);
   const [consent, setConsent] = useState<'ok' | 'new' | 'again' | null>(null);
@@ -43,7 +48,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       let err = token ? await acceptInvite(token) : '';
       // a company link opened before sign-up (or before confirming the e-mail) is used here, once the account exists
       const code = pendingCode();
-      if (code) { const r = await redeemCode(code); if ('error' in r) err = r.error; }
+      if (code) { const r = await redeemCode(code); if ('error' in r) err = r.error; else refreshCompanies(); }
       const { data } = await supabase.from('profiles').select('first_name, last_name, is_coach, privacy_version, health_consent_at').eq('id', session.user.id).single();
       if (!live) return;
       setJoinError(err);
@@ -64,6 +69,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <aside data-theme="dark" className={`print:hidden flex flex-col gap-6 bg-surface p-4 ${role ? 'max-lg:sticky max-lg:top-0 max-lg:z-40 max-lg:flex-row max-lg:items-center max-lg:justify-between max-lg:pb-2 max-lg:pt-[calc(env(safe-area-inset-top)+0.5rem)]' : ''} pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] text-ink lg:sticky lg:top-0 lg:h-dvh lg:p-5 lg:pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]`}>
         <Link href="/app" aria-label="Trainbord, today"><Logo size={28} /></Link>
         <nav aria-label="App" className="max-lg:hidden"><Nav role={role} /></nav>
+        {accountRole === 'coach' && <div className="max-lg:hidden"><CompanySwitcher dark /></div>}
         {role && (
           <Link href="/app/settings" aria-label="Settings" className="flex size-11 items-center justify-center rounded-full text-muted transition-colors hover:text-ink aria-[current=page]:text-gold lg:hidden"
             aria-current={pathname.startsWith('/app/settings') ? 'page' : undefined}><SettingsIcon /></Link>

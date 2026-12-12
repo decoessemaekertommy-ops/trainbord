@@ -59,3 +59,16 @@ Migration `20261211140000_company_intake.sql`, tests in `tests/sql/99p_intake.sq
 - `intake_status(company, athlete)` gives total, answered and needed questions still open.
 - Screens: after joining via a code the client lands on `/app/intake?company=…` (sport profile, then the questions of that company); a home card reminds them while needed questions are open; coaches see the answers on the client page (health "yes" in red) and manage the questions at `/app/intake-questions`.
 - Answers of one company are never visible to another company (RLS, tested).
+
+## Phase 4: teams, assigning clients, platform
+
+Migration `20261212100000_teams.sql`, tests in `tests/sql/99q_teams.sql` (and 99n/99o updated: the team is no longer written directly).
+
+- The team (`company_members`) changes only through functions; direct insert/update is revoked. A company admin may still rename the company.
+- `create_team_invite(company, 'coach'|'admin')`: a one-time link (7 days). `redeem_code` sees the role and makes the person a team member (and a coach account) instead of a client.
+- `set_member(company, user, admin, coach, active)`: admins (and platform admins) change roles or remove someone. A company always keeps an admin. Someone who stops coaching or leaves hands their clients back: the links end, the clients stay clients of the company, history stays.
+- `assign_client(company, athlete, coach?)`: a coach takes a client of the company ("Link to me"), an admin assigns one to a colleague. A client can have several coaches. `unassign_client(link)` ends one link; the person stays a client.
+- `company_team`, `company_client_list`: the team (e-mail only for admins) and the clients with their coaches.
+- Platform admins: `admin_companies` (counts, admins, never client files), `admin_create_company` (empty company + first-admin link, 14 days), `admin_set_company_status`, `admin_platform_admins`, `admin_set_platform_admin(email)`. There is always one platform admin.
+- `delete_my_account` refuses when you are the only admin of a company with a team (make someone else admin first); alone in a company, the company closes. Export already covers the new tables (they carry `user_id` / `athlete_id`).
+- Screens: company and view switcher in the rail (and under Settings → Where you work on a phone), "My training" shows the app as athlete; `/app/team` (team, invites, all clients with their coaches); `/app/admin` (platform); the client page shows the client's coaches. The Athletes list, invites and intake questions follow the company you work in.

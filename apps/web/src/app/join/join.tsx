@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { type Joined, acceptInvite, redeemCode, rememberCode, rememberInvite } from '@/lib/invite';
-import { supabase } from '@/lib/supabase';
+import { basePath, supabase } from '@/lib/supabase';
 import { AuthForm } from '../login/form';
 
 type State = { k: 'checking' } | { k: 'signed-out' } | { k: 'accepting' } | { k: 'done' } | { k: 'failed'; msg: string };
@@ -141,6 +141,14 @@ function JoinCompany({ code: fromLink }: { code: string }) {
       <p className="mb-6 rounded-md bg-ember-soft px-4 py-3 text-sm">You were invited to train with a coach on Trainbord. Create an account, or sign in if you already have one: you keep one account for every gym or coach.</p>
       <AuthForm code={code} />
     </>
+  );
+
+  if (state.k === 'done' && state.j.team) return (
+    <div role="status">
+      <h1 className="text-[44px]">Welcome to the team of {state.j.company}</h1>
+      <p className="mt-4 text-muted">You are now {state.j.role === 'admin' ? 'admin and coach' : 'coach'} here. You see the clients of {state.j.company} and can take clients yourself.</p>
+      <a href={`${basePath}/app/team`} onClick={() => { try { localStorage.removeItem('tb-view'); } catch {} }} className="btn btn-primary mt-8 w-full">Open the team</a>
+    </div>
   );
 
   if (state.k === 'done') return (

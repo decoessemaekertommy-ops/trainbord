@@ -4,6 +4,7 @@
 // answers already given stay readable.
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useCompanies } from '@/lib/company';
 import { supabase, userId } from '@/lib/supabase';
 
 type Q = { id: string; section: string; label: string; hint: string; kind: string; options: string[]; required: boolean; sensitive: boolean; position: number; active: boolean; coach_id: string | null };
@@ -17,12 +18,14 @@ export default function IntakeQuestions() {
   const [qs, setQs] = useState<Q[]>([]);
   const [v, setV] = useState(0);
   const [msg, setMsg] = useState('');
+  const { current, loading } = useCompanies();
 
   useEffect(() => {
     let live = true;
     (async () => {
+      if (loading) return;
       const me = await userId();
-      const { data: m } = await supabase.from('company_members').select('company_id, is_admin, companies(name)').eq('user_id', me).eq('status', 'active').order('joined_at').limit(1).maybeSingle();
+      const m = current ? { company_id: current.company_id, is_admin: current.is_admin, companies: { name: current.name } } : null;
       if (!m) { if (live) setC(null); return; }
       const [t, q] = await Promise.all([
         supabase.from('intake_templates').select('id, intro').eq('company_id', m.company_id).single(),
@@ -33,7 +36,7 @@ export default function IntakeQuestions() {
       setQs((q.data ?? []) as unknown as Q[]);
     })();
     return () => { live = false; };
-  }, [v]);
+  }, [v, current, loading]);
 
   if (c === undefined) return <p className="text-muted">Loading…</p>;
   if (c === null) return <p className="text-muted">You do not work in a company yet.</p>;

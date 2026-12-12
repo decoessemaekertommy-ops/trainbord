@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { useCompanies } from '@/lib/company';
 import { myAthletes } from '@/lib/data';
 import type { Role } from '@/lib/role';
 import { supabase, userId } from '@/lib/supabase';
@@ -19,15 +20,18 @@ const items: { href: string; label: string; athlete?: boolean; coach?: boolean }
   { href: '/app/nutrition', label: 'Nutrition', athlete: true },
   { href: '/app/news', label: 'News', athlete: true },
   { href: '/app/generator', label: 'Generator' },
+  { href: '/app/team', label: 'Team' },
   { href: '/app/settings', label: 'Settings', athlete: true },
 ];
 
 export function Nav({ role }: { role: Role }) {
   const path = usePathname().replace(/\/$/, '');
+  const { platformAdmin } = useCompanies();
+  const list = platformAdmin && role === 'coach' ? [...items.slice(0, -1), { href: '/app/admin', label: 'Platform' }, items[items.length - 1]] : items;
   return (
     // on a phone the tab bar at the bottom takes over
     <ul className="flex gap-1 text-[15px] max-lg:hidden lg:flex-col">
-      {items.filter((i) => (role === 'coach' && i.coach !== false) || (role === 'athlete' && i.athlete)).map((i) => (
+      {list.filter((i) => (role === 'coach' && i.coach !== false) || (role === 'athlete' && i.athlete)).map((i) => (
         <li key={i.href}>
           <Link href={i.href} aria-current={(i.href === '/app' ? path === '/app' : path.startsWith(i.href) || (i.href === '/app/library' && path.startsWith('/app/programs'))) ? 'page' : undefined}
             className="relative flex min-h-10 items-center whitespace-nowrap rounded-md px-3 text-[15px] text-muted transition-colors hover:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-2.5 aria-[current=page]:before:left-0 aria-[current=page]:before:w-px aria-[current=page]:before:bg-gold">
@@ -72,6 +76,7 @@ const COACH_MORE: { href: string; label: string; icon: React.ReactNode; count?: 
   { href: '/app/check-ins', label: 'Check-ins', icon: I.checkins, count: 'checkIns' },
   { href: '/app/classes', label: 'Classes', icon: I.classes },
   { href: '/app/generator', label: 'Generator', icon: I.generator },
+  { href: '/app/team', label: 'Team', icon: I.athletes },
   TABS[3],
   TABS[4],
 ];

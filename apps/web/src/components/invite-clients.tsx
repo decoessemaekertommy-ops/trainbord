@@ -3,6 +3,7 @@
 // for one person or a campaign, with an end date and a number of uses. Whoever opens one signs up or signs in and
 // joins the company with this coach as their coach. Codes typed by hand work the same.
 import { useEffect, useState } from 'react';
+import { useCompanies } from '@/lib/company';
 import { codeUrl, shareLink } from '@/lib/invite';
 import { supabase, userId } from '@/lib/supabase';
 
@@ -12,6 +13,8 @@ type Invite = { id: string; hint: string; label: string; max_uses: number | null
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export function InviteClients() {
+  const { current } = useCompanies();
+  const companyId = current?.company_id;
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [list, setList] = useState<Invite[]>([]);
   const [v, setV] = useState(0);
@@ -22,18 +25,19 @@ export function InviteClients() {
   useEffect(() => {
     let live = true;
     (async () => {
+      if (companyId === undefined) return;
       const { data } = await supabase.from('company_members').select('company_id, coach_code, companies(name)')
-        .eq('user_id', await userId()).eq('status', 'active').eq('is_coach', true).order('joined_at').limit(1).maybeSingle();
+        .eq('user_id', await userId()).eq('status', 'active').eq('is_coach', true).eq('company_id', companyId ?? '00000000-0000-0000-0000-000000000000').maybeSingle();
       if (!live) return;
       if (!data) return setMe(null);
       const m: Me = { company_id: data.company_id, coach_code: data.coach_code, company: (data.companies as unknown as { name: string } | null)?.name ?? '' };
       setMe(m);
       const { data: inv } = await supabase.from('invite_codes').select('id, hint, label, max_uses, uses, expires_at, revoked_at, created_at')
-        .eq('company_id', m.company_id).is('revoked_at', null).order('created_at', { ascending: false }).limit(30);
+        .eq('company_id', m.company_id).eq('role', 'client').is('revoked_at', null).order('created_at', { ascending: false }).limit(30);
       if (live) setList((inv ?? []) as Invite[]);
     })();
     return () => { live = false; };
-  }, [v]);
+  }, [v, companyId]);
 
   if (me === undefined) return null;
   if (me === null) return <p className="text-sm text-muted">You are not a coach in a company yet. Add your first athlete and your company is made for you.</p>;
@@ -52,7 +56,7 @@ export function InviteClients() {
     const days = String(f.get('days')), uses = String(f.get('uses'));
     const label = String(f.get('label') ?? '').trim();
     const { data, error } = await supabase.rpc('create_invite_code', {
-      p_company: me!.company_id, p_label: label, p_days: days === 'none' ? null : Number(days), p_uses: uses === 'none' ? null : Number(uses),
+      p_company: me!.company_id, p_label: label, p_days: (days === 'none' ? null : Number(days)) as number, p_uses: (uses === 'none' ? null : Number(uses)) as number,   // null = no end / no limit
     });
     if (error || !data) return setMsg('The invite link could not be made. Try again.');
     setMade({ url: codeUrl((data as { code: string }).code), label });

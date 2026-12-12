@@ -40,7 +40,7 @@ export function forgetCode() {
   try { localStorage.removeItem(CODE_KEY); } catch {}
 }
 
-export type Joined = { company_id: string; company: string; coach: string; client_id: string; joined: boolean };
+export type Joined = { company_id: string; company: string; coach: string; client_id: string; joined: boolean; team?: boolean; role?: 'coach' | 'admin' };
 
 /** Join the company behind a coach code or invite code. Returns what was joined, or an error message. */
 export async function redeemCode(code: string): Promise<{ ok: Joined } | { error: string }> {
