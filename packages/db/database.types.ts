@@ -806,6 +806,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          deactivated_at: string | null
           id: string
           name: string
           status: string
@@ -815,6 +816,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          deactivated_at?: string | null
           id?: string
           name: string
           status?: string
@@ -823,6 +825,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          deactivated_at?: string | null
           id?: string
           name?: string
           status?: string
@@ -1408,6 +1411,49 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      guardian_consents: {
+        Row: {
+          expires_at: string
+          granted_at: string | null
+          guardian_name: string | null
+          health: boolean
+          hint: string
+          id: string
+          relation: string | null
+          requested_at: string
+          token_hash: string
+          user_id: string
+          withdrawn_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at?: string
+          granted_at?: string | null
+          guardian_name?: string | null
+          health?: boolean
+          hint: string
+          id?: string
+          relation?: string | null
+          requested_at?: string
+          token_hash: string
+          user_id: string
+          withdrawn_at?: string | null
+        }
+        Update: {
+          expires_at?: string
+          granted_at?: string | null
+          guardian_name?: string | null
+          health?: boolean
+          hint?: string
+          id?: string
+          relation?: string | null
+          requested_at?: string
+          token_hash?: string
+          user_id?: string
+          withdrawn_at?: string | null
+        }
+        Relationships: []
       }
       health_daily: {
         Row: {
@@ -2377,6 +2423,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_path: string | null
+          birth_date: string | null
           created_at: string
           first_name: string
           health_consent_at: string | null
@@ -2395,6 +2442,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           avatar_path?: string | null
+          birth_date?: string | null
           created_at?: string
           first_name?: string
           health_consent_at?: string | null
@@ -2412,6 +2460,7 @@ export type Database = {
         }
         Update: {
           avatar_path?: string | null
+          birth_date?: string | null
           created_at?: string
           first_name?: string
           health_consent_at?: string | null
@@ -3643,6 +3692,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      client_guardian_status: { Args: { p_athlete: string }; Returns: Json }
       company_client_list: {
         Args: { p_company: string }
         Returns: {
@@ -3674,8 +3724,8 @@ export type Database = {
       }
       create_coached_athlete: {
         Args: {
-          p_email?: string
           p_company?: string
+          p_email?: string
           p_first_name: string
           p_goals?: string[]
           p_last_name?: string
@@ -3726,6 +3776,16 @@ export type Database = {
       }
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json }
       find_exercise: { Args: { p_name: string }; Returns: string }
+      give_guardian_consent: {
+        Args: {
+          p_health: boolean
+          p_name: string
+          p_relation: string
+          p_token: string
+        }
+        Returns: Json
+      }
+      guardian_request_info: { Args: { p_token: string }; Returns: Json }
       import_health: {
         Args: {
           p_days?: Json
@@ -3760,6 +3820,7 @@ export type Database = {
         Args: { p_kind_prefix?: string }
         Returns: undefined
       }
+      my_guardian_status: { Args: Record<PropertyKey, never>; Returns: Json }
       my_waitlist: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3787,6 +3848,10 @@ export type Database = {
       push_config: { Args: Record<PropertyKey, never>; Returns: Json }
       redeem_code: { Args: { p_code: string }; Returns: Json }
       renew_coach_code: { Args: { p_company: string }; Returns: string }
+      request_guardian_consent: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       reset_cal_feed: { Args: Record<PropertyKey, never>; Returns: string }
       return_pass_credit: { Args: { p_use: string }; Returns: Json }
       set_coach_sharing: {
@@ -3808,6 +3873,7 @@ export type Database = {
         Args: { p_note?: string; p_pass: string }
         Returns: Json
       }
+      withdraw_guardian_consent: { Args: { p_token: string }; Returns: Json }
     }
     Enums: {
       coach_link_status: "invited" | "active" | "paused" | "ended"

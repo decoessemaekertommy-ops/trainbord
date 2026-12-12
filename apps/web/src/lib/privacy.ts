@@ -5,9 +5,9 @@ export const PRIVACY_VERSION = '2026-12-12';   // gyms and teams: every coach of
 export const PRIVACY_UPDATED = '12 december 2026';
 
 /** Record consent: the database stamps the moment itself. */
-export async function giveConsent(userId: string) {
+export async function giveConsent(userId: string, birthDate?: string) {
   const now = new Date().toISOString();
-  const { error } = await supabase.from('profiles').update({ privacy_version: PRIVACY_VERSION, privacy_accepted_at: now, health_consent_at: now }).eq('id', userId);
+  const { error } = await supabase.from('profiles').update({ privacy_version: PRIVACY_VERSION, privacy_accepted_at: now, health_consent_at: now, ...(birthDate ? { birth_date: birthDate } : {}) }).eq('id', userId);
   if (error) throw new Error('Your answer could not be saved. Check your connection and try again.');
 }
 
@@ -21,4 +21,12 @@ export async function downloadMyData() {
   a.download = `trainbord-my-data-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/** Age in whole years on a yyyy-mm-dd birth date. */
+export function ageOn(birth: string, today = new Date()) {
+  const [y, m, d] = birth.split('-').map(Number);
+  let a = today.getFullYear() - y;
+  if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) a--;
+  return a;
 }

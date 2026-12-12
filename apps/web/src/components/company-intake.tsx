@@ -1,6 +1,7 @@
 'use client';
 // The intake of one company, for the client: the company's questions plus those of the coaches who follow them.
 // Every answer saves as it is given; what is answered is never asked again (the client can still change it).
+import { needsParent } from '@/lib/guardian';
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
@@ -12,7 +13,7 @@ export function CompanyIntake({ companyId, athleteId, onProgress }: { companyId:
   const [qs, setQs] = useState<Q[] | null>(null);
   const [intro, setIntro] = useState('');
   const [a, setA] = useState<Record<string, V>>({});
-  const [saved, setSaved] = useState<Record<string, 'saving' | 'saved' | 'error'>>({});
+  const [saved, setSaved] = useState<Record<string, 'saving' | 'saved' | 'error' | 'parent'>>({});
   const timers = useRef<Record<string, number>>({});
 
   useEffect(() => {
@@ -41,7 +42,7 @@ export function CompanyIntake({ companyId, athleteId, onProgress }: { companyId:
       setSaved((x) => ({ ...x, [q.id]: 'saving' }));
       const { error } = await supabase.from('intake_responses').upsert(
         { company_id: companyId, athlete_id: athleteId, question_id: q.id, value: v }, { onConflict: 'company_id,athlete_id,question_id' });
-      setSaved((x) => ({ ...x, [q.id]: error ? 'error' : 'saved' }));
+      setSaved((x) => ({ ...x, [q.id]: error ? (needsParent(error) ? 'parent' : 'error') : 'saved' }));
     }, wait);
   }
 
@@ -71,10 +72,10 @@ export function CompanyIntake({ companyId, athleteId, onProgress }: { companyId:
   );
 }
 
-function Field({ q, v, state, onChange }: { q: Q; v: V | undefined; state?: 'saving' | 'saved' | 'error'; onChange: (v: V, wait?: number) => void }) {
+function Field({ q, v, state, onChange }: { q: Q; v: V | undefined; state?: 'saving' | 'saved' | 'error' | 'parent'; onChange: (v: V, wait?: number) => void }) {
   const id = `iq-${q.id}`;
   const label = <>{q.label}{q.required && <span className="text-muted"> *</span>}</>;
-  const note = state === 'error' ? <span role="alert" className="ml-2 text-sm text-danger">Not saved, try again</span> : state === 'saving' ? <span className="ml-2 text-sm text-muted">Saving…</span> : null;
+  const note = state === 'parent' ? <span role="alert" className="ml-2 text-sm text-danger">A parent has to agree first (Settings)</span> : state === 'error' ? <span role="alert" className="ml-2 text-sm text-danger">Not saved, try again</span> : state === 'saving' ? <span className="ml-2 text-sm text-muted">Saving…</span> : null;
   const chip = 'btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface';
   if (q.kind === 'text' || q.kind === 'long' || q.kind === 'number') return (
     <div>

@@ -1,0 +1,107 @@
+'use client';
+// A parent or guardian opens the link their child shared. No account is needed: the link itself is the key,
+// valid for 14 days and only once per request. The database records who agreed, when, and to what.
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+
+type Info = { first_name: string; age: number | null; companies: string[]; granted_at: string | null; health: boolean; guardian_name: string | null };
+
+export function Parent() {
+  const token = useSearchParams().get('t') ?? '';
+  const [info, setInfo] = useState<Info | { error: string } | null>(null);
+  const [name, setName] = useState('');
+  const [relation, setRelation] = useState<'parent' | 'guardian' | ''>('');
+  const [sure, setSure] = useState(false);
+  const [health, setHealth] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [v, setV] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      if (!token) { if (live) setInfo({ error: 'This page needs the link your child sent you.' }); return; }
+      const { data, error } = await supabase.rpc('guardian_request_info', { p_token: token });
+      if (live) setInfo(error || !data ? { error: 'The link could not be checked. Check your connection and reload the page.' } : (data as unknown as Info | { error: string }));
+    })();
+    return () => { live = false; };
+  }, [token, v]);
+
+  if (!info) return <p className="text-muted">Checking the link…</p>;
+  if ('error' in info) return (
+    <div role="alert">
+      <h1 className="text-[40px]">This link does not work</h1>
+      <p className="mt-3 text-muted">{info.error} Your child makes a new link in Trainbord under Settings.</p>
+    </div>
+  );
+
+  const kid = info.first_name;
+
+  async function agree() {
+    setBusy(true); setMsg('');
+    const { data, error } = await supabase.rpc('give_guardian_consent', { p_token: token, p_name: name.trim(), p_relation: relation, p_health: health });
+    setBusy(false);
+    const r = data as { ok?: boolean; error?: string } | null;
+    if (error || !r?.ok) return setMsg(r?.error ?? 'Your answer could not be saved. Try again.');
+    setV((x) => x + 1);
+  }
+  async function withdraw() {
+    if (!confirm(`Withdraw your agreement? ${kid} can no longer use the parts that need it. What was kept so far stays until the account is deleted.`)) return;
+    const { data } = await supabase.rpc('withdraw_guardian_consent', { p_token: token });
+    const r = data as { ok?: boolean; error?: string } | null;
+    if (!r?.ok) return setMsg(r?.error ?? 'That did not work. Try again.');
+    setMsg('Your agreement is withdrawn.');
+    setV((x) => x + 1);
+  }
+
+  if (info.granted_at) return (
+    <div role="status">
+      <h1 className="text-[40px]">Thank you{info.guardian_name ? `, ${info.guardian_name.split(' ')[0]}` : ''}</h1>
+      <p className="mt-3 text-lg">You agreed on {new Date(info.granted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. {kid} can use Trainbord{info.health ? ', with their health data' : ', without health data'}.</p>
+      <p className="mt-6 text-muted">You can withdraw this at any time with this same link. To have everything deleted, {kid} deletes the account in Settings, or you mail decoessemaekertommy@gmail.com.</p>
+      <button onClick={withdraw} className="btn btn-quiet mt-6">Withdraw my agreement</button>
+      {msg && <p role="status" className="mt-3 text-sm">{msg}</p>}
+    </div>
+  );
+
+  return (
+    <div>
+      <h1 className="text-[clamp(32px,5vw,44px)]">{kid} asks you to agree</h1>
+      <p className="mt-3 text-lg">{kid}{info.age != null ? `, ${info.age},` : ''} uses Trainbord, an app to plan and log training{info.companies.length ? ` with ${info.companies.join(' and ')}` : ''}. Because {kid} is under 18, the law asks a parent or guardian to agree.</p>
+
+      <h2 className="mt-8 text-[24px]">What Trainbord keeps</h2>
+      <ul className="mt-2 list-disc space-y-1 pl-5">
+        <li>Name, e-mail and the training {kid} plans and does.</li>
+        <li>Only with your agreement for health data below: sleep, heart rate and recovery from a phone or watch, how {kid} feels, pain, body weight, food, and answers to health questions.</li>
+        <li>The coaches of {info.companies.length ? info.companies.join(' and ') : 'a gym'} where {kid} trains see this, to coach. No one else does, and nothing is sold or used for ads.</li>
+        <li>Everything is stored in the EU and deleted when the account is deleted.</li>
+      </ul>
+      <Link href="/privacy" target="_blank" className="mt-3 inline-block font-semibold underline underline-offset-4">Read the full privacy statement (opens in a new tab)</Link>
+
+      <form className="mt-8 grid gap-4" onSubmit={(e) => { e.preventDefault(); agree(); }}>
+        <label className="block"><span className="mb-1 block font-semibold">Your full name</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={120} autoComplete="name" className="field" /></label>
+        <fieldset>
+          <legend className="mb-1 font-semibold">You are {kid}&apos;s</legend>
+          <div className="flex gap-4">
+            {(['parent', 'guardian'] as const).map((r) => (
+              <label key={r} className="flex items-center gap-2"><input type="radio" name="relation" checked={relation === r} onChange={() => setRelation(r)} className="size-4" /> {r === 'parent' ? 'Parent' : 'Legal guardian'}</label>
+            ))}
+          </div>
+        </fieldset>
+        <label className="flex cursor-pointer gap-3 rounded-lg border border-line bg-surface p-4">
+          <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} className="mt-1 size-5 shrink-0" />
+          <span>I am {kid}&apos;s parent or legal guardian, and I agree that {kid} uses Trainbord.</span>
+        </label>
+        <label className="flex cursor-pointer gap-3 rounded-lg border border-line bg-surface p-4">
+          <input type="checkbox" checked={health} onChange={(e) => setHealth(e.target.checked)} className="mt-1 size-5 shrink-0" />
+          <span>I also explicitly agree that Trainbord keeps {kid}&apos;s <b>health data</b>, as above. <span className="block text-sm text-muted">Optional. Without it, those parts of the app stay off.</span></span>
+        </label>
+        {msg && <p role="alert" className="text-sm text-danger">{msg}</p>}
+        <button disabled={busy || !sure || !relation || name.trim().length < 2} className="btn btn-primary w-full sm:w-auto">{busy ? 'Saving…' : 'Agree'}</button>
+      </form>
+    </div>
+  );
+}

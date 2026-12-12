@@ -79,3 +79,13 @@ Migration `20261212120000_retention.sql`, tests in `tests/sql/99r_retention.sql`
 
 - a company deactivated more than 12 months ago (`companies.deactivated_at`) is wiped. Completed sessions and test results stay with the person, without company (only they see them). Planned sessions, notes, assessments, intake, passes, classes, codes, team, client list and links go, and so do profiles a coach made for people without an account who are with no one else. Activating the company again before then keeps everything.
 - `code_redemptions` older than 6 months are wiped.
+
+## Minors
+
+Migration `20261212130000_guardian_consent.sql`, tests in `tests/sql/99s_guardian.sql`.
+
+- `profiles.birth_date`, asked once with the consent screen. Under 18 it cannot be changed to 18+ by the user.
+- Under 13: the app waits (`GuardianGate`) and joining a company is refused until a parent agrees.
+- 13 to 17: the app works; health data (body_metrics, check_ins, health_daily, health_screenings, health_workouts, readiness, health questions of the intake, coach_assessments) is refused by a trigger until a parent agrees to health data.
+- The young person makes a one-time link (`request_guardian_consent`, 14 days, hash only); the parent opens `/parent?t=…` without an account and agrees (`give_guardian_consent`) or withdraws (`withdraw_guardian_consent`). Coaches see only "minor, parent agreed or not" (`client_guardian_status`), never the birth date.
+- Profiles a coach makes for people without an account are not blocked: the company records that agreement on paper (verwerkersovereenkomst art. 11).

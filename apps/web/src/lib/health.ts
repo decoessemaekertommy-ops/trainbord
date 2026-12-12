@@ -1,6 +1,7 @@
 // Apple Health (iPhone) and Health Connect (Android), read through the Trainbord phone app.
 // In a browser none of this runs: `inApp()` is false and the plugin is never loaded.
 // The phone reads, summarises per day and sends it to import_health(); Supabase decides what to store.
+import { needsParent } from './guardian';
 import { Capacitor } from '@capacitor/core';
 import type { HealthDataType } from '@capgo/capacitor-health';
 import { type DayOut, averagePerDay, clamp, localDay, sleepPerDay, workoutOut } from '@trainbord/core/health';
@@ -98,6 +99,7 @@ export async function syncHealth(force = false, days = 7): Promise<string | null
   const { data, error } = await supabase.rpc('import_health', {
     p_provider: provider(), p_days: out, p_workouts: workouts, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
+  if (error && needsParent(error)) { store({ ...st, result: 'Waiting for a parent to agree' }); return 'Under 18, a parent has to agree first. Ask them in Settings.'; }
   if (error) { store({ ...st, result: 'Last sync failed' }); return `${providerName()} could not be synced. Try again later.`; }
   const r = data as { days: number; new: number; matched: number };
   const parts = [`${r.days} day${r.days === 1 ? '' : 's'}`];

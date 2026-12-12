@@ -1,6 +1,7 @@
 'use client';
 // The health screening of the intake: yes/no questions; a yes sends the athlete to their doctor first, never a diagnosis.
 // The athlete fills it in, the coach reads it (read-only).
+import { needsParent } from '@/lib/guardian';
 import { useState } from 'react';
 import { type Answers, SCREENING, anyYes, screeningAdvice, screeningDone } from '@trainbord/core/intake';
 import { supabase } from '@/lib/supabase';
@@ -45,7 +46,7 @@ export function HealthScreening({ athleteId, initial, onSaved }: { athleteId: st
     setState('Saving…');
     const row = { athlete_id: athleteId, answers: a, doctor_ok: yes && doctorOk, note: note.trim().slice(0, 500) };
     const { data, error } = await supabase.from('health_screenings').upsert(row, { onConflict: 'athlete_id' }).select('answers, any_yes, doctor_ok, note, completed_at').single();
-    if (error || !data) return setState('Not saved. Try again.');
+    if (error || !data) return setState(needsParent(error) ? 'A parent has to agree before this is kept. Ask them in Settings.' : 'Not saved. Try again.');
     setSaved(true); setState('Saved.');
     onSaved?.(data as unknown as Screening);
   }

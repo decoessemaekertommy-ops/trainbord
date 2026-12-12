@@ -1,4 +1,5 @@
 'use client';
+import { needsParent } from '@/lib/guardian';
 import type { Database } from '@trainbord/db';
 import { duration, kg, weekStart } from '@trainbord/core';
 import Link from 'next/link';
@@ -455,6 +456,7 @@ function CheckIn({ link, athlete, coach, open, onOpen }: { link: string; athlete
       bodyweight_kg: bw ? Number(bw) : null,
       wins: String(f.get('wins') ?? ''), struggles: String(f.get('struggles') ?? ''), questions: String(f.get('questions') ?? ''),
     }, { onConflict: 'coach_athlete_id,week_start' });
+    if (error && needsParent(error)) return setMsg('A parent has to agree before this is kept. Ask them in Settings.');
     if (error) return setMsg(error.message.includes('bodyweight') ? 'Enter your bodyweight in kg, between 20 and 400.' : 'Your check-in was not sent. Try again.');
     setEditing(false); setV((x) => x + 1);
   }

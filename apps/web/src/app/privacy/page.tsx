@@ -80,6 +80,7 @@ export default function PrivacyPage() {
           <li>Verwijdert een coach zijn account, dan blijven de sessies en notities die hij voor zijn klanten maakte bij het bedrijf, zodat de begeleiding verder kan.</li>
           <li>Stopt een bedrijf op Trainbord, dan wissen we 12 maanden later alles wat dat bedrijf over zijn klanten bewaarde: geplande sessies, notities, intakeantwoorden, beurtenkaarten, lessen en codes. Wat je zelf deed, zoals je afgewerkte trainingen en metingen, blijft in je eigen account.</li>
           <li>Pogingen om een code van een bedrijf te gebruiken bewaren we 6 maanden, om misbruik tegen te gaan.</li>
+          <li>Ben je jonger dan 18, dan vragen we je geboortedatum. Onder 13 moet een ouder of voogd akkoord gaan voor je Trainbord gebruikt; tot 18 jaar moet een ouder of voogd akkoord gaan voor we gezondheidsgegevens bewaren. Je ouder doet dat via een link die je zelf deelt, en kan het via dezelfde link weer intrekken.</li>
           <li>Nieuwsberichten (alleen titel, inleiding en link) blijven 90 dagen staan.</li>
           <li>Technische logbestanden van onze dienstverleners worden na een beperkte periode automatisch gewist.</li>
           <li>Een account dat langer dan 2 jaar niet gebruikt werd, mogen we na een waarschuwing per mail verwijderen.</li>

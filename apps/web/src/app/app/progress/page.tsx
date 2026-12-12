@@ -1,4 +1,5 @@
 'use client';
+import { needsParent } from '@/lib/guardian';
 import { Explain, type Term } from '@/components/explain';
 import { bestPerDay, kmPerWeek, sessionsPerWeek, weekStreak } from '@trainbord/core/stats';
 import Link from 'next/link';
@@ -220,7 +221,7 @@ function Measure({ athleteId, onSaved }: { athleteId: string; onSaved: () => voi
     if (c != null && !(c >= 30 && c <= 250)) return setState('Waist is between 30 and 250 cm.');
     setState('Saving…');
     const { error } = await supabase.from('body_metrics').insert({ athlete_id: athleteId, measured_on: isoDay(new Date()), weight_kg: w, extra: c != null ? { waist_cm: c } : {} });
-    if (error) return setState('Not saved. Try again.');
+    if (error) return setState(needsParent(error) ? 'A parent has to agree before this is kept. Ask them in Settings.' : 'Not saved. Try again.');
     setKg(''); setWaist(''); setOpen(false); setState(''); onSaved();
   }
   if (!open) return <button onClick={() => setOpen(true)} className="mt-5 text-sm font-semibold underline underline-offset-4">Add a measurement</button>;

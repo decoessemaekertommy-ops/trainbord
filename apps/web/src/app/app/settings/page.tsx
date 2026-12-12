@@ -2,6 +2,8 @@
 import { MyCompanies } from '@/components/my-companies';
 import { CompanySwitcher } from '@/components/company-switcher';
 import { useCompanies } from '@/lib/company';
+import { ParentLink } from '@/components/guardian';
+import { type GuardianStatus, guardianStatus } from '@/lib/guardian';
 import { MATERIAL_GROUPS, MATERIALS, type Material, WEIGHTS, defaultCount, storedCount } from '@trainbord/core/materials';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -35,6 +37,7 @@ export default function SettingsPage() {
       </nav>
       <div className="mt-8 space-y-12">
         <WorkSection />
+        <ParentSection />
         <ProfileSection coach={coach} />
         {coach && <MaterialSection />}
         {!coach && (
@@ -57,6 +60,23 @@ export default function SettingsPage() {
         <DataSection coach={coach} />
       </div>
     </>
+  );
+}
+
+/** Under 18: who agreed, and a link to ask a parent. */
+function ParentSection() {
+  const [g, setG] = useState<GuardianStatus | null>(null);
+  const [v, setV] = useState(0);
+  useEffect(() => { let live = true; guardianStatus().then((x) => { if (live) setG(x); }); return () => { live = false; }; }, [v]);
+  if (!g?.minor) return null;
+  const c = g.consent;
+  return (
+    <Section id="parent" title="Your parent's agreement" intro="Under 18, a parent or guardian has to agree before Trainbord keeps your health data.">
+      {c ? (
+        <p className="mb-4">{c.guardian_name} ({c.relation === 'parent' ? 'parent' : 'guardian'}) agreed on {new Date(c.granted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}, {c.health ? 'with health data' : 'without health data'}.</p>
+      ) : <p className="mb-4">No parent has agreed yet. Until then, sleep, recovery and other health data are not kept.</p>}
+      {(!c || !c.health) && <ParentLink status={g} onCheck={() => setV((x) => x + 1)} />}
+    </Section>
   );
 }
 

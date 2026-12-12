@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ConsentGate } from '@/components/consent';
+import { GuardianGate, GuardianNote } from '@/components/guardian';
+import { type GuardianStatus, guardianStatus } from '@/lib/guardian';
 import { HealthSync } from '@/components/health-sync';
 import { Logo } from '@/components/logo';
 import { PRIVACY_VERSION } from '@/lib/privacy';
@@ -27,6 +29,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [joinError, setJoinError] = useState('');
   const [profileError, setProfileError] = useState(false);
   const [consent, setConsent] = useState<'ok' | 'new' | 'again' | null>(null);
+  const [askBirth, setAskBirth] = useState(false);
+  const [guardian, setGuardian] = useState<GuardianStatus | null>(null);
+  const [gv, setGv] = useState(0);
 
   useEffect(() => {
     // the confirmation link lands here with the session in the URL; supabase-js reads it before getSession resolves
@@ -38,8 +43,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!session) return;
     let live = true;
-    type P = { name: string; role: Role; consent: 'ok' | 'new' | 'again' };
-    const apply = (p: P) => { setName(p.name); setRole(p.role); setConsent(p.consent); };
+    type P = { name: string; role: Role; consent: 'ok' | 'new' | 'again'; askBirth?: boolean };
+    const apply = (p: P) => { setName(p.name); setRole(p.role); setConsent(p.consent); setAskBirth(!!p.askBirth); };
     const had = readCache<P>('profile');
     if (had) apply(had);   // show the app at once; the profile below refreshes it
     (async () => {
@@ -49,17 +54,27 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       // a company link opened before sign-up (or before confirming the e-mail) is used here, once the account exists
       const code = pendingCode();
       if (code) { const r = await redeemCode(code); if ('error' in r) err = r.error; else refreshCompanies(); }
-      const { data } = await supabase.from('profiles').select('first_name, last_name, is_coach, privacy_version, health_consent_at').eq('id', session.user.id).single();
+      const { data } = await supabase.from('profiles').select('first_name, last_name, is_coach, privacy_version, health_consent_at, birth_date').eq('id', session.user.id).single();
       if (!live) return;
       setJoinError(err);
       if (!data) return setProfileError(true);
       const p: P = { name: [data?.first_name, data?.last_name].filter(Boolean).join(' '), role: data?.is_coach ? 'coach' : 'athlete',
-        consent: data.privacy_version === PRIVACY_VERSION && data.health_consent_at ? 'ok' : data.privacy_version ? 'again' : 'new' };
+        // the birth date is asked once, with the consent (under 18 a parent has to agree to some parts)
+        consent: data.privacy_version === PRIVACY_VERSION && data.health_consent_at && data.birth_date ? 'ok' : data.privacy_version ? 'again' : 'new',
+        askBirth: !data.birth_date };
       apply(p);
       writeCache('profile', p);
     })();
     return () => { live = false; };
   }, [session]);
+
+  // a minor: may the account be used yet, and may health data be kept? (the database enforces both)
+  useEffect(() => {
+    if (!session || consent !== 'ok') return;
+    let live = true;
+    guardianStatus().then((g) => { if (live) setGuardian(g); });
+    return () => { live = false; };
+  }, [session, consent, gv]);
 
   return (
     <div className="min-h-dvh bg-ground text-ink lg:grid lg:grid-cols-[240px_1fr] lg:bg-[linear-gradient(to_right,#111111_240px,transparent_240px)]">
@@ -85,8 +100,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <main className={`mx-auto w-full max-w-[1080px] px-5 py-8 sm:px-8 ${role ? 'max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))]' : 'pb-[max(2rem,env(safe-area-inset-bottom))]'} lg:py-12 lg:pb-[max(3rem,env(safe-area-inset-bottom))]`}>
         {joinError && <p role="alert" className="mb-6 rounded-md border border-danger/40 px-4 py-3 text-sm text-danger">Your coach&apos;s invite could not be accepted: {joinError}</p>}
         {profileError ? <p role="alert" className="text-danger">Your profile could not be loaded. Check your connection and reload the page.</p>
-          : session && role && consent && consent !== 'ok' ? <ConsentGate userId={session.user.id} again={consent === 'again'} onDone={() => setConsent('ok')} />
-          : session && role ? <RoleContext value={role}>{children}</RoleContext> : <p className="text-muted">Loading…</p>}
+          : session && role && consent && consent !== 'ok' ? <ConsentGate userId={session.user.id} again={consent === 'again'} askBirth={askBirth} onDone={() => { setConsent('ok'); setAskBirth(false); }} />
+          : session && role && guardian && !guardian.account_ok ? <GuardianGate status={guardian} onCheck={() => setGv((x) => x + 1)} />
+          : session && role ? <RoleContext value={role}>{guardian && <GuardianNote status={guardian} />}{children}</RoleContext> : <p className="text-muted">Loading…</p>}
         {session && consent === 'ok' && <HealthSync />}
       </main>
       {role && <TabBar role={role} />}

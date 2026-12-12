@@ -1,21 +1,24 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { giveConsent } from '@/lib/privacy';
+import { ageOn, giveConsent } from '@/lib/privacy';
 import { supabase } from '@/lib/supabase';
 
 // Shown once (and again after an important change to the privacy statement) before the app opens.
 // Health data needs its own, explicit consent (art. 9 GDPR); without it the app cannot coach you.
 
-export function ConsentGate({ userId, again, onDone }: { userId: string; again: boolean; onDone: () => void }) {
+export function ConsentGate({ userId, again, onDone, askBirth }: { userId: string; again: boolean; onDone: () => void; askBirth: boolean }) {
+  const [birth, setBirth] = useState('');
   const [privacy, setPrivacy] = useState(false);
   const [health, setHealth] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const today = new Date().toISOString().slice(0, 10);
+  const birthOk = /^\d{4}-\d{2}-\d{2}$/.test(birth) && birth >= '1900-01-01' && birth <= today;
 
   async function go() {
     setBusy(true); setError('');
-    try { await giveConsent(userId); onDone(); }
+    try { await giveConsent(userId, askBirth ? birth : undefined); onDone(); }
     catch (e) { setBusy(false); setError((e as Error).message); }
   }
 
@@ -28,6 +31,14 @@ export function ConsentGate({ userId, again, onDone }: { userId: string; again: 
       <Link href="/privacy" target="_blank" className="mt-3 inline-block font-semibold underline underline-offset-4">Read the privacy statement (opens in a new tab)</Link>
 
       <div className="mt-6 space-y-3">
+        {askBirth && (
+          <label className="block rounded-lg border border-line bg-surface p-4">
+            <span className="block font-semibold">Your date of birth</span>
+            <span className="block text-sm text-muted">Under 18, a parent or guardian has to agree to some parts. You enter this once.</span>
+            <input type="date" required value={birth} max={today} min="1900-01-01" onChange={(e) => setBirth(e.target.value)} className="field mt-2 w-auto" />
+            {birth && birthOk && ageOn(birth) < 18 && <span className="mt-2 block text-sm">You are {ageOn(birth)}. After this step you can send a parent a link to agree{ageOn(birth) < 13 ? '; until then the app waits' : ''}.</span>}
+          </label>
+        )}
         <label className="flex cursor-pointer gap-3 rounded-lg border border-line bg-surface p-4 has-checked:border-ink">
           <input type="checkbox" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} className="mt-1 size-5 shrink-0 accent-[var(--ember)]" />
           <span>I have read the privacy statement and agree to it.</span>
@@ -43,7 +54,7 @@ export function ConsentGate({ userId, again, onDone }: { userId: string; again: 
       </div>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       <div className="mt-6 flex flex-wrap gap-3">
-        <button onClick={go} disabled={!privacy || !health || busy} className="btn btn-primary">{busy ? 'Saving…' : 'Agree and continue'}</button>
+        <button onClick={go} disabled={!privacy || !health || busy || (askBirth && !birthOk)} className="btn btn-primary">{busy ? 'Saving…' : 'Agree and continue'}</button>
         <button onClick={() => supabase.auth.signOut()} className="btn btn-quiet">Not now, sign out</button>
       </div>
       <p className="mt-3 text-sm text-muted">Both are needed to use Trainbord: without your health data the app cannot coach you.</p>

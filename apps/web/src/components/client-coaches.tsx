@@ -8,6 +8,7 @@ type Coach = { link_id: string; coach_id: string; name: string };
 
 export function ClientCoaches({ link, athleteId }: { link: string; athleteId: string }) {
   const [d, setD] = useState<{ company: string; name: string; me: string; coaches: Coach[] } | null>(null);
+  const [minor, setMinor] = useState<{ minor: boolean; health_ok: boolean; account_ok: boolean } | null>(null);
   const [v, setV] = useState(0);
   const [msg, setMsg] = useState('');
   useEffect(() => {
@@ -18,7 +19,11 @@ export function ClientCoaches({ link, athleteId }: { link: string; athleteId: st
         supabase.auth.getUser(),
       ]);
       if (!l?.company_id) return;
-      const { data } = await supabase.rpc('company_client_list', { p_company: l.company_id });
+      const [{ data }, g] = await Promise.all([
+        supabase.rpc('company_client_list', { p_company: l.company_id }),
+        supabase.rpc('client_guardian_status', { p_athlete: athleteId }),
+      ]);
+      if (live && g.data) setMinor(g.data as unknown as { minor: boolean; health_ok: boolean; account_ok: boolean });
       const row = (data ?? []).find((r) => r.athlete_id === athleteId);
       if (live && row) setD({ company: l.company_id, name: (l.companies as unknown as { name: string } | null)?.name ?? '', me: u.user?.id ?? '', coaches: row.coaches as unknown as Coach[] });
     })();
@@ -31,6 +36,11 @@ export function ClientCoaches({ link, athleteId }: { link: string; athleteId: st
       {d.name}. Coach{d.coaches.length === 1 ? '' : 'es'}: {d.coaches.length ? d.coaches.map((c) => (c.coach_id === d.me ? 'you' : c.name)).join(', ') : 'none yet'}.{' '}
       {!mine && <button onClick={async () => { const { error } = await supabase.rpc('assign_client', { p_company: d.company, p_athlete: athleteId }); setMsg(error ? ' Could not link. Try again.' : ''); setV((x) => x + 1); }} className="font-semibold text-ink underline underline-offset-4">Link to me</button>}
       {' '}<Link href="/app/team" className="underline underline-offset-4">Team</Link>{msg}
+      {minor?.minor && (
+        <span className={`mt-1 block ${minor.health_ok ? '' : 'font-semibold text-danger'}`}>
+          Under 18. {!minor.account_ok ? 'Under 13: waiting for a parent to agree before the app can be used.' : minor.health_ok ? 'A parent agreed, health data included.' : 'No parent agreed to health data yet: sleep, recovery, check-ins and health questions are not kept.'}
+        </span>
+      )}
     </p>
   );
 }
