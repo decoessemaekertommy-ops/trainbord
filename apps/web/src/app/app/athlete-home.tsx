@@ -415,8 +415,8 @@ export function AthleteHome() {
           ) : (
             <section className="rounded-lg border border-line bg-surface p-5">
               <h2 className="text-[28px]">Your coach</h2>
-              <p className="mt-2 text-muted">Training with a coach? Open the invite link they sent you: check-ins and messages then appear here, and every week of your program opens.</p>
-              <Link href="/app/nutrition" className="btn btn-quiet mt-4">Open your food diary</Link>
+              <p className="mt-2 text-muted">Training with a coach? Open the invite link they sent you, or enter their code: check-ins and messages then appear here, and every week of your program opens.</p>
+              <Link href="/app/settings#gyms" className="btn btn-quiet mt-4">Enter a code from your coach</Link>
             </section>
           )}
         </div>
