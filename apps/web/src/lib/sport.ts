@@ -13,11 +13,13 @@ export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const find = (list: readonly (readonly [string, string])[], v: string) => list.find(([k]) => k === v)?.[1] ?? '';
 export const sportLabel = (v: string) => find(SPORTS, v);
+/** All sports of a person, main sport first; older profiles have only `sport`. */
+export const sportsLabel = (p: { sport?: string | null; sports?: string[] | null }) => (p.sports?.length ? p.sports : p.sport ? [p.sport] : []).map(sportLabel).filter(Boolean).join(', ');
 export const levelLabel = (v: string) => find(LEVELS, v);
 export const equipmentLabel = (v: string) => find(EQUIPMENT, v) || v;
 export const daysLabel = (d: number[]) => [...d].sort().map((x) => DAYS[x - 1]).join(', ');
 
 export type SportProfile = {
-  sport: string; level: string; goal: string; training_days: number[]; session_minutes: number | null; equipment: string[]; limitations: string;
+  sport: string; sports: string[]; level: string; goal: string; training_days: number[]; session_minutes: number | null; equipment: string[]; limitations: string;
 };
-export const SPORT_COLUMNS = 'sport, level, goal, training_days, session_minutes, equipment, limitations';
+export const SPORT_COLUMNS = 'sport, sports, level, goal, training_days, session_minutes, equipment, limitations';

@@ -6,7 +6,7 @@ import { SubmitButton } from '@/components/submit-button';
 
 /** Edit an athlete's sport profile: sport, level, goal, training days, session length, equipment, limitations. */
 export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: string; initial: SportProfile; onSaved?: (p: SportProfile) => void }) {
-  const [p, setP] = useState<SportProfile>(initial);
+  const [p, setP] = useState<SportProfile>(() => ({ ...initial, sports: initial.sports?.length ? initial.sports : initial.sport ? [initial.sport] : [] }));
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [pending, setPending] = useState(false);
   const set = (x: Partial<SportProfile>) => { setP((o) => ({ ...o, ...x })); setMsg(null); };
@@ -17,7 +17,7 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
     setPending(true);
     // only the sport-profile columns, whatever else the caller's object carries
     const row: SportProfile = {
-      sport: p.sport, level: p.level, goal: p.goal.trim().slice(0, 300), training_days: [...p.training_days].sort(),
+      sport: p.sports[0] ?? '', sports: p.sports, level: p.level, goal: p.goal.trim().slice(0, 300), training_days: [...p.training_days].sort(),
       session_minutes: p.session_minutes, equipment: p.equipment, limitations: p.limitations.trim().slice(0, 500),
     };
     const { data, error } = await supabase.from('athletes').update(row).eq('id', athleteId).select('id');
@@ -31,13 +31,17 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
   return (
     <form action={save} className="grid max-w-[720px] gap-6">
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold">Main sport</legend>
+        <legend className="mb-2 text-sm font-semibold">Your sports <span className="font-normal text-muted">· choose all that apply; the first one is your main sport</span></legend>
         <div className="flex flex-wrap gap-2">
-          {SPORTS.map(([v, l]) => (
-            <label key={v} className={chip(p.sport === v)}>
-              <input type="radio" name="sport" checked={p.sport === v} onChange={() => set({ sport: v })} className="sr-only" />{l}
-            </label>
-          ))}
+          {SPORTS.map(([v, l]) => {
+            const i = p.sports.indexOf(v);
+            return (
+              <label key={v} className={chip(i >= 0)}>
+                <input type="checkbox" checked={i >= 0} onChange={() => set({ sports: flip(p.sports, v) })} className="sr-only" />{l}
+                {i === 0 && p.sports.length > 1 && <span className="ml-1.5 text-xs font-normal text-muted">main</span>}
+              </label>
+            );
+          })}
         </div>
       </fieldset>
       <fieldset>

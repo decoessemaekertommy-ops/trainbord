@@ -33,6 +33,7 @@ export type Database = {
           session_minutes: number | null
           sex: string
           sport: string
+          sports: string[]
           training_days: number[]
           updated_at: string
           user_id: string | null
@@ -56,6 +57,7 @@ export type Database = {
           session_minutes?: number | null
           sex?: string
           sport?: string
+          sports?: string[]
           training_days?: number[]
           updated_at?: string
           user_id?: string | null
@@ -78,6 +80,7 @@ export type Database = {
           session_minutes?: number | null
           sex?: string
           sport?: string
+          sports?: string[]
           training_days?: number[]
           updated_at?: string
           user_id?: string | null

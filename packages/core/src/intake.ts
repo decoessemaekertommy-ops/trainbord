@@ -26,7 +26,7 @@ export function screeningAdvice(a: Answers, doctorOk: boolean): string {
 
 // ---- program suggestions -------------------------------------------------------------------------------
 export type CatalogPlan = { id: string; title: string; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null };
-export type Profile = { sport: string; level: string; goal: string; training_days: number[] };
+export type Profile = { sport: string; sports?: string[]; level: string; goal: string; training_days: number[] };
 
 const BY_SPORT: Record<string, string[]> = {
   strength: ['strength', 'muscle'], running: ['running'], hyrox: ['hyrox'], cycling: ['cycling'], swimming: ['swimming'],
@@ -45,7 +45,7 @@ const DIST: [RegExp, RegExp][] = [[/\b5 ?km/i, /\b5 km/i], [/\b10 ?km/i, /\b10 k
 /** The best fitting catalogue programs, best first, each with the reason in plain words. */
 export function suggestPrograms(p: Profile, plans: CatalogPlan[], n = 3): { plan: CatalogPlan; why: string }[] {
   const words = BY_WORDS.filter(([r]) => r.test(p.goal)).map(([, g]) => g);
-  const sport = BY_SPORT[p.sport] ?? [];
+  const sport = [...new Set((p.sports?.length ? p.sports : [p.sport]).flatMap((x) => BY_SPORT[x] ?? []))];
   const days = p.training_days.length || null;
   const lv = LEVEL[p.level] ?? null;
   const scored = plans.map((plan) => {

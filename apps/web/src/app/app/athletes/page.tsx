@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { levelLabel, sportLabel } from '@/lib/sport';
+import { levelLabel, sportsLabel } from '@/lib/sport';
 import { supabase, userId } from '@/lib/supabase';
 import { InviteDialog } from './invite';
 import { NewAthlete } from '@/components/new-athlete';
@@ -25,7 +25,7 @@ export default function AthletesPage() {
     (async () => {
     let query = supabase
       .from('coach_athletes')
-      .select('id, status, started_on, athletes(first_name, last_name, email, phone, user_id, sport, level, goal)')
+      .select('id, status, started_on, athletes(first_name, last_name, email, phone, user_id, sport, sports, level, goal)')
       .eq('coach_id', await userId())
       .neq('status', 'ended');
     if (only) query = query.eq('company_id', only);
@@ -75,7 +75,7 @@ export default function AthletesPage() {
               {rows.filter((r) => {
                 const t = q.trim().toLowerCase();
                 const a = r.athletes;
-                return !t || [a?.first_name, a?.last_name, a?.email, a && sportLabel(a.sport), a?.goal].some((x) => x?.toLowerCase().includes(t));
+                return !t || [a?.first_name, a?.last_name, a?.email, a && sportsLabel(a), a?.goal].some((x) => x?.toLowerCase().includes(t));
               }).map((r) => (
                 <tr key={r.id}>
                   <td className="px-5 py-4">
@@ -83,7 +83,7 @@ export default function AthletesPage() {
                     {r.athletes?.email && <span className="block text-sm text-muted">{r.athletes.email}</span>}
                   </td>
                   <td className="max-w-[280px] px-5 py-4 text-sm">
-                    {r.athletes?.sport ? <span className="block">{sportLabel(r.athletes.sport)}{r.athletes.level ? ` · ${levelLabel(r.athletes.level)}` : ''}</span> : <span className="text-muted">No sport profile</span>}
+                    {r.athletes?.sport ? <span className="block">{sportsLabel(r.athletes)}{r.athletes.level ? ` · ${levelLabel(r.athletes.level)}` : ''}</span> : <span className="text-muted">No sport profile</span>}
                     {r.athletes?.goal && <span className="block truncate text-muted">{r.athletes.goal}</span>}
                   </td>
                   <td className="px-5 py-4 text-sm text-muted">
