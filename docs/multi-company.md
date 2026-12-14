@@ -89,3 +89,10 @@ Migration `20261212130000_guardian_consent.sql`, tests in `tests/sql/99s_guardia
 - 13 to 17: the app works; health data (body_metrics, check_ins, health_daily, health_screenings, health_workouts, readiness, health questions of the intake, coach_assessments) is refused by a trigger until a parent agrees to health data.
 - The young person makes a one-time link (`request_guardian_consent`, 14 days, hash only); the parent opens `/parent?t=…` without an account and agrees (`give_guardian_consent`) or withdraws (`withdraw_guardian_consent`). Coaches see only "minor, parent agreed or not" (`client_guardian_status`), never the birth date.
 - Profiles a coach makes for people without an account are not blocked: the company records that agreement on paper (verwerkersovereenkomst art. 11).
+
+## Rolling back
+
+Every migration from phase 1 on has a down script in `supabase/rollback/`, run newest first, each in one transaction.
+`tests/sql/rollback_check.sh` builds everything, runs all tests, rolls back to phase 1 and checks that every function, column,
+policy, trigger and grant is identical to a database built only up to phase 1. Last run 2026-12-14: identical.
+Data that exists only in the rolled-back tables is lost (the scripts say which); `backup_20261211` stays.

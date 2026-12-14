@@ -40,7 +40,7 @@ function Dashboard() {
         supabase.from('food_diary').select('id, food_diary_items(*, foods(name, brand, basis))').eq('athlete_id', me).eq('day', day).maybeSingle(),
         goalsFor(me, day),
         supabase.from('water_tracking').select('ml').eq('athlete_id', me).eq('day', day),
-        supabase.from('daily_nutrition_goals').select('id', { count: 'exact', head: true }).eq('athlete_id', me),
+        supabase.from('daily_nutrition_goals').select('athlete_id', { count: 'exact', head: true }).eq('athlete_id', me),
       ]);
       if (!live) return;
       setAthleteId(me);
