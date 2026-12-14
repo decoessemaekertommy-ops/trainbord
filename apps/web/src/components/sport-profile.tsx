@@ -66,7 +66,7 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
       </fieldset>
       <label className="block max-w-[220px]">
         <span className="mb-1.5 block text-sm font-semibold">Time per session (minutes)</span>
-        <input type="number" inputMode="numeric" min={10} max={300} step={5} value={p.session_minutes ?? ''}
+        <input type="number" inputMode="numeric" min={10} max={300} step={1} value={p.session_minutes ?? ''}
           onChange={(e) => set({ session_minutes: e.target.value ? Number(e.target.value) : null })} placeholder="60" className="field" />
       </label>
       <fieldset>

@@ -296,8 +296,8 @@ export function ClassForm({ c, at, onClose, onDone }: { c: Cls | null; at?: Date
           <input name="title" maxLength={120} defaultValue={c?.title} placeholder={classFormats.find((f) => f.v === format)?.l} className="field" /></label>
         <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Date</span>
           <input name="day" type="date" required defaultValue={isoDay(c ? new Date(c.starts_at) : tomorrow)} className="field" /></label>
-        <label><span className="mb-1.5 block text-sm">Start</span><input name="start" type="time" required step={300} defaultValue={startAt} className="field" /></label>
-        <label><span className="mb-1.5 block text-sm">End</span><input name="end" type="time" required step={300} defaultValue={endAt} className="field" /></label>
+        <label><span className="mb-1.5 block text-sm">Start</span><input name="start" type="time" required step={60} defaultValue={startAt} className="field" /></label>
+        <label><span className="mb-1.5 block text-sm">End</span><input name="end" type="time" required step={60} defaultValue={endAt} className="field" /></label>
         <label><span className="mb-1.5 block text-sm">Location</span><input name="location" maxLength={120} defaultValue={c?.location} placeholder="e.g. Studio 2" className="field" /></label>
         <label><span className="mb-1.5 block text-sm">Places</span><input name="capacity" type="number" required min={Math.max(1, c?.booked ?? 1)} max={200} defaultValue={c?.capacity ?? 12} className="field" /></label>
         <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Extra information <span className="text-muted">(optional)</span></span>

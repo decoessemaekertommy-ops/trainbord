@@ -44,7 +44,7 @@ export function PlanTimeDialog({ title, sub, initial, onSave, onClose }:
             </button>
           ))}
           <label className="flex items-center gap-2 text-sm">or
-            <input type="time" step={900} value={time} onChange={(e) => setTime(e.target.value)} aria-label="Exact time" className="field w-auto" />
+            <input type="time" step={60} value={time} onChange={(e) => setTime(e.target.value)} aria-label="Exact time" className="field w-auto" />
           </label>
         </div>
       </fieldset>

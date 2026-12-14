@@ -607,6 +607,24 @@ function PlanDialog({ at, athletes, programs, onClose, onDone, onClass }: { at: 
   const [picked, setPicked] = useState<string[]>([]);
   const [day, setDay] = useState(date);
   const many = format !== 'pt';
+  // who gives it: you or a colleague coach of the company you work in (the session lands in their calendar)
+  const [team, setTeam] = useState<{ id: string; name: string }[]>([]);
+  const [company, setCompany] = useState<string | null>(null);
+  const [me, setMe] = useState('');
+  const [giver, setGiver] = useState('');
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const [uid, { data: mine }] = await Promise.all([userId(), supabase.from('company_members').select('company_id').eq('status', 'active').eq('is_coach', true)]);
+      const co = (await workingCompany()) ?? mine?.[0]?.company_id ?? null;
+      if (!live) return;
+      setMe(uid); setGiver(uid); setCompany(co);
+      if (!co) return;
+      const { data } = await supabase.rpc('company_team', { p_company: co });
+      if (live) setTeam((data ?? []).filter((m) => m.status === 'active' && m.is_coach).map((m) => ({ id: m.user_id, name: m.user_id === uid ? `${m.name || 'Me'} (me)` : m.name || m.email || 'Coach' })));
+    })();
+    return () => { live = false; };
+  }, []);
 
   const tplsOf = (planId: string) => templates.filter((t) => t.plan_id === planId);
   const assignsOf = (athleteId: string) => assigns.filter((a) => a.athlete_id === athleteId && plans.some((p) => p.id === a.plan_id));
@@ -641,10 +659,10 @@ function PlanDialog({ at, athletes, programs, onClose, onDone, onClass }: { at: 
     const tpl = talk ? undefined : templates.find((t) => t.id === tplId);
     const title = String(form.get('title') ?? '').trim() || (talk ? TALK[talk].title : '') || tpl?.title || formatLabel(format);
     const group = many ? crypto.randomUUID() : null;
-    const me = await userId();
+    const by = giver || me || await userId();
     setPending(true); setError('');
     const { data: wos, error } = await supabase.from('workouts').insert(ids.map((id) => ({
-      athlete_id: id, coach_id: me, title, kind: talk ? 'other' : (form.get('kind') as Kind) || tpl?.kind || 'strength', format, group_id: group, purpose: talk,
+      athlete_id: id, coach_id: by, ...(by !== me && company ? { company_id: company } : {}), title, kind: talk ? 'other' : (form.get('kind') as Kind) || tpl?.kind || 'strength', format, group_id: group, purpose: talk,
       scheduled_at: when.toISOString(), plan_workout_id: tpl?.id ?? null, source: 'coach', planned_minutes: clampMin(minutes),
       assignment_id: tpl ? assigns.find((a) => a.athlete_id === id && a.plan_id === tpl.plan_id)?.id ?? null : null,
     }))).select('id');
@@ -657,7 +675,8 @@ function PlanDialog({ at, athletes, programs, onClose, onDone, onClass }: { at: 
       }))));
     }
     setPending(false);
-    if (error) return setError('The session could not be planned. Try again.');
+    if (error) return setError(by !== me ? 'The session could not be planned for this coach. Check that the athlete is a client of your company.' : 'The session could not be planned. Try again.');
+    if (by !== me) toast(`Planned for ${team.find((t) => t.id === by)?.name ?? 'your colleague'}: it is in their calendar.`);
     onDone();
   }
 
@@ -747,8 +766,15 @@ function PlanDialog({ at, athletes, programs, onClose, onDone, onClass }: { at: 
             </div>
           )}
           <label><span className="mb-1.5 block text-sm">Date</span><input type="date" required value={day} onChange={(e) => setDay(e.target.value)} className="field" /></label>
-          <label><span className="mb-1.5 block text-sm">Time</span><input name="time" type="time" required defaultValue={time} step={900} className="field" /></label>
+          <label><span className="mb-1.5 block text-sm">Time</span><input name="time" type="time" required defaultValue={time} step={60} className="field" /></label>
           <Duration value={minutes} onChange={setMinutes} />
+          {team.length > 1 && (
+            <label><span className="mb-1.5 block text-sm">Given by</span>
+              <select value={giver} onChange={(e) => setGiver(e.target.value)} className="field">
+                {team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </label>
+          )}
           {!(format === 'pt' && purpose) && <>
           <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Program</span>
             <select value={planId} onChange={(e) => { setPlanId(e.target.value); const nx = lead && e.target.value ? progressOf(lead, e.target.value).next : null; pickTpl(nx?.id ?? tplsOf(e.target.value)[0]?.id ?? ''); }} className="field">
@@ -919,7 +945,7 @@ function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: Unit; co
       {!coach && own && s.status === 'planned' && (
         <div className="mt-5 grid grid-cols-[1fr_1fr_auto] items-end gap-3">
           <label><span className="mb-1.5 block text-sm">Date</span><input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="field" /></label>
-          <label><span className="mb-1.5 block text-sm">Time</span><input type="time" step={900} value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
+          <label><span className="mb-1.5 block text-sm">Time</span><input type="time" step={60} value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
           <button onClick={move} disabled={day === isoDay(when) && time === hhmm(when)} className="btn btn-quiet">Move</button>
         </div>
       )}
@@ -975,7 +1001,7 @@ function OwnPlanDialog({ at, todo, todos, onClose, onDone }: { at: string; todo?
           </label>
           {t && <p className="text-sm text-muted sm:col-span-2">Suggested for {new Date(`${t.day}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}{t.pw.est_minutes ? ` · about ${t.pw.est_minutes} min` : ''}. Any day that suits you is fine.</p>}
           <label><span className="mb-1.5 block text-sm">Date</span><input type="date" required value={day} onChange={(e) => setDay(e.target.value)} className="field" /></label>
-          <label><span className="mb-1.5 block text-sm">Time</span><input type="time" required step={900} value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
+          <label><span className="mb-1.5 block text-sm">Time</span><input type="time" required step={60} value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
           {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
           <button onClick={plan} disabled={busy || !t || !day || !time} className="btn btn-primary">{busy ? 'Saving…' : 'Put in my calendar'}</button>
           <button onClick={startNow} disabled={busy || !t} className="btn btn-quiet">Start now</button>
@@ -987,13 +1013,27 @@ function OwnPlanDialog({ at, todo, todos, onClose, onDone }: { at: string; todo?
 
 const clampMin = (m: number) => Math.min(600, Math.max(5, Math.round(m) || 60));
 
-/** Planned length in minutes: common values to pick, any value from 5 to 600 allowed. */
+/**
+ * Planned length in minutes. Typed freely (no browser step check that rejects 50 or 70, no 0 while the field is
+ * empty); checked when leaving the field: 5 to 600. The common lengths are one tap away.
+ */
 function Duration({ value, onChange }: { value: number; onChange: (m: number) => void }) {
+  const [text, setText] = useState(String(value));
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) { setSeen(value); setText(String(value)); }   // set from outside (a program's length)
+  const commit = (t: string) => { const m = clampMin(Number(t.replace(',', '.'))); setText(String(m)); onChange(m); };
   return (
-    <label><span className="mb-1.5 block text-sm">Duration (min)</span>
-      <input type="number" min={5} max={600} step={5} required value={value} list="durations"
-        onChange={(e) => onChange(Number(e.target.value))} className="field" />
-      <datalist id="durations">{[30, 45, 60, 75, 90, 120, 150, 180].map((m) => <option key={m} value={m} />)}</datalist>
-    </label>
+    <div>
+      <label><span className="mb-1.5 block text-sm">Duration (min)</span>
+        <input type="text" inputMode="numeric" pattern="[0-9]*" value={text} aria-describedby="duration-hint"
+          onChange={(e) => { const t = e.target.value.replace(/[^0-9]/g, '').slice(0, 3); setText(t); if (t && Number(t) >= 5 && Number(t) <= 600) onChange(Number(t)); }}
+          onBlur={(e) => commit(e.target.value)} className="field" /></label>
+      <div className="mt-1.5 flex flex-wrap gap-1" id="duration-hint">
+        {[30, 45, 60, 75, 90].map((m) => (
+          <button key={m} type="button" aria-pressed={value === m} onClick={() => commit(String(m))}
+            className="min-h-8 rounded-full border border-line px-2.5 text-xs hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{m}</button>
+        ))}
+      </div>
+    </div>
   );
 }
