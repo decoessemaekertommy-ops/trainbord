@@ -1,4 +1,5 @@
 'use client';
+import { ProgramStretch } from '@/components/program-stretch';
 import type { Database } from '@trainbord/db';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -261,6 +262,12 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
           <ExerciseInput key={w.plan_items.length} />
           <SubmitButton className="btn btn-quiet min-h-9 px-3 text-sm">Add exercise</SubmitButton>
         </form>
+        {w.plan_items.length > 0 && (
+          <div className="mt-4 border-t border-line pt-3">
+            <p className="mb-2 text-xs text-muted">Added for the athlete from these exercises. Add your own stretching exercise to replace it.</p>
+            <ProgramStretch names={w.plan_items.map((i) => i.exercise_name)} title={w.title} />
+          </div>
+        )}
       </div>
     </article>
   );

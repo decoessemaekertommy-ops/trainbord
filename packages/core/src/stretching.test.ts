@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { type GenData, type Options, generate } from './generator.ts';
 import { generateHyrox } from './hyrox.ts';
-import { holdDose, moveDose, stretchMuscle } from './stretching.ts';
+import { holdDose, moveDose, programStretch, stretchMuscle } from './stretching.ts';
 
 const data: GenData = JSON.parse(readFileSync(new URL('../../../apps/web/public/generator.json', import.meta.url), 'utf8'));
 const base: Options = {
@@ -52,4 +52,16 @@ test('muscles come from the data or the name; doses read naturally', () => {
   assert.equal(holdDose('Child pose', 45), 'Hold 30 s, then ease out');
   assert.equal(moveDose('10× voorwaarts, 10× achterwaarts', 60), '10 reps, controlled');
   assert.equal(moveDose('Rustig opbouwen', 60), '60 s, controlled and growing in range');
+});
+
+test('program workouts get stretches for the muscles their exercises load', () => {
+  const legs = programStretch(['Back squat', 'Roemeense deadlift', 'Bulgarian split squat', 'Calf raise'], 'Lower body');
+  assert.deepEqual(legs.after.slice(0, 3).map((s) => s.muscle), ['Quadriceps', 'Glutes', 'Hamstrings']);
+  assert.ok(legs.after.length <= 6 && legs.after.every((s) => s.dose && s.phase === 'After the training'));
+  assert.equal(legs.before[0].muscle, 'Hips and legs');
+  const upper = programStretch(['Bench press', 'Pull-ups', 'Overhead press']);
+  assert.ok(upper.after.some((s) => s.muscle === 'Chest') && upper.after.some((s) => s.muscle === 'Back and lats'));
+  const run = programStretch(['Duurloop 8 km']);
+  assert.ok(['Calves', 'Hip flexors'].every((m) => run.after.some((s) => s.muscle === m)));
+  assert.equal(programStretch(['Iets onbekends']).after.length, 6);   // unknown: a whole-body set
 });

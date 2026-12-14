@@ -1,4 +1,5 @@
 'use client';
+import { ProgramStretchPart } from '@/components/program-stretch';
 import { Explain, mentionsZones } from '@/components/explain';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -204,7 +205,9 @@ function Workout() {
         <p className="mt-10 rounded-md border border-dashed border-line px-5 py-8 text-center text-muted">
           {coach ? 'This session has no exercises. Plan it from a program to fill it in.' : 'Your coach has not added exercises to this session yet.'}
         </p>
-      ) : sections(ex).map((s) => (
+      ) : <>
+      {w.plan_workout_id && <ProgramStretchPart part="before" className="mt-10" title={w.title} names={ex.map((e) => e.exercise_name)} />}
+      {sections(ex).map((s) => (
         <section key={s.key} className="mt-10 break-inside-avoid">
           <h2 className="border-b border-line pb-2 text-xl text-muted">{SECTION[s.key]}</h2>
           <ol>
@@ -237,6 +240,8 @@ function Workout() {
           </ol>
         </section>
       ))}
+      {w.plan_workout_id && <ProgramStretchPart part="after" className="mt-10" title={w.title} names={ex.map((e) => e.exercise_name)} />}
+      </>}
 
       {w.status === 'completed' && ex.some((e) => e.workout_sets.some((x) => x.completed)) && (
         <WorkoutSummary key={`sum-${w.id}-${loads}`} id={w.id} athleteId={w.athlete_id} title={w.title} planWorkoutId={w.plan_workout_id} startedAt={w.started_at}

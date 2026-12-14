@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { LockIcon, LockedWeek, type LockedWorkout } from '@/components/locked-week';
+import { ProgramStretch } from '@/components/program-stretch';
 import { type Kind, goalLabel, isoDay, kindBar, levelLabel } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
 import { supabase, userId } from '@/lib/supabase';
@@ -142,6 +143,7 @@ function View() {
                     </li>
                   ))}
                 </ol>
+                <div className="border-t border-line px-5 py-3"><ProgramStretch names={w.plan_items.map((i) => i.exercise_name)} title={w.title} /></div>
               </details>
             </li>
           ))}

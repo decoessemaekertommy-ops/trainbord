@@ -1,4 +1,5 @@
 'use client';
+import { ProgramStretch } from '@/components/program-stretch';
 import { byProgramOrder, programWeek } from '@trainbord/core/progress';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -217,6 +218,7 @@ function ItemList({ list, onInfo }: { list: Item[] | 'error' | undefined; onInfo
         <li className="pt-1 text-xs text-muted">How fast is rustig, zone 2 or drempeltempo?<Explain term="zones" /></li>
       )}
       <li className="pt-1 text-xs text-muted">Tap an exercise to see how it is done and which muscles it trains.</li>
+      <li className="pt-2"><ProgramStretch names={list.map((i) => i.exercise_name)} /></li>
     </ol>
   );
 }
