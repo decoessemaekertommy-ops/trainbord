@@ -1,4 +1,5 @@
 'use client';
+import { Photo } from '@/components/photo';
 import { AutoAdapt } from '@/components/auto-adapt';
 import { needsParent } from '@/lib/guardian';
 import type { Database } from '@trainbord/db';
@@ -249,6 +250,16 @@ export function AthleteHome() {
       </section>
 
       {!d.coaches.length && <AutoAdapt athleteId={d.me} />}
+      {!coach && !prog.length && (
+        <Link href="/app/programs" className="group mt-6 grid overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-muted sm:grid-cols-[2fr_3fr]">
+          <span className="block aspect-[3/2] overflow-hidden bg-raised sm:aspect-auto"><Photo name="looking-ahead" alt="" position="30% center" sizes="(min-width: 640px) 40vw, 100vw" /></span>
+          <span className="flex flex-col justify-center p-5 sm:p-6">
+            <span className="text-[26px] leading-tight">Start a program</span>
+            <span className="mt-1 text-muted">Strength, running, Hyrox, stretching and more, week by week. Week 1 is free.</span>
+            <span className="mt-3 font-semibold underline-offset-4 group-hover:underline">Choose a program</span>
+          </span>
+        </Link>
+      )}
       <IntakeCard athleteId={d.me} />
 
       {timing && <PlanTimeDialog title={timing.title} sub={timing.sub} initial={timing.initial} onClose={() => setTiming(null)}

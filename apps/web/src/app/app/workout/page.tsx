@@ -1,4 +1,5 @@
 'use client';
+import { Photo } from '@/components/photo';
 import { ProgramStretchPart } from '@/components/program-stretch';
 import { Explain, mentionsZones } from '@/components/explain';
 import Link from 'next/link';
@@ -244,6 +245,11 @@ function Workout() {
       {w.plan_workout_id && <ProgramStretchPart part="after" className="mt-10" title={w.title} names={ex.map((e) => e.exercise_name)} />}
       </>}
 
+      {w.status === 'completed' && !coach && (
+        <div className="mt-10 aspect-[3/1] overflow-hidden rounded-lg bg-raised print:hidden sm:aspect-[4/1]">
+          <Photo name="after-workout" alt="Two athletes laughing after a training, towels around the neck" position="center 40%" sizes="(min-width: 1024px) 900px, 100vw" />
+        </div>
+      )}
       {w.status === 'completed' && ex.some((e) => e.workout_sets.some((x) => x.completed)) && (
         <WorkoutSummary key={`sum-${w.id}-${loads}`} id={w.id} athleteId={w.athlete_id} title={w.title} planWorkoutId={w.plan_workout_id} startedAt={w.started_at}
           exercises={ex} coach={coach} />

@@ -6,6 +6,7 @@ const WIDTHS: Record<string, number[]> = {
   personal: [480, 831], 'duo-pads': [480, 960, 1385], 'duo-box': [480, 622], 'group-class': [480, 960, 1386], 'group-circuit': [480, 960, 1050],
   hyrox: [438], spinning: [480, 960, 1386], strength: [480, 960, 1386], muscle: [480, 856], running: [354], core: [287],
   stretching: [480, 686], speed: [480, 758], recovery: [480, 610], nutrition: [480, 800],
+  cycling: [480, 960, 1600], swimming: [480, 960, 1600], 'after-workout': [480, 960, 1600], 'looking-ahead': [480, 960, 1600], rest: [480, 960, 1600], 'team-sport': [480, 960, 1449],
 };
 export type PhotoName = keyof typeof WIDTHS;
 const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -39,5 +40,8 @@ export const GOAL_PHOTO: Record<string, { name: PhotoName; alt: string; position
   core_mobility: { name: 'core', alt: 'An athlete holding a plank on parallettes' },
   stretching: { name: 'stretching', alt: 'An athlete stretching the hamstrings on a terrace' },
   speed: { name: 'speed', alt: 'An athlete in mid-air during a jump' },
-  cycling: { name: 'spinning', alt: 'An indoor bike', position: 'center 60%' },
+  cycling: { name: 'cycling', alt: 'A cyclist on a time-trial bike on the road', position: 'center 60%' },
+  triathlon: { name: 'cycling', alt: 'A cyclist on a time-trial bike on the road', position: 'center 60%' },
+  swimming: { name: 'swimming', alt: 'A swimmer doing front crawl in a pool lane' },
+  team_sport: { name: 'team-sport', alt: 'A team stretching together on the pitch before training', position: 'center 35%' },
 };

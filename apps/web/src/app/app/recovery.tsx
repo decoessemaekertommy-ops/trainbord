@@ -109,7 +109,7 @@ export function Recovery({ athleteId, done }: { athleteId: string; done: { day: 
       {l.streak >= 6 && <p className="mt-2 text-sm font-semibold">You trained {l.streak} days in a row. Plan a rest day soon: that is when you get stronger.</p>}
 
       <div className="mt-4 flex flex-wrap items-center gap-4 overflow-hidden rounded-lg border border-line bg-surface p-4">
-        <span className="hidden size-20 shrink-0 overflow-hidden rounded-md bg-raised sm:block"><Photo name="recovery" alt="" sizes="80px" position="center 40%" /></span>
+        <span className="hidden size-20 shrink-0 overflow-hidden rounded-md bg-raised sm:block"><Photo name="rest" alt="" sizes="80px" position="center 30%" /></span>
         <p className="flex-1"><span className="font-semibold">Recovery routines</span><br /><span className="text-sm text-muted">Foam rolling, mobility, HYROX recovery, after a strength day, an evening stretch, an easy walk or spin</span></p>
         <button onClick={() => setRoutines(true)} className="btn btn-quiet">Show routines</button>
       </div>
