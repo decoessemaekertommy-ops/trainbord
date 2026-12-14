@@ -1,50 +1,159 @@
 'use client';
-import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Mode, type Options, type Session } from '@trainbord/core/generator';
+import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, generate, swap } from '@trainbord/core/generator';
 import { MATERIAL_GROUPS, MATERIALS, defaultCount, storedCount } from '@trainbord/core/materials';
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/modal';
+import { ModeIcon } from '@/components/modes';
 import { type AthleteOption, isoDay, myAthletes } from '@/lib/data';
 import {
-  FINISHER_LABEL, FINISHER_MINUTES, FOCUS_LABEL, FORMS, GOAL_LABEL, LEVEL_LABEL, MODE_FORMS, SPACE_LABEL, minutes, mmss, planSession, saveWorkout,
+  FINISHER_LABEL, FINISHER_MINUTES, FOCUS_LABEL, FORMS, GOAL_LABEL, INJURIES, LEVEL_LABEL, MODES, MODE_FORMS, SPACE_LABEL, defaults, lastOptions, loadData, minutes, mmss,
+  myMaterial, planSession, recent, rememberOptions, rememberSession, saveWorkout,
 } from '@/lib/generator';
+import { Timer } from './timer';
+import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
 
 const MAT_NAME = Object.fromEntries(MATERIALS.map((m) => [m.k, m]));
+const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
-/** The blocks of the main part: form, goal, focus, rounds and count per block. The aim fills them; the coach can change them. */
-export function BlocksField({ o, mode, set, setBlock }: { o: Options; mode: Mode; set: (p: Partial<Options>) => void; setBlock: (i: number, p: Partial<BlockOptions>) => void }) {
+export function Builder({ mode }: { mode: Mode }) {
+  const [o, setO] = useState<Options | null>(null);
+  const [s, setS] = useState<Session | null>(null);
+  const [error, setError] = useState('');
+  const [openMats, setOpenMats] = useState(false);
+  const [timer, setTimer] = useState(false);
+  const [dialog, setDialog] = useState<'save' | 'plan' | null>(null);
+  const [note, setNote] = useState('');
+  const info = MODES.find((m) => m.k === mode)!;
+
+  // start from the last settings for this kind of training, or from the coach's material in Settings
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const [data, mats] = await Promise.all([loadData(), myMaterial()]);
+        if (!live) return;
+        const start = { ...defaults(mode, mats), ...(lastOptions(mode) ?? {}), mode };
+        setO(start);
+        const first = generate({ ...start, recent: recent() }, data, newSeed());
+        setS(first); rememberSession(first);
+      } catch (e) { if (live) setError(friendly(e)); }
+    })();
+    return () => { live = false; };
+  }, [mode]);
+
+  async function run(next = o) {
+    if (!next) return;
+    setNote('');
+    try {
+      const data = await loadData();
+      const out = generate({ ...next, recent: recent() }, data, newSeed());
+      setS(out); rememberSession(out); rememberOptions(next);
+      if (window.innerWidth < 1024) document.getElementById('session')?.scrollIntoView({ behavior: 'smooth' });
+    } catch (e) { setError(friendly(e)); }
+  }
+  async function swapOne(bi: number, ii: number) {
+    if (!o || !s) return;
+    setS(swap(s, o, await loadData(), bi, ii, newSeed()));
+  }
+  const set = (patch: Partial<Options>) => setO((x) => (x ? { ...x, ...patch } : x));
+  const setBlock = (i: number, patch: Partial<BlockOptions>) => setO((x) => (x ? { ...x, blocks: x.blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)) } : x));
+
+  if (error) return <p role="alert" className="text-danger">{error}</p>;
+  if (!o) return <p className="text-muted">Loading the generator…</p>;
+  const total = o.warmup + o.core + o.cooldown;
+
   return (
-  <div className="space-y-3">
-    <p className="text-sm font-semibold">Main part</p>
-    {o.blocks.map((b, i) => (
-      <fieldset key={i} className="space-y-2 rounded-md border border-line bg-raised p-3">
-        <legend className="sr-only">Block {i + 1}</legend>
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold">Block {i + 1}</span>
-          {o.blocks.length > 1 && <button type="button" onClick={() => set({ blocks: o.blocks.filter((_, j) => j !== i) })} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Remove</button>}
-        </div>
-        <Select label="Form" value={b.form} set={(v: Form) => setBlock(i, { form: v, count: v === 'circuit' ? 0 : v === 'tabata' ? 2 : b.count || 4, rounds: v === 'amrap' || v === 'piramide' ? 10 : Math.min(b.rounds, 6) })}
-          options={MODE_FORMS[mode].map((f) => [f, FORMS[f].n])} />
-        <div className="grid grid-cols-2 gap-2">
-          <Select label="Goal" value={b.goal} set={(v: Goal) => setBlock(i, { goal: v })} options={Object.entries(GOAL_LABEL) as [Goal, string][]} />
-          <Select label="Focus" value={b.focus} set={(v: Focus) => setBlock(i, { focus: v })} options={Object.entries(FOCUS_LABEL) as [Focus, string][]} />
-          <label><span className="mb-1 block text-xs text-muted">{b.form === 'klassikaal' && b.goal === 'kracht' ? 'Sets' : FORMS[b.form].rounds}</span>
-            <input type="number" min={1} max={b.form === 'amrap' || b.form === 'piramide' ? 40 : 10} value={b.rounds} onChange={(e) => setBlock(i, { rounds: Math.max(1, Number(e.target.value) || 1) })} className="field" /></label>
-          <label><span className="mb-1 block text-xs text-muted">{FORMS[b.form].count}</span>
-            {b.form === 'circuit'
-              ? <select value={b.count} onChange={(e) => setBlock(i, { count: Number(e.target.value) })} className="field"><option value={0}>Auto</option>{[3, 4, 5, 6, 7, 8, 9, 10, 12].map((n) => <option key={n} value={n}>{n}</option>)}</select>
-              : <input type="number" min={1} max={b.form === 'tabata' ? 4 : 10} value={b.count} onChange={(e) => setBlock(i, { count: Math.max(1, Number(e.target.value) || 1) })} className="field" />}
-          </label>
-        </div>
-        <p className="text-xs text-muted">{FORMS[b.form].d}</p>
-      </fieldset>
-    ))}
-    {o.blocks.length < 4 && (
-      <button type="button" onClick={() => set({ blocks: [...o.blocks, { form: MODE_FORMS[mode][0], goal: 'uithouding', focus: 'full', rounds: 2, count: MODE_FORMS[mode][0] === 'circuit' ? 0 : 4 }] })}
-        className="btn btn-quiet min-h-9 w-full text-sm">Add a block</button>
-    )}
-  </div>
+    <>
+      <title>{`${info.n} · Trainbord`}</title>
+      <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← Generator</Link>
+      <div className="mt-3 flex items-center gap-3">
+        <ModeIcon k={mode === 'group' ? 'groep' : mode} />
+        <h1 className="text-[clamp(32px,4vw,44px)]">{info.n}</h1>
+      </div>
+
+      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
+        {/* settings */}
+        <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label="Settings" className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
+          {mode === 'group' && (
+            <label className="block"><span className="mb-1.5 block text-sm font-semibold">People</span>
+              <input type="number" min={3} max={60} value={o.people} onChange={(e) => set({ people: Math.max(3, Math.min(60, Number(e.target.value) || 3)) })} className="field w-28" />
+            </label>
+          )}
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">Time <span className="font-normal text-muted">· {total} min</span></legend>
+            <div className="grid grid-cols-3 gap-2">
+              {([['warmup', 'Warm-up'], ['core', 'Main part'], ['cooldown', 'Cool-down']] as const).map(([k, l]) => (
+                <label key={k}><span className="mb-1 block text-xs text-muted">{l}</span>
+                  <input type="number" min={k === 'core' ? 5 : 0} max={k === 'core' ? 120 : 30} value={o[k]} onChange={(e) => set({ [k]: Math.max(0, Math.min(120, Number(e.target.value) || 0)) })} className="field" />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <Seg label="Space" value={o.space} set={(v) => set({ space: v })} options={Object.entries(SPACE_LABEL) as [Space, string][]} />
+          <Seg label="Level" value={o.level} set={(v) => set({ level: v })} options={Object.entries(LEVEL_LABEL) as [Level, string][]} />
+          <div>
+            <p className="mb-1.5 text-sm font-semibold">Material</p>
+            <p className="text-sm text-muted">{Object.keys(o.mats).length ? Object.keys(o.mats).map((k) => MAT_NAME[k]?.n).filter(Boolean).join(', ') : 'No material: bodyweight only'}</p>
+            <button type="button" onClick={() => setOpenMats(true)} className="btn btn-quiet mt-2 min-h-9 px-3 text-sm">Change material</button>
+          </div>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{mode === 'pt' ? 'Injuries' : 'Avoid for everyone'}</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {INJURIES.map(([k, l]) => (
+                <button key={k} type="button" aria-pressed={o.injuries.includes(k)} onClick={() => set({ injuries: o.injuries.includes(k) ? o.injuries.replace(k, '') : o.injuries + k })}
+                  className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="space-y-3">
+            <p className="text-sm font-semibold">Main part</p>
+            {o.blocks.map((b, i) => (
+              <fieldset key={i} className="space-y-2 rounded-md border border-line bg-raised p-3">
+                <legend className="sr-only">Block {i + 1}</legend>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold">Block {i + 1}</span>
+                  {o.blocks.length > 1 && <button type="button" onClick={() => set({ blocks: o.blocks.filter((_, j) => j !== i) })} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Remove</button>}
+                </div>
+                <Select label="Form" value={b.form} set={(v: Form) => setBlock(i, { form: v, count: v === 'circuit' ? 0 : v === 'tabata' ? 2 : b.count || 4, rounds: v === 'amrap' || v === 'piramide' ? 10 : Math.min(b.rounds, 6) })}
+                  options={MODE_FORMS[mode].map((f) => [f, FORMS[f].n])} />
+                <div className="grid grid-cols-2 gap-2">
+                  <Select label="Goal" value={b.goal} set={(v: Goal) => setBlock(i, { goal: v })} options={Object.entries(GOAL_LABEL) as [Goal, string][]} />
+                  <Select label="Focus" value={b.focus} set={(v: Focus) => setBlock(i, { focus: v })} options={Object.entries(FOCUS_LABEL) as [Focus, string][]} />
+                  <label><span className="mb-1 block text-xs text-muted">{b.form === 'klassikaal' && b.goal === 'kracht' ? 'Sets' : FORMS[b.form].rounds}</span>
+                    <input type="number" min={1} max={b.form === 'amrap' || b.form === 'piramide' ? 40 : 10} value={b.rounds} onChange={(e) => setBlock(i, { rounds: Math.max(1, Number(e.target.value) || 1) })} className="field" /></label>
+                  <label><span className="mb-1 block text-xs text-muted">{FORMS[b.form].count}</span>
+                    {b.form === 'circuit'
+                      ? <select value={b.count} onChange={(e) => setBlock(i, { count: Number(e.target.value) })} className="field"><option value={0}>Auto</option>{[3, 4, 5, 6, 7, 8, 9, 10, 12].map((n) => <option key={n} value={n}>{n}</option>)}</select>
+                      : <input type="number" min={1} max={b.form === 'tabata' ? 4 : 10} value={b.count} onChange={(e) => setBlock(i, { count: Math.max(1, Number(e.target.value) || 1) })} className="field" />}
+                  </label>
+                </div>
+                <p className="text-xs text-muted">{FORMS[b.form].d}</p>
+              </fieldset>
+            ))}
+            {o.blocks.length < 4 && (
+              <button type="button" onClick={() => set({ blocks: [...o.blocks, { form: MODE_FORMS[mode][0], goal: 'uithouding', focus: 'full', rounds: 2, count: MODE_FORMS[mode][0] === 'circuit' ? 0 : 4 }] })}
+                className="btn btn-quiet min-h-9 w-full text-sm">Add a block</button>
+            )}
+          </div>
+          <FinisherField value={o.finisher} set={(f) => set({ finisher: f })} />
+          <SubmitButton className="btn btn-primary w-full">Generate</SubmitButton>
+        </form>
+
+        {/* the result */}
+        <section id="session" aria-label="Session" className="min-w-0 scroll-mt-20">
+          {!s ? <p className="text-muted">Making your session…</p> : (
+            <SessionView s={s} o={o} onSwap={swapOne} onAgain={() => run()} onTimer={() => setTimer(true)} onSave={() => setDialog('save')} onPlan={() => setDialog('plan')} note={note} />
+          )}
+        </section>
+      </div>
+
+      {openMats && <MaterialDialog mats={o.mats} onClose={() => setOpenMats(false)} onSave={(m) => { set({ mats: m }); setOpenMats(false); }} />}
+      {timer && s && <Timer s={s} o={o} onClose={() => setTimer(false)} />}
+      {dialog && s && <SaveDialog kind={dialog} s={s} mode={mode} onClose={() => setDialog(null)} onDone={(t) => { setDialog(null); setNote(t); }} />}
+    </>
   );
 }
 
@@ -195,7 +304,7 @@ export function FinisherField({ value, set }: { value?: Finisher; set: (f: Finis
   );
 }
 
-export function Seg<T extends string>({ label, value, set, options }: { label: string; value: T; set: (v: T) => void; options: [T, string][] }) {
+function Seg<T extends string>({ label, value, set, options }: { label: string; value: T; set: (v: T) => void; options: [T, string][] }) {
   return (
     <fieldset>
       <legend className="mb-1.5 text-sm font-semibold">{label}</legend>

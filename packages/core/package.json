@@ -24,7 +24,6 @@
     "./quick": "./src/quick.ts",
     "./assessment": "./src/assessment.ts",
     "./measurements": "./src/measurements.ts",
-    "./aims": "./src/aims.ts",
     "./stretching": "./src/stretching.ts",
     "./fuel": "./src/fuel.ts"
   },

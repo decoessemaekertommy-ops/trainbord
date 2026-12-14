@@ -33,7 +33,7 @@ export type Form = 'klassikaal' | 'circuit' | 'tabata' | 'emom' | 'amrap' | 'par
 export type BlockOptions = { form: Form; goal: Goal; focus: Focus; rounds: number; count: number };
 export type Options = {
   mode: Mode; people: number; warmup: number; core: number; cooldown: number;   // minutes
-  aim?: string;   // the training aim chosen in the generator (see aims.ts): shapes the blocks and the stretches
+  aim?: string;   // e.g. "hyrox": extra stretches for the muscles that kind of training loads (stretching.ts)
   space: Space; level: Level; mats: Record<string, number>; injuries: string; blocks: BlockOptions[];
   recent?: string[];   // exercise names of recent sessions: they come back less often
   finisher?: Finisher;   // a short closer after the core; its minutes come out of the core
