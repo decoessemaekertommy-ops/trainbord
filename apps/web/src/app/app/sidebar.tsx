@@ -3,8 +3,8 @@
 // From 1024 px the labels show; between 768 and 1024 px it folds into a rail of icons with a tooltip per item.
 // Phones use the tab bar at the bottom (TabBar in nav.tsx). Routes are the same as before; only the order and grouping changed.
 import {
-  ArrowLeftRight, Apple, Blocks, Building2, CalendarDays, ClipboardCheck, ClipboardList, Dumbbell, House, Library,
-  LogOut, MessageSquare, Settings, ShieldCheck, TrendingUp, Users, type LucideIcon,
+  ArrowLeftRight, Apple, Blocks, Building2, CalendarDays, ClipboardCheck, ClipboardList, House, Library,
+  LogOut, MessageSquare, Newspaper, Settings, ShieldCheck, TrendingUp, Users, type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -26,7 +26,6 @@ export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: R
   const { platformAdmin } = useCompanies();
   const coach = role === 'coach';
   const counts = useCoachCounts(coach, path);
-  const switchTo = (v: 'coach' | 'athlete') => { setView(v); router.push('/app'); };
 
   const groups: Group[] = coach ? [
     { label: 'Overview', items: [{ label: 'Home', icon: House, href: '/app' }] },
@@ -37,7 +36,6 @@ export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: R
       { label: 'Messages', icon: MessageSquare, href: '/app/messages', count: 'unread' },
     ] },
     { label: 'Training', items: [
-      { label: 'My Training', icon: Dumbbell, onClick: () => switchTo('athlete') },
       { label: 'Library', icon: Library, href: '/app/library' },
       { label: 'Generator', icon: Blocks, href: '/app/generator' },
     ] },
@@ -54,8 +52,7 @@ export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: R
       { label: 'Progress', icon: TrendingUp, href: '/app/progress' },
       { label: 'Nutrition', icon: Apple, href: '/app/nutrition' },
     ] },
-    // a coach looking at their own training: one step back to coaching
-    ...(accountRole === 'coach' ? [{ label: 'Coaching', items: [{ label: 'Coach view', icon: ArrowLeftRight, onClick: () => switchTo('coach') }] }] : []),
+    { label: 'Updates', items: [{ label: 'News', icon: Newspaper, href: '/app/news' }] },
   ];
 
   return (
@@ -79,6 +76,12 @@ export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: R
 
       <div className="mt-4 flex flex-col gap-3">
         {accountRole === 'coach' && <div className="max-lg:hidden"><CompanySwitcher dark /></div>}
+        {/* on the icon rail the Coach / My training switch above is hidden; one button flips the view instead */}
+        {accountRole === 'coach' && (
+          <div className="lg:hidden">
+            <Row item={{ label: role === 'coach' ? 'Switch to My training' : 'Switch to Coach', icon: ArrowLeftRight, onClick: () => { setView(role === 'coach' ? 'athlete' : 'coach'); router.push('/app'); } }} active={false} count={0} />
+          </div>
+        )}
         <Row item={{ label: 'Settings', icon: Settings, href: '/app/settings' }} active={isActive(path, '/app/settings')} count={0} />
         <div className="flex items-center gap-3 border-t border-line pt-4 max-lg:justify-center lg:px-2">
           <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-xs font-semibold max-lg:hidden">{(name || email).slice(0, 1).toUpperCase()}</span>
