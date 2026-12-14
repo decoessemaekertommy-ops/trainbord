@@ -24,12 +24,15 @@ export const INTAKE: Section[] = [
     { key: 'complaints', label: 'Pain or complaints now', type: 'text', hint: 'Where, since when, during which movements.' },
     { key: 'past', label: 'Earlier injuries or operations', type: 'text', rows: 2 },
     { key: 'doctor', label: 'Doctor', type: 'choice', options: ['Nothing to check', 'Check with a doctor first', 'Cleared by a doctor'] },
+    { key: 'pregnant', label: 'Pregnant, or given birth in the last 6 months', type: 'choice', options: ['No', 'Pregnant', 'Gave birth recently', 'Does not apply'], hint: 'Pregnant or recently given birth: check with their doctor or midwife what is allowed.' },
   ] },
   { title: 'Life around training', fields: [
     { key: 'work', label: 'Work and schedule', type: 'text', rows: 2, hint: 'Shifts, travel, kids, busy periods.' },
     { key: 'sleep', label: 'Sleep', type: 'scale', low: 'Bad', high: 'Good' },
     { key: 'stress', label: 'Stress', type: 'scale', low: 'Low', high: 'High' },
     { key: 'food', label: 'Eating and drinking', type: 'text', rows: 2 },
+    { key: 'smoking', label: 'Smoking or vaping', type: 'choice', options: ['No', 'Sometimes', 'Every day', 'Stopped'] },
+    { key: 'alcohol', label: 'Alcoholic drinks a week', type: 'choice', options: ['None', '1–7', '8–14', '15 or more'] },
   ] },
   { title: 'Practical', fields: [
     { key: 'days', label: 'Days and times that work', type: 'text', rows: 1 },

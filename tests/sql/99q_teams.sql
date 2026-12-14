@@ -122,7 +122,7 @@ select pg_temp.ok((select count(*) from athletes where id in (:'cleo', :'dirk'))
 select admin_create_company('Gym Nieuw') as nc \gset
 select pg_temp.ok((:'nc'::jsonb) ? 'code', 'a new company comes with an admin invite');
 reset role;
-select pg_temp.ok((select count(*) from intake_questions where company_id = ((:'nc'::jsonb)->>'company_id')::uuid) = 16, 'and its standard intake');
+select pg_temp.ok((select count(*) from intake_questions where company_id = ((:'nc'::jsonb)->>'company_id')::uuid) = 21, 'and its standard intake');
 select pg_temp.act('7ea00000-0000-0000-0000-0000000000b1');
 select redeem_code((:'nc'::jsonb)->>'code') as r \gset
 reset role;

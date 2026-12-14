@@ -22,7 +22,7 @@ select private.ensure_coach_company('c1e00000-0000-0000-0000-0000000000b1') as c
 insert into company_members (company_id, user_id, coach_code) values (:'co_a', 'c1e00000-0000-0000-0000-0000000000a2', private.new_coach_code('Ines'));
 select coach_code as code_a1 from company_members where user_id = 'c1e00000-0000-0000-0000-0000000000a1' \gset
 select coach_code as code_b1 from company_members where user_id = 'c1e00000-0000-0000-0000-0000000000b1' \gset
-select pg_temp.ok((select count(*) from intake_questions where company_id = :'co_a' and coach_id is null) = 16, 'a new company starts with the standard intake');
+select pg_temp.ok((select count(*) from intake_questions where company_id = :'co_a' and coach_id is null) = 21, 'a new company starts with the standard intake (21 questions)');
 
 -- Lies joins A through Ivo, and B through Bram
 select pg_temp.act('c1e00000-0000-0000-0000-0000000000c1');
@@ -37,11 +37,11 @@ insert into intake_questions (template_id, company_id, coach_id, section, label,
 select id, company_id, 'c1e00000-0000-0000-0000-0000000000a2', 'Questions from Ines', 'Which swim strokes do you know?', 'text' from intake_templates where company_id = :'co_a';
 select pg_temp.fails(format($$insert into intake_questions (template_id, company_id, section, label, kind) select id, company_id, 'x', 'base?', 'text' from intake_templates where company_id = %L$$, :'co_a'), 'a coach who is not admin cannot change the base intake');
 select pg_temp.act('c1e00000-0000-0000-0000-0000000000c1');
-select pg_temp.ok((select count(*) from intake_questions where company_id = :'co_a') = 16, 'scenario 9: Ines''s question is not asked of a client she does not follow');
+select pg_temp.ok((select count(*) from intake_questions where company_id = :'co_a') = 21, 'scenario 9: Ines''s question is not asked of a client she does not follow');
 select pg_temp.act('c1e00000-0000-0000-0000-0000000000a2');
 insert into coach_athletes (coach_id, athlete_id, company_id, status) values ('c1e00000-0000-0000-0000-0000000000a2', :'lies', :'co_a', 'active');
 select pg_temp.act('c1e00000-0000-0000-0000-0000000000c1');
-select pg_temp.ok((select count(*) from intake_questions where company_id = :'co_a') = 17, 'scenario 9: once Ines follows her, Lies gets her extra question');
+select pg_temp.ok((select count(*) from intake_questions where company_id = :'co_a') = 22, 'scenario 9: once Ines follows her, Lies gets her extra question');
 
 -- scenario 10: she answers; answered questions are not asked again, a changed answer stays one answer
 insert into intake_responses (company_id, athlete_id, question_id, value)
