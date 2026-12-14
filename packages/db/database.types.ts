@@ -3824,6 +3824,14 @@ export type Database = {
         Returns: undefined
       }
       my_guardian_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_recovery_flag: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          held_on: string
+          reasons: string[]
+          tired: boolean
+        }[]
+      }
       my_waitlist: {
         Args: Record<PropertyKey, never>
         Returns: {

@@ -1,8 +1,10 @@
 'use client';
 import { RECOVERY_ROUTINES, type Readiness, type WatchDay, load, watchReadiness } from '@trainbord/core/recovery';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { FuelCard } from '@/components/fuel-card';
 import { HealthConnect } from '@/components/health-connect';
 import { isoDay } from '@/lib/data';
+import { useRecoveryPlan } from '@/lib/fuel';
 import { HEALTH_EVENT, hm, inApp, providerName } from '@/lib/health';
 import { supabase } from '@/lib/supabase';
 import { OwnWorkoutsDialog } from './home-workouts';
@@ -42,6 +44,7 @@ export function Recovery({ athleteId, done }: { athleteId: string; done: { day: 
   const l = load(done, day);
   const { loading, hasWatch, today: watch, r } = useWatchReadiness(athleteId);
   const app = useSyncExternalStore(noop, inApp, () => false);
+  const plan = useRecoveryPlan(athleteId, r?.score ?? null);
 
   return (
     <section id="recovery" aria-labelledby="h-recovery" className="scroll-mt-6">
@@ -93,6 +96,8 @@ export function Recovery({ athleteId, done }: { athleteId: string; done: { day: 
         </dl>
       ) : null}
 
+      {plan && <FuelCard plan={plan} />}
+
       <dl className="mt-4 grid grid-cols-3 gap-3">
         {[[String(l.sessions), 'sessions in 7 days'], [`${Math.floor(l.minutes / 60)}:${String(l.minutes % 60).padStart(2, '0')}`, 'hours trained in 7 days'], [String(l.streak), l.streak === 1 ? 'day in a row' : 'days in a row']].map(([v, k]) => (
           <div key={k} className="rounded-lg border border-line bg-surface p-4">
@@ -103,7 +108,7 @@ export function Recovery({ athleteId, done }: { athleteId: string; done: { day: 
       {l.streak >= 6 && <p className="mt-2 text-sm font-semibold">You trained {l.streak} days in a row. Plan a rest day soon: that is when you get stronger.</p>}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-4">
-        <p><span className="font-semibold">Recovery routines</span><br /><span className="text-sm text-muted">Foam rolling, mobility, an evening stretch, an easy walk or spin</span></p>
+        <p><span className="font-semibold">Recovery routines</span><br /><span className="text-sm text-muted">Foam rolling, mobility, HYROX recovery, after a strength day, an evening stretch, an easy walk or spin</span></p>
         <button onClick={() => setRoutines(true)} className="btn btn-quiet">Show routines</button>
       </div>
       {routines && <OwnWorkoutsDialog title="Recovery routines" list={RECOVERY_ROUTINES} athleteId={athleteId} onClose={() => setRoutines(false)}

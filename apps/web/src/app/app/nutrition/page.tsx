@@ -1,4 +1,6 @@
 'use client';
+import { FuelCard } from '@/components/fuel-card';
+import { useRecoveryPlan } from '@/lib/fuel';
 import { total } from '@trainbord/core/nutrition';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -90,6 +92,7 @@ function Dashboard() {
       {firstTime ? <GoalSetup athleteId={athleteId} onDone={() => { setFirstTime(false); reload(); }} /> : <>
       <p className="mt-4 text-lg font-semibold">{label}</p>
       {error && <p role="alert" className="mt-2 text-danger">{error}</p>}
+      {day === today && <TodayFuel athleteId={athleteId || null} />}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[280px_1fr_1fr]">
         <section className="rounded-lg border border-line bg-surface p-5" aria-label="Calories">
@@ -181,4 +184,10 @@ function Dashboard() {
       </>}
     </>
   );
+}
+
+/** Today's food for recovery, from the training of the last days (the same plan as on the Recovery section). */
+function TodayFuel({ athleteId }: { athleteId: string | null }) {
+  const plan = useRecoveryPlan(athleteId);
+  return plan ? <div className="mt-4"><FuelCard plan={plan} variant="nutrition" /></div> : null;
 }
