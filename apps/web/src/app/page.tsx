@@ -19,7 +19,7 @@ export default function Home() {
             <li><a className="hover:text-ink" href="#athletes">For athletes</a></li>
             <li><a className="hover:text-ink" href="#hybrid">Hybrid training</a></li>
             <li><a className="hover:text-ink" href="#faq">Questions</a></li>
-            <li><Link className="hover:text-ink" href="/news">News</Link></li>
+            <li><a className="hover:text-ink" href="#generate">Generate training</a></li>
           </ul>
           <div className="flex items-center gap-2">
             <Link href="/login" className="btn btn-quiet max-sm:hidden">Sign in</Link>
@@ -46,6 +46,29 @@ export default function Home() {
             <div className="enter-late relative">
               <CoachFrame />
             </div>
+          </div>
+        </section>
+
+        {/* generate training */}
+        <section id="generate" aria-labelledby="h-generate" data-theme="dark" className="scroll-mt-16 bg-ground py-24 text-ink">
+          <div className={`${wrap} grid items-center gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]`}>
+            <div>
+              <h2 id="h-generate" className="text-[clamp(36px,4.4vw,56px)]">Generate Training</h2>
+              <p className="mt-5 max-w-[32rem] text-lg text-muted">
+                Choose the kind of session, the time you have and the material in your gym. Trainbord builds a complete
+                training with sets and reps. Run it with the timer, save it, or put it in a client&apos;s calendar.
+              </p>
+              <ul className="mt-6 flex flex-wrap gap-2" aria-label="Kinds of training">
+                {['Personal training', 'Duo training', 'Group training', 'Hyrox', 'Spinning'].map((k) => (
+                  <li key={k} className="rounded-full border border-line px-3 py-1 text-sm">{k}</li>
+                ))}
+              </ul>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link href={`/login?mode=signup&as=trainer&next=${encodeURIComponent('/app/generator?m=pt')}`} className="btn btn-primary">Generate a training</Link>
+                <Link href={`/login?as=trainer&next=${encodeURIComponent('/app/generator?m=pt')}`} className="btn btn-quiet">I have an account</Link>
+              </div>
+            </div>
+            <GeneratedExample />
           </div>
         </section>
 
@@ -205,6 +228,36 @@ function Total({ value, decimals = 0, pace: isPace, unit, label, color }: { valu
         <span className="mt-2 block text-muted">{label}</span>
       </dd>
     </div>
+  );
+}
+
+/** What the generator gives back, as an example on the start page. */
+function GeneratedExample() {
+  const rows = [['Bench Press', '3 × 10'], ['Shoulder Press', '3 × 12'], ['Lat Pulldown', '3 × 10'], ['Bicep Curls', '3 × 12']];
+  return (
+    <figure className="overflow-hidden rounded-lg border border-line bg-raised">
+      <figcaption className="sr-only">Example of a generated training: Upper Body Strength, 60 minutes, four exercises.</figcaption>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line px-6 py-5">
+        <div>
+          <p className="text-sm text-muted">Example · Personal training</p>
+          <p className="mt-1 text-2xl font-semibold">Upper Body Strength</p>
+        </div>
+        <p className="figure text-[44px] leading-none text-ember">60<span className="ml-1.5 text-lg text-muted">min</span></p>
+      </div>
+      <ol className="divide-y divide-line">
+        {rows.map(([n, sr], i) => (
+          <li key={n} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 px-6 py-4">
+            <span className="figure text-xl text-muted">{i + 1}</span>
+            <span className="truncate font-semibold">{n}</span>
+            <span className="figure text-xl tabular-nums">{sr}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4 text-sm text-muted">
+        <span>Warm-up and cool-down included</span>
+        <span className="flex gap-2" aria-hidden="true"><span className="rounded-md border border-line px-2.5 py-1">Timer</span><span className="rounded-md border border-line px-2.5 py-1">Save</span><span className="rounded-md border border-line px-2.5 py-1">Plan</span></span>
+      </div>
+    </figure>
   );
 }
 

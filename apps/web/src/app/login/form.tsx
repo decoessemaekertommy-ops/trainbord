@@ -17,16 +17,19 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
   const role: 'athlete' | 'coach' = join || params.get('as') === 'athlete' ? 'athlete' : 'coach';
   // invited people are usually new: they start on sign-up
   const signup = join ? mode !== 'signin' : mode === 'signup';
-  const next = join ? `/join?${join}` : '/app';
+  // ?next= after signing in, only to a page inside the app (never to another site)
+  const asked = params.get('next') ?? '';
+  const next = join ? `/join?${join}` : /^\/app(\/|\?|$)/.test(asked) && !asked.includes('//') ? asked : '/app';
   const as = role === 'athlete' ? 'as=athlete' : 'as=trainer';
-  const toggle = join ? `/join?${join}&mode=${signup ? 'signin' : 'signup'}` : signup ? `/login?${as}` : `/login?mode=signup&${as}`;
+  const keep = !join && next !== '/app' ? `&next=${encodeURIComponent(next)}` : '';   // links on this page keep where to go after
+  const toggle = join ? `/join?${join}&mode=${signup ? 'signin' : 'signup'}` : signup ? `/login?${as}${keep}` : `/login?mode=signup&${as}${keep}`;
   const router = useRouter();
   const [error, setError] = useState('');
   const [sent, setSent] = useState('');
   const [pending, setPending] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState('');   // signed in before confirming: offer a new link
   const [forgot, setForgot] = useState(mode === 'forgot');
-  const redirect = () => (join ? `${location.origin}${basePath}/join/?${join}` : `${location.origin}${basePath}/app/`);
+  const redirect = () => (join ? `${location.origin}${basePath}/join/?${join}` : `${location.origin}${basePath}${next === '/app' ? '/app/' : next.replace(/^\/app\/([^?]*)/, '/app/$1/')}`);
 
   // remember athlete/trainer on this device; without a choice in the URL, open on the last one
   useEffect(() => {
@@ -34,14 +37,14 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
     const as = params.get('as');
     try {
       if (as) localStorage.setItem('trainbord.as', as);
-      else if (localStorage.getItem('trainbord.as') === 'athlete') router.replace(`/login?${mode ? `mode=${mode}&` : ''}as=athlete`);
+      else if (localStorage.getItem('trainbord.as') === 'athlete') router.replace(`/login?${mode ? `mode=${mode}&` : ''}as=athlete${keep}`);
     } catch {}
-  }, [params, mode, join, router]);
+  }, [params, mode, join, router, keep]);
 
   // already signed in → straight to the app
   useEffect(() => {
-    if (!join) supabase.auth.getSession().then(({ data }) => data.session && router.replace('/app'));
-  }, [router, join]);
+    if (!join) supabase.auth.getSession().then(({ data }) => data.session && router.replace(next));
+  }, [router, join, next]);
 
   async function submit(form: FormData) {
     const email = String(form.get('email') ?? '').trim();
@@ -91,7 +94,7 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
 
   return (
     <>
-      {!join && <RoleTabs role={role} signup={signup} />}
+      {!join && <RoleTabs role={role} signup={signup} keep={keep} />}
       <h1 className="text-[44px]">
         {join ? (signup ? 'Create your account' : 'Sign in to accept')
           : role === 'athlete' ? (signup ? 'Create an athlete account' : 'Sign in as athlete')
@@ -211,12 +214,12 @@ function Forgot({ onBack }: { onBack: () => void }) {
 }
 
 /** Athlete or trainer: the first choice on the sign-in page, kept in the URL so links and reloads keep it. */
-function RoleTabs({ role, signup }: { role: 'athlete' | 'coach'; signup: boolean }) {
+function RoleTabs({ role, signup, keep }: { role: 'athlete' | 'coach'; signup: boolean; keep: string }) {
   const tabs = [['athlete', 'Athlete'], ['coach', 'Trainer']] as const;
   return (
     <nav aria-label="I am" className="mb-8 grid grid-cols-2 gap-1 rounded-lg border border-line bg-raised p-1">
       {tabs.map(([v, l]) => (
-        <Link key={v} href={`/login?${signup ? 'mode=signup&' : ''}as=${v === 'athlete' ? 'athlete' : 'trainer'}`} replace
+        <Link key={v} href={`/login?${signup ? 'mode=signup&' : ''}as=${v === 'athlete' ? 'athlete' : 'trainer'}${keep}`} replace
           aria-current={role === v ? 'page' : undefined}
           className={`flex min-h-12 items-center justify-center rounded-md text-base font-semibold transition-colors ${
             role === v ? 'bg-ember text-surface shadow-sm' : 'text-muted hover:text-ink'}`}>

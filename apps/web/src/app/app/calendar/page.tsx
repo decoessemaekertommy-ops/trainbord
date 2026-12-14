@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { byProgramOrder, programProgress, programWeek, workoutLabel } from '@trainbord/core/progress';
-import { ClassesView } from '@/components/classes-view';
+import { ClassForm, ClassesView } from '@/components/classes-view';
 import { CatchUp } from '@/components/catch-up';
 import { Modal } from '@/components/modal';
 import { type AthleteOption, type Format, type Kind, classTitle, formatLabel, formats, fullName, isoDay, kindBorder, kinds, myAthletes, waNumber } from '@/lib/data';
@@ -118,7 +118,9 @@ function Calendar() {
   const dragged = useRef(false);   // swallow the click that follows a drag
   const [moved, setMoved] = useState('');
   const [v, setV] = useState(0);
-  const [showClasses, setShowClasses] = useState(() => params.get('classes') === '1');   // ?classes=1 opens the popup (links from messages)
+  const [showClasses, setShowClasses] = useState(() => params.get('classes') === '1');   // ?classes=1 opens the classes panel (links from messages)
+  const [focusClass, setFocusClass] = useState(() => params.get('class') ?? '');       // a class to show first in the panel
+  const [classAt, setClassAt] = useState<Date | null>(null);                             // coach: a new class at this hour
   const reload = () => setV((x) => x + 1);
   const scroller = useRef<HTMLDivElement>(null);
   const dayScroller = useRef<HTMLDivElement>(null);       // phone
@@ -466,8 +468,8 @@ function Calendar() {
           <label><span className="sr-only">Go to date</span>
             <input type="date" value={monKey} onChange={(e) => e.target.value && go(new Date(`${e.target.value}T12:00`))} className="field w-auto" />
           </label>
-          {coach ? <Link className="btn btn-quiet" href="/app/classes">Classes</Link>
-            : <button className="btn btn-primary" onClick={() => setShowClasses(true)}>Classes</button>}
+          <button className={`btn ${coach ? 'btn-quiet' : 'btn-primary'}`} onClick={() => { setFocusClass(''); setShowClasses(true); }}>Classes</button>
+          {coach && <button className="btn btn-quiet" onClick={() => setClassAt(new Date(`${nextSlot()}`))}>New class</button>}
           {coach && <button className="btn btn-primary" onClick={() => setPlanAt(nextSlot())}>Plan session</button>}
         </div>
       </div>
@@ -547,7 +549,7 @@ function Calendar() {
       )}
 
       <p className="mt-6 text-sm text-muted max-md:hidden">
-        {coach ? 'Click an empty hour to plan a session there. Click a session to see it, or drag it to another day or hour (on a phone: hold it, then move). Dashed blocks are classes nobody booked yet.'
+        {coach ? 'Click an empty hour to plan a session or publish a class there. Click a session or class to see it, or drag a session to another day or hour (on a phone: hold it, then move). Dashed blocks are classes nobody booked yet; Classes shows all of them with who booked.'
           : 'Click an empty hour to plan a program workout there, or drag a workout from "To plan" onto an hour. Drag your own workouts to another day or hour (on a phone: hold one, then move). Your coach plans PT and duo sessions; book a class with Classes or by tapping a dashed block.'}
       </p>
       {moved && <p role="status" className="mt-2 text-sm">{moved}</p>}
@@ -581,15 +583,18 @@ function Calendar() {
         </div>
       </div>
 
-      {planAt && <PlanDialog at={planAt} athletes={athletes} programs={programs} onClose={() => setPlanAt(null)} onDone={() => { setPlanAt(null); reload(); }} />}
-      {open && <SessionDialog u={open} coach={coach} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); reload(); }} />}
-      {showClasses && <Modal title="Classes" onClose={() => { setShowClasses(false); reload(); }}><ClassesView embedded onChange={reload} /></Modal>}
+      {planAt && <PlanDialog at={planAt} athletes={athletes} programs={programs} onClose={() => setPlanAt(null)} onDone={() => { setPlanAt(null); reload(); }}
+        onClass={() => { setClassAt(new Date(planAt)); setPlanAt(null); }} />}
+      {open && <SessionDialog u={open} coach={coach} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); reload(); }}
+        onManage={(id) => { setOpen(null); setFocusClass(id); setShowClasses(true); }} />}
+      {showClasses && <Modal title="Classes" onClose={() => { setShowClasses(false); setFocusClass(''); reload(); }}><ClassesView embedded focus={focusClass} onChange={reload} /></Modal>}
+      {classAt && <ClassForm c={null} at={classAt} onClose={() => setClassAt(null)} onDone={() => { setClassAt(null); reload(); }} />}
       {planOwn && <OwnPlanDialog at={planOwn.at} todo={planOwn.todo} todos={todos} onClose={() => setPlanOwn(null)} onDone={() => { setPlanOwn(null); reload(); }} />}
     </>
   );
 }
 
-function PlanDialog({ at, athletes, programs, onClose, onDone }: { at: string; athletes: AthleteOption[]; programs: Programs; onClose: () => void; onDone: () => void }) {
+function PlanDialog({ at, athletes, programs, onClose, onDone, onClass }: { at: string; athletes: AthleteOption[]; programs: Programs; onClose: () => void; onDone: () => void; onClass: () => void }) {
   const { plans, templates, assigns, links } = programs;
   const [date, time] = at.split('T');
   const [error, setError] = useState('');
@@ -684,6 +689,10 @@ function PlanDialog({ at, athletes, programs, onClose, onDone }: { at: string; a
   const mark = (id: string) => { const st = leadState?.get(id); return st === 'done' ? ' ✓ done' : st === 'planned' ? ' · planned' : st === 'skipped' ? ' · skipped' : ''; };
   return (
     <Modal title="Plan a session" onClose={onClose}>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-raised px-4 py-3">
+        <p className="text-sm">A class athletes book themselves: group training, spinning or Swiss Jump.</p>
+        <button type="button" onClick={onClass} className="btn btn-quiet min-h-10 px-3 text-sm">Publish a class at this hour</button>
+      </div>
       {!athletes.length ? (
         <p className="text-muted">You have no athletes yet. <Link className="underline" href="/app/athletes">Add one first.</Link></p>
       ) : (
@@ -711,7 +720,7 @@ function PlanDialog({ at, athletes, programs, onClose, onDone }: { at: string; a
             </fieldset>
           )}
           {(format === 'group' || format === 'spinning' || format === 'swissjump') && (
-            <p className="text-sm text-muted sm:col-span-2">Want athletes to sign up themselves? <Link href="/app/classes" className="underline underline-offset-4">Publish a class</Link> instead.</p>
+            <p className="text-sm text-muted sm:col-span-2">Want athletes to sign up themselves? <button type="button" onClick={onClass} className="underline underline-offset-4">Publish a class</button> instead.</p>
           )}
           {many ? (
             <fieldset className="sm:col-span-2">
@@ -765,7 +774,7 @@ function PlanDialog({ at, athletes, programs, onClose, onDone }: { at: string; a
   );
 }
 
-function SessionDialog({ u, coach, onClose, onChanged }: { u: Unit; coach: boolean; onClose: () => void; onChanged: () => void }) {
+function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: Unit; coach: boolean; onClose: () => void; onChanged: () => void; onManage: (classId: string) => void }) {
   const s = u.s, ids = u.all.map((x) => x.id), cls = u.cls;
   const [error, setError] = useState('');
   const [minutes, setMinutes] = useState(s.planned_minutes);
@@ -854,7 +863,7 @@ function SessionDialog({ u, coach, onClose, onChanged }: { u: Unit; coach: boole
         {cls.info && <p className="mt-3 whitespace-pre-wrap text-muted">{cls.info}</p>}
         {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
         {coach
-          ? <Link href={`/app/classes#c-${cls.id}`} className="btn btn-primary mt-5 w-full">Manage class</Link>
+          ? <button onClick={() => onManage(cls.id)} className="btn btn-primary mt-5 w-full">Manage class</button>
           : future && left > 0
             ? <button onClick={book} disabled={busy} className="btn btn-primary mt-5 w-full">{busy ? 'Booking…' : 'Book my place'}</button>
             : future
@@ -915,7 +924,7 @@ function SessionDialog({ u, coach, onClose, onChanged }: { u: Unit; coach: boole
       {!coach && !own && !cls && <p className="mt-4 text-sm text-muted">Your coach planned this session. To change the time, send your coach a message.</p>}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       {coach && !own && !cls && <button onClick={() => remove()} className="btn btn-quiet mt-6 text-danger">Delete session</button>}
-      {coach && cls && <Link href={`/app/classes#c-${cls.id}`} className="btn btn-quiet mt-6">Manage class</Link>}
+      {coach && cls && <button onClick={() => onManage(cls.id)} className="btn btn-quiet mt-6">Manage class: who booked, edit, delete</button>}
       {!coach && own && ['planned', 'in_progress'].includes(s.status) && (
         <div className="mt-6 flex flex-wrap gap-2">
           <button onClick={skipIt} className="btn btn-quiet">Couldn&apos;t do it</button>

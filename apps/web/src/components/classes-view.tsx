@@ -8,8 +8,8 @@ import { bookingError } from '@/lib/classes';
 import { useRole } from '@/lib/role';
 import { supabase } from '@/lib/supabase';
 
-// Group classes: group training, spinning and Swiss Jump. Shown on the coach's Classes page and, for athletes,
-// in a popup from their calendar (`embedded`).
+// Group classes: group training, spinning and Swiss Jump. Shown in a panel of the calendar, for coaches (publish, edit,
+// delete, see who booked) and athletes (see what is on, book, cancel, see their bookings).
 // Coaches publish a class with a time, place and number of places; only their own athletes see it and book a place.
 // A booking puts the class in the athlete's calendar and in the coach's; the free places update live.
 // A full class has a waitlist: a freed place goes to the first one waiting, who gets a message (and a push).
@@ -21,9 +21,13 @@ const SEL = 'id, format, title, starts_at, ends_at, location, capacity, booked, 
 const hhmm = (t: string) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const dayLabel = (t: string) => new Date(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
-/** `embedded`: inside the calendar popup (no page title, no link back to the calendar). `onChange` runs after a booking change. */
-export function ClassesView({ embedded = false, onChange }: { embedded?: boolean; onChange?: () => void }) {
+/**
+ * `embedded`: inside the calendar panel (no page title). `onChange` runs after any change.
+ * `focus`: a class to show first and highlight (from a class block in the calendar).
+ */
+export function ClassesView({ embedded = false, onChange, focus }: { embedded?: boolean; onChange?: () => void; focus?: string }) {
   const coach = useRole() === 'coach';
+  const [onlyMine, setOnlyMine] = useState(false);   // athlete: only the classes they booked or wait for
   const [list, setList] = useState<Cls[] | null>(null);
   const [past, setPast] = useState(false);
   const [bookings, setBookings] = useState<Booking[]>([]);   // coach: who booked; athlete: own bookings
@@ -85,12 +89,18 @@ export function ClassesView({ embedded = false, onChange }: { embedded?: boolean
     if (!confirm(`Delete ${classTitle(c)} on ${dayLabel(c.starts_at)}?${n}`)) return;
     const { error } = await supabase.from('group_classes').delete().eq('id', c.id);
     if (error) setError('The class could not be deleted.');
-    reload();
+    reload(); onChange?.();
   }
+
+  // a class opened from the calendar: scroll to it once it is there
+  useEffect(() => {
+    if (focus && list?.some((c) => c.id === focus)) document.getElementById(`c-${focus}`)?.scrollIntoView({ block: 'center' });
+  }, [focus, list]);
 
   // group by day
   const days = new Map<string, Cls[]>();
-  for (const c of list ?? []) { const k = isoDay(new Date(c.starts_at)); days.set(k, [...(days.get(k) ?? []), c]); }
+  const booked = (id: string) => bookings.some((b) => b.class_id === id) || myPlace.has(id);
+  for (const c of (list ?? []).filter((c) => coach || !onlyMine || booked(c.id))) { const k = isoDay(new Date(c.starts_at)); days.set(k, [...(days.get(k) ?? []), c]); }
 
   return (
     <>
@@ -108,13 +118,24 @@ export function ClassesView({ embedded = false, onChange }: { embedded?: boolean
           {coach && <button className="btn btn-primary" onClick={() => setEdit('new')}>New class</button>}
         </div>
       </div>}
-      {embedded && <p className="text-muted">Group training, spinning and Swiss Jump from your coach. Book a place and the class goes into your calendar.</p>}
+      {embedded && (
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <p className="max-w-[52ch] text-muted">
+            {coach ? 'Group training, spinning and Swiss Jump. Your athletes see these classes in their calendar and book a place themselves.'
+              : 'Group training, spinning and Swiss Jump from your coach. Book a place and the class goes into your calendar.'}
+          </p>
+          {coach && <button className="btn btn-primary" onClick={() => setEdit('new')}>New class</button>}
+        </div>
+      )}
 
-      <div className={`${embedded ? 'hidden' : 'mt-6 flex'} gap-1.5`} role="tablist" aria-label="Which classes">
-        {([[false, 'Coming up'], [true, 'Past 30 days']] as const).map(([p, l]) => (
-          <button key={String(p)} role="tab" aria-selected={past === p} onClick={() => setPast(p)}
-            className={`min-h-10 rounded-md border px-3 text-sm ${past === p ? 'border-ink bg-ink text-surface' : 'border-line bg-surface hover:border-muted'}`}>{l}</button>
-        ))}
+      <div className={`${embedded ? 'mt-4' : 'mt-6'} flex flex-wrap gap-1.5`} role="tablist" aria-label="Which classes">
+        {(coach ? [['soon', 'Coming up'], ['past', 'Past 30 days']] as const : [['soon', 'All coming up'], ['mine', 'My bookings']] as const).map(([k, l]) => {
+          const on = k === 'past' ? past : k === 'mine' ? onlyMine && !past : !past && !onlyMine;
+          return (
+            <button key={k} role="tab" aria-selected={on} onClick={() => { setPast(k === 'past'); setOnlyMine(k === 'mine'); }}
+              className={`min-h-10 rounded-md border px-3 text-sm ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface hover:border-muted'}`}>{l}</button>
+          );
+        })}
       </div>
       {error && <p role="alert" className="mt-4 text-danger">{error}</p>}
 
@@ -135,8 +156,10 @@ export function ClassesView({ embedded = false, onChange }: { embedded?: boolean
       {list === null ? <p className="mt-6 text-muted">Loading classes…</p>
         : !list.length ? (
           <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4 text-muted">
-            {past ? 'No classes in the past 30 days.' : coach ? 'No classes planned. Publish one with New class.' : 'Your coach has no classes planned right now. New ones appear here.'}
+            {past ? 'No classes in the past 30 days.' : coach ? 'No classes planned. Publish one with New class.' : 'Your coach has no classes planned right now. New ones appear here and in your calendar.'}
           </p>
+        ) : !days.size ? (
+          <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4 text-muted">You have not booked a class yet. Book one under All coming up.</p>
         ) : (
           <div className="mt-6 space-y-8">
             {[...days].map(([k, cs]) => (
@@ -150,7 +173,7 @@ export function ClassesView({ embedded = false, onChange }: { embedded?: boolean
                     const mine = !coach && who.length > 0;    // an athlete only sees their own booking
                     const left = c.capacity - c.booked, started = new Date(c.starts_at).getTime() <= Date.now();
                     return (
-                      <li key={c.id} id={`c-${c.id}`} className="rounded-lg border border-line bg-surface p-5 target:border-ember">
+                      <li key={c.id} id={`c-${c.id}`} className={`rounded-lg border bg-surface p-5 ${focus === c.id ? 'border-ember' : 'border-line'}`}>
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
                             <p className="text-lg font-semibold">{classTitle(c)}</p>
@@ -223,13 +246,16 @@ export function ClassesView({ embedded = false, onChange }: { embedded?: boolean
           </div>
         )}
 
-      {edit && <ClassForm c={edit === 'new' ? null : edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); reload(); }} />}
+      {edit && <ClassForm c={edit === 'new' ? null : edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); reload(); onChange?.(); }} />}
     </>
   );
 }
 
-function ClassForm({ c, onClose, onDone }: { c: Cls | null; onClose: () => void; onDone: () => void }) {
-  const [tomorrow] = useState(() => new Date(Date.now() + 864e5));
+/** New or edited class. `at`: a new class starts at this moment (the hour clicked in the calendar), one hour long. */
+export function ClassForm({ c, at, onClose, onDone }: { c: Cls | null; at?: Date; onClose: () => void; onDone: () => void }) {
+  const [tomorrow] = useState(() => at ?? new Date(Date.now() + 864e5));
+  const startAt = c ? hhmm(c.starts_at) : at ? hhmm(at.toISOString()) : '19:00';
+  const endAt = c ? hhmm(c.ends_at) : at ? hhmm(new Date(at.getTime() + 3600e3).toISOString()) : '20:00';
   const [format, setFormat] = useState<ClassFormat>(c?.format ?? 'group');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
@@ -269,8 +295,8 @@ function ClassForm({ c, onClose, onDone }: { c: Cls | null; onClose: () => void;
           <input name="title" maxLength={120} defaultValue={c?.title} placeholder={classFormats.find((f) => f.v === format)?.l} className="field" /></label>
         <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Date</span>
           <input name="day" type="date" required defaultValue={isoDay(c ? new Date(c.starts_at) : tomorrow)} className="field" /></label>
-        <label><span className="mb-1.5 block text-sm">Start</span><input name="start" type="time" required step={300} defaultValue={c ? hhmm(c.starts_at) : '19:00'} className="field" /></label>
-        <label><span className="mb-1.5 block text-sm">End</span><input name="end" type="time" required step={300} defaultValue={c ? hhmm(c.ends_at) : '20:00'} className="field" /></label>
+        <label><span className="mb-1.5 block text-sm">Start</span><input name="start" type="time" required step={300} defaultValue={startAt} className="field" /></label>
+        <label><span className="mb-1.5 block text-sm">End</span><input name="end" type="time" required step={300} defaultValue={endAt} className="field" /></label>
         <label><span className="mb-1.5 block text-sm">Location</span><input name="location" maxLength={120} defaultValue={c?.location} placeholder="e.g. Studio 2" className="field" /></label>
         <label><span className="mb-1.5 block text-sm">Places</span><input name="capacity" type="number" required min={Math.max(1, c?.booked ?? 1)} max={200} defaultValue={c?.capacity ?? 12} className="field" /></label>
         <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Extra information <span className="text-muted">(optional)</span></span>

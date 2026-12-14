@@ -12,7 +12,6 @@ const items: { href: string; label: string; athlete?: boolean; coach?: boolean }
   { href: '/app/athletes', label: 'Athletes' },
   { href: '/app/calendar', label: 'Calendar', athlete: true },
   { href: '/app/programs', label: 'Programs', athlete: true, coach: false },   // the catalogue; coaches find programs in the Library
-  { href: '/app/classes', label: 'Classes' },   // athletes book classes from their calendar
   { href: '/app/progress', label: 'Progress', athlete: true, coach: false },
   { href: '/app/library', label: 'Library' },   // exercises and programs
   { href: '/app/check-ins', label: 'Check-ins' },
@@ -74,7 +73,6 @@ const COACH_TABS: Tab[] = [
 const COACH_MORE: { href: string; label: string; icon: React.ReactNode; count?: 'checkIns' | 'unread' }[] = [
   { href: '/app/messages', label: 'Messages', icon: I.messages, count: 'unread' },
   { href: '/app/check-ins', label: 'Check-ins', icon: I.checkins, count: 'checkIns' },
-  { href: '/app/classes', label: 'Classes', icon: I.classes },
   { href: '/app/generator', label: 'Generator', icon: I.generator },
   { href: '/app/team', label: 'Team', icon: I.athletes },
   TABS[3],

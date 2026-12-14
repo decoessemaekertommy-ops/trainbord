@@ -3,9 +3,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { levelLabel, sportLabel } from '@/lib/sport';
 import { supabase, userId } from '@/lib/supabase';
-import { AddAthlete } from './add-form';
 import { InviteDialog } from './invite';
-import { InviteClients } from '@/components/invite-clients';
+import { NewAthlete } from '@/components/new-athlete';
 import { useCompanies } from '@/lib/company';
 
 const statusLabel = { active: 'Active', invited: 'Invited', paused: 'Paused', ended: 'Ended' } as const;
@@ -48,8 +47,7 @@ export default function AthletesPage() {
           <Link href="/app/intake-questions" className="underline underline-offset-4">Intake questions</Link>
         </span>
       </div>
-      <div className="mt-8"><InviteClients /></div>
-      <div className="mt-8"><AddAthlete onAdded={() => setV((x) => x + 1)} /></div>
+      <div className="mt-8"><NewAthlete onAdded={() => setV((x) => x + 1)} /></div>
       {error ? (
         <p role="alert" className="mt-8 text-danger">Your athletes could not be loaded. Reload the page to try again.</p>
       ) : !rows ? (

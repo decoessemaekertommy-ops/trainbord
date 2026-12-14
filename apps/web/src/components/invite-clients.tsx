@@ -12,7 +12,7 @@ type Invite = { id: string; hint: string; label: string; max_uses: number | null
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-export function InviteClients() {
+export function InviteClients({ bare = false }: { bare?: boolean } = {}) {
   const { current } = useCompanies();
   const companyId = current?.company_id;
   const [me, setMe] = useState<Me | null | undefined>(undefined);
@@ -70,9 +70,9 @@ export function InviteClients() {
 
   const mine = me.coach_code ? codeUrl(me.coach_code) : '';
   return (
-    <section aria-labelledby="h-invite" className="rounded-lg border border-line bg-surface p-5">
-      <h2 id="h-invite" className="text-[24px]">Invite clients</h2>
-      <p className="mt-1 text-sm text-muted">Whoever opens a link signs up or signs in, joins {me.company} with you as their coach, and starts the intake. One account per person, whatever gym they also train at.</p>
+    <section aria-labelledby={bare ? undefined : 'h-invite'} aria-label={bare ? 'Invite athletes' : undefined} className={bare ? '' : 'rounded-lg border border-line bg-surface p-5'}>
+      {!bare && <h2 id="h-invite" className="text-[24px]">Invite clients</h2>}
+      <p className={`${bare ? '' : 'mt-1 '}text-sm text-muted`}>Whoever opens a link signs up or signs in, joins {me.company} with you as their coach, and starts the intake. One account per person, whatever gym they also train at.</p>
 
       {mine && (
         <div className="mt-5">
