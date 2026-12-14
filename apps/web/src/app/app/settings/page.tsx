@@ -2,6 +2,7 @@
 import { MyCompanies } from '@/components/my-companies';
 import { CompanySwitcher } from '@/components/company-switcher';
 import { useCompanies } from '@/lib/company';
+import { type ThemeChoice, readTheme, setTheme } from '@/lib/theme';
 import { ParentLink } from '@/components/guardian';
 import { type GuardianStatus, guardianStatus } from '@/lib/guardian';
 import { MATERIAL_GROUPS, MATERIALS, type Material, WEIGHTS, defaultCount, storedCount } from '@trainbord/core/materials';
@@ -15,6 +16,8 @@ import { downloadMyData } from '@/lib/privacy';
 import { useRole } from '@/lib/role';
 import { SPORT_COLUMNS, type SportProfile } from '@/lib/sport';
 import { supabase, userId } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
+import { friendly } from '@/lib/errors';
 
 type Profile = { first_name: string; last_name: string; phone: string; email: string };
 type Business = { business: string; city: string; vat: string; onboarded_at: string | null };
@@ -36,6 +39,7 @@ export default function SettingsPage() {
         <a href="#data" className="underline-offset-4 hover:underline">Your data</a>
       </nav>
       <div className="mt-8 space-y-12">
+        <AppearanceSection />
         <WorkSection />
         <ParentSection />
         <ProfileSection coach={coach} />
@@ -60,6 +64,23 @@ export default function SettingsPage() {
         <DataSection coach={coach} />
       </div>
     </>
+  );
+}
+
+/** Light, dark or the device's setting; kept on this device and applied before the page shows (no flash). */
+function AppearanceSection() {
+  // the app pages render only in the browser (after sign-in), so reading the choice here is safe
+  const [t, setT] = useState<ThemeChoice>(() => (typeof window === 'undefined' ? 'light' : readTheme()));
+  return (
+    <Section id="appearance" title="Appearance" intro="How Trainbord looks on this device.">
+      <div role="radiogroup" aria-label="Theme" className="grid max-w-md grid-cols-3 gap-2">
+        {([['light', 'Light'], ['dark', 'Dark'], ['system', 'Same as device']] as const).map(([v, l]) => (
+          <label key={v} className="flex min-h-12 cursor-pointer items-center justify-center rounded-md border border-line bg-surface px-2 text-center text-sm font-semibold has-checked:border-ink has-checked:bg-raised has-focus-visible:ring-2 has-focus-visible:ring-ink">
+            <input type="radio" name="theme" value={v} checked={t === v} onChange={() => { setT(v); setTheme(v); }} className="sr-only" />{l}
+          </label>
+        ))}
+      </div>
+    </Section>
   );
 }
 
@@ -169,7 +190,7 @@ function ProfileSection({ coach }: { coach: boolean }) {
             </>
           )}
           <div className="flex items-center gap-4 sm:col-span-2">
-            <button className="btn btn-primary">Save profile</button>
+            <SubmitButton className="btn btn-primary">Save profile</SubmitButton>
             {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{msg.t}</p>}
           </div>
         </form>
@@ -282,7 +303,7 @@ function AccountSection() {
     <Section id="account" title="Account">
       <form action={password} className="flex max-w-[640px] flex-wrap items-end gap-3">
         <div className="min-w-[240px] flex-1"><Field label="New password" name="password" type="password" autoComplete="new-password" minLength={10} required /></div>
-        <button className="btn btn-quiet">Change password</button>
+        <SubmitButton className="btn btn-quiet">Change password</SubmitButton>
       </form>
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={`mt-3 text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{msg.t}</p>}
       <div className="mt-6 border-t border-line pt-5">
@@ -317,7 +338,7 @@ function DataSection({ coach }: { coach: boolean }) {
 
   async function download() {
     setBusy('download'); setMsg('');
-    try { await downloadMyData(); } catch (e) { setMsg((e as Error).message); }
+    try { await downloadMyData(); } catch (e) { setMsg(friendly(e)); }
     setBusy('');
   }
   async function remove() {

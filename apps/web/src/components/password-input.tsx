@@ -5,7 +5,7 @@ import { useState } from 'react';
 export function PasswordInput({ className = 'field', ...input }: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>) {
   const [show, setShow] = useState(false);
   return (
-    <span className="relative block">
+    <span className="relative block" data-field-wrap>
       <input {...input} type={show ? 'text' : 'password'} autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${className} pr-12`} />
       <button
         type="button"

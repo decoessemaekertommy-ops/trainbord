@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { redeemCode } from '@/lib/invite';
 import { myAthleteId } from '@/lib/nutrition';
 import { supabase } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
 
 type Row = { id: string; status: string; started_on: string; company_id: string; companies: { name: string } | null };
 
@@ -50,7 +51,7 @@ export function MyCompanies() {
       <form onSubmit={join} className="mt-4 flex flex-wrap items-end gap-2">
         <label className="min-w-[14rem] flex-1 text-sm"><span className="mb-1 block font-semibold">Join a gym or coach</span>
           <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code from your coach" autoCapitalize="characters" autoComplete="off" spellCheck={false} className="field w-full uppercase" /></label>
-        <button disabled={busy || !code.trim()} className="btn btn-primary">{busy ? 'Joining…' : 'Join'}</button>
+        <SubmitButton busy={busy} disabled={!code.trim()} className="btn btn-primary">{busy ? 'Joining…' : 'Join'}</SubmitButton>
       </form>
       <p className="mt-2 text-sm text-muted">Each gym only sees what you do with them. Your own workouts you share per gym, under your coaches.</p>
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={`mt-2 text-sm ${msg.ok ? 'text-turf' : 'text-danger'}`}>{msg.t}</p>}

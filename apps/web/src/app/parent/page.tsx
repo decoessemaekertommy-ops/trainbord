@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { Logo } from '@/components/logo';
 import { Parent } from './parent';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = { title: 'Agree as a parent', robots: { index: false } };
+export const metadata: Metadata = pageMeta({ title: 'Agree as a parent', description: 'Your child asks you to agree to their Trainbord account.', path: '/parent', noindex: true });
 
 export default function ParentPage() {
   return (

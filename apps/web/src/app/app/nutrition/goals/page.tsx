@@ -5,6 +5,8 @@ import { isoDay } from '@/lib/data';
 import { fmt, goalsFor, myAthleteId } from '@/lib/nutrition';
 import { supabase } from '@/lib/supabase';
 import { NutritionNav } from '../nav';
+import { SubmitButton } from '@/components/submit-button';
+import { friendly } from '@/lib/errors';
 
 type Form = { kcal: string; protein_g: string; carbs_g: string; fat_g: string; water_ml: string };
 const FIELDS: [keyof Form, string, number, number][] = [
@@ -21,7 +23,7 @@ export default function GoalsPage() {
   useEffect(() => {
     (async () => {
       let me: string;
-      try { me = await myAthleteId(); } catch (e) { setMsg({ error: (e as Error).message }); return; }
+      try { me = await myAthleteId(); } catch (e) { setMsg({ error: friendly(e) }); return; }
       const [g, a, w] = await Promise.all([
         goalsFor(me, isoDay(new Date())),
         supabase.from('athletes').select('birth_date, height_cm, sex').eq('id', me).single(),
@@ -73,7 +75,7 @@ export default function GoalsPage() {
           </div>
           {msg.error && <p role="alert" className="mt-3 text-sm text-danger">{msg.error}</p>}
           {msg.ok && <p role="status" className="mt-3 text-sm text-turf">{msg.ok}</p>}
-          <button className="btn btn-primary mt-5" disabled={!athleteId}>Save goals</button>
+          <SubmitButton className="btn btn-primary mt-5" disabled={!athleteId}>Save goals</SubmitButton>
         </form>
 
         <section className="rounded-lg border border-line bg-surface p-5">

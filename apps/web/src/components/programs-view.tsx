@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { GOALS, LEVELS, type Kind, goalLabel, kindBar, kinds, levelLabel } from '@/lib/data';
 import { useCompanies } from '@/lib/company';
 import { supabase, userId } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
 
 type Plan = { id: string; title: string; description: string; kind: Kind; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null; plan_workouts: { count: number }[]; plan_assignments: { status: string }[]; owner_id?: string; company_id?: string | null };
 type SortablePlan = { title: string; goal: string; level: number | null; sessions_per_week: number };
@@ -77,7 +78,7 @@ export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
           <select name="kind" className="field">{kinds.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}</select>
         </label>
         <label><span className="mb-1.5 block text-sm">Weeks</span><input name="weeks" type="number" min={1} max={104} defaultValue={8} className="field" /></label>
-        <button className="btn btn-primary" disabled={pending}>{pending ? 'Creating…' : 'Create program'}</button>
+        <SubmitButton className="btn btn-primary" busy={pending}>{pending ? 'Creating…' : 'Create program'}</SubmitButton>
       </form>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
 

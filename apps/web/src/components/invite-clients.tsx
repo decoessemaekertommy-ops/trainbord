@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { useCompanies } from '@/lib/company';
 import { codeUrl, shareLink } from '@/lib/invite';
 import { supabase, userId } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
 
 type Me = { company_id: string; coach_code: string | null; company: string };
 type Invite = { id: string; hint: string; label: string; max_uses: number | null; uses: number; expires_at: string | null; revoked_at: string | null; created_at: string };
@@ -42,9 +43,8 @@ export function InviteClients({ bare = false }: { bare?: boolean } = {}) {
   if (me === undefined) return null;
   if (me === null) return <p className="text-sm text-muted">You are not a coach in a company yet. Add your first athlete and your company is made for you.</p>;
 
-  async function share(url: string, what: string) {
-    const r = await shareLink(url, `Train with me on Trainbord (${me!.company})`);
-    setMsg(r === 'copied' ? `${what} copied. Paste it in a message, your bio or an e-mail.` : r === 'shared' ? '' : 'Could not copy. Select the link and copy it yourself.');
+  async function share(url: string) {   // the toast says whether it was copied
+    await shareLink(url, `Train with me on Trainbord (${me!.company})`);
   }
   async function renew() {
     if (!confirm('Make a new code? Your current link and code stop working at once; people who already joined stay.')) return;
@@ -80,7 +80,7 @@ export function InviteClients({ bare = false }: { bare?: boolean } = {}) {
           <p className="text-sm text-muted">Always the same: for your bio, a poster or a QR code. Code to type: <b className="font-mono text-ink">{me.coach_code}</b></p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <input readOnly value={mine} onFocus={(e) => e.currentTarget.select()} aria-label="Your link" className="field min-w-0 flex-1 text-sm" />
-            <button onClick={() => share(mine, 'Your link')} className="btn btn-primary">Share link</button>
+            <button onClick={() => share(mine)} className="btn btn-primary">Share link</button>
             <button onClick={renew} className="btn btn-quiet text-sm">New link</button>
           </div>
         </div>
@@ -94,7 +94,7 @@ export function InviteClients({ bare = false }: { bare?: boolean } = {}) {
             <p className="text-sm font-semibold">Invite link{made.label ? ` for ${made.label}` : ''} ready. Copy or share it now: it is only shown this once.</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <input readOnly value={made.url} onFocus={(e) => e.currentTarget.select()} aria-label="Invite link" className="field min-w-0 flex-1 text-sm" />
-              <button onClick={() => share(made.url, 'Invite link')} className="btn btn-primary">Share</button>
+              <button onClick={() => share(made.url)} className="btn btn-primary">Share</button>
               <button onClick={() => setMade(null)} className="btn btn-quiet text-sm">Done</button>
             </div>
           </div>
@@ -107,7 +107,7 @@ export function InviteClients({ bare = false }: { bare?: boolean } = {}) {
               <select name="days" defaultValue="30" className="field"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="none">No end</option></select></label>
             <label className="text-sm"><span className="mb-1 block font-semibold">People</span>
               <select name="uses" defaultValue="1" className="field"><option value="1">1</option><option value="10">10</option><option value="50">50</option><option value="none">No limit</option></select></label>
-            <button className="btn btn-primary">Make link</button>
+            <SubmitButton className="btn btn-primary">Make link</SubmitButton>
           </form>
         ) : <button onClick={() => { setForm(true); setMade(null); }} className="btn btn-quiet mt-3">New invite link</button>}
         {list.length > 0 && (

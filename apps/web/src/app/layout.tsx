@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { cssVars } from '@trainbord/tokens';
 import './globals.css';
+import { THEME_SCRIPT } from '@/lib/theme';
+import { UxHelpers } from '@/components/ux-helpers';
+import { pageMeta } from '@/lib/seo';
 
 // Geist for the interface, Newsreader (optical sizes) for large headings. Both variable, served with the site.
 const text = localFont({ src: '../fonts/geist-latin-wght-normal.woff2', variable: '--font-text', weight: '100 900', display: 'swap' });
@@ -9,12 +12,14 @@ const serif = localFont({ src: '../fonts/newsreader-latin-opsz-normal.woff2', va
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
+const home = pageMeta({
+  title: 'Trainbord — coaching software for trainers and athletes',
+  description: 'Plan strength, running and hybrid training, log every set and split, and follow progress. A web app for coaches and a phone app for their athletes.',
+});
 export const metadata: Metadata = {
+  ...home,
   metadataBase: new URL('https://decoessemaekertommy-ops.github.io/trainbord/v2/'),
   title: { default: 'Trainbord — coaching software for trainers and athletes', template: '%s · Trainbord' },
-  description:
-    'Plan strength, running and hybrid training, log every set and split, and follow progress. A web app for coaches and a phone app for their athletes.',
-  openGraph: { siteName: 'Trainbord', type: 'website' },
   manifest: `${BASE}/manifest.webmanifest`,
   icons: { icon: `${BASE}/icon-192.png`, apple: `${BASE}/apple-touch-icon.png` },
   appleWebApp: { capable: true, title: 'Trainbord', statusBarStyle: 'black-translucent' },
@@ -27,11 +32,16 @@ const themeCss = `:root{${cssVars('light')}}[data-theme=dark]{${cssVars('dark')}
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${text.variable} ${serif.variable} h-full`}>
+    // suppressHydrationWarning: the theme script sets data-theme on <html> before React takes over
+    <html lang="en" className={`${text.variable} ${serif.variable} h-full`} suppressHydrationWarning>
       <head>
         <style dangerouslySetInnerHTML={{ __html: themeCss }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-full font-sans text-base">{children}</body>
+      <body className="min-h-full font-sans text-base">
+        {children}
+        <UxHelpers />
+      </body>
     </html>
   );
 }

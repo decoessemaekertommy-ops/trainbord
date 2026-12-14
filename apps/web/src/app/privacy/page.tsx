@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { PRIVACY_UPDATED } from '@/lib/privacy';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = { title: 'Privacyverklaring', description: 'Welke gegevens Trainbord bewaart, waarom, hoe lang, en wat je rechten zijn.' };
+export const metadata: Metadata = pageMeta({ title: 'Privacyverklaring', description: 'Welke gegevens Trainbord bewaart, waarom, hoe lang, en wat je rechten zijn.', path: '/privacy' });
 
 const H = ({ id, children }: { id: string; children: React.ReactNode }) => <h2 id={id} className="mt-12 scroll-mt-20 text-[28px]">{children}</h2>;
 

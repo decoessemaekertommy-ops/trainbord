@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { codeUrl, shareLink } from '@/lib/invite';
 import { useCompanies } from '@/lib/company';
 import { supabase } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
 
 type Co = { id: string; name: string; status: string; created_at: string; admins: string[]; coaches: number; clients: number; open_invites: number };
 type Admin = { user_id: string; name: string; email: string; since: string };
@@ -74,14 +75,14 @@ export default function PlatformPage() {
             <p>{made.name} is made. Send this link to the person who will run it: they become its first admin. Valid for 14 days, shown only now.</p>
             <p className="mt-2 break-all rounded-md border border-line bg-raised px-3 py-2 font-semibold">{made.url}</p>
             <div className="mt-3 flex gap-2">
-              <button onClick={async () => { const r = await shareLink(made.url, `Your company ${made.name} on Trainbord`); setMsg(r === 'copied' ? 'Link copied.' : r === 'shared' ? '' : 'Could not copy. Select the link and copy it yourself.'); }} className="btn btn-primary">Copy or share</button>
+              <button onClick={async () => { await shareLink(made.url, `Your company ${made.name} on Trainbord`); }} className="btn btn-primary">Copy or share</button>
               <button onClick={() => setMade(null)} className="btn btn-quiet">Done</button>
             </div>
           </div>
         ) : (
           <form action={create} className="mt-3 flex flex-wrap items-end gap-3">
             <label className="text-sm"><span className="mb-1 block font-semibold">Name</span><input name="name" required maxLength={120} className="field w-72" placeholder="Gym or trainer name" /></label>
-            <button className="btn btn-primary">Make company</button>
+            <SubmitButton className="btn btn-primary">Make company</SubmitButton>
           </form>
         )}
       </section>
@@ -126,7 +127,7 @@ export default function PlatformPage() {
         </ul>
         <form action={(f) => setAdmin(String(f.get('email') ?? '').trim(), true)} className="mt-3 flex flex-wrap items-end gap-3">
           <label className="text-sm"><span className="mb-1 block font-semibold">E-mail of their Trainbord account</span><input name="email" type="email" required className="field w-72" /></label>
-          <button className="btn btn-quiet">Add platform admin</button>
+          <SubmitButton className="btn btn-quiet">Add platform admin</SubmitButton>
         </form>
       </section>
     </article>

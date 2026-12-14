@@ -8,6 +8,7 @@ import { LockIcon, LockedWeek, type LockedWorkout } from '@/components/locked-we
 import { type Kind, goalLabel, isoDay, kindBar, levelLabel } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
 import { supabase, userId } from '@/lib/supabase';
+import { friendly } from '@/lib/errors';
 
 // One program from the catalogue, before starting it: week 1 in full, later weeks blurred unless the athlete has access,
 // and a Start button. Starting stops another program the athlete started themselves (programs from a coach stay).
@@ -48,7 +49,7 @@ function View() {
         if (!p.data) return setError('This program was not found.');
         setD({ plan: p.data as Plan, open: ((w.data ?? []) as Workout[]).sort(byProgramOrder), locked: (l.data ?? []) as LockedWorkout[], me, athlete, mine: (m.data ?? []) as Mine[] });
       } catch (e) {
-        if (live) setError((e as Error).message);
+        if (live) setError(friendly(e));
       }
     })();
     return () => { live = false; };

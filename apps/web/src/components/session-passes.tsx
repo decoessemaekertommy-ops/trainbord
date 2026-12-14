@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { isoDay } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
 
 export type Pass = { id: string; kind: string; total: number; used: number; valid_until: string | null; note: string; created_at: string };
 type Use = { id: string; pass_id: string; note: string; used_at: string; workout_id: string | null; workouts: { title: string } | null };
@@ -161,7 +162,7 @@ function NewPass({ athleteId, onDone }: { athleteId: string; onDone: (ok: boolea
         <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} className="field min-h-10" placeholder="For example: paid in cash on 10 Dec" />
       </label>
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-        <button className="btn btn-primary">Give pass</button>
+        <SubmitButton className="btn btn-primary">Give pass</SubmitButton>
         <button type="button" onClick={() => onDone(false)} className="btn btn-quiet">Cancel</button>
         <span className="text-sm text-muted" aria-live="polite">{state}</span>
       </div>

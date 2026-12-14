@@ -80,7 +80,7 @@ export function NewsFeed() {
               className="group mt-6 grid overflow-hidden rounded-lg bg-ink text-ground md:grid-cols-[1.3fr_1fr]">
               {lead.image_url
                 // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={lead.image_url} alt="" loading="eager" referrerPolicy="no-referrer" className="aspect-[16/9] size-full object-cover md:aspect-auto md:max-h-[380px]" />
+                ? <img src={lead.image_url} alt="" width={1600} height={900} decoding="async" loading="eager" referrerPolicy="no-referrer" className="aspect-[16/9] size-full object-cover md:aspect-auto md:max-h-[380px]" />
                 : <div className="hidden bg-raised/10 md:block" aria-hidden="true" />}
               <div className="flex flex-col justify-end gap-3 p-6 md:p-8">
                 <p className="text-sm text-ground/70"><span className="rounded-sm bg-volt px-1.5 py-0.5 font-semibold text-volt-ink">{lead.news_sources?.name}</span> · {ago(lead.published_at, now)}</p>
@@ -94,7 +94,7 @@ export function NewsFeed() {
                   <a href={n.url} target="_blank" rel="noopener noreferrer" className="group block">
                     {n.image_url
                       // eslint-disable-next-line @next/next/no-img-element
-                      ? <img src={n.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[16/9] w-full rounded-md bg-raised object-cover" />
+                      ? <img src={n.image_url} alt="" width={1600} height={900} decoding="async" loading="lazy" referrerPolicy="no-referrer" className="aspect-[16/9] w-full rounded-md bg-raised object-cover" />
                       : <div className="grid aspect-[16/9] w-full place-items-center rounded-md bg-raised text-sm font-semibold text-muted" aria-hidden="true">{n.news_sources?.name}</div>}
                     <p className="mt-3 text-sm text-muted">{n.news_sources?.name} · {ago(n.published_at, now)}</p>
                     <h3 className="mt-1 text-lg leading-snug [font-stretch:100%] group-hover:underline group-hover:underline-offset-4">{n.title}</h3>

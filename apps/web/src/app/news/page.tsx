@@ -2,11 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { NewsFeed } from '@/components/news-feed';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: 'Fitness and sports news',
   description: 'Daily news about running, cycling, strength training, Hyrox, sports science, nutrition and recovery, from trusted sources.',
-};
+  path: '/news',
+});
 
 export default function NewsPage() {
   return (

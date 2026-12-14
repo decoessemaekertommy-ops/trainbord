@@ -4,8 +4,9 @@ import { Suspense } from 'react';
 import { Logo } from '@/components/logo';
 import { WeekLanes } from '@/components/product-ui';
 import { AuthForm } from './form';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = { title: 'Sign in' };
+export const metadata: Metadata = pageMeta({ title: 'Sign in or create an account', description: 'Sign in to Trainbord as a trainer or an athlete, or create a free account.', path: '/login' });
 
 export default function LoginPage() {
   return (

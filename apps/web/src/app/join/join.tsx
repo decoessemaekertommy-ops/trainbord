@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { type Joined, acceptInvite, redeemCode, rememberCode, rememberInvite } from '@/lib/invite';
 import { basePath, supabase } from '@/lib/supabase';
 import { AuthForm } from '../login/form';
+import { SubmitButton } from '@/components/submit-button';
 
 type State = { k: 'checking' } | { k: 'signed-out' } | { k: 'accepting' } | { k: 'done' } | { k: 'failed'; msg: string };
 
@@ -132,7 +133,7 @@ function JoinCompany({ code: fromLink }: { code: string }) {
         <input value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="characters" autoComplete="off" spellCheck={false}
           placeholder="TOMMY-7K4Q or X8F2-M9QP-T3LD" className="field w-full uppercase tracking-wide" /></label>
       {state.k === 'failed' && <p role="alert" className="mt-3 text-sm text-danger">{state.msg}</p>}
-      <button className="btn btn-primary mt-6 w-full" disabled={!typed.trim()}>Join</button>
+      <SubmitButton className="btn btn-primary mt-6 w-full" disabled={!typed.trim()}>Join</SubmitButton>
     </form>
   );
 

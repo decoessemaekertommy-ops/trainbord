@@ -12,6 +12,8 @@ import { readCache, writeCache } from '@/lib/cache';
 import { supabase } from '@/lib/supabase';
 import { TestsCard } from '@/components/test-results';
 import { isoDay } from '@/lib/data';
+import { SubmitButton } from '@/components/submit-button';
+import { friendly } from '@/lib/errors';
 
 // Progress of one athlete: the athlete's own (no parameter) or, for a coach, ?c=<coach-athlete link>.
 // Each chart answers one question and keeps its own unit; nothing from different sports is mixed.
@@ -72,7 +74,7 @@ function Progress() {
         const fresh: Data = { now, name, athlete, workouts, e1rm, prs: (pr.data ?? []) as Rec[], weight, waist };
         writeCache(`progress:${link ?? 'me'}`, fresh);
         if (live) setD(fresh);
-      } catch (e) { if (live) setError(e instanceof Error ? e.message : 'Your progress could not be loaded.'); }
+      } catch (e) { if (live) setError(friendly(e, 'Your progress could not be loaded.')); }
     })();
     return () => { live = false; };
   }, [link, reload]);
@@ -229,7 +231,7 @@ function Measure({ athleteId, onSaved }: { athleteId: string; onSaved: () => voi
     <form action={save} className="mt-5 flex flex-wrap items-end gap-3">
       <label className="block"><span className="mb-1 block text-sm font-semibold">Weight (kg)</span><input value={kg} onChange={(e) => setKg(e.target.value)} inputMode="decimal" className="field min-h-10 w-28" /></label>
       <label className="block"><span className="mb-1 block text-sm font-semibold">Waist (cm)</span><input value={waist} onChange={(e) => setWaist(e.target.value)} inputMode="decimal" className="field min-h-10 w-28" /></label>
-      <button className="btn btn-primary min-h-10">Save</button>
+      <SubmitButton className="btn btn-primary min-h-10">Save</SubmitButton>
       <button type="button" onClick={() => setOpen(false)} className="btn btn-quiet min-h-10">Cancel</button>
       <span className="w-full text-sm text-muted" aria-live="polite">{state}</span>
     </form>

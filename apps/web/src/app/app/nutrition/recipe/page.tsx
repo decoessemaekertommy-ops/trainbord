@@ -6,6 +6,7 @@ import { isoDay } from '@/lib/data';
 import { MEALS, type Meal } from '@/lib/nutrition';
 import { type Ingredient, MEAL_LABEL, type Recipe, TAG_LABEL, addRecipeToDiary, diaryMeal, loadRecipes } from '@/lib/recipes';
 import { supabase } from '@/lib/supabase';
+import { friendly } from '@/lib/errors';
 
 // One recipe: what it gives per portion, the ingredients (for as many portions as you cook), the preparation
 // step by step, and a button that puts it in today's food diary.
@@ -60,7 +61,7 @@ function RecipeView() {
     try {
       await addRecipeToDiary(r!.id, r!.servings, portions, isoDay(new Date()), meal);
       setMsg({ ok: `Added to ${MEALS.find((m) => m.k === meal)?.n.toLowerCase()} in today's diary.` });
-    } catch (e) { setMsg({ error: (e as Error).message }); }
+    } catch (e) { setMsg({ error: friendly(e) }); }
     setBusy(false);
   }
 

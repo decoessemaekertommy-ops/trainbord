@@ -6,6 +6,7 @@ import { Logo } from '@/components/logo';
 import { pendingInvite } from '@/lib/invite';
 import { supabase } from '@/lib/supabase';
 import { PasswordInput } from '@/components/password-input';
+import { SubmitButton } from '@/components/submit-button';
 
 // Landing page of the password-reset e-mail: the link signs the person in for this one purpose,
 // here they choose a new password and continue (to a pending invite if there is one).
@@ -58,7 +59,7 @@ export default function ResetPage() {
               <label className="block"><span className="mb-2 block text-sm font-semibold">Repeat the new password</span>
                 <PasswordInput name="again" required minLength={10} autoComplete="new-password" /></label>
               {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
-              <button className="btn btn-primary w-full" disabled={pending}>{pending ? 'Saving…' : 'Save and sign in'}</button>
+              <SubmitButton className="btn btn-primary w-full" busy={pending}>{pending ? 'Saving…' : 'Save and sign in'}</SubmitButton>
             </form>
           </>
         )}

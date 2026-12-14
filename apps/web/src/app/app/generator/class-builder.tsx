@@ -7,6 +7,7 @@ import { ModeIcon } from '@/components/modes';
 import { LEVEL_LABEL } from '@/lib/generator';
 import { SaveDialog, SessionView } from './builder';
 import { Timer } from './timer';
+import { SubmitButton } from '@/components/submit-button';
 
 // Spinning and Swiss Jump classes: a kind of class, the level and the time; the tracks or combinations follow.
 
@@ -87,7 +88,7 @@ export function ClassBuilder({ kind }: { kind: Kind }) {
           </fieldset>
           <label className="block"><span className="mb-1.5 block text-sm font-semibold">{kind === 'spinning' ? 'Bikes' : 'Trampolines'}</span>
             <input type="number" min={1} max={60} value={o.people} onChange={(e) => set({ people: Math.max(1, Math.min(60, Number(e.target.value) || 1)) })} className="field w-28" /></label>
-          <button className="btn btn-primary w-full">Generate</button>
+          <SubmitButton className="btn btn-primary w-full">Generate</SubmitButton>
         </form>
 
         <section id="session" aria-label="Session" className="min-w-0 scroll-mt-20">

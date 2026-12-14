@@ -5,6 +5,7 @@ import { TESTS, type TestDef, compare, formatResult, parseResult, testByKey } fr
 import { Line } from '@/components/charts';
 import { isoDay } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
 
 type R = { id: string; test: string; value: number; measured_on: string };
 const short = (d: string) => new Date(`${d}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -40,7 +41,7 @@ export function TestResultField({ t, workoutId, athleteId, day }: { t: TestDef; 
         <input value={text} onChange={(e) => { setText(e.target.value); setState(''); }} inputMode={t.unit === 'time' ? 'text' : 'decimal'}
           placeholder={t.hint} className="field min-h-10 w-56" />
       </label>
-      <button className="btn btn-quiet min-h-10">{row ? 'Update' : 'Save'}</button>
+      <SubmitButton className="btn btn-quiet min-h-10">{row ? 'Update' : 'Save'}</SubmitButton>
       <span className="w-full text-sm text-muted" aria-live="polite">{state}</span>
     </form>
   );
@@ -126,7 +127,7 @@ function AddResult({ athleteId, onDone }: { athleteId: string; onDone: (test: st
         <input type="date" value={day} max={isoDay(new Date())} onChange={(e) => setDay(e.target.value)} className="field min-h-10" />
       </label>
       <div className="flex flex-wrap items-center gap-3 sm:col-span-3">
-        <button className="btn btn-primary">Save</button>
+        <SubmitButton className="btn btn-primary">Save</SubmitButton>
         <button type="button" onClick={() => onDone(null)} className="btn btn-quiet">Cancel</button>
         <span className="text-sm text-muted" aria-live="polite">{state}</span>
       </div>

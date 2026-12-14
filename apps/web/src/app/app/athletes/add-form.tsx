@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { workingCompany } from '@/lib/company';
 import { supabase } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
 
 export function AddAthlete({ onAdded, bare = false }: { onAdded: () => void; bare?: boolean }) {
   const [msg, setMsg] = useState<{ error?: string; added?: string }>({});
@@ -32,7 +33,7 @@ export function AddAthlete({ onAdded, bare = false }: { onAdded: () => void; bar
         <label><span className="mb-1.5 block text-sm">First name</span><input name="first_name" required autoComplete="off" className="field" /></label>
         <label><span className="mb-1.5 block text-sm">Last name</span><input name="last_name" autoComplete="off" className="field" /></label>
         <label><span className="mb-1.5 block text-sm">E-mail (optional)</span><input name="email" type="email" autoComplete="off" className="field" /></label>
-        <button className="btn btn-primary" disabled={pending}>{pending ? 'Adding…' : 'Add athlete'}</button>
+        <SubmitButton className="btn btn-primary" busy={pending}>{pending ? 'Adding…' : 'Add athlete'}</SubmitButton>
       </div>
       <p aria-live="polite" className={`mt-3 text-sm ${msg.error ? 'text-danger' : 'text-muted'}`}>
         {msg.error ?? (msg.added ? `${msg.added} was added.` : '')}

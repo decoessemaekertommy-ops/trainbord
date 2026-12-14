@@ -6,6 +6,8 @@ import { isoDay } from '@/lib/data';
 import { fmt, goalsFor, myAthleteId } from '@/lib/nutrition';
 import { supabase } from '@/lib/supabase';
 import { NutritionNav } from '../nav';
+import { SubmitButton } from '@/components/submit-button';
+import { friendly } from '@/lib/errors';
 
 type Entry = { id: string; ml: number; logged_at: string };
 
@@ -24,7 +26,7 @@ export default function WaterPage() {
     let live = true;
     (async () => {
       let me: string;
-      try { me = await myAthleteId(); } catch (e) { if (live) { setError((e as Error).message); setEntries([]); } return; }
+      try { me = await myAthleteId(); } catch (e) { if (live) { setError(friendly(e)); setEntries([]); } return; }
       const from = new Date(); from.setDate(from.getDate() - 13);
       const [e, g, h] = await Promise.all([
         supabase.from('water_tracking').select('id, ml, logged_at').eq('athlete_id', me).eq('day', today).order('logged_at'),
@@ -81,7 +83,7 @@ export default function WaterPage() {
           <form onSubmit={(e) => { e.preventDefault(); add(Number(amount.replace(',', '.')) * (unit === 'l' ? 1000 : 1)); }} className="mt-3 flex gap-2">
             <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" aria-label="Amount" className="field flex-1" />
             <select value={unit} onChange={(e) => setUnit(e.target.value as 'ml' | 'l')} aria-label="Unit" className="field w-20"><option>ml</option><option>l</option></select>
-            <button className="btn btn-primary" disabled={!athleteId}>Add</button>
+            <SubmitButton className="btn btn-primary" disabled={!athleteId}>Add</SubmitButton>
           </form>
           {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
           <ul className="mt-5 divide-y divide-line">

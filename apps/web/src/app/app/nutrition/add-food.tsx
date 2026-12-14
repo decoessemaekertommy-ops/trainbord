@@ -11,6 +11,7 @@ const LABEL: Record<(typeof NUTRIENTS)[number], [string, string]> = {
 const SOURCE = { nevo: 'NEVO (RIVM)', off: 'Open Food Facts', usda: 'USDA', custom: 'Your food' } as const;
 
 import { Modal } from '@/components/modal';
+import { SubmitButton } from '@/components/submit-button';
 
 export { Modal };
 
@@ -92,7 +93,7 @@ function Search({ onPick }: { onPick: (f: Food) => void }) {
     <>
       <form onSubmit={run} className="flex gap-2" role="search">
         <input value={q} onChange={(e) => setQ(e.target.value)} autoFocus maxLength={80} placeholder="e.g. oats, banana, skyr" aria-label="Search foods" className="field flex-1" />
-        <button className="btn btn-primary" disabled={state.loading}>{state.loading ? 'Searching…' : 'Search'}</button>
+        <SubmitButton className="btn btn-primary" busy={state.loading}>{state.loading ? 'Searching…' : 'Search'}</SubmitButton>
       </form>
       {state.error && <p role="alert" className="mt-3 text-sm text-danger">{state.error}</p>}
       {state.note && <p className="mt-3 text-sm text-muted">{state.note}</p>}
@@ -181,7 +182,7 @@ function Scan({ onFound, onMissing }: { onFound: (f: Food) => void; onMissing: (
       </div>
       <form onSubmit={(e) => { e.preventDefault(); find(code); }} className="mt-3 flex gap-2">
         <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" placeholder="Or type the barcode (EAN)" aria-label="Barcode" className="field flex-1" />
-        <button className="btn btn-quiet" disabled={state.busy}>{state.busy ? 'Looking up…' : 'Look up'}</button>
+        <SubmitButton className="btn btn-quiet" busy={state.busy}>{state.busy ? 'Looking up…' : 'Look up'}</SubmitButton>
       </form>
       {state.error && <p role="alert" className="mt-3 text-sm text-danger">{state.error}</p>}
       {state.missing && (
@@ -245,7 +246,7 @@ function OwnFood({ barcode, onCreated }: { barcode: string; onCreated: (f: Food)
         </div>
       </fieldset>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save and continue'}</button>
+      <SubmitButton className="btn btn-primary" busy={busy}>{busy ? 'Saving…' : 'Save and continue'}</SubmitButton>
     </form>
   );
 }

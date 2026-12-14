@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { DAYS, EQUIPMENT, LEVELS, SPORTS, type SportProfile } from '@/lib/sport';
 import { supabase } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
 
 /** Edit an athlete's sport profile: sport, level, goal, training days, session length, equipment, limitations. */
 export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: string; initial: SportProfile; onSaved?: (p: SportProfile) => void }) {
@@ -84,7 +85,7 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
           placeholder="Anything your coach should take into account, e.g. a sore knee when squatting deep" className="field min-h-20 py-2.5" />
       </label>
       <div className="flex items-center gap-4">
-        <button className="btn btn-primary" disabled={pending}>{pending ? 'Saving…' : 'Save sport profile'}</button>
+        <SubmitButton className="btn btn-primary" busy={pending}>{pending ? 'Saving…' : 'Save sport profile'}</SubmitButton>
         {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{msg.t}</p>}
       </div>
     </form>

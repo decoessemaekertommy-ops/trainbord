@@ -43,7 +43,34 @@
   ::selection { background: var(--gold-soft); color: var(--ink); }
   :focus-visible { outline: 1.5px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
   a, button { -webkit-tap-highlight-color: transparent; }
+
+  /* anchors, focused fields and scrollIntoView stay clear of the sticky header and the phone's tab bar */
+  html { scroll-padding-top: 5rem; scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+
+  /* on a touch screen every control gets a hit area of at least 44×44 px, without looking bigger.
+     (Utilities like `absolute` or `sticky` still win over the `relative` here: this is the base layer.) */
+  @media (pointer: coarse) {
+    :where(button, a[href], summary, [role="tab"], [role="button"]) { position: relative; }
+    :where(button, a[href], summary, [role="tab"], [role="button"])::after {
+      content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: max(100%, 44px); height: max(100%, 44px);
+    }
+    :where(input[type="checkbox"], input[type="radio"]) { min-width: 22px; min-height: 22px; }
+  }
+
+  /* a field the person has used and left wrong (see <UxHelpers>): a red edge and the message under it */
+  :where(input, select, textarea)[aria-invalid="true"] { border-color: var(--danger) !important; }
+  :where(input, select, textarea)[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 22%, transparent) !important; }
+  .field-error { display: block; margin-top: 6px; font-size: 14px; line-height: 1.4; color: var(--danger); }
 }
+
+/* a button whose request is running: a small spinner before the label, the button itself is disabled */
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn[aria-busy="true"]::before, button[aria-busy="true"].btn::before {
+  content: ""; width: 1em; height: 1em; flex: none; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .btn[aria-busy="true"]::before { animation-duration: 2s; } }
 
 /* figures: the sans, light and tabular, so numbers line up and stay calm */
 @utility figure {

@@ -4,6 +4,8 @@
 import { useEffect, useState } from 'react';
 import { Modal } from '@/components/modal';
 import { supabase } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
+import { friendly } from '@/lib/errors';
 
 /** "Lighter next workout": one set less, 10% less weight, RPE 1 lower, with an optional note for the athlete. */
 export function LightenNext({ athleteId, name, className = 'btn btn-quiet', onDone }: { athleteId: string; name: string; className?: string; onDone?: (msg: string) => void }) {
@@ -65,7 +67,7 @@ export function ShiftProgram({ assignmentId, startDate, onDone }: { assignmentId
       setUndo(weeks > 0 ? was : null);
       setMsg(weeks > 0 ? 'Moved a week later: what is not done yet falls a week later.' : 'Moved back.');
       onDone(start);
-    } catch (e) { setMsg((e as Error).message); }
+    } catch (e) { setMsg(friendly(e)); }
     setBusy(false);
   }
   return (
@@ -114,7 +116,7 @@ export function CoachNotes({ athleteId }: { athleteId: string }) {
         <label htmlFor="new-note" className="sr-only">New note</label>
         <textarea id="new-note" value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={4000}
           placeholder="Left knee: no deep jumps until March." className="w-full rounded-md border border-line bg-surface p-3" />
-        <button disabled={!text.trim()} className="btn btn-quiet mt-2">Add note</button>
+        <SubmitButton disabled={!text.trim()} className="btn btn-quiet mt-2">Add note</SubmitButton>
       </form>
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
       {list && list.length > 0 && (

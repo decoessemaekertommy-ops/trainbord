@@ -12,6 +12,7 @@ import { supabase, userId } from '@/lib/supabase';
 import { ExerciseInfo } from '@/components/exercise-info';
 import { CatchUp } from '@/components/catch-up';
 import { Explain, mentionsZones } from '@/components/explain';
+import { friendly } from '@/lib/errors';
 
 // An athlete's assigned program: every week and workout, what is done, and a Start button for each workout.
 
@@ -96,7 +97,7 @@ function Program() {
   async function start(w: PlanWorkout) {
     setBusy(w.id); setError('');
     try { router.push(`/app/workout?id=${await startProgramWorkout(d!.a, w, by.get(w.id))}`); }
-    catch (e) { setBusy(''); setError((e as Error).message); }
+    catch (e) { setBusy(''); setError(friendly(e)); }
   }
 
   return (

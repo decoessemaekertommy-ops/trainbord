@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Modal } from '@/components/modal';
 import { isoDay } from '@/lib/data';
+import { friendly } from '@/lib/errors';
 
 // The athlete picks when they do a workout: a day and a time of day (morning, noon, evening or an exact time).
 // Used for program workouts on the home screen and the program page; the calendar has its own dialog.
@@ -23,7 +24,7 @@ export function PlanTimeDialog({ title, sub, initial, onSave, onClose }:
     if (when.getTime() < Date.now() - 5 * 60e3) return setError('That time has already passed. Choose a later time or another day.');
     setBusy(true); setError('');
     try { await onSave(when); }
-    catch (e) { setBusy(false); setError((e as Error).message); }
+    catch (e) { setBusy(false); setError(friendly(e)); }
   }
 
   return (

@@ -15,6 +15,9 @@ import { readCache, writeCache } from '@/lib/cache';
 import { workingCompany } from '@/lib/company';
 import { TALK } from '@/lib/talks';
 import { supabase, userId } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
+import { friendly } from '@/lib/errors';
+import { toast } from '@/lib/toast';
 
 // Same agenda as the original Trainbord app: 24-hour week grid that opens around the current hour,
 // tap an empty hour to plan, overlapping sessions side by side, a list per day on phones, reminders for tomorrow.
@@ -116,7 +119,7 @@ function Calendar() {
   const [ghost, setGhost] = useState<{ key: string; day: string; mins: number; len: number } | null>(null);
   const ghostRef = useRef<typeof ghost>(null);
   const dragged = useRef(false);   // swallow the click that follows a drag
-  const [moved, setMoved] = useState('');
+  // after a drag: a toast says where it went, or why it could not
   const [v, setV] = useState(0);
   const [showClasses, setShowClasses] = useState(() => params.get('classes') === '1');   // ?classes=1 opens the classes panel (links from messages)
   const [focusClass, setFocusClass] = useState(() => params.get('class') ?? '');       // a class to show first in the panel
@@ -390,18 +393,18 @@ function Calendar() {
   }
   async function planTodo(t: Todo, day: string, mins: number) {
     const at = new Date(`${day}T00:00`); at.setMinutes(mins);
-    if (at.getTime() < now) return setMoved('A workout cannot be planned in the past.');
-    try { await planProgramWorkout(t.a, t.pw, at); } catch (e) { return setMoved((e as Error).message || 'This workout could not be planned. Try again.'); }
-    setMoved(`${t.pw.title} planned on ${longDay(at)} at ${hhmm(at.getTime())}.`);
+    if (at.getTime() < now) return toast('A workout cannot be planned in the past.', 'error');
+    try { await planProgramWorkout(t.a, t.pw, at); } catch (e) { return toast(friendly(e, 'This workout could not be planned. Try again.'), 'error'); }
+    toast(`${t.pw.title} planned on ${longDay(at)} at ${hhmm(at.getTime())}.`);
     reload();
   }
   async function moveTo(u: Unit, day: string, mins: number) {
     const at = new Date(`${day}T00:00`); at.setMinutes(mins);
-    if (at.getTime() < now) return setMoved('A session cannot be moved to the past.');
+    if (at.getTime() < now) return toast('A session cannot be moved to the past.', 'error');
     if (at.getTime() === new Date(u.s.scheduled_at).getTime()) return;
     const { error } = await supabase.from('workouts').update({ scheduled_at: at.toISOString() }).in('id', u.all.map((x) => x.id));
-    if (error) return setMoved('This session could not be moved. Open it to change the time.');
-    setMoved(`Moved to ${longDay(at)} at ${hhmm(at.getTime())}.`);
+    if (error) return toast('This session could not be moved. Open it to change the time.', 'error');
+    toast(`Moved to ${longDay(at)} at ${hhmm(at.getTime())}.`);
     reload();
   }
 
@@ -552,7 +555,6 @@ function Calendar() {
         {coach ? 'Click an empty hour to plan a session or publish a class there. Click a session or class to see it, or drag a session to another day or hour (on a phone: hold it, then move). Dashed blocks are classes nobody booked yet; Classes shows all of them with who booked.'
           : 'Click an empty hour to plan a program workout there, or drag a workout from "To plan" onto an hour. Drag your own workouts to another day or hour (on a phone: hold one, then move). Your coach plans PT and duo sessions; book a class with Classes or by tapping a dashed block.'}
       </p>
-      {moved && <p role="status" className="mt-2 text-sm">{moved}</p>}
 
       {/* day view (tablet and desktop, after clicking a date) */}
       {dayMode && (
@@ -767,7 +769,7 @@ function PlanDialog({ at, athletes, programs, onClose, onDone, onClass }: { at: 
           </label>
           </>}
           {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
-          <button className="btn btn-primary sm:col-span-2" disabled={pending}>{pending ? 'Planning…' : 'Plan session'}</button>
+          <SubmitButton className="btn btn-primary sm:col-span-2" busy={pending}>{pending ? 'Planning…' : 'Plan session'}</SubmitButton>
         </form>
       )}
     </Modal>
@@ -951,13 +953,13 @@ function OwnPlanDialog({ at, todo, todos, onClose, onDone }: { at: string; todo?
     if (!t) return;
     setBusy(true); setError('');
     try { await planProgramWorkout(t.a, t.pw, new Date(`${day}T${time}`)); onDone(); }
-    catch (e) { setBusy(false); setError((e as Error).message); }
+    catch (e) { setBusy(false); setError(friendly(e)); }
   }
   async function startNow() {
     if (!t) return;
     setBusy(true); setError('');
     try { router.push(`/app/workout?id=${await startProgramWorkout(t.a, t.pw)}`); }
-    catch (e) { setBusy(false); setError((e as Error).message); }
+    catch (e) { setBusy(false); setError(friendly(e)); }
   }
 
   return (

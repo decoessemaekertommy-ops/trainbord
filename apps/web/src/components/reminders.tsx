@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { pushState, sendTest, turnOff, turnOn, type PushState } from '@/lib/push';
 import { supabase, userId } from '@/lib/supabase';
+import { friendly } from '@/lib/errors';
 
 // Reminder settings for an athlete: push on this device, the weekly check-in reminder and the workout-day reminder.
 
@@ -38,7 +39,7 @@ export function Reminders() {
   async function act(f: () => Promise<unknown>, after: PushState, done?: string) {
     setBusy(true); setMsg(null);
     try { await f(); setState(after); if (done) setMsg({ ok: true, text: done }); }
-    catch (e) { setMsg({ ok: false, text: (e as Error).message }); setState(await pushState().catch(() => 'unsupported' as const)); }
+    catch (e) { setMsg({ ok: false, text: friendly(e) }); setState(await pushState().catch(() => 'unsupported' as const)); }
     setBusy(false);
   }
 

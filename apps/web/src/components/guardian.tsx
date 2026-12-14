@@ -24,7 +24,7 @@ export function ParentLink({ status, onCheck }: { status: GuardianStatus; onChec
           <p>Send this link to your mother, father or guardian. They do not need an account. It works for 14 days and is shown only now.</p>
           <p className="mt-2 break-all rounded-md border border-line bg-raised px-3 py-2 font-semibold">{url}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button onClick={async () => { const r = await shareLink(url, 'Can you agree to my Trainbord account?'); setMsg(r === 'copied' ? 'Link copied.' : r === 'shared' ? '' : 'Could not copy. Select the link and copy it yourself.'); }} className="btn btn-primary">Copy or share</button>
+            <button onClick={async () => { await shareLink(url, 'Can you agree to my Trainbord account?'); }} className="btn btn-primary">Copy or share</button>
             <button onClick={onCheck} className="btn btn-quiet">My parent agreed, check again</button>
           </div>
         </>

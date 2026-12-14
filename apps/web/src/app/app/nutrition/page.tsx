@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { AddFood, Amount, Modal } from './add-food';
 import { NutritionNav } from './nav';
 import { GoalSetup } from './setup';
+import { friendly } from '@/lib/errors';
 
 export default function Page() {
   return <Suspense fallback={<p className="text-muted">Loading…</p>}><Dashboard /></Suspense>;
@@ -35,7 +36,7 @@ function Dashboard() {
     let live = true;
     (async () => {
       let me: string;
-      try { me = await myAthleteId(); } catch (e) { if (live) { setError((e as Error).message); setItems([]); } return; }
+      try { me = await myAthleteId(); } catch (e) { if (live) { setError(friendly(e)); setItems([]); } return; }
       const [diary, g, w, any] = await Promise.all([
         supabase.from('food_diary').select('id, food_diary_items(*, foods(name, brand, basis))').eq('athlete_id', me).eq('day', day).maybeSingle(),
         goalsFor(me, day),

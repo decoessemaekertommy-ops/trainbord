@@ -65,7 +65,7 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
         <div className="flex flex-wrap items-end gap-2 rounded-md bg-raised px-3 py-3 print:hidden">
           <label className="text-sm">
             <span className="mb-1 block text-muted">1RM for {name} (kg)</span>
-            <input inputMode="decimal" value={oneRm} onChange={(e) => setOneRm(e.target.value)} className="field min-h-10 w-28" placeholder="100" />
+            <input inputMode="decimal" enterKeyHint="done" value={oneRm} onChange={(e) => setOneRm(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveOneRm(); } }} className="field min-h-10 w-28" placeholder="100" />
           </label>
           <button onClick={saveOneRm} className="btn btn-quiet min-h-10 px-3 text-sm">Save 1RM</button>
           <span className="w-full text-xs text-muted">The app works out every weight in this program from it. Change it any time.</span>

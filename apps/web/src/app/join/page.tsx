@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { Logo } from '@/components/logo';
 import { Join } from './join';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = { title: 'Join your coach' };
+export const metadata: Metadata = pageMeta({ title: 'Join your coach or gym', description: 'Enter the code or open the link from your coach or gym to train together on Trainbord.', path: '/join' });
 
 export default function JoinPage() {
   return (

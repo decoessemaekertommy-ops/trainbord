@@ -4,11 +4,16 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { PasswordInput } from '@/components/password-input';
 import { basePath, supabase } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
 
 /**
  * Sign in or sign up. With `invite` (a coach's invite link) or `code` (a company code), the account is always an athlete
  * one and the flow returns to the join page.
  */
+const OFFLINE_MSG = 'No connection. Check your internet and try again.';
+/** the request never reached the server (no internet, blocked): not a wrong password */
+const offline = (e: { status?: number; name?: string; message?: string }) => !e.status || /fetch|network/i.test(`${e.name} ${e.message}`);
+
 export function AuthForm({ invite, code }: { invite?: string; code?: string } = {}) {
   const join = invite ? `t=${invite}` : code ? `c=${encodeURIComponent(code)}` : '';
   const params = useSearchParams();
@@ -54,7 +59,7 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setPending(false);
       if (error?.code === 'email_not_confirmed') { setUnconfirmed(email); return setError('Confirm your e-mail address first. The link is in your inbox.'); }
-      if (error) return setError('That e-mail address and password do not match.');
+      if (error) return setError(offline(error) ? OFFLINE_MSG : 'That e-mail address and password do not match.');
       return router.replace(next);
     }
     const firstName = String(form.get('first_name') ?? '').trim();
@@ -73,7 +78,10 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
     if (!error && data.user && data.user.identities?.length === 0) {
       return setError('An account with this e-mail address already exists. Sign in instead, or reset your password if you forgot it.');
     }
-    if (error) return setError(error.code === 'weak_password' ? 'This password is too easy to guess or appeared in a data breach. Choose another.' : error.message);
+    if (error && offline(error)) return setError(OFFLINE_MSG);
+    if (error) return setError(error.code === 'weak_password' ? 'This password is too easy to guess or appeared in a data breach. Choose another.'
+      : error.code === 'over_email_send_rate_limit' || error.status === 429 ? 'Too many attempts. Wait a few minutes and try again.'
+      : 'Your account could not be created. Check your connection and try again.');
     if (data.session) return router.replace(next);
     setSent(email);
   }
@@ -125,9 +133,9 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
         )}
         {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
         {unconfirmed && <Resend email={unconfirmed} redirect={redirect()} />}
-        <button className="btn btn-primary w-full" disabled={pending}>
+        <SubmitButton className="btn btn-primary w-full" busy={pending}>
           {pending ? 'One moment…' : signup ? 'Create account' : 'Sign in'}
-        </button>
+        </SubmitButton>
         {signup && <p className="text-xs text-muted">After signing up we ask your consent for your data. Read the <Link href="/privacy" target="_blank" className="underline">privacy statement</Link>.</p>}
       </form>
       <p className="mt-6 text-sm text-muted">
@@ -206,7 +214,7 @@ function Forgot({ onBack }: { onBack: () => void }) {
       <form action={send} className="mt-8 space-y-5">
         <Field label="E-mail address" name="email" type="email" autoComplete="email" />
         {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
-        <button className="btn btn-primary w-full" disabled={pending}>{pending ? 'Sending…' : 'Send reset link'}</button>
+        <SubmitButton className="btn btn-primary w-full" busy={pending}>{pending ? 'Sending…' : 'Send reset link'}</SubmitButton>
       </form>
       <button type="button" onClick={onBack} className="mt-6 text-sm text-muted underline underline-offset-4 hover:text-ink">Back to sign in</button>
     </>

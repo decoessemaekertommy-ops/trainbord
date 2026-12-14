@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, skipProgramWorkout } from '@/lib/program';
 import { shiftProgram } from '@/components/coach-actions';
 import { isoDay } from '@/lib/data';
+import { friendly } from '@/lib/errors';
 
 export type Missed = { a: Assignment; w: PlanWorkout; existing?: Linked; program: string };
 
@@ -41,7 +42,7 @@ export function CatchUp({ missed, busyDays, dark = false, onDone }: { missed: Mi
         for (const m of programs) await shiftProgram(m.a.id, m.a.start_date, 1);
         onDone('Your program moved a week later.');
       }
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(friendly(e)); }
     setBusy(false);
   }
 

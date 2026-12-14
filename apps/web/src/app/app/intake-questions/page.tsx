@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useCompanies } from '@/lib/company';
 import { supabase, userId } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
+import { toast } from '@/lib/toast';
 
 type Q = { id: string; section: string; label: string; hint: string; kind: string; options: string[]; required: boolean; sensitive: boolean; position: number; active: boolean; coach_id: string | null };
 type Ctx = { me: string; company: string; name: string; admin: boolean; template: string; intro: string };
@@ -46,7 +48,7 @@ export default function IntakeQuestions() {
   async function save(q: Partial<Q> & { id?: string }) {
     const { error } = q.id ? await supabase.from('intake_questions').update(q).eq('id', q.id)
       : await supabase.from('intake_questions').insert({ ...q, template_id: c!.template, company_id: c!.company } as never);
-    setMsg(error ? 'That could not be saved. Try again.' : 'Saved.');
+    if (error) setMsg('That could not be saved. Try again.'); else { setMsg(''); toast('Saved.'); }
     setV((x) => x + 1);
   }
   async function move(list: Q[], i: number, d: -1 | 1) {
@@ -57,7 +59,7 @@ export default function IntakeQuestions() {
   }
   async function saveIntro(intro: string) {
     const { error } = await supabase.from('intake_templates').update({ intro }).eq('id', c!.template);
-    setMsg(error ? 'The introduction could not be saved.' : 'Saved.');
+    if (error) setMsg('The introduction could not be saved. Try again.'); else { setMsg(''); toast('Introduction saved.'); }
   }
 
   const list = (rows: Q[], editable: boolean) => (
@@ -135,7 +137,7 @@ function NewQuestion({ onAdd }: { onAdd: (q: Partial<Q>) => void }) {
       </>}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="required" className="size-4" /> Needed to finish the intake</label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="sensitive" className="size-4" /> Health question</label>
-      <div className="flex gap-2 sm:col-span-2"><button className="btn btn-primary">Add</button><button type="button" onClick={() => setOpen(false)} className="btn btn-quiet">Cancel</button></div>
+      <div className="flex gap-2 sm:col-span-2"><SubmitButton className="btn btn-primary">Add</SubmitButton><button type="button" onClick={() => setOpen(false)} className="btn btn-quiet">Cancel</button></div>
     </form>
   );
 }

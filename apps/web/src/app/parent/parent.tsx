@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
 
 type Info = { first_name: string; age: number | null; companies: string[]; granted_at: string | null; health: boolean; guardian_name: string | null };
 
@@ -100,7 +101,7 @@ export function Parent() {
           <span>I also explicitly agree that Trainbord keeps {kid}&apos;s <b>health data</b>, as above. <span className="block text-sm text-muted">Optional. Without it, those parts of the app stay off.</span></span>
         </label>
         {msg && <p role="alert" className="text-sm text-danger">{msg}</p>}
-        <button disabled={busy || !sure || !relation || name.trim().length < 2} className="btn btn-primary w-full sm:w-auto">{busy ? 'Saving…' : 'Agree'}</button>
+        <SubmitButton busy={busy} disabled={!sure || !relation || name.trim().length < 2} className="btn btn-primary w-full sm:w-auto">{busy ? 'Saving…' : 'Agree'}</SubmitButton>
       </form>
     </div>
   );

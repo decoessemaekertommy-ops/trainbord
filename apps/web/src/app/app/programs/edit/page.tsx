@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { type AthleteOption, GOALS, LEVELS, type Kind, isoDay, kindBorder, kinds, myAthletes } from '@/lib/data';
 import { useCompanies } from '@/lib/company';
 import { supabase, userId } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
 
 type Plan = Database['public']['Tables']['plans']['Row'];
 type Item = Database['public']['Tables']['plan_items']['Row'];
@@ -151,7 +152,7 @@ function Editor() {
               <select name="athlete" className="field">{unassigned.map((a) => <option key={a.athlete} value={a.athlete}>{a.name}</option>)}</select>
             </label>
             <label><span className="mb-1.5 block text-sm">Starts on</span><input name="start" type="date" defaultValue={isoDay(new Date())} className="field" /></label>
-            <button className="btn btn-quiet">Assign program</button>
+            <SubmitButton className="btn btn-quiet">Assign program</SubmitButton>
           </form>
         )}
       </section>
@@ -178,7 +179,7 @@ function Editor() {
           <select name="kind" defaultValue={plan.kind} className="field">{kinds.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}</select>
         </label>
         <label><span className="mb-1.5 block text-sm">Minutes</span><input name="minutes" type="number" min={5} max={600} step={5} defaultValue={60} className="field" /></label>
-        <button className="btn btn-primary">Add workout</button>
+        <SubmitButton className="btn btn-primary">Add workout</SubmitButton>
       </form>}
 
       {mine && <button onClick={archive} className="mt-12 text-sm text-muted underline underline-offset-4 hover:text-danger">Archive program</button>}
@@ -257,7 +258,7 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
         </table>
         <form action={addItem} className="mt-3 flex gap-2">
           <ExerciseInput key={w.plan_items.length} />
-          <button className="btn btn-quiet min-h-9 px-3 text-sm">Add exercise</button>
+          <SubmitButton className="btn btn-quiet min-h-9 px-3 text-sm">Add exercise</SubmitButton>
         </form>
       </div>
     </article>

@@ -3,6 +3,7 @@
 // Private bucket: only the athlete and their coach can open them, through links that expire after an hour.
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
 
 type V = { id: string; path: string; exercise_name: string; note: string; coach_comment: string; commented_at: string | null; created_at: string; url?: string };
 const BUCKET = 'technique-videos';
@@ -61,7 +62,7 @@ function Item({ x, coach, onChange }: { x: V; coach: boolean; onChange: () => vo
   return (
     <li className="rounded-lg border border-line bg-surface p-4">
       <p className="font-semibold">{x.exercise_name || 'Video'}</p>
-      {x.url ? <video src={x.url} controls preload="metadata" playsInline className="mt-2 max-h-[60vh] w-full rounded-md bg-ink" />
+      {x.url ? <video src={x.url} controls preload="metadata" playsInline className="mt-2 aspect-video max-h-[60vh] w-full rounded-md bg-ink object-contain" />
         : <p className="mt-2 text-sm text-muted">The video could not be loaded.</p>}
       {x.note && <p className="mt-2 text-sm"><span className="text-muted">Athlete: </span>{x.note}</p>}
       {coach ? (
@@ -69,7 +70,7 @@ function Item({ x, coach, onChange }: { x: V; coach: boolean; onChange: () => vo
           <label className="block"><span className="mb-1 block text-sm font-semibold">Your feedback</span>
             <textarea value={text} onChange={(e) => { setText(e.target.value); setState(''); }} rows={3} maxLength={2000} className="field min-h-20 py-2" placeholder="What is good, and one thing to change" />
           </label>
-          <div className="mt-2 flex items-center gap-3"><button className="btn btn-primary">Save feedback</button><span className="text-sm text-muted" aria-live="polite">{state}</span></div>
+          <div className="mt-2 flex items-center gap-3"><SubmitButton className="btn btn-primary">Save feedback</SubmitButton><span className="text-sm text-muted" aria-live="polite">{state}</span></div>
         </form>
       ) : (
         <>
@@ -115,7 +116,7 @@ function Upload({ workoutId, athleteId, exercises, onDone }: { workoutId: string
         <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} className="field min-h-10" placeholder="For example: do my knees go in on the last reps?" />
       </label>
       <div className="flex flex-wrap items-center gap-3">
-        <button disabled={busy} className="btn btn-primary">{busy ? 'Uploading…' : 'Upload'}</button>
+        <SubmitButton busy={busy} className="btn btn-primary">{busy ? 'Uploading…' : 'Upload'}</SubmitButton>
         <button type="button" onClick={() => onDone(false)} className="btn btn-quiet">Cancel</button>
         <span className="text-sm text-muted" aria-live="polite">{state}</span>
       </div>

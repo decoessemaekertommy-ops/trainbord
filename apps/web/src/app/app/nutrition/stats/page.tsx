@@ -5,6 +5,7 @@ import { isoDay } from '@/lib/data';
 import { ATTRIBUTION, MEALS, type Meal, fmt, goalsFor, myAthleteId } from '@/lib/nutrition';
 import { supabase } from '@/lib/supabase';
 import { NutritionNav } from '../nav';
+import { friendly } from '@/lib/errors';
 
 type Day = { day: string; kcal: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; water_ml: number; items: number };
 const RANGES = [7, 30, 90] as const;
@@ -22,7 +23,7 @@ export default function StatsPage() {
   useEffect(() => {
     (async () => {
       let me: string;
-      try { me = await myAthleteId(); } catch (e) { setError((e as Error).message); setRows([]); return; }
+      try { me = await myAthleteId(); } catch (e) { setError(friendly(e)); setRows([]); return; }
       const from = new Date(); from.setDate(from.getDate() - 364);
       const [d, m, g] = await Promise.all([
         supabase.from('nutrition_daily').select('day, kcal, protein_g, carbs_g, fat_g, water_ml, items').eq('athlete_id', me).gte('day', isoDay(from)).order('day'),

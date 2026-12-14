@@ -8,6 +8,8 @@ import { ModeIcon } from '@/components/modes';
 import { INJURIES, LEVEL_LABEL, SPACE_LABEL, loadData, myMaterial } from '@/lib/generator';
 import { FinisherField, MaterialDialog, SaveDialog, SessionView } from './builder';
 import { Timer } from './timer';
+import { SubmitButton } from '@/components/submit-button';
+import { friendly } from '@/lib/errors';
 
 // Hyrox in the generator: pick who trains and what kind of session, the stations adapt to the material and space.
 
@@ -35,7 +37,7 @@ export function HyroxBuilder() {
         const start: HyroxOptions = { mode: 'pt', people: 1, warmup: 10, core: 45, cooldown: 8, space: 'turnzaal', level: 'gemengd', mats, injuries: '', type: 'compromised', ...last };
         if (!live) return;
         setO(start); setS(generateHyrox(start, data, newSeed()));
-      } catch (e) { if (live) setError((e as Error).message); }
+      } catch (e) { if (live) setError(friendly(e)); }
     })();
     return () => { live = false; };
   }, []);
@@ -106,7 +108,7 @@ export function HyroxBuilder() {
             </div>
           </fieldset>
           <FinisherField value={o.finisher} set={(f) => set({ finisher: f })} />
-          <button className="btn btn-primary w-full">Generate</button>
+          <SubmitButton className="btn btn-primary w-full">Generate</SubmitButton>
         </form>
 
         <section id="session" aria-label="Session" className="min-w-0 scroll-mt-20">

@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react';
 import { codeUrl, shareLink } from '@/lib/invite';
 import { refreshCompanies, useCompanies } from '@/lib/company';
 import { supabase } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
+import { toast } from '@/lib/toast';
 
 type Member = { user_id: string; name: string; email: string | null; is_admin: boolean; is_coach: boolean; status: string; coach_code: string | null; joined_at: string; clients: number };
 type Coach = { link_id: string; coach_id: string; name: string };
@@ -57,7 +59,8 @@ export default function TeamPage() {
   if (loading) return <p className="text-muted">Loading…</p>;
   if (!current) return <p className="text-muted">You do not work in a company yet.</p>;
 
-  const reload = (m = '') => { setMsg(m); setV((x) => x + 1); };
+  // successes go in a toast, failures stay on the page until the next action
+  const reload = (m = '', ok = true) => { if (ok && m) { toast(m); setMsg(''); } else setMsg(m); setV((x) => x + 1); };
 
   async function change(m: Member, next: { admin?: boolean; coach?: boolean; active?: boolean }, done: string) {
     const active = next.active ?? m.status === 'active';
@@ -75,24 +78,24 @@ export default function TeamPage() {
   }
   async function withdraw(id: string) {
     const { error } = await supabase.from('invite_codes').update({ revoked_at: new Date().toISOString() }).eq('id', id);
-    reload(error ? 'The invite could not be withdrawn.' : 'Invite withdrawn.');
+    reload(error ? 'The invite could not be withdrawn.' : 'Invite withdrawn.', !error);
   }
   async function rename(name: string) {
     if (!name.trim() || name.trim() === current!.name) return;
     const { error } = await supabase.from('companies').update({ name: name.trim() }).eq('id', company!);
     if (error) return setMsg('The name could not be saved.');
     refreshCompanies();
-    setMsg('Name saved.');
+    toast('Name saved.');
   }
   async function assign(c: Client, coach?: string) {
     const { error } = await supabase.rpc('assign_client', { p_company: company!, p_athlete: c.athlete_id, ...(coach ? { p_coach: coach } : {}) });
-    reload(error ? fail(error, 'The client could not be linked. Try again.') : coach && coach !== me ? `${c.name} is assigned.` : `${c.name} is now also your client.`);
+    reload(error ? fail(error, 'The client could not be linked. Try again.') : coach && coach !== me ? `${c.name} is assigned.` : `${c.name} is now also your client.`, !error);
   }
   async function letGo(c: Client, k: Coach) {
     const self = k.coach_id === me;
     if (!confirm(self ? `Stop coaching ${c.name}? ${c.name} stays a client of ${current!.name}.` : `End the link between ${k.name} and ${c.name}? ${c.name} stays a client of ${current!.name}.`)) return;
     const { error } = await supabase.rpc('unassign_client', { p_link: k.link_id });
-    reload(error ? 'That could not be changed. Try again.' : 'Done.');
+    reload(error ? 'That could not be changed. Try again.' : 'Done.', !error);
   }
 
   const coaches = (team ?? []).filter((m) => m.status === 'active' && m.is_coach);
@@ -151,7 +154,7 @@ export default function TeamPage() {
                 <p className="text-sm">Send this link to your colleague. It is shown only now.</p>
                 <p className="mt-2 break-all rounded-md border border-line bg-raised px-3 py-2 font-semibold">{made.url}</p>
                 <div className="mt-3 flex gap-2">
-                  <button onClick={async () => { const r = await shareLink(made.url, `Join the team of ${current.name} on Trainbord`); setMsg(r === 'copied' ? 'Link copied.' : r === 'shared' ? '' : 'Could not copy. Select the link and copy it yourself.'); }} className="btn btn-primary">Copy or share</button>
+                  <button onClick={async () => { await shareLink(made.url, `Join the team of ${current.name} on Trainbord`); }} className="btn btn-primary">Copy or share</button>
                   <button onClick={() => setMade(null)} className="btn btn-quiet">Done</button>
                 </div>
               </div>
@@ -160,7 +163,7 @@ export default function TeamPage() {
                 <label className="text-sm"><span className="mb-1 block font-semibold">Name (for you)</span><input name="label" maxLength={80} className="field" placeholder="Sara" /></label>
                 <label className="text-sm"><span className="mb-1 block font-semibold">As</span>
                   <select name="role" className="field"><option value="coach">Coach</option><option value="admin">Admin and coach</option></select></label>
-                <button className="btn btn-primary">Make invite link</button>
+                <SubmitButton className="btn btn-primary">Make invite link</SubmitButton>
               </form>
             )}
             {invites.length > 0 && (

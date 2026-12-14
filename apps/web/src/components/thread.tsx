@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { supabase, userId } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
 
 type Msg = { id: string; sender_id: string | null; body: string; created_at: string; read_at: string | null };
 
@@ -65,7 +66,7 @@ export function Thread({ link, name, onRead, back, empty = 'No messages yet. Say
             <div key={m.id} className={`flex ${mine ? 'justify-end' : ''}`}>
               <p className={`max-w-[75%] whitespace-pre-wrap rounded-lg px-4 py-2.5 ${mine ? 'bg-ember text-surface' : 'bg-raised'}`}>
                 {m.body}
-                <span className={`mt-1 block text-[11px] ${mine ? 'text-white/70' : 'text-muted'}`}>
+                <span className={`mt-1 block text-[11px] ${mine ? 'text-surface/70' : 'text-muted'}`}>
                   {new Date(m.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                   {mine && m.read_at ? ' · read' : ''}
                 </span>
@@ -79,7 +80,7 @@ export function Thread({ link, name, onRead, back, empty = 'No messages yet. Say
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={4000} aria-label={`Message to ${name}`} placeholder="Write a message"
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
           className="field flex-1 resize-none py-2.5" />
-        <button className="btn btn-primary" disabled={!text.trim()}>Send</button>
+        <SubmitButton className="btn btn-primary" disabled={!text.trim()}>Send</SubmitButton>
       </form>
       {error && <p role="alert" className="px-4 pb-3 text-sm text-danger">{error}</p>}
     </section>

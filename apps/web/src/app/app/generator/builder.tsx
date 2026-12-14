@@ -11,6 +11,8 @@ import {
   myMaterial, planSession, recent, rememberOptions, rememberSession, saveWorkout,
 } from '@/lib/generator';
 import { Timer } from './timer';
+import { SubmitButton } from '@/components/submit-button';
+import { friendly } from '@/lib/errors';
 
 const MAT_NAME = Object.fromEntries(MATERIALS.map((m) => [m.k, m]));
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
@@ -36,7 +38,7 @@ export function Builder({ mode }: { mode: Mode }) {
         setO(start);
         const first = generate({ ...start, recent: recent() }, data, newSeed());
         setS(first); rememberSession(first);
-      } catch (e) { if (live) setError((e as Error).message); }
+      } catch (e) { if (live) setError(friendly(e)); }
     })();
     return () => { live = false; };
   }, [mode]);
@@ -49,7 +51,7 @@ export function Builder({ mode }: { mode: Mode }) {
       const out = generate({ ...next, recent: recent() }, data, newSeed());
       setS(out); rememberSession(out); rememberOptions(next);
       if (window.innerWidth < 1024) document.getElementById('session')?.scrollIntoView({ behavior: 'smooth' });
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(friendly(e)); }
   }
   async function swapOne(bi: number, ii: number) {
     if (!o || !s) return;
@@ -137,7 +139,7 @@ export function Builder({ mode }: { mode: Mode }) {
             )}
           </div>
           <FinisherField value={o.finisher} set={(f) => set({ finisher: f })} />
-          <button className="btn btn-primary w-full">Generate</button>
+          <SubmitButton className="btn btn-primary w-full">Generate</SubmitButton>
         </form>
 
         {/* the result */}
@@ -375,7 +377,7 @@ export function SaveDialog({ kind, s, mode, format, onClose, onDone }: { kind: '
         await planSession(s, format ?? mode, title, picked, when);
         onDone(`Planned for ${picked.length === 1 ? athletes?.find((a) => a.athlete === picked[0])?.name : `${picked.length} athletes`} on ${when.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} at ${time}.`);
       }
-    } catch (e) { setBusy(false); setError((e as Error).message); }
+    } catch (e) { setBusy(false); setError(friendly(e)); }
   }
 
   return (

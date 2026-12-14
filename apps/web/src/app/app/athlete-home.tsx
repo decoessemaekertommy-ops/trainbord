@@ -23,6 +23,8 @@ import { MyPasses } from '@/components/session-passes';
 import { CatchUp, type Missed } from '@/components/catch-up';
 import { QuickWorkout } from '@/components/quick-workout';
 import { IntakeReminder } from '@/components/intake-reminder';
+import { SubmitButton } from '@/components/submit-button';
+import { friendly } from '@/lib/errors';
 
 type Coach = { link: string; name: string };
 type Session = { id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number; status: string };
@@ -111,7 +113,7 @@ export function AthleteHome() {
           }),
         }));
       } catch (e) {
-        if (live) setError(e instanceof Error ? e.message : 'Your home screen could not be loaded.');
+        if (live) setError(friendly(e, 'Your home screen could not be loaded.'));
       }
     })();
     return () => { live = false; };
@@ -158,14 +160,14 @@ export function AthleteHome() {
   async function start(p: Program, w: PlanWorkout, by: Map<string, Linked>) {
     setBusy(w.id); setStartErr('');
     try { router.push(`/app/workout?id=${await startProgramWorkout(p, w, by.get(w.id))}`); }
-    catch (e) { setBusy(''); setStartErr((e as Error).message); }
+    catch (e) { setBusy(''); setStartErr(friendly(e)); }
   }
 
   // "Couldn't do it": marks it skipped and offers an undo for a moment
   async function skip(title: string, run: () => Promise<() => Promise<void>>) {
     if (!confirm(`Mark "${title}" as not done? It leaves your to-do list; your coach sees it was skipped.`)) return;
     try { const undo = await run(); setSkipped({ title, undo }); setV((x) => x + 1); }
-    catch (e) { setStartErr((e as Error).message); }
+    catch (e) { setStartErr(friendly(e)); }
   }
   const skipBtn = (onClick: () => void) => (
     <button onClick={onClick} className="btn border border-ground/30 text-ground/80 hover:bg-ground/10">Couldn&apos;t do it</button>
@@ -509,7 +511,7 @@ function CheckIn({ link, athlete, coach, open, onOpen }: { link: string; athlete
         </label>
       ))}
       {msg && <p role="alert" className="text-sm text-danger">{msg}</p>}
-      <button className="btn btn-primary w-full">Send check-in</button>
+      <SubmitButton className="btn btn-primary w-full">Send check-in</SubmitButton>
     </form>
   );
 }

@@ -1,5 +1,7 @@
 'use client';
 import { basePath, supabase } from './supabase';
+import { friendly } from '@/lib/errors';
+import { toast } from '@/lib/toast';
 
 const KEY = 'trainbord.invite';
 
@@ -21,7 +23,7 @@ export async function acceptInvite(token: string): Promise<string> {
   if (!error || !/fetch|network/i.test(error.message)) {
     try { localStorage.removeItem(KEY); } catch {}
   }
-  return error ? error.message : '';
+  return error ? friendly(error, 'The invite could not be accepted. Ask your coach for a new link.') : '';
 }
 
 // ---- company codes and invite links ----------------------------------------------------------------
@@ -48,7 +50,7 @@ export async function redeemCode(code: string): Promise<{ ok: Joined } | { error
   if (error) {
     if (/fetch|network/i.test(error.message)) return { error: 'No connection. Check your internet and try again.' };
     forgetCode();
-    return { error: error.message };
+    return { error: friendly(error, 'The code could not be checked. Try again.') };
   }
   forgetCode();
   const r = data as unknown as Joined & { error?: string };
@@ -56,9 +58,11 @@ export async function redeemCode(code: string): Promise<{ ok: Joined } | { error
 }
 
 /** Share a link with the phone's share sheet where there is one, else copy it. Returns what happened. */
+/** Shares a link (the phone's share sheet) or copies it, and says so in a toast. */
 export async function shareLink(url: string, title: string): Promise<'shared' | 'copied' | 'failed'> {
   try {
     if (navigator.share) { await navigator.share({ title, text: title, url }); return 'shared'; }
   } catch (e) { if ((e as Error).name === 'AbortError') return 'failed'; }
-  try { await navigator.clipboard.writeText(url); return 'copied'; } catch { return 'failed'; }
+  try { await navigator.clipboard.writeText(url); toast('Link copied. Paste it in a message, an e-mail or your bio.'); return 'copied'; }
+  catch { toast('The link could not be copied. Select it and copy it yourself.', 'error'); return 'failed'; }
 }

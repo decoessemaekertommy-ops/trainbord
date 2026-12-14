@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ageOn, giveConsent } from '@/lib/privacy';
 import { supabase } from '@/lib/supabase';
+import { friendly } from '@/lib/errors';
 
 // Shown once (and again after an important change to the privacy statement) before the app opens.
 // Health data needs its own, explicit consent (art. 9 GDPR); without it the app cannot coach you.
@@ -19,7 +20,7 @@ export function ConsentGate({ userId, again, onDone, askBirth }: { userId: strin
   async function go() {
     setBusy(true); setError('');
     try { await giveConsent(userId, askBirth ? birth : undefined); onDone(); }
-    catch (e) { setBusy(false); setError((e as Error).message); }
+    catch (e) { setBusy(false); setError(friendly(e)); }
   }
 
   return (

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { MEAL_LABEL, type Recipe, TAG_LABEL, loadRecipes } from '@/lib/recipes';
 import { NutritionNav } from '../nav';
+import { friendly } from '@/lib/errors';
 
 // Healthy meals with their preparation: filter on the moment of the day and on what matters to you.
 
@@ -16,7 +17,7 @@ export default function RecipesPage() {
   const [meal, setMeal] = useState('');
   const [tags, setTags] = useState<string[]>([]);
 
-  useEffect(() => { loadRecipes().then(setList, (e) => { setError((e as Error).message); setList([]); }); }, []);
+  useEffect(() => { loadRecipes().then(setList, (e) => { setError(friendly(e)); setList([]); }); }, []);
   const shown = useMemo(() => (list ?? []).filter((r) => (!meal || r.meal === meal) && tags.every((t) => r.tags.includes(t))), [list, meal, tags]);
   const toggle = (t: string) => setTags((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]));
 

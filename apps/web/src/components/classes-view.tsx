@@ -7,6 +7,7 @@ import { type ClassFormat, classFormats, classTitle, fullName, isoDay } from '@/
 import { bookingError } from '@/lib/classes';
 import { useRole } from '@/lib/role';
 import { supabase } from '@/lib/supabase';
+import { SubmitButton } from '@/components/submit-button';
 
 // Group classes: group training, spinning and Swiss Jump. Shown in a panel of the calendar, for coaches (publish, edit,
 // delete, see who booked) and athletes (see what is on, book, cancel, see their bookings).
@@ -303,7 +304,7 @@ export function ClassForm({ c, at, onClose, onDone }: { c: Cls | null; at?: Date
           <textarea name="info" maxLength={2000} rows={3} defaultValue={c?.info} placeholder="What to bring, level, where to meet…" className="field" /></label>
         {c && c.booked > 0 && <p className="text-sm text-muted sm:col-span-2">{c.booked} athletes booked. A new time moves the class in their calendars.</p>}
         {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
-        <button className="btn btn-primary sm:col-span-2" disabled={pending}>{pending ? 'Saving…' : c ? 'Save changes' : 'Publish class'}</button>
+        <SubmitButton className="btn btn-primary sm:col-span-2" busy={pending}>{pending ? 'Saving…' : c ? 'Save changes' : 'Publish class'}</SubmitButton>
       </form>
     </Modal>
   );
