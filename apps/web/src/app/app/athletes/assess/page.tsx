@@ -155,7 +155,7 @@ function Assess() {
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <label className="text-sm"><span className="mb-1 block font-semibold">Date</span>
             <input type="date" value={d.next_review} onChange={(e) => change({ next_review: e.target.value })} className="field text-ink" /></label>
-          <PlanReview key={d.next_review} athleteId={d.athlete} name={d.name.split(" ")[0]} date={d.next_review} kind={d.kind === 'nutrition' ? 'nutrition' : 'review'} dark />
+          <PlanReview key={d.next_review} athleteId={d.athlete} name={d.name.split(" ")[0]} date={d.next_review} kind={d.kind === 'nutrition' ? 'nutrition' : 'review'} dark hideDay />
         </div>
         <button className="btn btn-volt mt-6" onClick={async () => { window.clearTimeout(timer.current); if (await save(d)) router.push(`/app/athletes/view?id=${link}`); }}>Done</button>
       </section>

@@ -45,7 +45,7 @@ const BLOCKS: Record<Mode, BlockOptions[]> = {
 };
 export function defaults(mode: Mode, mats: Record<string, number>): Options {
   return {
-    mode, people: mode === 'pt' ? 1 : mode === 'duo' ? 2 : 12, warmup: 10, core: mode === 'group' ? 35 : 40, cooldown: 8,
+    mode, people: mode === 'pt' ? 1 : mode === 'duo' ? 2 : 12, warmup: 10, core: 42, cooldown: 8,
     space: mode === 'group' ? 'turnzaal' : 'fitness', level: 'gemengd', mats, injuries: '', blocks: BLOCKS[mode],
   };
 }

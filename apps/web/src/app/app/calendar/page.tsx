@@ -734,7 +734,7 @@ function PlanDialog({ at, athletes, programs, onClose, onDone, onClass }: { at: 
               <legend className="mb-1.5 text-sm">What kind of session</legend>
               <div className="flex flex-wrap gap-2">
                 {([['', 'Training'], ['intake', 'Intake'], ['review', 'Follow-up review'], ['nutrition', 'Nutrition talk']] as const).map(([v, l]) => (
-                  <button key={v} type="button" aria-pressed={purpose === v} onClick={() => { setPurpose(v); if (v) setMinutes(v === 'review' ? 45 : 60); }}
+                  <button key={v} type="button" aria-pressed={purpose === v} onClick={() => { setPurpose(v); if (v) setMinutes(v === 'review' ? 30 : 60); }}
                     className="btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
                 ))}
               </div>

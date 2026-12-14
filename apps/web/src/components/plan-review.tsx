@@ -9,12 +9,13 @@ type Planned = { id: string; scheduled_at: string } | null;
 const TITLE = { intake: 'Intake', review: 'Follow-up review', nutrition: 'Nutrition talk' } as const;
 const SHORT = { intake: 'Intake', review: 'Review', nutrition: 'Nutrition talk' } as const;
 
-export function PlanReview({ athleteId, name, date, kind = 'review', dark = false, onPlanned }: {
-  athleteId: string; name: string; date: string; kind?: 'intake' | 'review' | 'nutrition'; dark?: boolean; onPlanned?: () => void;
+export function PlanReview({ athleteId, name, date, kind = 'review', dark = false, hideDay = false, onPlanned }: {
+  athleteId: string; name: string; date: string; kind?: 'intake' | 'review' | 'nutrition'; dark?: boolean; hideDay?: boolean; onPlanned?: () => void;
 }) {
   const [planned, setPlanned] = useState<Planned | undefined>(undefined);
   const [time, setTime] = useState('18:00');
-  const [day, setDay] = useState(date);
+  const [picked, setDay] = useState(date);
+  const day = hideDay ? date : picked;   // the page shows the date already: use that one
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [v, setV] = useState(0);
@@ -32,7 +33,7 @@ export function PlanReview({ athleteId, name, date, kind = 'review', dark = fals
     setBusy(true); setError('');
     const { error } = await supabase.from('workouts').insert({
       athlete_id: athleteId, coach_id: await userId(), title: TITLE[kind], kind: 'other', format: 'pt',
-      purpose: kind, scheduled_at: at.toISOString(), planned_minutes: kind === 'review' ? 45 : 60, source: 'coach',
+      purpose: kind, scheduled_at: at.toISOString(), planned_minutes: kind === 'review' ? 30 : 60, source: 'coach',
     });
     setBusy(false);
     if (error) return setError('It could not be planned. Try again.');
@@ -48,8 +49,8 @@ export function PlanReview({ athleteId, name, date, kind = 'review', dark = fals
   );
   return (
     <div className="flex flex-wrap items-end gap-2">
-      <label className="text-sm"><span className="mb-1 block font-semibold">Day</span>
-        <input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="field text-ink" /></label>
+      {!hideDay && <label className="text-sm"><span className="mb-1 block font-semibold">Day</span>
+        <input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="field text-ink" /></label>}
       <label className="text-sm"><span className="mb-1 block font-semibold">Time</span>
         <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="field text-ink" /></label>
       <button onClick={plan} disabled={busy} className={dark ? 'btn border border-ground/30 text-ground hover:bg-ground/10' : 'btn btn-quiet'}>{busy ? 'Planning…' : 'Plan in calendar'}</button>
