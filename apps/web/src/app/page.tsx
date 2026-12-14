@@ -53,7 +53,7 @@ export default function Home() {
         {/* the floor: who it is for, in photos */}
         <section aria-label="Personal, duo and group training" className="pb-24">
           <ul className={`${wrap} grid grid-cols-3 gap-2 sm:gap-3`}>
-            {([['personal', 'Personal training', 'A coach spotting a client on a dumbbell press', 'center'], ['duo-box', 'Duo training', 'Two people training together, one on a box jump', 'center'], ['group-class', 'Group training', 'A group class on mats in a gym', 'center']] as const).map(([n, label, alt, pos]) => (
+            {([['personal', 'Personal training', 'A coach spotting a client on a dumbbell press', 'center'], ['duo-box', 'Duo training', 'Two people training together, one on a box jump', 'center'], ['group-circuit', 'Group training', 'A group resting between rounds of a circuit in a gym', 'center 60%']] as const).map(([n, label, alt, pos]) => (
               <li key={n}>
                 <figure>
                   <div className="aspect-[4/5] overflow-hidden rounded-lg bg-raised sm:aspect-[5/6]"><Photo name={n} alt={alt} position={pos} sizes="33vw" /></div>

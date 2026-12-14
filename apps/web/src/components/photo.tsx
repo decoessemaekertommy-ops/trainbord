@@ -26,7 +26,7 @@ export function Photo({ name, alt, sizes = '(min-width: 1024px) 33vw, 100vw', cl
 export const MODE_PHOTO: Record<string, { name: PhotoName; alt: string; position?: string }> = {
   pt: { name: 'personal', alt: 'A coach spotting a client on a dumbbell press' },
   duo: { name: 'duo-box', alt: 'Two people training together, one on a box jump' },
-  groep: { name: 'group-class', alt: 'A group class on mats in a gym' },
+  groep: { name: 'group-circuit', alt: 'A group resting between rounds of a circuit in a gym', position: 'center 60%' },
   hyrox: { name: 'hyrox', alt: 'An athlete carrying a sandbag on the shoulders', position: 'center 30%' },
   spinning: { name: 'spinning', alt: 'An indoor bike in a dark spinning room', position: 'center 60%' },
 };
@@ -35,7 +35,7 @@ export const GOAL_PHOTO: Record<string, { name: PhotoName; alt: string; position
   muscle: { name: 'muscle', alt: 'An athlete pressing a kettlebell overhead from the floor' },
   running: { name: 'running', alt: 'A runner on a track at sunset' },
   hyrox: { name: 'hyrox', alt: 'An athlete carrying a sandbag on the shoulders', position: 'center 30%' },
-  fat_loss: { name: 'group-circuit', alt: 'A group resting between rounds of a circuit' },
+  fat_loss: { name: 'group-class', alt: 'A group class working on mats' },
   core_mobility: { name: 'core', alt: 'An athlete holding a plank on parallettes' },
   stretching: { name: 'stretching', alt: 'An athlete stretching the hamstrings on a terrace' },
   speed: { name: 'speed', alt: 'An athlete in mid-air during a jump' },
