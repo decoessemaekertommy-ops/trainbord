@@ -1,4 +1,5 @@
 'use client';
+import { dateLocale, useT } from '@/lib/i18n';
 // After the last set: what you did, in numbers. Sets, total weight moved, time, new records, and how it compares
 // with the last time you did this workout.
 import { Explain } from '@/components/explain';
@@ -18,6 +19,7 @@ const val = (r: Rec) => (r.metric === 'max_reps' ? `${r.value} reps` : r.metric 
 export function WorkoutSummary({ id, athleteId, title, planWorkoutId, startedAt, exercises, coach }: {
   id: string; athleteId: string; title: string; planWorkoutId: string | null; startedAt: string | null; exercises: Ex[]; coach: boolean;
 }) {
+  const tx = useT();
   const [extra, setExtra] = useState<{ ended: string | null; prs: Rec[]; last: number | null; lastAt: string | null } | null>(null);
   useEffect(() => {
     let live = true;
@@ -52,7 +54,7 @@ export function WorkoutSummary({ id, athleteId, title, planWorkoutId, startedAt,
 
   return (
     <section aria-labelledby="h-sum" className="mt-10 rounded-lg bg-ink p-5 text-ground sm:p-7">
-      <h2 id="h-sum" className="text-[clamp(26px,3vw,34px)]">{coach ? 'Session summary' : 'Session done'}</h2>
+      <h2 id="h-sum" className="text-[clamp(26px,3vw,34px)]">{coach ? tx('Session summary') : tx('Session done')}</h2>
       <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {[
           [String(done), done === 1 ? 'exercise' : 'exercises'],
@@ -63,15 +65,15 @@ export function WorkoutSummary({ id, athleteId, title, planWorkoutId, startedAt,
       </dl>
       {diff != null && extra?.lastAt && (
         <p className="mt-4 text-sm">
-          {diff > 0 ? <span className="font-semibold text-volt">{diff}% more weight moved</span> : diff < 0 ? <span>{Math.abs(diff)}% less weight moved</span> : 'Same weight moved'}
-          <span className="text-ground/70"> than last time ({new Date(extra.lastAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}).</span>
+          {diff > 0 ? <span className="font-semibold text-volt">{diff}{tx('% more weight moved')}</span> : diff < 0 ? <span>{Math.abs(diff)}{tx('% less weight moved')}</span> : tx('Same weight moved')}
+          <span className="text-ground/70"> {tx('than last time (')}{new Date(extra.lastAt).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })}).</span>
         </p>
       )}
       {prs.length > 0 && (
         <div className="mt-4">
-          <p className="font-semibold">{prs.length === 1 ? 'New record' : `${prs.length} new records`}<Explain term="pr" /></p>
+          <p className="font-semibold">{prs.length === 1 ? tx('New record') : `${prs.length} new records`}<Explain term="pr" /></p>
           <ul className="mt-1 space-y-1 text-sm">
-            {prs.map((r) => <li key={`${r.exercise_name}${r.metric}`}><span className="mr-2 rounded-sm bg-volt px-1.5 py-0.5 text-xs font-semibold text-volt-ink">PR</span>{r.exercise_name}: {val(r)} ({METRIC[r.metric] ?? r.metric})</li>)}
+            {prs.map((r) => <li key={`${r.exercise_name}${r.metric}`}><span className="mr-2 rounded-sm bg-volt px-1.5 py-0.5 text-xs font-semibold text-volt-ink">{tx('PR')}</span>{r.exercise_name}: {val(r)} ({tx(METRIC[r.metric] ?? r.metric)})</li>)}
           </ul>
         </div>
       )}

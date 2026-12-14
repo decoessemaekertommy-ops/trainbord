@@ -1,4 +1,5 @@
 'use client';
+import { dateLocale, useT } from '@/lib/i18n';
 // For athletes without a coach: their own program adapts to how last week went (session feedback), automatically.
 // Shown on the home screen while it is active: what changed, why, and an undo.
 import { describe } from '@trainbord/core/adapt';
@@ -7,9 +8,10 @@ import { type AutoResult, autoAdapt, setAdjust } from '@/lib/adapt';
 import { userId } from '@/lib/supabase';
 import { toast } from '@/lib/toast';
 
-const day = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+const day = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'short' });
 
 export function AutoAdapt({ athleteId }: { athleteId: string }) {
+  const tx = useT();
   const [r, setR] = useState<AutoResult>(null);
   useEffect(() => {
     let live = true;
@@ -23,11 +25,11 @@ export function AutoAdapt({ athleteId }: { athleteId: string }) {
     catch (e) { toast(e instanceof Error ? e.message : 'Not saved.', 'error'); }
   }
   return (
-    <aside className={`mt-6 rounded-lg border border-l-4 border-line bg-surface p-4 ${lighter ? 'border-l-lane' : 'border-l-turf'}`} aria-label="Your program was adapted">
-      <p className="font-semibold">{lighter ? 'We made your program lighter this week' : 'Your program goes up a step this week'}</p>
-      <p className="mt-1 text-sm">Because {r.why}: {describe(r.adjust)}. Until {day(r.adjust.until)}, in {r.title}.</p>
-      {r.adjust.swaps.length > 0 && <p className="mt-1 text-sm text-muted">Pain that stays or gets worse: stop and see a doctor or physio.</p>}
-      <button type="button" onClick={undo} className="mt-2 text-sm font-semibold underline underline-offset-4">Undo, keep the program as written</button>
+    <aside className={`mt-6 rounded-lg border border-l-4 border-line bg-surface p-4 ${lighter ? 'border-l-lane' : 'border-l-turf'}`} aria-label={tx('Your program was adapted')}>
+      <p className="font-semibold">{lighter ? tx('We made your program lighter this week') : tx('Your program goes up a step this week')}</p>
+      <p className="mt-1 text-sm">{tx('Because')}{' '}{tx(r.why)}: {describe(r.adjust)}{tx('. Until')}{' '}{day(r.adjust.until)}{tx(', in')}{' '}{tx(r.title)}.</p>
+      {r.adjust.swaps.length > 0 && <p className="mt-1 text-sm text-muted">{tx('Pain that stays or gets worse: stop and see a doctor or physio.')}</p>}
+      <button type="button" onClick={undo} className="mt-2 text-sm font-semibold underline underline-offset-4">{tx('Undo, keep the program as written')}</button>
     </aside>
   );
 }

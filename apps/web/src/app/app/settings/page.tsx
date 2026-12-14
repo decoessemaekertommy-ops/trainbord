@@ -1,4 +1,5 @@
 'use client';
+import { dateLocale, useT } from '@/lib/i18n';
 import { MyCompanies } from '@/components/my-companies';
 import { CompanySwitcher } from '@/components/company-switcher';
 import { useCompanies } from '@/lib/company';
@@ -17,46 +18,53 @@ import { useRole } from '@/lib/role';
 import { SPORT_COLUMNS, type SportProfile } from '@/lib/sport';
 import { supabase, userId } from '@/lib/supabase';
 import { SubmitButton } from '@/components/submit-button';
+import { LanguagePicker } from '@/components/language-picker';
 import { friendly } from '@/lib/errors';
 
 type Profile = { first_name: string; last_name: string; phone: string; email: string };
 type Business = { business: string; city: string; vat: string; onboarded_at: string | null };
 
 export default function SettingsPage() {
+  const tx = useT();
   const coach = useRole() === 'coach';
   return (
     <>
-      <title>Settings · Trainbord</title>
-      <h1 className="text-[clamp(40px,5vw,56px)]">Settings</h1>
-      <nav aria-label="On this page" className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-        <a href="#profile" className="underline-offset-4 hover:underline">Profile</a>
-        {coach && <a href="#material" className="underline-offset-4 hover:underline">Material</a>}
-        {!coach && <a href="#gyms" className="underline-offset-4 hover:underline">Gyms &amp; coaches</a>}
-        {!coach && <a href="#sport" className="underline-offset-4 hover:underline">Sport profile</a>}
-        {!coach && <a href="#health" className="underline-offset-4 hover:underline">Watch &amp; health</a>}
-        {!coach && <a href="#reminders" className="underline-offset-4 hover:underline">Reminders</a>}
-        <a href="#account" className="underline-offset-4 hover:underline">Account</a>
-        <a href="#data" className="underline-offset-4 hover:underline">Your data</a>
+      <title>{tx('Settings · Trainbord')}</title>
+      <h1 className="text-[clamp(40px,5vw,56px)]">{tx('Settings')}</h1>
+      <nav aria-label={tx('On this page')} className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+        <a href="#language" className="underline-offset-4 hover:underline">{tx('Language')}</a>
+        <a href="#profile" className="underline-offset-4 hover:underline">{tx('Profile')}</a>
+        {coach && <a href="#material" className="underline-offset-4 hover:underline">{tx('Material')}</a>}
+        {!coach && <a href="#gyms" className="underline-offset-4 hover:underline">{tx('Gyms & coaches')}</a>}
+        {!coach && <a href="#sport" className="underline-offset-4 hover:underline">{tx('Sport profile')}</a>}
+        {!coach && <a href="#health" className="underline-offset-4 hover:underline">{tx('Watch & health')}</a>}
+        {!coach && <a href="#reminders" className="underline-offset-4 hover:underline">{tx('Reminders')}</a>}
+        <a href="#account" className="underline-offset-4 hover:underline">{tx('Account')}</a>
+        <a href="#data" className="underline-offset-4 hover:underline">{tx('Your data')}</a>
+        <Link href={coach ? '/app/start?for=coach' : '/app/start'} className="underline-offset-4 hover:underline">{tx('How Trainbord works')}</Link>
       </nav>
       <div className="mt-8 space-y-12">
+        <Section id="language" title={tx('Language')} intro={tx('The language of the app on this device and in your account.')}>
+          <LanguagePicker />
+        </Section>
         <AppearanceSection />
         <WorkSection />
         <ParentSection />
         <ProfileSection coach={coach} />
         {coach && <MaterialSection />}
         {!coach && (
-          <Section id="gyms" title="Gyms & coaches" intro="One account for every gym or coach you train with.">
+          <Section id="gyms" title={tx('Gyms & coaches')} intro={tx("One account for every gym or coach you train with.")}>
             <MyCompanies />
           </Section>
         )}
         {!coach && <SportSection />}
         {!coach && (
-          <Section id="health" title="Watch & health" intro="Your watch and phone data, straight into Trainbord.">
+          <Section id="health" title={tx('Watch & health')} intro={tx("Your watch and phone data, straight into Trainbord.")}>
             <HealthConnect />
           </Section>
         )}
         {!coach && (
-          <Section id="reminders" title="Reminders" intro="A notification for your weekly check-in and on days you have a session planned.">
+          <Section id="reminders" title={tx('Reminders')} intro={tx("A notification for your weekly check-in and on days you have a session planned.")}>
             <Reminders />
           </Section>
         )}
@@ -69,14 +77,15 @@ export default function SettingsPage() {
 
 /** Light, dark or the device's setting; kept on this device and applied before the page shows (no flash). */
 function AppearanceSection() {
+  const tx = useT();
   // the app pages render only in the browser (after sign-in), so reading the choice here is safe
   const [t, setT] = useState<ThemeChoice>(() => (typeof window === 'undefined' ? 'light' : readTheme()));
   return (
-    <Section id="appearance" title="Appearance" intro="How Trainbord looks on this device.">
-      <div role="radiogroup" aria-label="Theme" className="grid max-w-md grid-cols-3 gap-2">
+    <Section id="appearance" title={tx('Appearance')} intro={tx("How Trainbord looks on this device.")}>
+      <div role="radiogroup" aria-label={tx('Theme')} className="grid max-w-md grid-cols-3 gap-2">
         {([['light', 'Light'], ['dark', 'Dark'], ['system', 'Same as device']] as const).map(([v, l]) => (
           <label key={v} className="flex min-h-12 cursor-pointer items-center justify-center rounded-md border border-line bg-surface px-2 text-center text-sm font-semibold has-checked:border-ink has-checked:bg-raised has-focus-visible:ring-2 has-focus-visible:ring-ink">
-            <input type="radio" name="theme" value={v} checked={t === v} onChange={() => { setT(v); setTheme(v); }} className="sr-only" />{l}
+            <input type="radio" name="theme" value={v} checked={t === v} onChange={() => { setT(v); setTheme(v); }} className="sr-only" />{tx(l)}
           </label>
         ))}
       </div>
@@ -86,16 +95,17 @@ function AppearanceSection() {
 
 /** Under 18: who agreed, and a link to ask a parent. */
 function ParentSection() {
+  const tx = useT();
   const [g, setG] = useState<GuardianStatus | null>(null);
   const [v, setV] = useState(0);
   useEffect(() => { let live = true; guardianStatus().then((x) => { if (live) setG(x); }); return () => { live = false; }; }, [v]);
   if (!g?.minor) return null;
   const c = g.consent;
   return (
-    <Section id="parent" title="Your parent's agreement" intro="Under 18, a parent or guardian has to agree before Trainbord keeps your health data.">
+    <Section id="parent" title={tx('Your parent\'s agreement')} intro={tx("Under 18, a parent or guardian has to agree before Trainbord keeps your health data.")}>
       {c ? (
-        <p className="mb-4">{c.guardian_name} ({c.relation === 'parent' ? 'parent' : 'guardian'}) agreed on {new Date(c.granted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}, {c.health ? 'with health data' : 'without health data'}.</p>
-      ) : <p className="mb-4">No parent has agreed yet. Until then, sleep, recovery and other health data are not kept.</p>}
+        <p className="mb-4">{c.guardian_name} ({c.relation === 'parent' ? 'parent' : 'guardian'}) agreed on {new Date(c.granted_at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' })}, {c.health ? tx('with health data') : tx('without health data')}.</p>
+      ) : <p className="mb-4">{tx('No parent has agreed yet. Until then, sleep, recovery and other health data are not kept.')}</p>}
       {(!c || !c.health) && <ParentLink status={g} onCheck={() => setV((x) => x + 1)} />}
     </Section>
   );
@@ -103,14 +113,15 @@ function ParentSection() {
 
 /** For coaches: where they work and how they see the app (on a phone this is the only place to switch). */
 function WorkSection() {
+  const tx = useT();
   const { list, platformAdmin } = useCompanies();
   if (!list?.some((c) => c.is_coach)) return null;
   return (
-    <Section id="work" title="Where you work" intro="Pick the company you work in now, or switch to your own training.">
+    <Section id="work" title={tx('Where you work')} intro={tx("Pick the company you work in now, or switch to your own training.")}>
       <div className="max-w-sm"><CompanySwitcher /></div>
       <p className="mt-4 flex flex-wrap gap-x-5 text-sm">
-        <Link href="/app/team" className="font-semibold underline underline-offset-4">Team and clients</Link>
-        {platformAdmin && <Link href="/app/admin" className="font-semibold underline underline-offset-4">Platform</Link>}
+        <Link href="/app/team" className="font-semibold underline underline-offset-4">{tx('Team and clients')}</Link>
+        {platformAdmin && <Link href="/app/admin" className="font-semibold underline underline-offset-4">{tx('Platform')}</Link>}
       </p>
     </Section>
   );
@@ -136,6 +147,7 @@ function Field({ label, ...input }: { label: string } & React.InputHTMLAttribute
 }
 
 function ProfileSection({ coach }: { coach: boolean }) {
+  const tx = useT();
   const [p, setP] = useState<Profile | null>(null);
   const [b, setB] = useState<Business | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
@@ -175,23 +187,23 @@ function ProfileSection({ coach }: { coach: boolean }) {
   }
 
   return (
-    <Section id="profile" title="Profile" intro={coach ? 'Your name and contact details. Athletes see your name in their app.' : 'Your name and phone number. Your coach sees these.'}>
-      {!p ? <p className="text-muted">Loading…</p> : (
+    <Section id="profile" title={tx('Profile')} intro={coach ? tx('Your name and contact details. Athletes see your name in their app.') : tx('Your name and phone number. Your coach sees these.')}>
+      {!p ? <p className="text-muted">{tx('Loading…')}</p> : (
         <form action={save} className="grid max-w-[640px] gap-4 sm:grid-cols-2">
-          <Field label="First name" name="first_name" defaultValue={p.first_name} autoComplete="given-name" maxLength={60} required />
-          <Field label="Last name" name="last_name" defaultValue={p.last_name} autoComplete="family-name" maxLength={60} />
-          <Field label="Phone" name="phone" type="tel" defaultValue={p.phone} autoComplete="tel" maxLength={30} />
-          <Field label="E-mail address" value={p.email} readOnly disabled />
+          <Field label={tx("First name")} name="first_name" defaultValue={p.first_name} autoComplete="given-name" maxLength={60} required />
+          <Field label={tx("Last name")} name="last_name" defaultValue={p.last_name} autoComplete="family-name" maxLength={60} />
+          <Field label={tx("Phone")} name="phone" type="tel" defaultValue={p.phone} autoComplete="tel" maxLength={30} />
+          <Field label={tx("E-mail address")} value={p.email} readOnly disabled />
           {coach && b && (
             <>
-              <Field label="Business name" name="business" defaultValue={b.business} autoComplete="organization" maxLength={100} />
-              <Field label="City" name="city" defaultValue={b.city} autoComplete="address-level2" maxLength={60} />
-              <Field label="Company number" name="vat" defaultValue={b.vat} placeholder="BE0123.456.789" maxLength={20} />
+              <Field label={tx("Business name")} name="business" defaultValue={b.business} autoComplete="organization" maxLength={100} />
+              <Field label={tx("City")} name="city" defaultValue={b.city} autoComplete="address-level2" maxLength={60} />
+              <Field label={tx("Company number")} name="vat" defaultValue={b.vat} placeholder={tx('BE0123.456.789')} maxLength={20} />
             </>
           )}
           <div className="flex items-center gap-4 sm:col-span-2">
-            <SubmitButton className="btn btn-primary">Save profile</SubmitButton>
-            {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{msg.t}</p>}
+            <SubmitButton className="btn btn-primary">{tx('Save profile')}</SubmitButton>
+            {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{tx(msg.t)}</p>}
           </div>
         </form>
       )}
@@ -200,6 +212,7 @@ function ProfileSection({ coach }: { coach: boolean }) {
 }
 
 function MaterialSection() {
+  const tx = useT();
   const [mats, setMats] = useState<Record<string, number> | null>(null);
   const [weights, setWeights] = useState<Record<string, string>>({});
   const [base, setBase] = useState<{ first_name: string; last_name: string; onboarded_at: string | null } | null>(null);
@@ -244,8 +257,8 @@ function MaterialSection() {
 
   const n = mats ? Object.keys(mats).length : 0;
   return (
-    <Section id="material" title="Material" intro="What you have and how many. Personal, duo and group training start from this list; per training you can still change it.">
-      {!mats ? <p className="text-muted">Loading…</p> : (
+    <Section id="material" title={tx('Material')} intro={tx("What you have and how many. Personal, duo and group training start from this list; per training you can still change it.")}>
+      {!mats ? <p className="text-muted">{tx('Loading…')}</p> : (
         <>
           <div className="space-y-6">
             {MATERIAL_GROUPS.map((g) => (
@@ -268,7 +281,7 @@ function MaterialSection() {
                         </div>
                         {on && wc && (
                           <label className="mt-2 block">
-                            <span className="mb-1 block text-xs text-muted">{wc.l}</span>
+                            <span className="mb-1 block text-xs text-muted">{tx(wc.l)}</span>
                             <input value={weights[m.k] ?? ''} placeholder={wc.d} maxLength={300}
                               onChange={(e) => setWeights((x) => ({ ...x, [m.k]: e.target.value }))} className="field min-h-9 text-sm" />
                           </label>
@@ -281,9 +294,9 @@ function MaterialSection() {
             ))}
           </div>
           <div className="sticky bottom-0 -mx-5 -mb-5 mt-6 flex flex-wrap items-center gap-4 border-t border-line bg-surface px-5 py-4">
-            <button onClick={save} disabled={pending} className="btn btn-primary">{pending ? 'Saving…' : 'Save material'}</button>
-            <p className="text-sm text-muted">{n ? `${n} kinds of material ticked.` : 'Nothing ticked: trainings use no material.'}</p>
-            {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{msg.t}</p>}
+            <button onClick={save} disabled={pending} className="btn btn-primary">{pending ? 'Saving…' : tx('Save material')}</button>
+            <p className="text-sm text-muted">{n ? `${n} kinds of material ticked.` : tx('Nothing ticked: trainings use no material.')}</p>
+            {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{tx(msg.t)}</p>}
           </div>
         </>
       )}
@@ -292,6 +305,7 @@ function MaterialSection() {
 }
 
 function AccountSection() {
+  const tx = useT();
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   async function password(f: FormData) {
     const pw = String(f.get('password') ?? '');
@@ -300,20 +314,21 @@ function AccountSection() {
     setMsg(error ? { ok: false, t: error.code === 'weak_password' ? 'This password is too easy to guess. Choose another.' : error.code === 'same_password' ? 'That is already your password.' : 'The password could not be changed. Sign in again and retry.' } : { ok: true, t: 'Password changed' });
   }
   return (
-    <Section id="account" title="Account">
+    <Section id="account" title={tx('Account')}>
       <form action={password} className="flex max-w-[640px] flex-wrap items-end gap-3">
-        <div className="min-w-[240px] flex-1"><Field label="New password" name="password" type="password" autoComplete="new-password" minLength={10} required /></div>
-        <SubmitButton className="btn btn-quiet">Change password</SubmitButton>
+        <div className="min-w-[240px] flex-1"><Field label={tx("New password")} name="password" type="password" autoComplete="new-password" minLength={10} required /></div>
+        <SubmitButton className="btn btn-quiet">{tx('Change password')}</SubmitButton>
       </form>
-      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`mt-3 text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{msg.t}</p>}
+      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`mt-3 text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{tx(msg.t)}</p>}
       <div className="mt-6 border-t border-line pt-5">
-        <button onClick={() => supabase.auth.signOut()} className="btn btn-quiet">Sign out</button>
+        <button onClick={() => supabase.auth.signOut()} className="btn btn-quiet">{tx('Sign out')}</button>
       </div>
     </Section>
   );
 }
 
 function SportSection() {
+  const tx = useT();
   const [d, setD] = useState<{ id: string; p: SportProfile } | null>(null);
   useEffect(() => {
     let live = true;
@@ -324,14 +339,15 @@ function SportSection() {
     return () => { live = false; };
   }, []);
   return (
-    <Section id="sport" title="Sport profile" intro="What you train for and what fits your week. Your coach uses this to plan your training.">
-      {!d ? <p className="text-muted">Loading…</p> : <SportProfileForm athleteId={d.id} initial={d.p} />}
+    <Section id="sport" title={tx('Sport profile')} intro={tx("What you train for and what fits your week. Your coach uses this to plan your training.")}>
+      {!d ? <p className="text-muted">{tx('Loading…')}</p> : <SportProfileForm athleteId={d.id} initial={d.p} />}
     </Section>
   );
 }
 
 /** Your data: download everything (right of access) and delete the account with all of it (right to erasure). */
 function DataSection({ coach }: { coach: boolean }) {
+  const tx = useT();
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -349,24 +365,24 @@ function DataSection({ coach }: { coach: boolean }) {
   }
 
   return (
-    <Section id="data" title="Your data" intro="What Trainbord keeps about you, and how to take it with you or remove it. See the privacy statement for the details.">
+    <Section id="data" title={tx('Your data')} intro={tx("What Trainbord keeps about you, and how to take it with you or remove it. See the privacy statement for the details.")}>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-lg border border-line bg-surface p-5">
-          <p className="font-semibold">Download all your data</p>
-          <p className="mt-1 text-sm text-muted">One file (JSON) with your account, profile, sessions, check-ins, recovery, nutrition, messages and bookings{coach ? ', and the programs, classes and sessions you made' : ''}.</p>
-          <button onClick={download} disabled={!!busy} className="btn btn-quiet mt-4">{busy === 'download' ? 'Collecting…' : 'Download my data'}</button>
+          <p className="font-semibold">{tx('Download all your data')}</p>
+          <p className="mt-1 text-sm text-muted">{tx('One file (JSON) with your account, profile, sessions, check-ins, recovery, nutrition, messages and bookings')}{coach ? tx(', and the programs, classes and sessions you made') : ''}.</p>
+          <button onClick={download} disabled={!!busy} className="btn btn-quiet mt-4">{busy === 'download' ? 'Collecting…' : tx('Download my data')}</button>
         </div>
         <div className="rounded-lg border border-danger/40 bg-surface p-5">
-          <p className="font-semibold">Delete my account</p>
-          <p className="mt-1 text-sm text-muted">Your account and everything in it are removed for good, at once. This also withdraws your consent for your health data.{coach ? ' Your athletes keep their own accounts, but lose your programs and sessions.' : ''} This cannot be undone.</p>
-          <label className="mt-4 block text-sm">Type <b>DELETE</b> to confirm
+          <p className="font-semibold">{tx('Delete my account')}</p>
+          <p className="mt-1 text-sm text-muted">{tx('Your account and everything in it are removed for good, at once. This also withdraws your consent for your health data.')}{coach ? tx(' Your athletes keep their own accounts, but lose your programs and sessions.') : ''} {tx('This cannot be undone.')}</p>
+          <label className="mt-4 block text-sm">{tx('Type')}{' '}<b>{tx('DELETE')}</b> {tx('to confirm')}
             <input value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" className="field mt-1" />
           </label>
-          <button onClick={remove} disabled={confirm !== 'DELETE' || !!busy} className="btn mt-3 bg-danger text-white hover:brightness-110">{busy === 'delete' ? 'Deleting…' : 'Delete my account for good'}</button>
+          <button onClick={remove} disabled={confirm !== 'DELETE' || !!busy} className="btn mt-3 bg-danger text-white hover:brightness-110">{busy === 'delete' ? 'Deleting…' : tx('Delete my account for good')}</button>
         </div>
       </div>
       {msg && <p role="alert" className="mt-3 text-sm text-danger">{msg}</p>}
-      <Link href="/privacy" className="mt-4 inline-block text-sm underline underline-offset-4">Privacy statement</Link>
+      <Link href="/privacy" className="mt-4 inline-block text-sm underline underline-offset-4">{tx('Privacy statement')}</Link>
     </Section>
   );
 }

@@ -1,0 +1,65 @@
+'use client';
+// Language of the app: English, Dutch or French. Texts are written in English in the code and looked up in
+// the Dutch and French lists; a text that is not translated yet shows in English rather than breaking.
+// The choice is kept on this device and in the profile (profiles.locale), so it follows the person to a new phone.
+import { useSyncExternalStore } from 'react';
+import { NL } from './nl';
+import { FR } from './fr';
+
+export type Lang = 'en' | 'nl' | 'fr';
+export const LANGS: { v: Lang; l: string }[] = [{ v: 'nl', l: 'Nederlands' }, { v: 'en', l: 'English' }, { v: 'fr', l: 'Français' }];
+const KEY = 'tb-lang';
+const DICT: Record<Lang, Record<string, string>> = { en: {}, nl: NL, fr: FR };
+
+function fromDevice(): Lang {
+  try { const n = navigator.language.slice(0, 2).toLowerCase(); return n === 'fr' ? 'fr' : n === 'en' ? 'en' : 'nl'; } catch { return 'nl'; }
+}
+function stored(): Lang | null {
+  try { const v = localStorage.getItem(KEY); return v === 'en' || v === 'nl' || v === 'fr' ? v : null; } catch { return null; }
+}
+
+let current: Lang = typeof window === 'undefined' ? 'en' : (stored() ?? fromDevice());
+const listeners = new Set<() => void>();
+if (typeof document !== 'undefined') document.documentElement.lang = current;
+
+/** Has this person picked a language themselves (on this device)? */
+export function langChosen(): boolean { return stored() !== null; }
+
+/** Switch the language now; `remember` keeps it on this device. */
+export function setLang(l: Lang, remember = true) {
+  if (remember) { try { localStorage.setItem(KEY, l); } catch { /* blocked: this visit only */ } }
+  if (l === current) return;
+  current = l;
+  if (typeof document !== 'undefined') document.documentElement.lang = l;
+  for (const f of listeners) f();
+}
+export function getLang(): Lang { return current; }
+
+/** Use the language in the profile when nothing was chosen on this device (a new phone). */
+export function adoptProfileLang(locale: string | null | undefined) {
+  if (stored() || (locale !== 'nl' && locale !== 'fr' && locale !== 'en')) return;
+  if (locale === 'en' && fromDevice() !== 'en') return;   // 'en' is the default of every profile: not a choice
+  setLang(locale);
+}
+
+const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
+export function useLang(): Lang { return useSyncExternalStore(subscribe, getLang, () => 'en'); }
+
+/** Translate one text, filling in {name} placeholders. */
+export function translate(lang: Lang, s: string, vars?: Record<string, string | number>): string {
+  let out = DICT[lang][s] ?? s;
+  if (vars) for (const [k, v] of Object.entries(vars)) out = out.split(`{${k}}`).join(String(v));
+  return out;
+}
+/** Outside components (helpers, error texts): the current language. */
+export function t(s: string, vars?: Record<string, string | number>): string { return translate(current, s, vars); }
+
+/** In a component: re-renders when the language changes. */
+export function useT(): (s: string, vars?: Record<string, string | number>) => string {
+  const lang = useLang();
+  return (s, vars) => translate(lang, s, vars);
+}
+
+/** The locale for dates and numbers in the chosen language. */
+export function dateLocale(lang: Lang = current): string { return lang === 'nl' ? 'nl-BE' : lang === 'fr' ? 'fr-BE' : 'en-GB'; }
+export function useDateLocale(): string { return dateLocale(useLang()); }

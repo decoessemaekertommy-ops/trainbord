@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 // The left navigation on tablets and computers. Grouped, one line icon per item (lucide, 18 px), the label next to it.
 // From 1024 px the labels show; between 768 and 1024 px it folds into a rail of icons with a tooltip per item.
 // Phones use the tab bar at the bottom (TabBar in nav.tsx). Routes are the same as before; only the order and grouping changed.
@@ -21,6 +22,7 @@ const isActive = (path: string, href?: string) => !!href && (href === '/app' ? p
   : href === '/app/library' ? path.startsWith('/app/library') || path.startsWith('/app/programs') : path.startsWith(href));
 
 export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: Role; accountRole: Role; name: string; email: string; onSignOut: () => void }) {
+  const tx = useT();
   const path = usePathname().replace(/\/$/, '');
   const router = useRouter();
   const { platformAdmin } = useCompanies();
@@ -57,18 +59,18 @@ export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: R
 
   return (
     <div className="flex h-full flex-col">
-      <Link href="/app" aria-label="Trainbord, home" className="flex h-11 items-center max-lg:justify-center lg:px-2">
+      <Link href="/app" aria-label={tx('Trainbord, home')} className="flex h-11 items-center max-lg:justify-center lg:px-2">
         <span className="lg:hidden"><Logo size={28} word={false} /></span>
         <span className="max-lg:hidden"><Logo size={28} /></span>
       </Link>
 
-      <nav aria-label="App" className="mt-6 flex-1 lg:overflow-y-auto lg:overflow-x-hidden lg:[scrollbar-width:none]">
+      <nav aria-label={tx('App')} className="mt-6 flex-1 lg:overflow-y-auto lg:overflow-x-hidden lg:[scrollbar-width:none]">
         {groups.map((g, gi) => (
-          <div key={g.label} className={gi ? 'mt-5' : ''}>
-            <p className="mb-1.5 px-3 text-[11px] font-medium uppercase tracking-[0.08em] text-muted/70 max-lg:sr-only">{g.label}</p>
+          <div key={tx(g.label)} className={gi ? 'mt-5' : ''}>
+            <p className="mb-1.5 px-3 text-[11px] font-medium uppercase tracking-[0.08em] text-muted/70 max-lg:sr-only">{tx(g.label)}</p>
             {gi > 0 && <span aria-hidden="true" className="mx-auto mb-3 block h-px w-6 bg-line lg:hidden" />}
             <ul className="flex flex-col gap-0.5">
-              {g.items.map((i) => <li key={i.label}><Row item={i} active={isActive(path, i.href)} count={i.count ? counts[i.count] : 0} /></li>)}
+              {g.items.map((i) => <li key={tx(i.label)}><Row item={i} active={isActive(path, i.href)} count={i.count ? counts[i.count] : 0} /></li>)}
             </ul>
           </div>
         ))}
@@ -79,7 +81,7 @@ export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: R
         {/* on the icon rail the Coach / My training switch above is hidden; one button flips the view instead */}
         {accountRole === 'coach' && (
           <div className="lg:hidden">
-            <Row item={{ label: role === 'coach' ? 'Switch to My training' : 'Switch to Coach', icon: ArrowLeftRight, onClick: () => { setView(role === 'coach' ? 'athlete' : 'coach'); router.push('/app'); } }} active={false} count={0} />
+            <Row item={{ label: role === 'coach' ? tx('Switch to My training') : tx('Switch to Coach'), icon: ArrowLeftRight, onClick: () => { setView(role === 'coach' ? 'athlete' : 'coach'); router.push('/app'); } }} active={false} count={0} />
           </div>
         )}
         <Row item={{ label: 'Settings', icon: Settings, href: '/app/settings' }} active={isActive(path, '/app/settings')} count={0} />
@@ -91,8 +93,8 @@ export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: R
           </span>
           <button onClick={onSignOut} className="group relative grid size-10 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-ink">
             <LogOut size={18} strokeWidth={1.5} aria-hidden="true" />
-            <span className="sr-only">Sign out</span>
-            <Tip>Sign out</Tip>
+            <span className="sr-only">{tx('Sign out')}</span>
+            <Tip>{tx('Sign out')}</Tip>
           </button>
         </div>
       </div>
@@ -102,19 +104,20 @@ export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: R
 
 /** One navigation row: icon in a fixed column, label beside it; on the rail only the icon, with a tooltip. */
 function Row({ item, active, count }: { item: Item; active: boolean; count: number }) {
+  const tx = useT();
   const Icon = item.icon;
   const cls = `group relative flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-[15px] transition-colors max-lg:justify-center max-lg:px-0
     ${active ? 'bg-raised text-ink before:absolute before:inset-y-2.5 before:left-0 before:w-px before:bg-gold' : 'text-muted hover:bg-raised/60 hover:text-ink'}`;
   const inner = (
     <>
       <Icon size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
-      <span className="truncate max-lg:sr-only">{item.label}</span>
+      <span className="truncate max-lg:sr-only">{tx(item.label)}</span>
       {count > 0 && (
         <span aria-label={`${count} new`} className="ml-auto min-w-5 rounded-full bg-danger px-1.5 text-center text-[11px] font-semibold leading-5 text-white tabular-nums max-lg:absolute max-lg:right-2 max-lg:top-1 max-lg:ml-0 max-lg:min-w-4 max-lg:px-1 max-lg:leading-4">
           {count > 99 ? '99+' : count}
         </span>
       )}
-      <Tip>{item.label}</Tip>
+      <Tip>{tx(item.label)}</Tip>
     </>
   );
   return item.href

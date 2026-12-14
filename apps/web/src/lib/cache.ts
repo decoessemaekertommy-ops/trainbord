@@ -12,6 +12,8 @@ function storage(): Storage | null { try { return window.sessionStorage; } catch
 
 export function clearCache() {
   mem.clear(); uid = null;
+  // the copies kept for use without signal belong to the person who signed out
+  try { for (const k of Object.keys(window.localStorage)) if (/^tb-(offline-|profile:)/.test(k)) window.localStorage.removeItem(k); } catch {}
   const s = storage();
   if (!s) return;
   for (const k of Object.keys(s)) if (k.startsWith(PREFIX)) s.removeItem(k);
@@ -42,6 +44,16 @@ export function readCache<T>(key: string): T | null {
   if (mem.has(k)) return mem.get(k) as T;
   try { const raw = storage()?.getItem(k); if (raw) { const v = JSON.parse(raw) as T; mem.set(k, v); return v; } } catch {}
   return null;
+}
+
+/** A small copy that survives closing the app (localStorage), for opening it again without signal. */
+export function readLasting<T>(key: string): T | null {
+  if (!uid) return null;
+  try { const raw = window.localStorage.getItem(`tb-${key}:${uid}`); return raw ? (JSON.parse(raw) as T) : null; } catch { return null; }
+}
+export function writeLasting<T>(key: string, value: T) {
+  if (!uid) return;
+  try { window.localStorage.setItem(`tb-${key}:${uid}`, JSON.stringify(value)); } catch {}
 }
 
 export function writeCache<T>(key: string, value: T) {

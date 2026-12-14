@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -15,6 +16,7 @@ const OFFLINE_MSG = 'No connection. Check your internet and try again.';
 const offline = (e: { status?: number; name?: string; message?: string }) => !e.status || /fetch|network/i.test(`${e.name} ${e.message}`);
 
 export function AuthForm({ invite, code }: { invite?: string; code?: string } = {}) {
+  const tx = useT();
   const join = invite ? `t=${invite}` : code ? `c=${encodeURIComponent(code)}` : '';
   const params = useSearchParams();
   const mode = params.get('mode');
@@ -58,13 +60,13 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
     if (!signup) {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setPending(false);
-      if (error?.code === 'email_not_confirmed') { setUnconfirmed(email); return setError('Confirm your e-mail address first. The link is in your inbox.'); }
+      if (error?.code === 'email_not_confirmed') { setUnconfirmed(email); return setError(tx('Confirm your e-mail address first. The link is in your inbox.')); }
       if (error) return setError(offline(error) ? OFFLINE_MSG : 'That e-mail address and password do not match.');
       return router.replace(next);
     }
     const firstName = String(form.get('first_name') ?? '').trim();
-    if (!firstName) { setPending(false); return setError('Enter your first name.'); }
-    if (password.length < 10) { setPending(false); return setError('Use a password of at least 10 characters.'); }
+    if (!firstName) { setPending(false); return setError(tx('Enter your first name.')); }
+    if (password.length < 10) { setPending(false); return setError(tx('Use a password of at least 10 characters.')); }
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -76,7 +78,7 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
     setPending(false);
     // Supabase answers a sign-up for an address that already has an account with a stand-in user and sends nothing
     if (!error && data.user && data.user.identities?.length === 0) {
-      return setError('An account with this e-mail address already exists. Sign in instead, or reset your password if you forgot it.');
+      return setError(tx('An account with this e-mail address already exists. Sign in instead, or reset your password if you forgot it.'));
     }
     if (error && offline(error)) return setError(OFFLINE_MSG);
     if (error) return setError(error.code === 'weak_password' ? 'This password is too easy to guess or appeared in a data breach. Choose another.'
@@ -91,11 +93,11 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
   if (sent) {
     return (
       <div role="status">
-        <h1 className="text-[44px]">Check your inbox</h1>
-        <p className="mt-4 text-muted">We sent a confirmation link to <span className="font-semibold text-ink">{sent}</span>. Open it on this device to finish creating your account.</p>
-        <p className="mt-6 text-sm text-muted">Nothing arrived? Check your spam folder, or send it again.</p>
+        <h1 className="text-[44px]">{tx('Check your inbox')}</h1>
+        <p className="mt-4 text-muted">{tx('We sent a confirmation link to')}{' '}<span className="font-semibold text-ink">{sent}</span>{tx('. Open it on this device to finish creating your account.')}</p>
+        <p className="mt-6 text-sm text-muted">{tx('Nothing arrived? Check your spam folder, or send it again.')}</p>
         <Resend email={sent} redirect={redirect()} />
-        <button type="button" onClick={() => setSent('')} className="mt-4 block text-sm text-muted underline underline-offset-4 hover:text-ink">Wrong address? Start again</button>
+        <button type="button" onClick={() => setSent('')} className="mt-4 block text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Wrong address? Start again')}</button>
       </div>
     );
   }
@@ -104,44 +106,44 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
     <>
       {!join && <RoleTabs role={role} signup={signup} keep={keep} />}
       <h1 className="text-[44px]">
-        {join ? (signup ? 'Create your account' : 'Sign in to accept')
-          : role === 'athlete' ? (signup ? 'Create an athlete account' : 'Sign in as athlete')
-          : signup ? 'Create a trainer account' : 'Sign in as trainer'}
+        {join ? (signup ? tx('Create your account') : tx('Sign in to accept'))
+          : role === 'athlete' ? (signup ? tx('Create an athlete account') : tx('Sign in as athlete'))
+          : signup ? tx('Create a trainer account') : tx('Sign in as trainer')}
       </h1>
       {!join && (
         <p className="mt-3 text-muted">
           {role === 'athlete'
-            ? signup ? 'Train on your own with a ready-made program, week 1 free. Got an invite link from your trainer? Open that link instead: it connects you straight away.' : 'See your sessions, log your weights and follow your program.'
-            : signup ? 'Plan sessions, build programs and follow your clients.' : 'Plan sessions, build programs and follow your clients.'}
+            ? signup ? tx('Train on your own with a ready-made program, week 1 free. Got an invite link from your trainer? Open that link instead: it connects you straight away.') : tx('See your sessions, log your weights and follow your program.')
+            : signup ? tx('Plan sessions, build programs and follow your clients.') : tx('Plan sessions, build programs and follow your clients.')}
         </p>
       )}
       {!join && role === 'athlete' && (
-        <p className="mt-2 text-sm"><Link href="/join" className="underline underline-offset-4">Got a code from your coach or gym? Enter it here</Link></p>
+        <p className="mt-2 text-sm"><Link href="/join" className="underline underline-offset-4">{tx('Got a code from your coach or gym? Enter it here')}</Link></p>
       )}
       <form action={submit} className="mt-8 space-y-5">
         {signup && (
           <>
-            <Field label="First name" name="first_name" autoComplete="given-name" />
+            <Field label={tx("First name")} name="first_name" autoComplete="given-name" />
           </>
         )}
-        <Field label="E-mail address" name="email" type="email" autoComplete="email" />
-        <Field label="Password" name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 10 : undefined} />
+        <Field label={tx("E-mail address")} name="email" type="email" autoComplete="email" />
+        <Field label={tx("Password")} name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 10 : undefined} />
         {!signup && (
           <button type="button" onClick={() => { setForgot(true); setError(''); }} className="-mt-2 text-sm text-muted underline underline-offset-4 hover:text-ink">
-            Forgot your password?
+            {tx('Forgot your password?')}
           </button>
         )}
-        {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
+        {error && <p role="alert" className="text-sm font-medium text-danger">{tx(error)}</p>}
         {unconfirmed && <Resend email={unconfirmed} redirect={redirect()} />}
         <SubmitButton className="btn btn-primary w-full" busy={pending}>
-          {pending ? 'One moment…' : signup ? 'Create account' : 'Sign in'}
+          {pending ? tx('One moment…') : signup ? tx('Create account') : tx('Sign in')}
         </SubmitButton>
-        {signup && <p className="text-xs text-muted">After signing up we ask your consent for your data. Read the <Link href="/privacy" target="_blank" className="underline">privacy statement</Link>.</p>}
+        {signup && <p className="text-xs text-muted">{tx('After signing up we ask your consent for your data. Read the')}{' '}<Link href="/privacy" target="_blank" className="underline">{tx('privacy statement')}</Link>.</p>}
       </form>
       <p className="mt-6 text-sm text-muted">
-        {signup ? 'Already have an account? ' : 'New to Trainbord? '}
+        {signup ? tx('Already have an account? ') : tx('New to Trainbord? ')}
         <Link className="font-semibold text-ink underline underline-offset-4" href={toggle}>
-          {signup ? 'Sign in' : 'Create an account'}
+          {signup ? tx('Sign in') : tx('Create an account')}
         </Link>
       </p>
     </>
@@ -159,6 +161,7 @@ function Field({ label, ...input }: { label: string } & React.InputHTMLAttribute
 
 /** Sends the sign-up confirmation link again. Supabase allows one mail per address per minute, so the button waits. */
 function Resend({ email, redirect }: { email: string; redirect: string }) {
+  const tx = useT();
   const [wait, setWait] = useState(0);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   useEffect(() => {
@@ -179,15 +182,16 @@ function Resend({ email, redirect }: { email: string; redirect: string }) {
   return (
     <div className="mt-3">
       <button type="button" onClick={send} disabled={wait > 0} className="btn btn-quiet w-full">
-        {wait > 0 ? `Send again in ${wait} s` : 'Send the confirmation e-mail again'}
+        {wait > 0 ? `Send again in ${wait} s` : tx('Send the confirmation e-mail again')}
       </button>
-      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`mt-2 text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{msg.t}</p>}
+      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`mt-2 text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{tx(msg.t)}</p>}
     </div>
   );
 }
 
 /** Sends a password-reset link. The answer is the same whether or not the address has an account. */
 function Forgot({ onBack }: { onBack: () => void }) {
+  const tx = useT();
   const [sent, setSent] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
@@ -196,42 +200,43 @@ function Forgot({ onBack }: { onBack: () => void }) {
     setPending(true); setError('');
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}${basePath}/reset/` });
     setPending(false);
-    if (error && (error.code === 'over_email_send_rate_limit' || error.status === 429)) return setError('Too many e-mails in a short time. Wait a minute and try again.');
-    if (error) return setError('The e-mail could not be sent. Check the address and try again.');
+    if (error && (error.code === 'over_email_send_rate_limit' || error.status === 429)) return setError(tx('Too many e-mails in a short time. Wait a minute and try again.'));
+    if (error) return setError(tx('The e-mail could not be sent. Check the address and try again.'));
     setSent(email);
   }
   if (sent) return (
     <div role="status">
-      <h1 className="text-[44px]">Check your inbox</h1>
-      <p className="mt-4 text-muted">If <span className="font-semibold text-ink">{sent}</span> has a Trainbord account, a link to choose a new password is on its way. Open it on this device.</p>
-      <button type="button" onClick={onBack} className="btn btn-quiet mt-8 w-full">Back to sign in</button>
+      <h1 className="text-[44px]">{tx('Check your inbox')}</h1>
+      <p className="mt-4 text-muted">{tx('If')}{' '}<span className="font-semibold text-ink">{sent}</span> {tx('has a Trainbord account, a link to choose a new password is on its way. Open it on this device.')}</p>
+      <button type="button" onClick={onBack} className="btn btn-quiet mt-8 w-full">{tx('Back to sign in')}</button>
     </div>
   );
   return (
     <>
-      <h1 className="text-[44px]">Reset your password</h1>
-      <p className="mt-4 text-muted">Enter the e-mail address of your account. We send you a link to choose a new password.</p>
+      <h1 className="text-[44px]">{tx('Reset your password')}</h1>
+      <p className="mt-4 text-muted">{tx('Enter the e-mail address of your account. We send you a link to choose a new password.')}</p>
       <form action={send} className="mt-8 space-y-5">
-        <Field label="E-mail address" name="email" type="email" autoComplete="email" />
-        {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
-        <SubmitButton className="btn btn-primary w-full" busy={pending}>{pending ? 'Sending…' : 'Send reset link'}</SubmitButton>
+        <Field label={tx("E-mail address")} name="email" type="email" autoComplete="email" />
+        {error && <p role="alert" className="text-sm font-medium text-danger">{tx(error)}</p>}
+        <SubmitButton className="btn btn-primary w-full" busy={pending}>{pending ? 'Sending…' : tx('Send reset link')}</SubmitButton>
       </form>
-      <button type="button" onClick={onBack} className="mt-6 text-sm text-muted underline underline-offset-4 hover:text-ink">Back to sign in</button>
+      <button type="button" onClick={onBack} className="mt-6 text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Back to sign in')}</button>
     </>
   );
 }
 
 /** Athlete or trainer: the first choice on the sign-in page, kept in the URL so links and reloads keep it. */
 function RoleTabs({ role, signup, keep }: { role: 'athlete' | 'coach'; signup: boolean; keep: string }) {
+  const tx = useT();
   const tabs = [['athlete', 'Athlete'], ['coach', 'Trainer']] as const;
   return (
-    <nav aria-label="I am" className="mb-8 grid grid-cols-2 gap-1 rounded-lg border border-line bg-raised p-1">
+    <nav aria-label={tx('I am')} className="mb-8 grid grid-cols-2 gap-1 rounded-lg border border-line bg-raised p-1">
       {tabs.map(([v, l]) => (
         <Link key={v} href={`/login?${signup ? 'mode=signup&' : ''}as=${v === 'athlete' ? 'athlete' : 'trainer'}${keep}`} replace
           aria-current={role === v ? 'page' : undefined}
           className={`flex min-h-12 items-center justify-center rounded-md text-base font-semibold transition-colors ${
             role === v ? 'bg-ember text-surface shadow-sm' : 'text-muted hover:text-ink'}`}>
-          {l}
+          {tx(l)}
         </Link>
       ))}
     </nav>

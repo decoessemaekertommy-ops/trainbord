@@ -1,0 +1,126 @@
+'use client';
+// "How Trainbord works": a short guide for athletes and for coaches, step by step. Opening it ticks the
+// matching step on the home screen. Kept short on purpose: one idea per step, the button that does it named.
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { markGuideRead } from '@/components/getting-started';
+import { useT } from '@/lib/i18n';
+import { useRole } from '@/lib/role';
+
+type Part = { id: string; title: string; steps: string[]; link?: { href: string; label: string } };
+
+const ATHLETE: Part[] = [
+  { id: 'setup', title: 'Set up in 3 minutes', link: { href: '/app/intake', label: 'Start the intake' }, steps: [
+    'Choose your language in Settings: Nederlands, English or Français.',
+    'Fill in the intake: your sports, your goal, the days you can train, your equipment and a short health check.',
+    'Choose a program under Programs, or enter the code of your coach or gym in Settings, under Gyms & coaches.',
+  ] },
+  { id: 'week', title: 'Your week', link: { href: '/app/calendar', label: 'Open my calendar' }, steps: [
+    'Home shows what is on today and what comes next.',
+    'The calendar shows your whole week. Tap a session to open it, or change its time when your day changes.',
+    'Missed a session? Home asks what you want: catch up, skip it, or move your program a week later.',
+  ] },
+  { id: 'workout', title: 'A workout, step by step', steps: [
+    'Open the session. Every exercise shows its sets, reps and rest, and the weight that suits you today.',
+    'Do a set, check the kg and the reps, and tap the tick. The set is saved at once and the rest timer starts.',
+    'The timer counts down at the bottom of the screen. Need longer? Tap +15 s. Ready sooner? Skip rest.',
+    'Tap the name of an exercise to see how it is done. Equipment taken? Choose Other exercise.',
+    'Something hurts or there is no time? Skip exercise. Your coach sees it.',
+    'At the end, tap Finish workout and say how hard it was. The weights for next time are worked out from it.',
+  ] },
+  { id: 'offline', title: 'In the gym without signal', steps: [
+    'The workouts of the coming week are kept on your phone. Open the app once a day with a connection and they are there.',
+    'Log your sets as usual. A line at the top shows how many changes are waiting on your phone.',
+    'As soon as you are online again, everything is sent by itself. Do not sign out before that.',
+  ] },
+  { id: 'progress', title: 'Progress and your coach', link: { href: '/app/progress', label: 'All progress' }, steps: [
+    'Progress shows your records, your estimated 1RM per lift, your running and your body measurements.',
+    'With a coach: fill in the weekly check-in (about 2 minutes) and send messages from Home.',
+    'At a follow-up talk your coach looks at your progress with you and adjusts your program.',
+  ] },
+  { id: 'phone', title: 'Phone, watch and reminders', link: { href: '/app/settings#reminders', label: 'Reminders' }, steps: [
+    'iPhone: open Trainbord in Safari, tap the Share button, then Add to Home Screen.',
+    'Android: open the browser menu and tap Install app or Add to home screen.',
+    'In Settings, turn on reminders for training days and for your check-in.',
+    'In the Trainbord app for iPhone or Android, connect your watch through Apple Health or Health Connect for a readiness score every morning.',
+  ] },
+];
+
+const COACH: Part[] = [
+  { id: 'clients', title: 'Your clients', link: { href: '/app/athletes', label: 'Add a client' }, steps: [
+    'Add a client with just a name. You can log their sessions straight away.',
+    'Send them their personal invite link (valid for 14 days), or give them your company code.',
+    'When they sign up, everything you logged moves into their own account.',
+  ] },
+  { id: 'plan', title: 'Plan training', link: { href: '/app/library', label: 'Open the Library' }, steps: [
+    'In the Library, pick a program and assign it with a start date. The sessions appear in their calendar.',
+    'In the calendar, plan a single session: who it is for, which coach of your club gives it, the time and the duration.',
+    'The generator makes a complete personal, duo or group training from your time and your material.',
+  ] },
+  { id: 'live', title: 'During the session', steps: [
+    'Open the session on your tablet or phone and log weights as you go. The client sees it in their app.',
+    'Swap or skip an exercise when needed: the client sees what changed.',
+  ] },
+  { id: 'follow', title: 'Follow up', link: { href: '/app/check-ins', label: 'Check-ins' }, steps: [
+    'Start with the intake talk; plan a follow-up talk of 30 minutes every few weeks.',
+    'Read the weekly check-ins and answer in the messages, next to their training.',
+    'In the follow-up, measure progress and adapt the program: lighter, heavier or with other exercises.',
+  ] },
+  { id: 'club', title: 'Your club', link: { href: '/app/team', label: 'Team' }, steps: [
+    'Under Team you add the coaches of your club and see who gives which session.',
+    'Clients join your club with the company code; each club only sees what happens with them.',
+  ] },
+];
+
+export default function Page() {
+  return <Suspense><Guide /></Suspense>;
+}
+
+function Guide() {
+  const tx = useT();
+  const role = useRole();
+  const asked = useSearchParams().get('for');
+  const [who, setWho] = useState<'athlete' | 'coach'>(asked === 'coach' || (asked !== 'athlete' && role === 'coach') ? 'coach' : 'athlete');
+  useEffect(() => { markGuideRead(); }, []);
+  const parts = who === 'coach' ? COACH : ATHLETE;
+  return (
+    <article className="max-w-[760px]">
+      <title>{tx('How Trainbord works')}</title>
+      <h1 className="text-[clamp(40px,5vw,56px)]">{tx('How Trainbord works')}</h1>
+      <p className="mt-3 text-lg text-muted">{who === 'coach' ? tx('From your first client to a full week of training, in five steps.') : tx('From your first login to your first finished workout, step by step.')}</p>
+      {role === 'coach' && (
+        <div role="tablist" aria-label={tx('Guide for')} className="mt-6 inline-flex rounded-md border border-line p-1">
+          {(['coach', 'athlete'] as const).map((w) => (
+            <button key={w} role="tab" aria-selected={who === w} onClick={() => setWho(w)}
+              className={`min-h-10 rounded px-4 text-sm font-semibold ${who === w ? 'bg-raised text-ink' : 'text-muted hover:text-ink'}`}>
+              {w === 'coach' ? tx('For coaches') : tx('For athletes')}
+            </button>
+          ))}
+        </div>
+      )}
+      <nav aria-label={tx('On this page')} className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+        {parts.map((p) => <a key={p.id} href={`#${p.id}`} className="underline-offset-4 hover:underline">{tx(p.title)}</a>)}
+      </nav>
+      <div className="mt-10 space-y-12">
+        {parts.map((p, i) => (
+          <section key={p.id} id={p.id} aria-labelledby={`h-${p.id}`} className="scroll-mt-24">
+            <h2 id={`h-${p.id}`} className="text-[28px]"><span className="figure mr-3 text-muted">{i + 1}</span>{tx(p.title)}</h2>
+            <ol className="mt-4 space-y-3">
+              {p.steps.map((s, j) => (
+                <li key={j} className="grid grid-cols-[1.75rem_1fr] gap-x-2">
+                  <span aria-hidden="true" className="mt-0.5 flex size-6 items-center justify-center rounded-full bg-raised text-xs font-semibold text-muted">{j + 1}</span>
+                  <p className="max-w-[62ch]">{tx(s)}</p>
+                </li>
+              ))}
+            </ol>
+            {p.link && <Link href={p.link.href} className="btn btn-quiet mt-4">{tx(p.link.label)}</Link>}
+          </section>
+        ))}
+      </div>
+      <p className="mt-14 border-t border-line pt-6 text-muted">
+        {tx('Questions? Ask your coach in the messages, or look in Settings for your language, reminders and watch.')}
+      </p>
+    </article>
+  );
+}

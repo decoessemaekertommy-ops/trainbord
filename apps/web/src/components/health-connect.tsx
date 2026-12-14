@@ -1,4 +1,5 @@
 'use client';
+import { dateLocale, useT } from '@/lib/i18n';
 // Settings → Watch & health. In the phone app: connect Apple Health / Health Connect, sync now, disconnect.
 // In a browser: what the app does and where to get it.
 import { useState, useSyncExternalStore } from 'react';
@@ -8,19 +9,20 @@ const noop = () => () => {};
 
 /** `compact`: just the button and a status line, for the Recovery card. */
 export function HealthConnect({ compact = false }: { compact?: boolean }) {
+  const tx = useT();
   const app = useSyncExternalStore(noop, inApp, () => false);
   const [state, setState] = useState(() => (typeof window === 'undefined' ? { connected: false } : healthState()));
   const [busy, setBusy] = useState<'connect' | 'sync' | 'off' | null>(null);
   const [msg, setMsg] = useState('');
 
   if (!app && compact) return (
-    <p className="text-sm text-muted">Connect your watch in the Trainbord app for iPhone or Android: Apple Health or Health Connect, with Apple Watch, Garmin, Polar, Coros, Fitbit and more.</p>
+    <p className="text-sm text-muted">{tx('Connect your watch in the Trainbord app for iPhone or Android: Apple Health or Health Connect, with Apple Watch, Garmin, Polar, Coros, Fitbit and more.')}</p>
   );
   if (!app) {
     return (
       <div className="space-y-2">
-        <p>In the Trainbord app for iPhone and Android, your watch data comes in by itself: through Apple Health on iPhone and Health Connect on Android. That works with Apple Watch, Garmin, Polar, Coros, Suunto, Fitbit and other watches that share with those apps.</p>
-        <p className="text-sm text-muted">Sleep, resting heart rate and HRV give you a readiness score every morning, and a workout from your watch ticks off the session planned that day.</p>
+        <p>{tx('In the Trainbord app for iPhone and Android, your watch data comes in by itself: through Apple Health on iPhone and Health Connect on Android. That works with Apple Watch, Garmin, Polar, Coros, Suunto, Fitbit and other watches that share with those apps.')}</p>
+        <p className="text-sm text-muted">{tx('Sleep, resting heart rate and HRV give you a readiness score every morning, and a workout from your watch ticks off the session planned that day.')}</p>
       </div>
     );
   }
@@ -49,8 +51,8 @@ export function HealthConnect({ compact = false }: { compact?: boolean }) {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       {state.connected ? (
         <>
-          <span className="text-sm"><span className="font-semibold text-turf">{providerName()} connected</span>{state.last ? <span className="text-muted"> · synced {new Date(state.last).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span> : null}</span>
-          <button className="btn btn-quiet min-h-10 px-3 text-sm" disabled={!!busy} onClick={() => run('sync')}>{busy === 'sync' ? 'Syncing…' : 'Sync now'}</button>
+          <span className="text-sm"><span className="font-semibold text-turf">{providerName()} {tx('connected')}</span>{state.last ? <span className="text-muted"> {tx('· synced')}{' '}{new Date(state.last).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}</span> : null}</span>
+          <button className="btn btn-quiet min-h-10 px-3 text-sm" disabled={!!busy} onClick={() => run('sync')}>{busy === 'sync' ? 'Syncing…' : tx('Sync now')}</button>
         </>
       ) : (
         <button className="btn btn-primary" disabled={!!busy} onClick={() => run('connect')}>{busy === 'connect' ? 'Connecting…' : `Connect ${providerName()}`}</button>
@@ -63,16 +65,16 @@ export function HealthConnect({ compact = false }: { compact?: boolean }) {
     <div className="space-y-4">
       {state.connected ? (
         <>
-          <p><span className="font-semibold text-turf">Connected to {providerName()}.</span> Trainbord reads sleep, resting heart rate, HRV, steps, active calories and workouts each time you open the app.</p>
-          {state.last ? <p className="text-sm text-muted">Last sync {new Date(state.last).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}{state.result ? `: ${state.result}` : ''}</p> : null}
+          <p><span className="font-semibold text-turf">{tx('Connected to')}{' '}{providerName()}.</span> {tx('Trainbord reads sleep, resting heart rate, HRV, steps, active calories and workouts each time you open the app.')}</p>
+          {state.last ? <p className="text-sm text-muted">{tx('Last sync')}{' '}{new Date(state.last).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })}{state.result ? `: ${state.result}` : ''}</p> : null}
           <div className="flex flex-wrap gap-3">
-            <button className="btn btn-primary" disabled={!!busy} onClick={() => run('sync')}>{busy === 'sync' ? 'Syncing…' : 'Sync now'}</button>
-            <button className="btn btn-quiet" disabled={!!busy} onClick={() => run('off')}>{busy === 'off' ? 'Disconnecting…' : 'Disconnect'}</button>
+            <button className="btn btn-primary" disabled={!!busy} onClick={() => run('sync')}>{busy === 'sync' ? 'Syncing…' : tx('Sync now')}</button>
+            <button className="btn btn-quiet" disabled={!!busy} onClick={() => run('off')}>{busy === 'off' ? 'Disconnecting…' : tx('Disconnect')}</button>
           </div>
         </>
       ) : (
         <>
-          <p>Connect {providerName()} so your watch data comes in by itself. Trainbord only reads: sleep, resting heart rate, HRV, steps, active calories and workouts. Your coach sees them next to your check-ins.</p>
+          <p>{tx('Connect')}{' '}{providerName()} {tx('so your watch data comes in by itself. Trainbord only reads: sleep, resting heart rate, HRV, steps, active calories and workouts. Your coach sees them next to your check-ins.')}</p>
           <button className="btn btn-primary" disabled={!!busy} onClick={() => run('connect')}>{busy === 'connect' ? 'Connecting…' : `Connect ${providerName()}`}</button>
         </>
       )}

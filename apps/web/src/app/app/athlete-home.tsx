@@ -1,4 +1,5 @@
 'use client';
+import { t as tr, dateLocale, useT } from '@/lib/i18n';
 import { Photo } from '@/components/photo';
 import { AutoAdapt } from '@/components/auto-adapt';
 import { needsParent } from '@/lib/guardian';
@@ -21,6 +22,7 @@ import { PlanTimeDialog } from './plan-time';
 import { readCache, writeCache } from '@/lib/cache';
 import { supabase } from '@/lib/supabase';
 import { IntakeCard } from '@/components/intake-card';
+import { GettingStarted } from '@/components/getting-started';
 import { MyPasses } from '@/components/session-passes';
 import { CatchUp, type Missed } from '@/components/catch-up';
 import { QuickWorkout } from '@/components/quick-workout';
@@ -36,8 +38,8 @@ type Record = { exercise_name: string; metric: string; distance_m: number | null
 type Data = { me: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[];
   done: { day: string; minutes: number }[]; checkinSent: boolean; meal: Recipe | null };
 
-const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const day = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
+const time = (iso: string) => new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
 const DIST: { [m: number]: string } = { 1000: '1 km', 5000: '5 km', 10000: '10 km', 21097.5: 'Half marathon', 42195: 'Marathon' };
 
 function recordValue(r: Record) {
@@ -53,6 +55,7 @@ function recordLabel(r: Record) {
 const cacheHome = (d: Data) => { writeCache('home-athlete', d); return d; };
 
 export function AthleteHome() {
+  const tx = useT();
   const router = useRouter();
   const [busy, setBusy] = useState('');
   const [startErr, setStartErr] = useState('');
@@ -121,8 +124,8 @@ export function AthleteHome() {
     return () => { live = false; };
   }, [v]);
 
-  if (error) return <p role="alert" className="text-danger">{error}</p>;
-  if (!d) return <p className="text-muted">Loading your day…</p>;
+  if (error) return <p role="alert" className="text-danger">{tx(error)}</p>;
+  if (!d) return <p className="text-muted">{tx('Loading your day…')}</p>;
   const coach = d.coaches[active];
   const todayKey = isoDay(new Date());
   const today = d.sessions.filter((s) => isoDay(new Date(s.scheduled_at)) === todayKey);
@@ -158,7 +161,7 @@ export function AthleteHome() {
       .filter(({ dayKey }) => dayKey > todayKey && dayKey <= horizon)
       .map(({ w, dayKey }) => ({ key: `todo-${w.id}`, day: dayKey, at: null, title: w.title, meta: p.plans?.title ?? 'Program', bar: kindBar[w.kind as Kind] ?? 'bg-line', todo: { p, w, by } }))),
   ].sort((a, b) => a.day.localeCompare(b.day) || (a.at ?? '9').localeCompare(b.at ?? '9')).slice(0, 6);
-  const dayOnly = (key: string) => new Date(`${key}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const dayOnly = (key: string) => new Date(`${key}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
   async function start(p: Program, w: PlanWorkout, by: Map<string, Linked>) {
     setBusy(w.id); setStartErr('');
     try { router.push(`/app/workout?id=${await startProgramWorkout(p, w, by.get(w.id))}`); }
@@ -172,7 +175,7 @@ export function AthleteHome() {
     catch (e) { setStartErr(friendly(e)); }
   }
   const skipBtn = (onClick: () => void) => (
-    <button onClick={onClick} className="btn border border-ground/30 text-ground/80 hover:bg-ground/10">Couldn&apos;t do it</button>
+    <button onClick={onClick} className="btn border border-ground/30 text-ground/80 hover:bg-ground/10">{tx('Couldn\'t do it')}</button>
   );
 
   // everything the athlete has to do today, in order
@@ -184,10 +187,10 @@ export function AthleteHome() {
         {s.format === 'self' && s.status === 'planned' && (
           <button onClick={() => setTiming({ title: s.title, sub: 'Your own training', initial: new Date(s.scheduled_at), save: async (when) => {
             const { error } = await supabase.from('workouts').update({ scheduled_at: when.toISOString() }).eq('id', s.id);
-            if (error) throw new Error('The time could not be changed. Try again.');
-          } })} className="btn border border-ground/30 text-ground hover:bg-ground/10">Change time</button>
+            if (error) throw new Error(tr('The time could not be changed. Try again.'));
+          } })} className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('Change time')}</button>
         )}
-        <Link href={`/app/workout?id=${s.id}`} className="btn btn-volt">{s.status === 'in_progress' ? 'Continue' : 'Open'}</Link>
+        <Link href={`/app/workout?id=${s.id}`} className="btn btn-volt">{s.status === 'in_progress' ? tx('Continue') : tx('Open')}</Link>
         {s.format === 'self' && skipBtn(() => skip(s.title, () => skipSession(s.id)))}
       </span>,
     })),
@@ -195,32 +198,33 @@ export function AthleteHome() {
       key: 'prog', when: 'Any time', title: firstProg.next.title, bar: kindBar[firstProg.next.kind],
       meta: `${firstProg.p.plans?.title ?? 'Program'} · week ${firstProg.next.week}${firstProg.next.est_minutes ? ` · ${firstProg.next.est_minutes} min` : ''}`,
       action: <span className="flex gap-2">
-        <button onClick={() => start(firstProg.p, firstProg.next!, firstProg.by)} disabled={!!busy} className="btn btn-volt">{busy ? 'Starting…' : 'Start'}</button>
+        <button onClick={() => start(firstProg.p, firstProg.next!, firstProg.by)} disabled={!!busy} className="btn btn-volt">{busy ? 'Starting…' : tx('Start')}</button>
         <button onClick={() => {
           const fp = firstProg, w = fp.next!, at = new Date(); at.setHours(Math.max(at.getHours() + 1, 18), 0, 0, 0);
           setTiming({ title: w.title, sub: `${fp.p.plans?.title ?? 'Program'} · week ${w.week}`, initial: at,
             save: async (when) => { await planProgramWorkout(fp.p, w, when, fp.by.get(w.id)); } });
-        }} className="btn border border-ground/30 text-ground hover:bg-ground/10">Choose a time</button>
+        }} className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('Choose a time')}</button>
         {skipBtn(() => { const fp = firstProg, w = fp.next!; skip(w.title, () => skipProgramWorkout(fp.p, w, fp.by.get(w.id))); })}
       </span>,
     }] : []),
     ...(coach && !d.checkinSent ? [{
       key: 'checkin', when: 'This week', title: 'Weekly check-in', meta: `${d.coaches[0].name} reads it to adjust your training`, bar: 'bg-ember',
       action: <button onClick={() => { setCheckin(true); setTimeout(() => document.getElementById('checkin')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
-        className="btn border border-ground/30 text-ground hover:bg-ground/10">Fill in</button>,
+        className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('Fill in')}</button>,
     }] : []),
   ];
 
   return (
     <>
-      <title>Trainbord</title>
-      <p className="text-muted">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-      <h1 className="mt-1 text-[clamp(40px,5.5vw,64px)]">Hi{d.first ? `, ${d.first}` : ''}</h1>
+      <title>{tx('Trainbord')}</title>
+      <p className="text-muted">{new Date().toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <h1 className="mt-1 text-[clamp(40px,5.5vw,64px)]">{tx('Hi')}{d.first ? `, ${d.first}` : ''}</h1>
+      <GettingStarted role="athlete" athleteId={d.me} fallback={<IntakeCard athleteId={d.me} />} />
 
       {/* today: everything to do, in one place */}
       <section aria-labelledby="h-today" className="mt-6 rounded-lg bg-ink p-5 text-ground sm:p-7">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="h-today" className="text-[clamp(28px,3vw,36px)]">Today</h2>
+          <h2 id="h-today" className="text-[clamp(28px,3vw,36px)]">{tx('Today')}</h2>
           <ReadinessBadge athleteId={d.me} />
         </div>
         {todos.length ? (
@@ -230,23 +234,23 @@ export function AthleteHome() {
                 {/* on the dark block black would vanish: strength and the like show in champagne */}
                 <span className={`h-10 w-0.5 shrink-0 rounded-full ${t.bar === 'bg-ember' ? 'bg-gold' : t.bar}`} aria-hidden="true" />
                 <span className="w-20 shrink-0 text-sm tabular-nums text-ground/70">{t.when}</span>
-                <span className="min-w-0 flex-1 basis-48"><span className="block text-lg font-semibold">{t.title}</span><span className="block text-sm text-ground/70">{t.meta}</span></span>
+                <span className="min-w-0 flex-1 basis-48"><span className="block text-lg font-semibold">{tx(t.title)}</span><span className="block text-sm text-ground/70">{t.meta}</span></span>
                 {t.action}
               </li>
             ))}
           </ul>
-        ) : <p className="mt-3 text-lg">Nothing left for today. Rest well: recovery is part of training.</p>}
+        ) : <p className="mt-3 text-lg">{tx('Nothing left for today. Rest well: recovery is part of training.')}</p>}
         {showCatchUp && <CatchUp missed={missed} busyDays={busyDays} dark onDone={(m) => { setCaught(m); setV((x) => x + 1); }} />}
         {caught && <p role="status" className="mt-2 text-sm text-ground/80">{caught}</p>}
         {startErr && <p role="alert" className="mt-2 text-sm text-volt">{startErr}</p>}
         {skipped && (
           <p role="status" className="mt-2 text-sm text-ground/80">
-            &ldquo;{skipped.title}&rdquo; is marked as not done.{' '}
-            <button className="font-semibold text-volt underline underline-offset-4" onClick={async () => { await skipped.undo(); setSkipped(null); setV((x) => x + 1); }}>Undo</button>
+            &ldquo;{tx(skipped.title)}{tx('” is marked as not done.')}{' '}
+            <button className="font-semibold text-volt underline underline-offset-4" onClick={async () => { await skipped.undo(); setSkipped(null); setV((x) => x + 1); }}>{tx('Undo')}</button>
           </p>
         )}
-        {!today.length && upcoming[0] && <p className="mt-2 text-sm text-ground/70">Next up: {upcoming[0].title}, {upcoming[0].at ? `${day(upcoming[0].at)} at ${time(upcoming[0].at)}` : dayOnly(upcoming[0].day)}</p>}
-        {!coach && !prog.length && <p className="mt-2 text-sm text-ground/70">No program yet. <Link href="/app/programs" className="font-semibold text-volt underline underline-offset-4">Choose a program</Link> to train on your own, or open the invite link from your coach.</p>}
+        {!today.length && upcoming[0] && <p className="mt-2 text-sm text-ground/70">{tx('Next up:')}{' '}{upcoming[0].title}, {upcoming[0].at ? `${day(upcoming[0].at)} at ${time(upcoming[0].at)}` : dayOnly(upcoming[0].day)}</p>}
+        {!coach && !prog.length && <p className="mt-2 text-sm text-ground/70">{tx('No program yet.')}{' '}<Link href="/app/programs" className="font-semibold text-volt underline underline-offset-4">{tx('Choose a program')}</Link> {tx('to train on your own, or open the invite link from your coach.')}</p>}
       </section>
 
       {!d.coaches.length && <AutoAdapt athleteId={d.me} />}
@@ -254,35 +258,34 @@ export function AthleteHome() {
         <Link href="/app/programs" className="group mt-6 grid overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-muted sm:grid-cols-[2fr_3fr]">
           <span className="block aspect-[3/2] overflow-hidden bg-raised sm:aspect-auto"><Photo name="looking-ahead" alt="" position="30% center" sizes="(min-width: 640px) 40vw, 100vw" /></span>
           <span className="flex flex-col justify-center p-5 sm:p-6">
-            <span className="text-[26px] leading-tight">Start a program</span>
-            <span className="mt-1 text-muted">Strength, running, Hyrox, stretching and more, week by week. Week 1 is free.</span>
-            <span className="mt-3 font-semibold underline-offset-4 group-hover:underline">Choose a program</span>
+            <span className="text-[26px] leading-tight">{tx('Start a program')}</span>
+            <span className="mt-1 text-muted">{tx('Strength, running, Hyrox, stretching and more, week by week. Week 1 is free.')}</span>
+            <span className="mt-3 font-semibold underline-offset-4 group-hover:underline">{tx('Choose a program')}</span>
           </span>
         </Link>
       )}
-      <IntakeCard athleteId={d.me} />
 
-      {timing && <PlanTimeDialog title={timing.title} sub={timing.sub} initial={timing.initial} onClose={() => setTiming(null)}
+      {timing && <PlanTimeDialog title={tx(timing.title)} sub={timing.sub} initial={timing.initial} onClose={() => setTiming(null)}
         onSave={async (when) => { await timing.save(when); setTiming(null); setV((x) => x + 1); }} />}
 
       {d.meal && (
-        <Link href={`/app/nutrition/recipe?id=${d.meal.id}`} aria-label={`Meal of the day: ${d.meal.title}`}
+        <Link href={`/app/nutrition/recipe?id=${d.meal.id}`} aria-label={`Meal of the day: ${tx(d.meal.title)}`}
           className="group mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-line bg-surface p-5 transition-colors hover:border-muted">
-          <span className="rounded-sm bg-volt px-2 py-1 text-sm font-semibold text-volt-ink">Meal of the day</span>
+          <span className="rounded-sm bg-volt px-2 py-1 text-sm font-semibold text-volt-ink">{tx('Meal of the day')}</span>
           <span className="min-w-0 flex-1 basis-56">
-            <span className="block text-lg font-semibold group-hover:underline group-hover:underline-offset-4">{d.meal.title}</span>
-            <span className="block text-sm text-muted">{MEAL_LABEL[d.meal.meal]} · {d.meal.minutes} min · {d.meal.tags.slice(0, 2).map((t) => TAG_LABEL[t]).join(' · ')}</span>
+            <span className="block text-lg font-semibold group-hover:underline group-hover:underline-offset-4">{tx(d.meal.title)}</span>
+            <span className="block text-sm text-muted">{tx(MEAL_LABEL[d.meal.meal])} · {d.meal.minutes} {tx('min ·')}{' '}{d.meal.tags.slice(0, 2).map((t) => TAG_LABEL[t]).join(' · ')}</span>
           </span>
           <span className="flex gap-5 text-right">
-            <span><span className="figure block text-2xl">{d.meal.kcal}</span><span className="text-xs text-muted">kcal</span></span>
-            <span><span className="figure block text-2xl">{Math.round(d.meal.protein_g)} g</span><span className="text-xs text-muted">protein</span></span>
+            <span><span className="figure block text-2xl">{d.meal.kcal}</span><span className="text-xs text-muted">{tx('kcal')}</span></span>
+            <span><span className="figure block text-2xl">{Math.round(d.meal.protein_g)} g</span><span className="text-xs text-muted">{tx('protein')}</span></span>
           </span>
-          <span className="text-sm font-semibold underline underline-offset-4">See the recipe</span>
+          <span className="text-sm font-semibold underline underline-offset-4">{tx('See the recipe')}</span>
         </Link>
       )}
 
       {d.coaches.length > 1 && (
-        <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Coach">
+        <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label={tx('Coach')}>
           {d.coaches.map((c, i) => (
             <button key={c.link} onClick={() => setActive(i)} aria-pressed={i === active}
               className="btn btn-quiet min-h-9 px-3 text-sm aria-pressed:border-ember aria-pressed:bg-ember-soft">{c.name}</button>
@@ -294,9 +297,9 @@ export function AthleteHome() {
         <div className="min-w-0 space-y-10">
           {!prog.length && (
             <section aria-labelledby="h-start" className="rounded-lg border border-line bg-surface p-5 sm:p-6">
-              <h2 id="h-start" className="text-[28px]">Start a program</h2>
-              <p className="mt-2 max-w-[60ch] text-muted">Ready-made programs for running, strength, muscle, cycling, swimming, triathlon, Hyrox and more, from 2 to 6 times a week. Week 1 is free.</p>
-              <Link href="/app/programs" className="btn btn-primary mt-4">Choose a program</Link>
+              <h2 id="h-start" className="text-[28px]">{tx('Start a program')}</h2>
+              <p className="mt-2 max-w-[60ch] text-muted">{tx('Ready-made programs for running, strength, muscle, cycling, swimming, triathlon, Hyrox and more, from 2 to 6 times a week. Week 1 is free.')}</p>
+              <Link href="/app/programs" className="btn btn-primary mt-4">{tx('Choose a program')}</Link>
             </section>
           )}
 
@@ -306,18 +309,18 @@ export function AthleteHome() {
 
           {d.noProfile && (
             <section className="rounded-lg border border-line bg-surface p-5">
-              <h2 className="text-[28px]">Tell us how you train</h2>
-              <p className="mt-2 text-muted">Your sport, goal, the days you can train and the equipment you have. Your coach plans with it.</p>
-              <Link href="/app/settings#sport" className="btn btn-primary mt-4">Fill in your sport profile</Link>
+              <h2 className="text-[28px]">{tx('Tell us how you train')}</h2>
+              <p className="mt-2 text-muted">{tx('Your sport, goal, the days you can train and the equipment you have. Your coach plans with it.')}</p>
+              <Link href="/app/settings#sport" className="btn btn-primary mt-4">{tx('Fill in your sport profile')}</Link>
             </section>
           )}
 
           <section aria-labelledby="h-sessions">
             <div className="flex items-baseline justify-between gap-4">
-              <h2 id="h-sessions" className="text-[28px]">Coming up</h2>
-              <Link href="/app/calendar" className="text-sm font-semibold underline underline-offset-4">Open my calendar</Link>
+              <h2 id="h-sessions" className="text-[28px]">{tx('Coming up')}</h2>
+              <Link href="/app/calendar" className="text-sm font-semibold underline underline-offset-4">{tx('Open my calendar')}</Link>
             </div>
-            {!upcoming.length ? <p className="mt-3 text-muted">Nothing else planned for the coming days.</p> : (
+            {!upcoming.length ? <p className="mt-3 text-muted">{tx('Nothing else planned for the coming days.')}</p> : (
               <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
                 {upcoming.map((u) => {
                   const inner = (
@@ -325,8 +328,8 @@ export function AthleteHome() {
                       <span className={`h-8 w-1 shrink-0 rounded-full ${u.bar}`} aria-hidden="true" />
                       <span className="w-24 shrink-0 text-sm tabular-nums text-muted sm:w-28">{u.at ? `${day(u.at)} · ${time(u.at)}` : dayOnly(u.day)}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{u.title}</span>
-                        {u.todo && <span className="block truncate text-sm text-muted">No time yet · <span className="font-semibold text-ink underline underline-offset-4">Choose a time</span></span>}
+                        <span className="block truncate font-semibold">{tx(u.title)}</span>
+                        {u.todo && <span className="block truncate text-sm text-muted">{tx('No time yet ·')}{' '}<span className="font-semibold text-ink underline underline-offset-4">{tx('Choose a time')}</span></span>}
                       </span>
                       {!u.todo && <span className="shrink-0 text-sm tabular-nums text-muted">{u.meta}</span>}
                     </>
@@ -350,7 +353,7 @@ export function AthleteHome() {
 
           {prog.length > 0 && (
             <section aria-labelledby="h-program">
-              <h2 id="h-program" className="text-[28px]">Program</h2>
+              <h2 id="h-program" className="text-[28px]">{tx('Program')}</h2>
               {prog.map(({ p, by, next }) => {
                 const done = p.workouts.filter((w) => by.get(w.id)?.status === 'completed').length;
                 // without access only week 1 comes back from the database: the rest is locked
@@ -358,13 +361,13 @@ export function AthleteHome() {
                 const locked = !!p.plans?.duration_weeks && lastOpen < p.plans.duration_weeks;
                 return (
                   <article key={p.id} className="mt-4 flex flex-wrap items-center gap-4 rounded-lg border border-line bg-surface p-5">
-                    <ProgressRing value={done} max={p.workouts.length} label="Workouts done" size={64} />
+                    <ProgressRing value={done} max={p.workouts.length} label={tx("Workouts done")} size={64} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-lg font-semibold">{p.plans?.title ?? 'Program'}</p>
-                      <p className="text-sm text-muted">{done} of {p.workouts.length} done{next ? ` · next: ${next.title} (week ${next.week})` : locked ? ' · week 1 done' : ' · finished, well done!'}</p>
-                      {locked && <p className="text-sm text-muted">Week 1 is free. Weeks 2 to {p.plans!.duration_weeks} come with Trainbord Premium, coming soon.</p>}
+                      <p className="text-lg font-semibold">{p.plans?.title ?? tx('Program')}</p>
+                      <p className="text-sm text-muted">{done} {tx('of')}{' '}{p.workouts.length} {tx('done')}{next ? ` · next: ${tx(next.title)} (week ${next.week})` : locked ? tx(' · week 1 done') : tx(' · finished, well done!')}</p>
+                      {locked && <p className="text-sm text-muted">{tx('Week 1 is free. Weeks 2 to')}{' '}{p.plans!.duration_weeks} {tx('come with Trainbord Premium, coming soon.')}</p>}
                     </div>
-                    <Link href={`/app/program?a=${p.id}`} className="btn btn-quiet">All weeks</Link>
+                    <Link href={`/app/program?a=${p.id}`} className="btn btn-quiet">{tx('All weeks')}</Link>
                   </article>
                 );
               })}
@@ -373,28 +376,28 @@ export function AthleteHome() {
 
           <section aria-labelledby="h-quick" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-surface p-5">
             <div>
-              <h2 id="h-quick" className="text-[24px]">Quick workout</h2>
-              <p className="mt-1 text-sm text-muted">Your time, your place, your focus: a workout made for you on the spot.</p>
+              <h2 id="h-quick" className="text-[24px]">{tx('Quick workout')}</h2>
+              <p className="mt-1 text-sm text-muted">{tx('Your time, your place, your focus: a workout made for you on the spot.')}</p>
             </div>
-            <button onClick={() => setQuick(true)} className="btn btn-primary">Make one</button>
+            <button onClick={() => setQuick(true)} className="btn btn-primary">{tx('Make one')}</button>
           </section>
           {quick && <QuickWorkout athleteId={d.me} onClose={() => { setQuick(false); setV((x) => x + 1); }} />}
 
           <section aria-labelledby="h-home" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-surface p-5">
             <div>
-              <h2 id="h-home" className="text-[24px]">Workouts at home</h2>
-              <p className="mt-1 text-sm text-muted">{HOME_WORKOUTS.length} ready-made workouts, no gym needed, {Math.min(...HOME_WORKOUTS.map((w) => w.minutes))}–{Math.max(...HOME_WORKOUTS.map((w) => w.minutes))} min</p>
+              <h2 id="h-home" className="text-[24px]">{tx('Workouts at home')}</h2>
+              <p className="mt-1 text-sm text-muted">{HOME_WORKOUTS.length} {tx('ready-made workouts, no gym needed,')}{' '}{Math.min(...HOME_WORKOUTS.map((w) => w.minutes))}–{Math.max(...HOME_WORKOUTS.map((w) => w.minutes))} {tx('min')}</p>
             </div>
-            <button onClick={() => setHome(true)} className="btn btn-primary">Choose a workout</button>
+            <button onClick={() => setHome(true)} className="btn btn-primary">{tx('Choose a workout')}</button>
           </section>
-          {home && <OwnWorkoutsDialog title="Workouts at home" list={HOME_WORKOUTS} athleteId={d.me} onClose={() => setHome(false)}
-            intro="No gym needed. Start one and log it like any session." />}
+          {home && <OwnWorkoutsDialog title={tx('Workouts at home')} list={HOME_WORKOUTS} athleteId={d.me} onClose={() => setHome(false)}
+            intro={tx("No gym needed. Start one and log it like any session.")} />}
 
           {d.records.length > 0 && (
             <section aria-labelledby="h-records">
               <div className="flex items-baseline justify-between gap-4">
-                <h2 id="h-records" className="text-[28px]">Records</h2>
-                <Link href="/app/progress" className="text-sm font-semibold underline underline-offset-4">All progress</Link>
+                <h2 id="h-records" className="text-[28px]">{tx('Records')}</h2>
+                <Link href="/app/progress" className="text-sm font-semibold underline underline-offset-4">{tx('All progress')}</Link>
               </div>
               <ul className="mt-4 grid grid-cols-2 gap-3">
                 {d.records.map((r) => (
@@ -413,11 +416,11 @@ export function AthleteHome() {
           {coach ? (
             <>
               <section aria-labelledby="h-checkin" id="checkin" className="scroll-mt-6">
-                <h2 id="h-checkin" className="scroll-mt-6 text-[28px]">Weekly check-in</h2>
+                <h2 id="h-checkin" className="scroll-mt-6 text-[28px]">{tx('Weekly check-in')}</h2>
                 <CheckIn key={coach.link} link={coach.link} athlete={d.me} coach={coach.name} open={checkin} onOpen={() => setCheckin(true)} />
               </section>
               <section aria-labelledby="h-messages">
-                <h2 id="h-messages" className="text-[28px]">Messages</h2>
+                <h2 id="h-messages" className="text-[28px]">{tx('Messages')}</h2>
                 <div className="mt-4 overflow-hidden rounded-lg border border-line">
                   <Thread key={coach.link} link={coach.link} name={coach.name} empty={`No messages yet. Ask ${coach.name.split(' ')[0]} anything here.`} />
                 </div>
@@ -425,9 +428,9 @@ export function AthleteHome() {
             </>
           ) : (
             <section className="rounded-lg border border-line bg-surface p-5">
-              <h2 className="text-[28px]">Your coach</h2>
-              <p className="mt-2 text-muted">Training with a coach? Open the invite link they sent you, or enter their code: check-ins and messages then appear here, and every week of your program opens.</p>
-              <Link href="/app/settings#gyms" className="btn btn-quiet mt-4">Enter a code from your coach</Link>
+              <h2 className="text-[28px]">{tx('Your coach')}</h2>
+              <p className="mt-2 text-muted">{tx('Training with a coach? Open the invite link they sent you, or enter their code: check-ins and messages then appear here, and every week of your program opens.')}</p>
+              <Link href="/app/settings#gyms" className="btn btn-quiet mt-4">{tx('Enter a code from your coach')}</Link>
             </section>
           )}
         </div>
@@ -445,6 +448,7 @@ const SCORES = [
 type ScoreKey = (typeof SCORES)[number][0];
 
 function CheckIn({ link, athlete, coach, open, onOpen }: { link: string; athlete: string; coach: string; open: boolean; onOpen: () => void }) {
+  const tx = useT();
   const week = weekStart(new Date());
   const [row, setRow] = useState<Row | null | undefined>(undefined);
   const [editing, setEditing] = useState(false);
@@ -471,50 +475,50 @@ function CheckIn({ link, athlete, coach, open, onOpen }: { link: string; athlete
       bodyweight_kg: bw ? Number(bw) : null,
       wins: String(f.get('wins') ?? ''), struggles: String(f.get('struggles') ?? ''), questions: String(f.get('questions') ?? ''),
     }, { onConflict: 'coach_athlete_id,week_start' });
-    if (error && needsParent(error)) return setMsg('A parent has to agree before this is kept. Ask them in Settings.');
+    if (error && needsParent(error)) return setMsg(tx('A parent has to agree before this is kept. Ask them in Settings.'));
     if (error) return setMsg(error.message.includes('bodyweight') ? 'Enter your bodyweight in kg, between 20 and 400.' : 'Your check-in was not sent. Try again.');
     setEditing(false); setV((x) => x + 1);
   }
 
-  if (row === undefined) return <p className="mt-3 text-muted">Loading…</p>;
+  if (row === undefined) return <p className="mt-3 text-muted">{tx('Loading…')}</p>;
 
   // not sent yet and not opened: a short card instead of the whole form
   if (!row?.submitted_at && !open) return (
     <div className="mt-4 rounded-lg border border-line bg-surface p-5">
-      <p className="font-semibold">Not sent yet for the week of {day(week)}</p>
-      <p className="mt-1 text-sm text-muted">Seven quick scores and a few words. About 2 minutes. {coach.split(' ')[0]} uses it to adjust your training.</p>
-      <button onClick={onOpen} className="btn btn-primary mt-4 w-full">Fill in my check-in</button>
+      <p className="font-semibold">{tx('Not sent yet for the week of')}{' '}{day(week)}</p>
+      <p className="mt-1 text-sm text-muted">{tx('Seven quick scores and a few words. About 2 minutes.')}{' '}{coach.split(' ')[0]} {tx('uses it to adjust your training.')}</p>
+      <button onClick={onOpen} className="btn btn-primary mt-4 w-full">{tx('Fill in my check-in')}</button>
     </div>
   );
 
   if (row?.submitted_at && !editing) return (
     <div className="mt-4 rounded-lg border border-line bg-surface p-5">
-      <p className="font-semibold">Sent for the week of {day(week)}</p>
+      <p className="font-semibold">{tx('Sent for the week of')}{' '}{day(week)}</p>
       <p className="mt-1 text-sm text-muted">{row.reviewed_at ? `${coach} replied.` : `${coach} has not replied yet.`}</p>
       {row.coach_response && <p className="mt-4 whitespace-pre-wrap rounded-md bg-raised p-4">{row.coach_response}</p>}
-      {!row.reviewed_at && <button onClick={() => setEditing(true)} className="btn btn-quiet mt-4">Change answers</button>}
+      {!row.reviewed_at && <button onClick={() => setEditing(true)} className="btn btn-quiet mt-4">{tx('Change answers')}</button>}
     </div>
   );
 
   return (
     <form action={submit} className="mt-4 space-y-5 rounded-lg border border-line bg-surface p-5">
-      <p className="text-sm text-muted">Week of {day(week)}. Score each from 1 to 5. {coach.split(' ')[0]} reads this to adjust your training.</p>
+      <p className="text-sm text-muted">{tx('Week of')}{' '}{day(week)}{tx('. Score each from 1 to 5.')}{' '}{coach.split(' ')[0]} {tx('reads this to adjust your training.')}</p>
       {SCORES.map(([k, label, lo, hi]) => (
         <fieldset key={k}>
-          <legend className="text-sm font-semibold">{label}</legend>
+          <legend className="text-sm font-semibold">{tx(label)}</legend>
           <div className="mt-2 flex items-center gap-1.5">
-            <span className="min-w-0 flex-1 text-xs text-muted">{lo}</span>
+            <span className="min-w-0 flex-1 text-xs text-muted">{tx(lo)}</span>
             {[1, 2, 3, 4, 5].map((n) => (
               <label key={n} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-md border border-line bg-raised text-sm font-semibold has-checked:border-ember has-checked:bg-ember has-checked:text-surface has-focus-visible:ring-2 has-focus-visible:ring-ember">
                 <input type="radio" name={k} value={n} defaultChecked={row?.[k] === n} className="sr-only" />{n}
               </label>
             ))}
-            <span className="min-w-0 flex-1 text-right text-xs text-muted">{hi}</span>
+            <span className="min-w-0 flex-1 text-right text-xs text-muted">{tx(hi)}</span>
           </div>
         </fieldset>
       ))}
       <label className="block">
-        <span className="mb-2 block text-sm font-semibold">Bodyweight (kg, optional)</span>
+        <span className="mb-2 block text-sm font-semibold">{tx('Bodyweight (kg, optional)')}</span>
         <input name="bodyweight" inputMode="decimal" defaultValue={row?.bodyweight_kg ?? ''} className="field w-32" />
       </label>
       {([['wins', 'What went well?'], ['struggles', 'What was hard?'], ['questions', 'Questions for your coach']] as const).map(([k, l]) => (
@@ -524,14 +528,15 @@ function CheckIn({ link, athlete, coach, open, onOpen }: { link: string; athlete
         </label>
       ))}
       {msg && <p role="alert" className="text-sm text-danger">{msg}</p>}
-      <SubmitButton className="btn btn-primary w-full">Send check-in</SubmitButton>
+      <SubmitButton className="btn btn-primary w-full">{tx('Send check-in')}</SubmitButton>
     </form>
   );
 }
 
 /** The readiness score from the watch next to the greeting; nothing without watch data. */
 function ReadinessBadge({ athleteId }: { athleteId: string }) {
+  const tx = useT();
   const { r } = useWatchReadiness(athleteId);
   if (!r) return null;
-  return <a href="#recovery" className="rounded-sm bg-volt px-2 py-1 text-sm font-semibold text-volt-ink">Readiness {r.score}/100</a>;
+  return <a href="#recovery" className="rounded-sm bg-volt px-2 py-1 text-sm font-semibold text-volt-ink">{tx('Readiness')}{' '}{r.score}/100</a>;
 }

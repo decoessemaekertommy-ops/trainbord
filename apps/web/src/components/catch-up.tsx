@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 // Behind on a program: one clear choice instead of a growing list. Plan the missed workouts for me (one a day from
 // tomorrow, on days without other training), skip them and go on, or move the whole program a week later.
 import { useState } from 'react';
@@ -21,6 +22,7 @@ export function catchUpDays(n: number, busy: Set<string>, from = new Date()): Da
 }
 
 export function CatchUp({ missed, busyDays, dark = false, onDone }: { missed: Missed[]; busyDays: Set<string>; dark?: boolean; onDone: (msg: string) => void }) {
+  const tx = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   if (!missed.length) return null;
@@ -49,14 +51,14 @@ export function CatchUp({ missed, busyDays, dark = false, onDone }: { missed: Mi
   const quiet = dark ? 'btn border border-ground/30 text-ground hover:bg-ground/10' : 'btn btn-quiet';
   return (
     <div className={`mt-4 rounded-md p-4 ${dark ? 'bg-ground/10' : 'border border-line bg-surface'}`}>
-      <p className="font-semibold">You missed {n} workout{n === 1 ? '' : 's'}{programs.length === 1 ? ` of ${programs[0].program}` : ''}.</p>
-      <p className={`mt-1 text-sm ${dark ? 'text-ground/70' : 'text-muted'}`}>{missed.slice(0, 4).map((m) => m.w.title).join(', ')}{n > 4 ? ` and ${n - 4} more` : ''}. What do you want to do?</p>
+      <p className="font-semibold">{tx('You missed')}{' '}{n} {tx('workout')}{n === 1 ? '' : 's'}{programs.length === 1 ? ` of ${programs[0].program}` : ''}.</p>
+      <p className={`mt-1 text-sm ${dark ? 'text-ground/70' : 'text-muted'}`}>{missed.slice(0, 4).map((m) => m.w.title).join(', ')}{n > 4 ? ` and ${n - 4} more` : ''}{tx('. What do you want to do?')}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button onClick={() => run('plan')} disabled={busy} className={dark ? 'btn btn-volt' : 'btn btn-primary'}>Catch up: plan them for me</button>
-        <button onClick={() => run('skip')} disabled={busy} className={quiet}>Skip them and go on</button>
-        <button onClick={() => run('shift')} disabled={busy} className={quiet}>Move my program a week later</button>
+        <button onClick={() => run('plan')} disabled={busy} className={dark ? 'btn btn-volt' : 'btn btn-primary'}>{tx('Catch up: plan them for me')}</button>
+        <button onClick={() => run('skip')} disabled={busy} className={quiet}>{tx('Skip them and go on')}</button>
+        <button onClick={() => run('shift')} disabled={busy} className={quiet}>{tx('Move my program a week later')}</button>
       </div>
-      {error && <p role="alert" className={`mt-2 text-sm ${dark ? 'text-volt' : 'text-danger'}`}>{error}</p>}
+      {error && <p role="alert" className={`mt-2 text-sm ${dark ? 'text-volt' : 'text-danger'}`}>{tx(error)}</p>}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 // Tap an exercise in a session: how it is done, an easier and a harder version, and, when the rack is taken,
 // a similar exercise to do instead. The swap keeps the sets and reps; it only changes the exercise.
 import { useEffect, useState } from 'react';
@@ -28,6 +29,7 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
   /** Straight from the "Other exercise" button: only the similar exercises to swap to. */
   swapOnly?: boolean;
 }) {
+  const tx = useT();
   const [db, setDb] = useState<Db | null | undefined>(undefined);
   const [gen, setGen] = useState<{ me: GenExercise | null; alts: GenExercise[] } | null>(null);
   const [state, setState] = useState('');
@@ -56,48 +58,48 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
 
   return (
     <Modal title={swapOnly ? `Instead of ${name}` : name} onClose={onClose}>
-      {db === undefined || !gen ? <p className="text-muted">Loading…</p> : (
+      {db === undefined || !gen ? <p className="text-muted">{tx('Loading…')}</p> : (
         <>
-          {swapOnly && !gen.alts.length && <p className="text-muted">No similar exercise found for this one. Ask your coach what to do instead, or skip it.</p>}
+          {swapOnly && !gen.alts.length && <p className="text-muted">{tx('No similar exercise found for this one. Ask your coach what to do instead, or skip it.')}</p>}
           {!swapOnly && <>
           <ExerciseVideo media={db?.media ?? null} name={db?.name ?? name} />
-          {db && <p className="text-sm text-muted">{db.equipment.length ? db.equipment.map(gear).join(', ') : 'No equipment'}</p>}
-          {db && db.name.toLowerCase() !== name.trim().toLowerCase() && <p className="mt-1 text-sm text-muted">From the library: {db.name}</p>}
+          {db && <p className="text-sm text-muted">{db.equipment.length ? db.equipment.map(gear).join(', ') : tx('No equipment')}</p>}
+          {db && db.name.toLowerCase() !== name.trim().toLowerCase() && <p className="mt-1 text-sm text-muted">{tx('From the library:')}{' '}{db.name}</p>}
           {me?.q && <p className="mt-3 text-lg">{me.q}</p>}
           {steps.length > 0 && (
             <>
-              <h3 className="mt-5 font-semibold">How to</h3>
+              <h3 className="mt-5 font-semibold">{tx('How to')}</h3>
               <ol className="mt-2 list-decimal space-y-2 pl-5">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
             </>
           )}
-          {!me?.q && !steps.length && <p className="mt-2 text-muted">No explanation for this exercise yet. Ask your coach, or look at the similar exercises below.</p>}
+          {!me?.q && !steps.length && <p className="mt-2 text-muted">{tx('No explanation for this exercise yet. Ask your coach, or look at the similar exercises below.')}</p>}
           <MuscleMap primary={db?.primary_muscles.length ? db.primary_muscles : me?.mu.slice(0, 1) ?? []}
             secondary={db?.primary_muscles.length ? db.secondary_muscles : [...(me?.mu.slice(1) ?? []), ...(me?.mu2 ?? [])]} />
           {(me?.e || me?.h) && (
             <dl className="mt-5 grid gap-3 sm:grid-cols-2">
-              {me.e && <div className="rounded-md bg-raised p-3"><dt className="text-sm font-semibold">Too hard?</dt><dd className="mt-1 text-sm">{me.e}</dd></div>}
-              {me.h && <div className="rounded-md bg-raised p-3"><dt className="text-sm font-semibold">Too easy?</dt><dd className="mt-1 text-sm">{me.h}</dd></div>}
+              {me.e && <div className="rounded-md bg-raised p-3"><dt className="text-sm font-semibold">{tx('Too hard?')}</dt><dd className="mt-1 text-sm">{me.e}</dd></div>}
+              {me.h && <div className="rounded-md bg-raised p-3"><dt className="text-sm font-semibold">{tx('Too easy?')}</dt><dd className="mt-1 text-sm">{me.h}</dd></div>}
             </dl>
           )}
           </>}
 
           {gen.alts.length > 0 && (
             <section className={swapOnly ? '' : 'mt-6'} aria-labelledby="h-swap">
-              <h3 id="h-swap" className="font-semibold">{canSwap ? 'Equipment taken? Do this instead' : 'Similar exercises'}</h3>
-              {!canSwap && !preview && <p className="mt-1 text-sm text-muted">You already logged sets of this exercise, so it stays. You can still look at the others.</p>}
+              <h3 id="h-swap" className="font-semibold">{canSwap ? tx('Equipment taken? Do this instead') : tx('Similar exercises')}</h3>
+              {!canSwap && !preview && <p className="mt-1 text-sm text-muted">{tx('You already logged sets of this exercise, so it stays. You can still look at the others.')}</p>}
               <ul className="mt-2 divide-y divide-line rounded-lg border border-line">
                 {gen.alts.map((a) => (
                   <li key={a.n} className="flex items-center justify-between gap-3 px-4 py-3">
                     <span className="min-w-0">
                       <span className="block font-semibold">{a.n}</span>
-                      <span className="block truncate text-sm text-muted">{a.m.length ? a.m.map(gear).join(', ') : 'No equipment'}{a.q ? ` · ${a.q}` : ''}</span>
+                      <span className="block truncate text-sm text-muted">{a.m.length ? a.m.map(gear).join(', ') : tx('No equipment')}{a.q ? ` · ${a.q}` : ''}</span>
                     </span>
-                    {canSwap && <button disabled={busy} onClick={() => pick(a)} className="btn btn-quiet min-h-10 shrink-0">Swap</button>}
+                    {canSwap && <button disabled={busy} onClick={() => pick(a)} className="btn btn-quiet min-h-10 shrink-0">{tx('Swap')}</button>}
                   </li>
                 ))}
               </ul>
-              {canSwap && <p className="mt-2 text-xs text-muted">The sets and reps stay the same. Your coach sees what you did instead.</p>}
-              <p className="mt-1 text-sm text-muted" aria-live="polite">{state}</p>
+              {canSwap && <p className="mt-2 text-xs text-muted">{tx('The sets and reps stay the same. Your coach sees what you did instead.')}</p>}
+              <p className="mt-1 text-sm text-muted" aria-live="polite">{tx(state)}</p>
             </section>
           )}
         </>

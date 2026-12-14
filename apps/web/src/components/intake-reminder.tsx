@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 // On the client's home screen: a gym whose intake still has needed questions open.
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -7,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 type Open = { company_id: string; name: string; left: number };
 
 export function IntakeReminder({ athleteId }: { athleteId: string }) {
+  const tx = useT();
   const [open, setOpen] = useState<Open[]>([]);
   useEffect(() => {
     let live = true;
@@ -27,9 +29,9 @@ export function IntakeReminder({ athleteId }: { athleteId: string }) {
     <>
       {open.map((o) => (
         <section key={o.company_id} className="rounded-lg border border-ember bg-surface p-5">
-          <h2 className="text-[24px]">Finish your intake for {o.name}</h2>
-          <p className="mt-1 text-muted">{o.left} question{o.left === 1 ? '' : 's'} left, a few minutes. Your coach uses it to plan training that fits you.</p>
-          <Link href={`/app/intake?company=${o.company_id}`} className="btn btn-primary mt-4">Continue the intake</Link>
+          <h2 className="text-[24px]">{tx('Finish your intake for')}{' '}{o.name}</h2>
+          <p className="mt-1 text-muted">{o.left} {tx('question')}{o.left === 1 ? '' : 's'} {tx('left, a few minutes. Your coach uses it to plan training that fits you.')}</p>
+          <Link href={`/app/intake?company=${o.company_id}`} className="btn btn-primary mt-4">{tx('Continue the intake')}</Link>
         </section>
       ))}
     </>

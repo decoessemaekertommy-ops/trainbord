@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -24,6 +25,7 @@ const items: { href: string; label: string; athlete?: boolean; coach?: boolean }
 ];
 
 export function Nav({ role }: { role: Role }) {
+  const tx = useT();
   const path = usePathname().replace(/\/$/, '');
   const { platformAdmin } = useCompanies();
   const list = platformAdmin && role === 'coach' ? [...items.slice(0, -1), { href: '/app/admin', label: 'Platform' }, items[items.length - 1]] : items;
@@ -34,7 +36,7 @@ export function Nav({ role }: { role: Role }) {
         <li key={i.href}>
           <Link href={i.href} aria-current={(i.href === '/app' ? path === '/app' : path.startsWith(i.href) || (i.href === '/app/library' && path.startsWith('/app/programs'))) ? 'page' : undefined}
             className="relative flex min-h-10 items-center whitespace-nowrap rounded-md px-3 text-[15px] text-muted transition-colors hover:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-2.5 aria-[current=page]:before:left-0 aria-[current=page]:before:w-px aria-[current=page]:before:bg-gold">
-            {i.label}
+            {tx(i.label)}
           </Link>
         </li>
       ))}
@@ -112,6 +114,7 @@ const tabCls = 'group relative flex min-h-16 w-full flex-col items-center justif
 const pill = 'relative flex h-7 w-10 items-center justify-center';
 
 export function TabBar({ role }: { role: Role }) {
+  const tx = useT();
   const path = usePathname().replace(/\/$/, '');
   const coach = role === 'coach';
   const counts = useCoachCounts(coach, path);
@@ -122,14 +125,14 @@ export function TabBar({ role }: { role: Role }) {
   const moreOn = coach && COACH_MORE.some((m) => isOn(m.href));
   return (
     <>
-      <nav aria-label="Main" data-theme="dark"
+      <nav aria-label={tx('Main')} data-theme="dark"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] text-ink print:hidden md:hidden">
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {tabs.map((t) => (
             <li key={t.href}>
               <Link href={t.href} aria-current={isOn(t.href) ? 'page' : undefined} className={tabCls}>
-                <span className={pill}>{t.icon}{t.count && <Badge n={counts[t.count]} label="unread" />}</span>
-                {t.label}
+                <span className={pill}>{t.icon}{t.count && <Badge n={counts[t.count]} label={tx("unread")} />}</span>
+                {tx(t.label)}
               </Link>
             </li>
           ))}
@@ -137,8 +140,8 @@ export function TabBar({ role }: { role: Role }) {
             <li>
               <button type="button" onClick={() => setMore(true)} aria-expanded={more} aria-haspopup="dialog"
                 aria-current={moreOn ? 'page' : undefined} className={tabCls}>
-                <span className={pill}>{I.more}{counts.checkIns + counts.unread > 0 && <span aria-label="New messages or check-ins" className="absolute right-1 top-0.5 size-2.5 rounded-full bg-danger" />}</span>
-                More
+                <span className={pill}>{I.more}{counts.checkIns + counts.unread > 0 && <span aria-label={tx('New messages or check-ins')} className="absolute right-1 top-0.5 size-2.5 rounded-full bg-danger" />}</span>
+                {tx('More')}
               </button>
             </li>
           )}
@@ -151,24 +154,25 @@ export function TabBar({ role }: { role: Role }) {
 
 /** Slides up from the bottom: the coach's other pages as tiles. */
 function MoreSheet({ onClose, isOn, counts }: { onClose: () => void; isOn: (href: string) => boolean; counts: { unread: number; checkIns: number } }) {
+  const tx = useT();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   return (
-    <dialog ref={ref} onClose={onClose} aria-label="More" data-theme="dark"
+    <dialog ref={ref} onClose={onClose} aria-label={tx('More')} data-theme="dark"
       onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}
       className="mb-0 mt-auto w-full max-w-none rounded-t-2xl border-t border-line bg-surface p-0 pb-[env(safe-area-inset-bottom)] text-ink backdrop:bg-black/50 md:hidden">
       <div className="mx-auto max-w-lg px-4 pb-6 pt-3">
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line" aria-hidden />
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl">More</h2>
-          <button onClick={() => ref.current?.close()} className="grid size-10 place-items-center rounded-full text-muted hover:bg-raised" aria-label="Close"><XIcon size={18} /></button>
+          <h2 className="text-xl">{tx('More')}</h2>
+          <button onClick={() => ref.current?.close()} className="grid size-10 place-items-center rounded-full text-muted hover:bg-raised" aria-label={tx('Close')}><XIcon size={18} /></button>
         </div>
         <ul className="grid grid-cols-3 gap-2">
           {COACH_MORE.map((m) => (
             <li key={m.href}>
               <Link href={m.href} onClick={() => ref.current?.close()} aria-current={isOn(m.href) ? 'page' : undefined}
                 className="relative flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-line text-sm font-medium transition-colors hover:border-muted aria-[current=page]:border-gold aria-[current=page]:text-ink">
-                {m.icon}{m.label}
+                {m.icon}{tx(m.label)}
                 {m.count && counts[m.count] > 0 && <span className="absolute right-2 top-2 rounded-full bg-danger px-1.5 text-[11px] font-semibold leading-5 text-white tabular-nums">{counts[m.count]}</span>}
               </Link>
             </li>

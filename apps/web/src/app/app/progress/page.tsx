@@ -1,4 +1,5 @@
 'use client';
+import { t as tr, dateLocale, useT } from '@/lib/i18n';
 import { type Change, GIRTHS, GIRTH_RANGE, type Measurement, WEIGHT_RANGE, changes, fromRow, parseValue, signed } from '@trainbord/core/measurements';
 import { needsParent } from '@/lib/guardian';
 import { Explain, type Term } from '@/components/explain';
@@ -25,15 +26,17 @@ type Pt = { at: string; value: number; name: string };
 type Rec = { exercise_name: string; metric: string; distance_m: number | null; value: number; achieved_at: string };
 type Data = { now: number; name: string; athlete: string; workouts: W[]; e1rm: Pt[]; prs: Rec[]; weight: { at: string; value: number }[]; waist: { at: string; value: number }[]; measures?: Measurement[] };
 
-const short = (d: string) => new Date(d.length === 10 ? `${d}T12:00` : d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-const long = (d: string) => new Date(d.length === 10 ? `${d}T12:00` : d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' });
+const short = (d: string) => new Date(d.length === 10 ? `${d}T12:00` : d).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
+const long = (d: string) => new Date(d.length === 10 ? `${d}T12:00` : d).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'long' });
 const pace = (min: number) => `${Math.floor(min)}:${String(Math.round((min % 1) * 60)).padStart(2, '0')}`;
 
 export default function Page() {
-  return <Suspense fallback={<p className="text-muted">Loading progress…</p>}><Progress /></Suspense>;
+  const tx = useT();
+  return <Suspense fallback={<p className="text-muted">{tx('Loading progress…')}</p>}><Progress /></Suspense>;
 }
 
 function Progress() {
+  const tx = useT();
   const link = useSearchParams().get('c');
   const coach = useRole() === 'coach';
   const [d, setD] = useState<Data | null>(() => readCache<Data>(`progress:${link ?? 'me'}`));
@@ -48,7 +51,7 @@ function Progress() {
         let athlete: string, name = '';
         if (link) {
           const { data } = await supabase.from('coach_athletes').select('athlete_id, athletes(first_name, last_name)').eq('id', link).single();
-          if (!data) throw new Error('This athlete could not be found.');
+          if (!data) throw new Error(tr('This athlete could not be found.'));
           athlete = data.athlete_id; name = `${data.athletes?.first_name ?? ''} ${data.athletes?.last_name ?? ''}`.trim();
         } else athlete = await myAthleteId();
         const now = Date.now(), since = new Date(now - 26 * 7 * 864e5).toISOString();
@@ -61,7 +64,7 @@ function Progress() {
           supabase.from('check_ins').select('week_start, bodyweight_kg').eq('athlete_id', athlete).not('bodyweight_kg', 'is', null).limit(200),
           supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', athlete).order('achieved_at', { ascending: false }).limit(200),
         ]);
-        if (wo.error) throw new Error('Your progress could not be loaded. Reload the page to try again.');
+        if (wo.error) throw new Error(tr('Your progress could not be loaded. Reload the page to try again.'));
         type WRow = { id: string; kind: string; started_at: string | null; scheduled_at: string | null; run_metrics: { distance_m: number; moving_time_s: number } | null; workout_sets: { distance_m: number | null; duration_s: number | null; completed: boolean }[] };
         const workouts = ((wo.data ?? []) as unknown as WRow[]).map((w) => {
           const done = w.workout_sets.filter((s) => s.completed);
@@ -106,8 +109,8 @@ function Progress() {
     return { perWeek, streak, last4, lifts, tiles, km, paces, weight, hasRuns: runs.length > 0 };
   }, [d]);
 
-  if (error) return <p role="alert" className="text-danger">{error}</p>;
-  if (!d || !v) return <p className="text-muted">Loading progress…</p>;
+  if (error) return <p role="alert" className="text-danger">{tx(error)}</p>;
+  if (!d || !v) return <p className="text-muted">{tx('Loading progress…')}</p>;
   const shown = lift || v.lifts[0] || '';
   const liftPts = bestPerDay(d.e1rm.filter((p) => p.name === shown));
   const best = liftPts.length ? Math.max(...liftPts.map((p) => p.value)) : 0;
@@ -116,27 +119,27 @@ function Progress() {
     <>
       <title>{`Progress${d.name ? ` · ${d.name}` : ''} · Trainbord`}</title>
       {link && coach && <Link href={`/app/athletes/view?id=${link}`} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← {d.name}</Link>}
-      <h1 className="mt-2 text-[clamp(40px,5vw,56px)]">{d.name ? `${d.name.split(' ')[0]}'s progress` : 'Progress'}</h1>
+      <h1 className="mt-2 text-[clamp(40px,5vw,56px)]">{d.name ? `${d.name.split(' ')[0]}'s progress` : tx('Progress')}</h1>
 
       <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat value={String(v.last4)} label="Sessions, last 4 weeks" />
-        <Stat value={String(v.streak)} label="Weeks in a row" note={v.streak ? 'with at least one session' : 'Train this week to start a streak'} />
-        <Stat value={best ? `${String(Math.round(best * 10) / 10).replace('.', ',')} kg` : '–'} label={shown ? `Best estimated 1RM, ${shown}` : 'Best estimated 1RM'} />
+        <Stat value={String(v.last4)} label={tx("Sessions, last 4 weeks")} />
+        <Stat value={String(v.streak)} label={tx("Weeks in a row")} note={v.streak ? tx('with at least one session') : tx('Train this week to start a streak')} />
+        <Stat value={best ? `${String(Math.round(best * 10) / 10).replace('.', ',')} kg` : '–'} label={shown ? `Best estimated 1RM, ${shown}` : tx('Best estimated 1RM')} />
       </div>
 
       {v.tiles.length > 0 && (
         <section aria-labelledby="h-lifts" className="mt-10">
-          <h2 id="h-lifts" className="text-[26px]">Main lifts<Explain term="e1rm" className="text-base" /></h2>
-          <p className="text-sm text-muted">Best estimated 1RM, and the change over the last 8 weeks. Tap one to see its chart.</p>
+          <h2 id="h-lifts" className="text-[26px]">{tx('Main lifts')}<Explain term="e1rm" className="text-base" /></h2>
+          <p className="text-sm text-muted">{tx('Best estimated 1RM, and the change over the last 8 weeks. Tap one to see its chart.')}</p>
           <ul className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {v.tiles.map((t) => (
               <li key={t.name}>
                 <button onClick={() => { setLift(t.name); document.getElementById('h-strength')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
                   aria-pressed={t.name === shown} className="w-full rounded-lg border border-line bg-surface p-4 text-left hover:border-muted aria-pressed:border-ink">
                   <span className="block truncate text-sm font-semibold">{t.name}</span>
-                  <span className="figure mt-1 block text-3xl">{kgs(t.best)} kg</span>
+                  <span className="figure mt-1 block text-3xl">{kgs(t.best)} {tx('kg')}</span>
                   <span className={`block text-sm ${t.change && t.change > 0 ? 'text-turf' : 'text-muted'}`}>
-                    {t.change == null ? 'One session so far' : t.change > 0 ? `+${kgs(t.change)} kg` : t.change < 0 ? `${kgs(t.change)} kg` : 'Same as 8 weeks ago'}
+                    {t.change == null ? tx('One session so far') : t.change > 0 ? `+${kgs(t.change)} kg` : t.change < 0 ? `${kgs(t.change)} kg` : tx('Same as 8 weeks ago')}
                   </span>
                 </button>
               </li>
@@ -148,45 +151,45 @@ function Progress() {
       <Records list={d.prs} now={d.now} />
 
       <div className="mt-10 grid grid-cols-1 gap-10 xl:grid-cols-2">
-        <Card title="Sessions per week" sub={`Finished sessions over the last ${WEEKS} weeks, by discipline.`}>
+        <Card title={tx('Sessions per week')} sub={`Finished sessions over the last ${WEEKS} weeks, by discipline.`}>
           {d.workouts.length ? (
-            <StackedColumns title="Sessions per week" unit="sessions"
+            <StackedColumns title={tx('Sessions per week')} unit="sessions"
               series={[{ key: 'strength', label: 'Strength', color: 'var(--ember)' }, { key: 'run', label: 'Running', color: 'var(--lane)' }, { key: 'other', label: 'Hybrid and other', color: 'var(--turf)' }]}
               data={v.perWeek.map((r) => ({ label: short(r.week), long: `Week of ${long(r.week)}`, values: { strength: r.strength, run: r.run, other: r.other } }))} />
-          ) : <Empty>Finish a session to see your weeks fill up.</Empty>}
+          ) : <Empty>{tx('Finish a session to see your weeks fill up.')}</Empty>}
         </Card>
 
-        <Card id="h-strength" title="Strength" info="e1rm" sub="Estimated 1RM per session, from the heaviest logged set." action={v.lifts.length > 1 && (
-          <label className="text-sm"><span className="sr-only">Exercise</span>
+        <Card id="h-strength" title={tx('Strength')} info="e1rm" sub={tx("Estimated 1RM per session, from the heaviest logged set.")} action={v.lifts.length > 1 && (
+          <label className="text-sm"><span className="sr-only">{tx('Exercise')}</span>
             <select value={shown} onChange={(e) => setLift(e.target.value)} className="field min-h-9 py-1">{v.lifts.map((l) => <option key={l}>{l}</option>)}</select>
           </label>
         )}>
           {liftPts.length ? (
             <Line title={`Estimated 1RM, ${shown}`} unit="kg" color="var(--ember)" points={liftPts.map((p) => ({ x: short(p.day), long: long(p.day), y: p.value }))} />
-          ) : <Empty>Log weights and reps on the workout page; the estimated 1RM appears here.</Empty>}
+          ) : <Empty>{tx('Log weights and reps on the workout page; the estimated 1RM appears here.')}</Empty>}
         </Card>
 
         {v.hasRuns && (
-          <Card title="Running distance" sub={`Kilometres per week over the last ${WEEKS} weeks.`}>
-            <StackedColumns title="Running distance per week" unit="km" series={[{ key: 'km', label: 'Kilometres', color: 'var(--lane)' }]}
+          <Card title={tx('Running distance')} sub={`Kilometres per week over the last ${WEEKS} weeks.`}>
+            <StackedColumns title={tx('Running distance per week')} unit="km" series={[{ key: 'km', label: 'Kilometres', color: 'var(--lane)' }]}
               data={v.km.map((r) => ({ label: short(r.week), long: `Week of ${long(r.week)}`, values: { km: r.km } }))} />
           </Card>
         )}
         {v.paces.length > 0 && (
-          <Card title="Running pace" sub="Average pace per run. Lower is faster.">
-            <Line title="Average pace" unit="min/km" color="var(--lane)" lowerIsBetter format={pace}
+          <Card title={tx('Running pace')} sub={tx("Average pace per run. Lower is faster.")}>
+            <Line title={tx('Average pace')} unit="min/km" color="var(--lane)" lowerIsBetter format={pace}
               points={v.paces.map((p) => ({ x: short(p.at), long: long(p.at), y: Math.round(p.value * 100) / 100 }))} />
           </Card>
         )}
 
-        <Card title="Body weight" sub="From measurements and weekly check-ins.">
+        <Card title={tx('Body weight')} sub={tx("From measurements and weekly check-ins.")}>
           {v.weight.length ? (
-            <Line title="Body weight" unit="kg" color="var(--turf)" points={v.weight.map((p) => ({ x: short(p.day), long: long(p.day), y: p.value }))} />
-          ) : <Empty>Add a measurement below, or your weight in the weekly check-in, to follow it here.</Empty>}
+            <Line title={tx('Body weight')} unit="kg" color="var(--turf)" points={v.weight.map((p) => ({ x: short(p.day), long: long(p.day), y: p.value }))} />
+          ) : <Empty>{tx('Add a measurement below, or your weight in the weekly check-in, to follow it here.')}</Empty>}
           {d.waist.length > 1 && (
             <div className="mt-6">
-              <h3 className="text-lg">Waist</h3>
-              <Line title="Waist" unit="cm" color="var(--lane)" points={d.waist.map((p) => ({ x: short(p.at), long: long(p.at), y: p.value }))} />
+              <h3 className="text-lg">{tx('Waist')}</h3>
+              <Line title={tx('Waist')} unit="cm" color="var(--lane)" points={d.waist.map((p) => ({ x: short(p.at), long: long(p.at), y: p.value }))} />
             </div>
           )}
           <Girths list={changes(d.measures ?? []).filter((c) => c.key !== 'weight_kg' && c.key !== 'waist_cm')} />
@@ -214,15 +217,16 @@ const Empty = ({ children }: { children: React.ReactNode }) => <p className="mt-
 
 /** Other girths, last value and the change since the measurement before. Measured by the coach in a review, or here. */
 function Girths({ list }: { list: Change[] }) {
+  const tx = useT();
   if (!list.length) return null;
   return (
     <div className="mt-6">
-      <h3 className="text-lg">Other measurements</h3>
+      <h3 className="text-lg">{tx('Other measurements')}</h3>
       <ul className="mt-2 divide-y divide-line text-sm tabular-nums">
         {list.map((c) => (
           <li key={c.key} className="flex flex-wrap justify-between gap-2 py-2">
-            <span className="font-semibold">{c.label}</span>
-            <span>{String(c.now).replace('.', ',')} cm{c.diff != null && <span className="text-muted"> · {signed(c.diff)} cm since {long(c.since!)}</span>}</span>
+            <span className="font-semibold">{tx(c.label)}</span>
+            <span>{String(c.now).replace('.', ',')} {tx('cm')}{c.diff != null && <span className="text-muted"> · {signed(c.diff)} {tx('cm since')}{' '}{long(c.since!)}</span>}</span>
           </li>
         ))}
       </ul>
@@ -232,6 +236,7 @@ function Girths({ list }: { list: Change[] }) {
 
 /** Add a body measurement: weight, waist and, folded away, the other girths. Any one is enough. */
 function Measure({ athleteId, onSaved }: { athleteId: string; onSaved: () => void }) {
+  const tx = useT();
   const [open, setOpen] = useState(false);
   const [vals, setVals] = useState<Record<string, string>>({});
   const [state, setState] = useState('');
@@ -244,7 +249,7 @@ function Measure({ athleteId, onSaved }: { athleteId: string; onSaved: () => voi
       if (p.value == null) continue;
       if (k === 'weight_kg') weight = p.value; else extra[k] = p.value;
     }
-    if (weight == null && !Object.keys(extra).length) return setState('Fill in at least one measurement.');
+    if (weight == null && !Object.keys(extra).length) return setState(tx('Fill in at least one measurement.'));
     setState('Saving…');
     const { error } = await supabase.from('body_metrics').insert({ athlete_id: athleteId, measured_on: isoDay(new Date()), weight_kg: weight, extra });
     if (error) return setState(needsParent(error) ? 'A parent has to agree before this is kept. Ask them in Settings.' : 'Not saved. Try again.');
@@ -254,7 +259,7 @@ function Measure({ athleteId, onSaved }: { athleteId: string; onSaved: () => voi
     <label key={k} className="block"><span className="mb-1 block text-sm font-semibold">{l} ({u})</span>
       <input value={vals[k] ?? ''} onChange={(e) => setVals({ ...vals, [k]: e.target.value })} inputMode="decimal" className="field min-h-10 w-28" /></label>
   );
-  if (!open) return <button onClick={() => setOpen(true)} className="mt-5 text-sm font-semibold underline underline-offset-4">Add a measurement</button>;
+  if (!open) return <button onClick={() => setOpen(true)} className="mt-5 text-sm font-semibold underline underline-offset-4">{tx('Add a measurement')}</button>;
   return (
     <form action={save} className="mt-5">
       <div className="flex flex-wrap items-end gap-3">
@@ -262,13 +267,13 @@ function Measure({ athleteId, onSaved }: { athleteId: string; onSaved: () => voi
         {box('waist_cm', 'Waist', 'cm')}
       </div>
       <details className="mt-3">
-        <summary className="cursor-pointer text-sm text-muted underline-offset-4 hover:text-ink hover:underline">More measurements</summary>
+        <summary className="cursor-pointer text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('More measurements')}</summary>
         <div className="mt-2 flex flex-wrap items-end gap-3">{GIRTHS.filter((g) => g.key !== 'waist_cm').map((g) => box(g.key, g.label, 'cm'))}</div>
       </details>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <SubmitButton className="btn btn-primary min-h-10">Save</SubmitButton>
-        <button type="button" onClick={() => setOpen(false)} className="btn btn-quiet min-h-10">Cancel</button>
-        <span className="text-sm text-muted" aria-live="polite">{state}</span>
+        <SubmitButton className="btn btn-primary min-h-10">{tx('Save')}</SubmitButton>
+        <button type="button" onClick={() => setOpen(false)} className="btn btn-quiet min-h-10">{tx('Cancel')}</button>
+        <span className="text-sm text-muted" aria-live="polite">{tx(state)}</span>
       </div>
     </form>
   );
@@ -287,6 +292,7 @@ function recValue(r: Rec): string {
 
 /** Personal records: the current best per exercise and kind, newest first; the ones from this week are marked new. */
 function Records({ list, now }: { list: Rec[]; now: number }) {
+  const tx = useT();
   const seen = new Set<string>();
   const best = list.filter((r) => { const k = `${r.exercise_name}|${r.metric}|${r.distance_m}`; return !seen.has(k) && !!seen.add(k); }).slice(0, 8);
   if (!best.length) return null;
@@ -294,17 +300,17 @@ function Records({ list, now }: { list: Rec[]; now: number }) {
   const fresh = best.filter((r) => r.achieved_at >= week).length;
   return (
     <section aria-labelledby="h-recs" className="mt-10">
-      <h2 id="h-recs" className="text-[26px]">Records<Explain term="pr" className="text-base" /></h2>
-      <p className="text-sm text-muted">{fresh ? `${fresh} new this week. Well done!` : 'Your best so far. Beat one and it shows up here as new.'}</p>
+      <h2 id="h-recs" className="text-[26px]">{tx('Records')}<Explain term="pr" className="text-base" /></h2>
+      <p className="text-sm text-muted">{fresh ? `${fresh} new this week. Well done!` : tx('Your best so far. Beat one and it shows up here as new.')}</p>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {best.map((r) => {
           const isNew = r.achieved_at >= week;
           return (
             <li key={`${r.exercise_name}${r.metric}${r.distance_m}`} className={`rounded-lg border bg-surface p-4 ${isNew ? 'border-ember' : 'border-line'}`}>
-              {isNew && <span className="mb-1 inline-block rounded-sm bg-volt px-1.5 py-0.5 text-xs font-semibold text-volt-ink">New</span>}
+              {isNew && <span className="mb-1 inline-block rounded-sm bg-volt px-1.5 py-0.5 text-xs font-semibold text-volt-ink">{tx('New')}</span>}
               <span className="figure block text-2xl">{recValue(r)}</span>
               <span className="block truncate font-semibold">{r.exercise_name}{r.distance_m ? ` ${r.distance_m >= 1000 ? `${r.distance_m / 1000} km` : `${r.distance_m} m`}` : ''}</span>
-              <span className="block text-sm text-muted">{METRIC[r.metric] ?? r.metric} · {short(r.achieved_at)}</span>
+              <span className="block text-sm text-muted">{tx(METRIC[r.metric] ?? r.metric)} · {short(r.achieved_at)}</span>
             </li>
           );
         })}

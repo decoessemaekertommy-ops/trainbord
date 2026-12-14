@@ -1,4 +1,5 @@
 'use client';
+import { t as tr, useT } from '@/lib/i18n';
 import type { HomeWorkout } from '@trainbord/core/home-workouts';
 import { prescription } from '@trainbord/core/workout';
 import { useRouter } from 'next/navigation';
@@ -29,7 +30,7 @@ export function useStartOwn(athleteId: string) {
       await supabase.from('workouts').delete().eq('id', wo.id);   // no half-made session left behind
     }
     setBusy('');
-    setError('The workout could not be started. Check your connection and try again.');
+    setError(tr('The workout could not be started. Check your connection and try again.'));
   }
   return { busy, error, start };
 }
@@ -37,20 +38,21 @@ export function useStartOwn(athleteId: string) {
 /** A popup with a list of ready-made workouts: one line each, exercises on demand, Start. */
 export function OwnWorkoutsDialog({ title, intro, list, athleteId, onClose }:
   { title: string; intro: string; list: HomeWorkout[]; athleteId: string; onClose: () => void }) {
+  const tx = useT();
   const { busy, error, start } = useStartOwn(athleteId);
   return (
     <Modal title={title} onClose={onClose}>
       <p className="text-sm text-muted">{intro}</p>
-      {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-danger">{tx(error)}</p>}
       <ul className="mt-4 divide-y divide-line rounded-lg border border-line">
         {list.map((w) => (
           <li key={w.id} className="flex gap-3 px-4 py-3">
             <span className={`w-1 shrink-0 rounded-full ${kindBar[w.kind]}`} aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">{w.title}</p>
-              <p className="text-sm text-muted">{w.minutes} min · {w.level} · {w.needs}</p>
+              <p className="font-semibold">{tx(w.title)}</p>
+              <p className="text-sm text-muted">{w.minutes} {tx('min ·')}{' '}{w.level} · {w.needs}</p>
               <details className="mt-1 text-sm">
-                <summary className="cursor-pointer text-muted underline-offset-4 hover:text-ink hover:underline">{w.about ? 'More' : `${w.exercises.length} exercises`}</summary>
+                <summary className="cursor-pointer text-muted underline-offset-4 hover:text-ink hover:underline">{w.about ? tx('More') : `${w.exercises.length} exercises`}</summary>
                 {w.about && <p className="mt-2">{w.about}</p>}
                 <ol className="mt-2 space-y-1">
                   {w.exercises.map((e) => (
@@ -63,7 +65,7 @@ export function OwnWorkoutsDialog({ title, intro, list, athleteId, onClose }:
               </details>
             </div>
             <button onClick={() => start(w)} disabled={!!busy} className="btn btn-primary min-h-10 self-start px-4">
-              {busy === w.id ? 'Starting…' : 'Start'}
+              {busy === w.id ? 'Starting…' : tx('Start')}
             </button>
           </li>
         ))}

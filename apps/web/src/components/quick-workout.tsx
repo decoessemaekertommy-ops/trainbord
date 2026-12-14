@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 // "I have 30 minutes and dumbbells": the generator makes a workout on the spot. Start it now or put it in the calendar.
 // It becomes a session of the athlete's own, with the exercises to log, like any other.
 import { useRouter } from 'next/navigation';
@@ -27,6 +28,7 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
 }
 
 export function QuickWorkout({ athleteId, onClose }: { athleteId: string; onClose: () => void }) {
+  const tx = useT();
   const router = useRouter();
   const [q, setQ] = useState<Quick>({ minutes: 30, place: 'home', focus: 'full', goal: 'kracht' });
   const [s, setS] = useState<Session | null>(null);
@@ -37,7 +39,7 @@ export function QuickWorkout({ athleteId, onClose }: { athleteId: string; onClos
   async function make() {
     setBusy(true); setError('');
     try { setS(generate(quickOptions(q), await loadData(), Math.floor(Math.random() * 1e9))); }
-    catch { setError('The workout could not be made. Check your connection and try again.'); }
+    catch { setError(tx('The workout could not be made. Check your connection and try again.')); }
     setBusy(false);
   }
 
@@ -60,25 +62,25 @@ export function QuickWorkout({ athleteId, onClose }: { athleteId: string; onClos
       await supabase.from('workouts').delete().eq('id', wo.id);   // no half-made session left behind
     }
     setBusy(false);
-    setError('The workout could not be saved. Check your connection and try again.');
+    setError(tx('The workout could not be saved. Check your connection and try again.'));
   }
 
   const set = <K extends keyof Quick>(k: K) => (v: Quick[K]) => { setQ((x) => ({ ...x, [k]: v })); setS(null); };
 
   return (
-    <Modal title="Quick workout" onClose={onClose}>
-      <p className="text-muted">Say how much time you have and where you train. You get a complete workout with warm-up and cool-down.</p>
-      <Choice label="Time" value={q.minutes} onChange={set('minutes')} options={[[20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '60 min']]} />
-      <Choice label="Where" value={q.place} onChange={set('place')} options={(Object.keys(PLACE_LABEL) as Place[]).map((k) => [k, PLACE_LABEL[k]])} />
-      <Choice label="Focus" value={q.focus} onChange={set('focus')} options={(Object.keys(FOCUS_LABEL) as Quick['focus'][]).map((k) => [k, FOCUS_LABEL[k]])} />
-      <Choice label="Kind" value={q.goal} onChange={set('goal')} options={(Object.keys(GOAL_LABEL) as QuickGoal[]).map((k) => [k, GOAL_LABEL[k]])} />
+    <Modal title={tx('Quick workout')} onClose={onClose}>
+      <p className="text-muted">{tx('Say how much time you have and where you train. You get a complete workout with warm-up and cool-down.')}</p>
+      <Choice label={tx("Time")} value={q.minutes} onChange={set('minutes')} options={[[20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '60 min']]} />
+      <Choice label={tx("Where")} value={q.place} onChange={set('place')} options={(Object.keys(PLACE_LABEL) as Place[]).map((k) => [k, PLACE_LABEL[k]])} />
+      <Choice label={tx("Focus")} value={q.focus} onChange={set('focus')} options={(Object.keys(FOCUS_LABEL) as Quick['focus'][]).map((k) => [k, FOCUS_LABEL[k]])} />
+      <Choice label={tx("Kind")} value={q.goal} onChange={set('goal')} options={(Object.keys(GOAL_LABEL) as QuickGoal[]).map((k) => [k, GOAL_LABEL[k]])} />
 
       {!s ? (
-        <button onClick={make} disabled={busy} className="btn btn-primary mt-6">{busy ? 'Making…' : 'Make my workout'}</button>
+        <button onClick={make} disabled={busy} className="btn btn-primary mt-6">{busy ? 'Making…' : tx('Make my workout')}</button>
       ) : (
         <div className="mt-6 border-t border-line pt-4">
           <p className="text-lg font-semibold">{TITLE(q)}</p>
-          <p className="text-sm text-muted">About {Math.round(s.seconds / 60)} min · warm-up, {s.blocks.length === 1 ? 'one block' : `${s.blocks.length} blocks`}, cool-down</p>
+          <p className="text-sm text-muted">{tx('About')}{' '}{Math.round(s.seconds / 60)} {tx('min · warm-up,')}{' '}{s.blocks.length === 1 ? tx('one block') : `${s.blocks.length} blocks`}{tx(', cool-down')}</p>
           {s.blocks.map((b, bi) => (
             <div key={bi} className="mt-3">
               <p className="text-sm font-semibold">{b.title ?? `Block ${String.fromCharCode(65 + bi)}`}</p>
@@ -87,17 +89,17 @@ export function QuickWorkout({ athleteId, onClose }: { athleteId: string; onClos
             </div>
           ))}
           <div className="mt-5 flex flex-wrap gap-2">
-            <button onClick={() => save(new Date(), true)} disabled={busy} className="btn btn-primary">{busy ? 'Saving…' : 'Start now'}</button>
-            <button onClick={make} disabled={busy} className="btn btn-quiet">Another one</button>
+            <button onClick={() => save(new Date(), true)} disabled={busy} className="btn btn-primary">{busy ? 'Saving…' : tx('Start now')}</button>
+            <button onClick={make} disabled={busy} className="btn btn-quiet">{tx('Another one')}</button>
           </div>
           <div className="mt-4 flex flex-wrap items-end gap-2">
-            <label className="block text-sm"><span className="mb-1 block font-semibold">Or plan it for later</span>
+            <label className="block text-sm"><span className="mb-1 block font-semibold">{tx('Or plan it for later')}</span>
               <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="field min-h-10" /></label>
-            <button onClick={() => save(new Date(when), false)} disabled={busy || !when || new Date(when) < new Date()} className="btn btn-quiet min-h-10">Put in my calendar</button>
+            <button onClick={() => save(new Date(when), false)} disabled={busy || !when || new Date(when) < new Date()} className="btn btn-quiet min-h-10">{tx('Put in my calendar')}</button>
           </div>
         </div>
       )}
-      {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-danger">{tx(error)}</p>}
     </Modal>
   );
 }

@@ -9,6 +9,7 @@ import { workingCompany } from '@/lib/company';
 import { supabase, userId } from '@/lib/supabase';
 import { AthleteHome } from './athlete-home';
 import { CoachOverview } from './coach-overview';
+import { GettingStarted } from '@/components/getting-started';
 
 type Next = { title: string; scheduled_at: string; athletes: { first_name: string; last_name: string } | null } | null;
 type Counts = { name: string; athletes: number; today: number; next: Next; programs: number; checkIns: number; unread: number };
@@ -73,6 +74,7 @@ function CoachHome() {
       <title>Trainbord</title>
       <p className="text-muted">{now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <h1 className="mt-1 text-[clamp(44px,6vw,72px)]">{greeting(now.getHours())}{c?.name ? `, ${c.name}` : ''}</h1>
+      <GettingStarted role="coach" />
 
       {/* next up: the one thing to know right now */}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ink px-6 py-5 text-ground">
