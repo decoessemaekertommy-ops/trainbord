@@ -103,7 +103,7 @@ export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
             const n = p.plan_workouts[0]?.count ?? 0;
             return (
               <li key={p.id}>
-                <Link href={`/app/programs/edit?id=${p.id}`} className="flex gap-4 rounded-lg border border-line bg-surface p-5 transition hover:-translate-y-0.5 hover:border-muted">
+                <Link href={`/app/programs/edit?id=${p.id}`} className="flex gap-4 rounded-lg border border-line bg-surface p-5 transition-colors hover:border-muted">
                   <span className={`w-1 shrink-0 rounded-full ${kindBar[p.kind]}`} aria-hidden="true" />
                   <span className="min-w-0">
                     <span className="block truncate text-lg font-semibold">{p.title}</span>

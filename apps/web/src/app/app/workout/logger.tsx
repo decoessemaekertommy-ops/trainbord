@@ -3,6 +3,7 @@ import { saveSet } from '@/lib/offline-sets';
 import { useState } from 'react';
 import type { Suggestion } from '@trainbord/core/progression';
 import type { Target } from '@trainbord/core/workout';
+import { CheckIcon } from '@/components/icons';
 
 // Logging under one exercise: a row per set (kg, reps, tick) with the suggested weight filled in,
 // or a single "Done" for time and distance work. Every tick is saved straight away.
@@ -89,8 +90,8 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
               </td>
               <td className="py-1 text-right">
                 <button onClick={() => tick(i)} disabled={r.saving} aria-pressed={r.completed} aria-label={r.completed ? `Set ${i + 1} done, tap to undo` : `Mark set ${i + 1} done`}
-                  className={`inline-flex size-10 items-center justify-center rounded-md border text-lg font-bold ${r.completed ? 'border-turf bg-turf-soft text-turf' : 'border-line text-muted/50 hover:border-ink hover:text-ink'}`}>
-                  ✓
+                  className={`inline-flex size-10 items-center justify-center rounded-md border ${r.completed ? 'border-turf bg-turf-soft text-turf' : 'border-line text-muted/50 hover:border-ink hover:text-ink'}`}>
+                  <CheckIcon size={18} />
                 </button>
               </td>
             </tr>
@@ -120,7 +121,7 @@ export function DoneToggle({ workoutId, exId, target, sets, onLogged }: { workou
     <div className="mt-3 print:hidden">
       <button onClick={toggle} aria-pressed={done}
         className={`inline-flex min-h-10 items-center gap-2 rounded-md border px-3 text-sm font-semibold ${done ? 'border-turf bg-turf-soft text-turf' : 'border-line hover:border-ink'}`}>
-        ✓ {done ? 'Done' : 'Mark done'}
+        <CheckIcon /> {done ? 'Done' : 'Mark done'}
       </button>
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
     </div>

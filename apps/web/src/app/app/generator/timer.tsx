@@ -83,7 +83,7 @@ export function Timer({ s, o, onClose }: { s: Session; o: Options; onClose: () =
           </>
         ) : (
           <>
-            <p className={`text-sm font-semibold uppercase tracking-wide ${step.rest ? 'text-ground/60' : 'text-gold'}`}>{step.rest ? 'Rest' : 'Work'}</p>
+            <p className={`text-sm font-semibold ${step.rest ? 'text-ground/60' : 'text-gold'}`}>{step.rest ? 'Rest' : 'Work'}</p>
             <p className="mt-3 max-w-3xl font-serif text-[clamp(34px,7vw,72px)] leading-tight">{step.name}</p>
             <p className="mt-3 max-w-2xl text-lg text-ground/75">{step.detail}</p>
             {left != null

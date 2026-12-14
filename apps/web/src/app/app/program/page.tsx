@@ -13,6 +13,7 @@ import { ExerciseInfo } from '@/components/exercise-info';
 import { CatchUp } from '@/components/catch-up';
 import { Explain, mentionsZones } from '@/components/explain';
 import { friendly } from '@/lib/errors';
+import { CheckIcon } from '@/components/icons';
 
 // An athlete's assigned program: every week and workout, what is done, and a Start button for each workout.
 
@@ -131,8 +132,8 @@ function Program() {
           </span>
         </div>
       ) : lockedWeeks.size ? (
-        <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4"><span className="font-semibold">Week 1 done. Well done!</span> The next weeks are part of Trainbord Premium, which is coming soon.</p>
-      ) : <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4 font-semibold">Program finished. Well done!</p>}
+        <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4"><span className="font-semibold">Week 1 done.</span> The next weeks are part of Trainbord Premium, which is coming soon.</p>
+      ) : <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4 font-semibold">Program finished. Every week of it is in your history.</p>}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       {missed.length > 0 && <CatchUp missed={missed} busyDays={busyDays} onDone={() => setV((x) => x + 1)} />}
 
@@ -147,7 +148,7 @@ function Program() {
           return (
             <button key={wk} role="tab" aria-selected={wk === shown} onClick={() => setOpen(wk)}
               className={`min-h-10 min-w-10 rounded-md border px-3 text-sm tabular-nums ${wk === shown ? 'border-ink bg-ink text-surface' : 'border-line bg-surface hover:border-muted'}`}>
-              {wk}{lockedWeeks.has(wk) ? <LockIcon /> : all ? ' ✓' : ''}
+              {wk}{lockedWeeks.has(wk) ? <LockIcon /> : all ? <CheckIcon size={14} className="ml-1 inline-block align-[-2px]" /> : ''}
             </button>
           );
         })}

@@ -254,7 +254,7 @@ export function AthleteHome() {
 
       {d.meal && (
         <Link href={`/app/nutrition/recipe?id=${d.meal.id}`} aria-label={`Meal of the day: ${d.meal.title}`}
-          className="group mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-line bg-surface p-5 transition hover:border-muted">
+          className="group mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-line bg-surface p-5 transition-colors hover:border-muted">
           <span className="rounded-sm bg-volt px-2 py-1 text-sm font-semibold text-volt-ink">Meal of the day</span>
           <span className="min-w-0 flex-1 basis-56">
             <span className="block text-lg font-semibold group-hover:underline group-hover:underline-offset-4">{d.meal.title}</span>

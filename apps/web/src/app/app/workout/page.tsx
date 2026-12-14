@@ -154,7 +154,7 @@ function Workout() {
         <p className="text-sm text-muted">
           {kinds.find((k) => k.v === w.kind)?.l} · {formatLabel(w.format)} · <span className={w.status === 'completed' ? 'text-turf' : ''}>{STATUS[w.status] ?? w.status}</span>
         </p>
-        <h1 className="mt-2 text-[clamp(2.25rem,6vw,3.75rem)] uppercase">{w.title}</h1>
+        <h1 className="mt-2 text-[clamp(2.25rem,6vw,3.75rem)]">{w.title}</h1>
         {w.purpose && (
           <div className="mt-4 rounded-md border border-line bg-surface p-4">
             <p>{coach ? TALK[w.purpose].coach : TALK[w.purpose].athlete}</p>
@@ -206,7 +206,7 @@ function Workout() {
         </p>
       ) : sections(ex).map((s) => (
         <section key={s.key} className="mt-10 break-inside-avoid">
-          <h2 className="border-b border-line pb-2 text-xl uppercase text-muted">{SECTION[s.key]}</h2>
+          <h2 className="border-b border-line pb-2 text-xl text-muted">{SECTION[s.key]}</h2>
           <ol>
             {s.items.map((e) => {
               no++;

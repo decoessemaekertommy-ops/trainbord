@@ -17,8 +17,8 @@ export default function NewsPage() {
         <nav className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-6 px-5 sm:px-8" aria-label="Main">
           <Link href="/" aria-label="Trainbord home"><Logo size={30} /></Link>
           <div className="flex items-center gap-2">
-            <Link href="/login" className="btn btn-quiet max-sm:hidden">Sign in</Link>
-            <Link href="/login?mode=signup" className="btn btn-primary">Create account</Link>
+            <Link href="/login" className="whitespace-nowrap px-1 text-[15px] text-muted transition-colors hover:text-ink sm:px-3">Sign in</Link>
+            <Link href="/login?mode=signup" className="btn btn-primary max-sm:px-3.5 max-sm:text-sm">Create account</Link>
           </div>
         </nav>
       </header>

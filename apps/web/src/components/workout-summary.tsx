@@ -52,7 +52,7 @@ export function WorkoutSummary({ id, athleteId, title, planWorkoutId, startedAt,
 
   return (
     <section aria-labelledby="h-sum" className="mt-10 rounded-lg bg-ink p-5 text-ground sm:p-7">
-      <h2 id="h-sum" className="text-[clamp(26px,3vw,34px)]">{coach ? 'Session summary' : 'Well done!'}</h2>
+      <h2 id="h-sum" className="text-[clamp(26px,3vw,34px)]">{coach ? 'Session summary' : 'Session done'}</h2>
       <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {[
           [String(done), done === 1 ? 'exercise' : 'exercises'],

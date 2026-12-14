@@ -7,6 +7,7 @@ import { type AthleteOption, GOALS, LEVELS, type Kind, isoDay, kindBorder, kinds
 import { useCompanies } from '@/lib/company';
 import { supabase, userId } from '@/lib/supabase';
 import { SubmitButton } from '@/components/submit-button';
+import { XIcon } from '@/components/icons';
 
 type Plan = Database['public']['Tables']['plans']['Row'];
 type Item = Database['public']['Tables']['plan_items']['Row'];
@@ -95,7 +96,7 @@ function Editor() {
       <fieldset disabled={!mine} className="contents">
       <input aria-label="Program name" defaultValue={plan.title} maxLength={120}
         onBlur={(e) => e.target.value.trim() && e.target.value !== plan.title && savePlan({ title: e.target.value.trim() })}
-        className="mt-3 w-full rounded-md bg-transparent font-display text-[clamp(36px,4.5vw,52px)] font-extrabold leading-none outline-none focus:bg-surface" />
+        className="mt-3 w-full rounded-md bg-transparent font-display text-[clamp(36px,4.5vw,52px)] font-normal leading-tight tracking-[-0.02em] outline-none focus:bg-surface" />
       <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_150px_150px_140px_100px]">
         <textarea aria-label="Description" defaultValue={plan.description} rows={2} maxLength={2000} placeholder="What this program is for, who it suits"
           onBlur={(e) => e.target.value !== plan.description && savePlan({ description: e.target.value })} className="field py-2.5" />
@@ -141,7 +142,7 @@ function Editor() {
                 {a.athletes ? `${a.athletes.first_name} ${a.athletes.last_name}`.trim() : 'Athlete'}
                 <span className="text-muted">from {new Date(a.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
                 <button onClick={async () => { fail((await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', a.id)).error); load(); }}
-                  className="rounded px-1.5 text-muted hover:text-danger" aria-label="Stop this program for this athlete">✕</button>
+                  className="grid size-7 place-items-center rounded text-muted hover:text-danger" aria-label="Stop this program for this athlete"><XIcon /></button>
               </li>
             ))}
           </ul>
@@ -250,7 +251,7 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
                 <td className="py-2 pr-2"><input aria-label="Notes" className={`${cell} w-full`} defaultValue={it.notes} maxLength={1000} onBlur={(e) => e.target.value !== it.notes && save(it.id, { notes: e.target.value })} /></td>
                 <td className="py-2 text-right">
                   <button aria-label={`Remove ${it.exercise_name}`} className="text-muted hover:text-danger"
-                    onClick={async () => { onError((await supabase.from('plan_items').delete().eq('id', it.id)).error); onChange(); }}>✕</button>
+                    onClick={async () => { onError((await supabase.from('plan_items').delete().eq('id', it.id)).error); onChange(); }}><XIcon /></button>
                 </td>
               </tr>
             ))}

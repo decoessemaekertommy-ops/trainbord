@@ -6,6 +6,7 @@ import { useCompanies } from '@/lib/company';
 import { myAthletes } from '@/lib/data';
 import type { Role } from '@/lib/role';
 import { supabase, userId } from '@/lib/supabase';
+import { XIcon } from '@/components/icons';
 
 const items: { href: string; label: string; athlete?: boolean; coach?: boolean }[] = [
   { href: '/app', label: 'Home', athlete: true },
@@ -103,7 +104,7 @@ function useCoachCounts(on: boolean, path: string) {
 }
 
 const Badge = ({ n, label }: { n: number; label: string }) => (n > 0
-  ? <span aria-label={`${n} ${label}`} className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] font-bold leading-5 text-white">{n > 99 ? '99+' : n}</span>
+  ? <span aria-label={`${n} ${label}`} className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] font-semibold leading-5 text-white tabular-nums">{n > 99 ? '99+' : n}</span>
   : null);
 
 // active tab: the icon and label turn white, with a small champagne mark beneath; no filled pill
@@ -160,7 +161,7 @@ function MoreSheet({ onClose, isOn, counts }: { onClose: () => void; isOn: (href
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line" aria-hidden />
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-xl">More</h2>
-          <button onClick={() => ref.current?.close()} className="grid size-10 place-items-center rounded-full text-muted hover:bg-raised" aria-label="Close">✕</button>
+          <button onClick={() => ref.current?.close()} className="grid size-10 place-items-center rounded-full text-muted hover:bg-raised" aria-label="Close"><XIcon size={18} /></button>
         </div>
         <ul className="grid grid-cols-3 gap-2">
           {COACH_MORE.map((m) => (
@@ -168,7 +169,7 @@ function MoreSheet({ onClose, isOn, counts }: { onClose: () => void; isOn: (href
               <Link href={m.href} onClick={() => ref.current?.close()} aria-current={isOn(m.href) ? 'page' : undefined}
                 className="relative flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-line text-sm font-medium transition-colors hover:border-muted aria-[current=page]:border-gold aria-[current=page]:text-ink">
                 {m.icon}{m.label}
-                {m.count && counts[m.count] > 0 && <span className="absolute right-2 top-2 rounded-full bg-danger px-1.5 text-[11px] font-bold leading-5 text-white">{counts[m.count]}</span>}
+                {m.count && counts[m.count] > 0 && <span className="absolute right-2 top-2 rounded-full bg-danger px-1.5 text-[11px] font-semibold leading-5 text-white tabular-nums">{counts[m.count]}</span>}
               </Link>
             </li>
           ))}

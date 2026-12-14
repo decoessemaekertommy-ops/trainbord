@@ -123,7 +123,7 @@ function Dashboard() {
           </div>
           <p className="mt-3"><span className="figure text-[48px] text-lane">{fmt(water / 1000, 2)}</span> <span className="text-muted">{goals?.water_ml ? `/ ${fmt(goals.water_ml / 1000, 1)} ` : ''}litre</span></p>
           {goals?.water_ml ? (
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-lane transition-all" style={{ width: `${Math.min(100, (water / goals.water_ml) * 100)}%` }} /></div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-line"><div className="h-full origin-left rounded-full bg-lane transition-transform duration-300 ease-out" style={{ transform: `scaleX(${Math.min(1, water / goals.water_ml)})` }} /></div>
           ) : null}
           <div className="mt-5 grid grid-cols-3 gap-2">
             {[150, 250, 500].map((ml) => <button key={ml} onClick={() => addWater(ml)} disabled={!athleteId} className="btn btn-quiet px-2">+{ml} ml</button>)}

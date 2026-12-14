@@ -48,7 +48,7 @@ export default function RecipesPage() {
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {shown.map((r) => (
               <li key={r.id}>
-                <Link href={`/app/nutrition/recipe?id=${r.id}`} className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface transition hover:-translate-y-0.5 hover:border-muted">
+                <Link href={`/app/nutrition/recipe?id=${r.id}`} className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-muted">
                   <div className={`flex items-end justify-between gap-3 px-5 py-4 ${BAND[r.meal]}`}>
                     <span><span className="figure text-4xl">{r.kcal}</span> <span className="text-sm opacity-80">kcal</span></span>
                     <span className="text-right text-sm"><span className="figure text-2xl">{Math.round(r.protein_g)} g</span><br /><span className="opacity-80">protein</span></span>

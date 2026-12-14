@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { NutritionNav } from '../nav';
 import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
+import { XIcon } from '@/components/icons';
 
 type Entry = { id: string; ml: number; logged_at: string };
 
@@ -70,7 +71,7 @@ export default function WaterPage() {
           <div className="mt-5 flex items-end gap-6">
             <div className="relative h-40 w-24 overflow-hidden rounded-b-2xl rounded-t-md border-2 border-line" role="progressbar" aria-label="Water today"
               aria-valuenow={drunk} aria-valuemin={0} aria-valuemax={goal ?? undefined}>
-              <div className="absolute inset-x-0 bottom-0 bg-lane/80 transition-all duration-500" style={{ height: `${goal ? pct : Math.min(100, drunk / 30)}%` }} />
+              <div className="absolute inset-0 origin-bottom bg-lane/80 transition-transform duration-500 ease-out" style={{ transform: `scaleY(${Math.min(1, (goal ? pct : Math.min(100, drunk / 30)) / 100)})` }} />
             </div>
             <div>
               <p><span className="figure text-[56px] text-lane">{fmt(drunk / 1000, 2)}</span> <span className="text-muted">litre</span></p>
@@ -91,7 +92,7 @@ export default function WaterPage() {
               <li key={e.id} className="flex items-center justify-between py-2 text-sm">
                 <span className="tabular-nums text-muted">{new Date(e.logged_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
                 <span className="tabular-nums">{fmt(e.ml)} ml</span>
-                <button onClick={() => remove(e.id)} className="text-muted hover:text-danger" aria-label={`Remove ${e.ml} ml`}>✕</button>
+                <button onClick={() => remove(e.id)} className="grid size-8 place-items-center rounded-md text-muted hover:text-danger" aria-label={`Remove ${e.ml} ml`}><XIcon /></button>
               </li>
             ))}
           </ul>

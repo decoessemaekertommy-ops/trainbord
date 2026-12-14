@@ -340,7 +340,7 @@ function Calendar() {
           return (
             <button key={key} role="tab" type="button" aria-selected={key === sel} onClick={() => setSelPick(key)}
               className={`flex flex-col items-center rounded-lg py-1.5 aria-selected:bg-ink aria-selected:text-surface ${key === today ? 'text-ember' : ''}`}>
-              <span className="text-[11px] uppercase opacity-70">{d.toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2)}</span>
+              <span className="text-xs opacity-70">{d.toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2)}</span>
               <b className="figure text-lg leading-tight">{d.getDate()}</b>
               <span className={`mt-0.5 size-1.5 rounded-full ${busyOn(key) ? 'bg-current' : 'bg-transparent'}`} aria-hidden="true" />
             </button>
@@ -449,7 +449,7 @@ function Calendar() {
         onPointerDown={grid ? (ev) => startDrag(ev, { u: e.u }) : undefined}
         onContextMenu={grid && canDrag(e.u) ? (ev) => ev.preventDefault() : undefined}
         aria-label={`${status(s.status)}: ${hhmm(e.st)} to ${hhmm(e.en)}, ${formatLabel(s.format)}, ${coach ? e.u.all.map((x) => fullName(x.athletes)).join(', ') + ', ' : ''}${s.title}`}
-        className={`${grid ? 'absolute z-10 overflow-hidden' : 'block w-full'} rounded-md border-l-[3px] px-2 py-1 text-left text-xs transition hover:brightness-125 ${kindBorder[s.kind]} ${s.status === 'completed' ? 'opacity-60' : ''} ${ghost?.key === e.u.key ? 'opacity-40' : ''} ${grid && canDrag(e.u) ? 'cursor-grab select-none [-webkit-touch-callout:none]' : ''} ${openClass(e.u) ? 'border border-dashed bg-surface' : 'bg-raised'}`}>
+        className={`${grid ? 'absolute z-10 overflow-hidden' : 'block w-full'} rounded-md border-l-[3px] px-2 py-1 text-left text-xs transition-[filter] hover:brightness-125 ${kindBorder[s.kind]} ${s.status === 'completed' ? 'opacity-60' : ''} ${ghost?.key === e.u.key ? 'opacity-40' : ''} ${grid && canDrag(e.u) ? 'cursor-grab select-none [-webkit-touch-callout:none]' : ''} ${openClass(e.u) ? 'border border-dashed bg-surface' : 'bg-raised'}`}>
         <b className="block truncate text-[13px]">{label}</b>
         <span className="block truncate text-muted">{hhmm(e.st)}{grid ? '' : ` – ${hhmm(e.en)}`} · {s.title}</span>
       </button>
@@ -688,7 +688,7 @@ function PlanDialog({ at, athletes, programs, onClose, onDone, onClass }: { at: 
     if (nx[0] !== picked[0]) follow(nx[0]);
     setPicked(nx);
   }
-  const mark = (id: string) => { const st = leadState?.get(id); return st === 'done' ? ' ✓ done' : st === 'planned' ? ' · planned' : st === 'skipped' ? ' · skipped' : ''; };
+  const mark = (id: string) => { const st = leadState?.get(id); return st === 'done' ? ' · done' : st === 'planned' ? ' · planned' : st === 'skipped' ? ' · skipped' : ''; };
   return (
     <Modal title="Plan a session" onClose={onClose}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-raised px-4 py-3">

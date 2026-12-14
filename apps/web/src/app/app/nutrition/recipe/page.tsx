@@ -7,6 +7,7 @@ import { MEALS, type Meal } from '@/lib/nutrition';
 import { type Ingredient, MEAL_LABEL, type Recipe, TAG_LABEL, addRecipeToDiary, diaryMeal, loadRecipes } from '@/lib/recipes';
 import { supabase } from '@/lib/supabase';
 import { friendly } from '@/lib/errors';
+import { CheckIcon } from '@/components/icons';
 
 // One recipe: what it gives per portion, the ingredients (for as many portions as you cook), the preparation
 // step by step, and a button that puts it in today's food diary.
@@ -104,7 +105,7 @@ function RecipeView() {
               <li key={i}>
                 <label className={`flex cursor-pointer gap-4 rounded-lg border border-line bg-surface p-4 ${done[i] ? 'opacity-55' : ''}`}>
                   <input type="checkbox" checked={!!done[i]} onChange={() => setDone((d) => d.map((x, j) => (j === i ? !x : x)))} className="sr-only" />
-                  <span aria-hidden="true" className={`figure grid size-9 shrink-0 place-items-center rounded-full text-lg ${done[i] ? 'bg-turf text-white' : 'bg-raised'}`}>{done[i] ? '✓' : i + 1}</span>
+                  <span aria-hidden="true" className={`figure grid size-9 shrink-0 place-items-center rounded-full text-lg ${done[i] ? 'bg-turf text-white' : 'bg-raised'}`}>{done[i] ? <CheckIcon size={18} /> : i + 1}</span>
                   <span className={`pt-1 ${done[i] ? 'line-through' : ''}`}><span className="sr-only">Step {i + 1}: </span>{s}</span>
                 </label>
               </li>

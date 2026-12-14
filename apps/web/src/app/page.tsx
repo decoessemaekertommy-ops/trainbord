@@ -12,7 +12,7 @@ export default function Home() {
         Skip to content
       </a>
       <header className="sticky top-0 z-40 border-b border-line bg-ground/85 backdrop-blur">
-        <nav className={`${wrap} flex h-16 items-center justify-between gap-6`} aria-label="Main">
+        <nav className={`${wrap} flex h-16 items-center justify-between gap-3 sm:gap-6`} aria-label="Main">
           <Link href="/" aria-label="Trainbord home"><Logo size={30} /></Link>
           <ul className="flex items-center gap-7 text-[15px] text-muted max-md:hidden">
             <li><a className="hover:text-ink" href="#coaches">For coaches</a></li>
@@ -22,8 +22,8 @@ export default function Home() {
             <li><a className="hover:text-ink" href="#generate">Generate training</a></li>
           </ul>
           <div className="flex items-center gap-2">
-            <Link href="/login" className="btn btn-quiet max-sm:hidden">Sign in</Link>
-            <Link href="/login?mode=signup" className="btn btn-primary">Create account</Link>
+            <Link href="/login" className="whitespace-nowrap px-1 text-[15px] text-muted transition-colors hover:text-ink sm:px-3">Sign in</Link>
+            <Link href="/login?mode=signup" className="btn btn-primary max-sm:px-3.5 max-sm:text-sm">Create account</Link>
           </div>
         </nav>
       </header>

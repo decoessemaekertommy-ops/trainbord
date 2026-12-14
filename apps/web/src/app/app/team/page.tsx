@@ -9,6 +9,7 @@ import { refreshCompanies, useCompanies } from '@/lib/company';
 import { supabase } from '@/lib/supabase';
 import { SubmitButton } from '@/components/submit-button';
 import { toast } from '@/lib/toast';
+import { XIcon } from '@/components/icons';
 
 type Member = { user_id: string; name: string; email: string | null; is_admin: boolean; is_coach: boolean; status: string; coach_code: string | null; joined_at: string; clients: number };
 type Coach = { link_id: string; coach_id: string; name: string };
@@ -202,7 +203,7 @@ export default function TeamPage() {
                       {c.coaches.length ? c.coaches.map((k) => (
                         <span key={k.link_id} className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-0.5">
                           {k.coach_id === me ? 'You' : k.name}
-                          {(admin || k.coach_id === me) && <button onClick={() => letGo(c, k)} aria-label={`End the link between ${k.name} and ${c.name}`} className="-mr-1 grid size-6 place-items-center rounded-full text-muted hover:text-ink">×</button>}
+                          {(admin || k.coach_id === me) && <button onClick={() => letGo(c, k)} aria-label={`End the link between ${k.name} and ${c.name}`} className="-mr-1 grid size-6 place-items-center rounded-full text-muted hover:text-ink"><XIcon size={14} /></button>}
                         </span>
                       )) : <span className="font-semibold text-danger">No coach yet</span>}
                       {c.status !== 'active' && <span className="text-muted">{c.status === 'paused' ? 'Paused' : 'Invited'}</span>}

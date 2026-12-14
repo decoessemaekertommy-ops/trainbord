@@ -90,7 +90,7 @@ function CoachHome() {
       <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         {tiles.map((t) => (
           <li key={t.href}>
-            <Link href={t.href} className="relative flex h-full min-h-[128px] sm:min-h-[150px] flex-col justify-between rounded-lg border border-line bg-surface p-5 transition hover:-translate-y-0.5 hover:border-muted">
+            <Link href={t.href} className="relative flex h-full min-h-[128px] sm:min-h-[152px] flex-col justify-between rounded-lg border border-line bg-surface p-5 transition-colors hover:border-muted">
               <ModeIcon k={t.k} size={36} />
               <span>
                 <span className="block text-lg font-semibold sm:text-xl">{t.t}</span>
@@ -107,7 +107,7 @@ function CoachHome() {
       <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {modes.map((m) => (
           <li key={m.k}>
-            <Link href={`/app/generator?m=${m.k}`} className="flex h-full min-h-[128px] sm:min-h-[150px] flex-col justify-between rounded-lg border border-line bg-surface p-5 transition hover:-translate-y-0.5 hover:border-ember">
+            <Link href={`/app/generator?m=${m.k}`} className="flex h-full min-h-[128px] sm:min-h-[152px] flex-col justify-between rounded-lg border border-line bg-surface p-5 transition-colors hover:border-ember">
               <ModeIcon k={m.k} size={44} />
               <span>
                 <span className="block text-lg font-semibold sm:text-xl">{m.n}</span>

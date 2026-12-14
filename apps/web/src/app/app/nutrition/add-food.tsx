@@ -12,6 +12,7 @@ const SOURCE = { nevo: 'NEVO (RIVM)', off: 'Open Food Facts', usda: 'USDA', cust
 
 import { Modal } from '@/components/modal';
 import { SubmitButton } from '@/components/submit-button';
+import { StarIcon } from '@/components/icons';
 
 export { Modal };
 
@@ -314,8 +315,8 @@ export function Amount({ food, day, meal, athleteId, item, onBack, onDone }: {
       <div className="flex items-start justify-between gap-4">
         <p className="text-sm text-muted">{[food.brand, SOURCE[food.source], food.barcode].filter(Boolean).join(' · ')}</p>
         {fav != null && (
-          <button onClick={toggleFav} aria-pressed={fav} className={`shrink-0 text-sm ${fav ? 'text-ember' : 'text-muted hover:text-ink'}`}>
-            {fav ? '★ Favourite' : '☆ Add to favourites'}
+          <button onClick={toggleFav} aria-pressed={fav} className={`inline-flex shrink-0 items-center gap-1.5 text-sm ${fav ? 'text-ember' : 'text-muted hover:text-ink'}`}>
+            <StarIcon filled={fav} />{fav ? 'Favourite' : 'Add to favourites'}
           </button>
         )}
       </div>

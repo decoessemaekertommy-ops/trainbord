@@ -58,7 +58,7 @@ export function ProgramCatalogue() {
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {shown.map((p) => (
               <li key={p.id}>
-                <Link href={`/app/programs/view?id=${p.id}`} className="flex h-full gap-4 rounded-lg border border-line bg-surface p-5 transition hover:-translate-y-0.5 hover:border-muted">
+                <Link href={`/app/programs/view?id=${p.id}`} className="flex h-full gap-4 rounded-lg border border-line bg-surface p-5 transition-colors hover:border-muted">
                   <span className={`w-1 shrink-0 rounded-full ${kindBar[p.kind]}`} aria-hidden="true" />
                   <span className="min-w-0">
                     <span className="block text-lg font-semibold">{p.title}</span>

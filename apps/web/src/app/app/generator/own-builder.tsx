@@ -7,6 +7,7 @@ import { loadData, minutes, mmss } from '@/lib/generator';
 import { supabase } from '@/lib/supabase';
 import { SaveDialog } from './builder';
 import { Timer } from './timer';
+import { XIcon } from '@/components/icons';
 
 // Build your own workout: blocks with a form, your own exercises (search the library or type anything),
 // saved in your account. Same data as the first Trainbord app, so earlier workouts open here.
@@ -115,7 +116,7 @@ export function OwnBuilder() {
                     <span className="block truncate">{x.title}</span>
                     <span className="block text-xs text-muted">{OWN_TYPES[(x.kind as OwnType)]?.n ?? ''}{x.minutes ? ` · ${x.minutes} min` : ''} · {new Date(x.updated_at).toLocaleDateString('en-GB')}</span>
                   </button>
-                  <button onClick={() => remove(x)} aria-label={`Delete ${x.title}`} className={`rounded-md px-2 py-1 text-sm ${sure === x.id ? 'bg-danger text-surface' : 'text-muted hover:bg-raised'}`}>{sure === x.id ? 'Delete?' : '✕'}</button>
+                  <button onClick={() => remove(x)} aria-label={`Delete ${x.title}`} className={`rounded-md px-2 py-1 text-sm ${sure === x.id ? 'bg-danger text-surface' : 'text-muted hover:bg-raised'}`}>{sure === x.id ? 'Delete?' : <XIcon />}</button>
                 </li>
               ))}
             </ul>
@@ -170,7 +171,7 @@ function BlockEditor({ b, bi, type, names, count, set, remove }: {
             <span className="flex gap-1">
               <button onClick={() => set((x) => { [x.items[ii - 1], x.items[ii]] = [x.items[ii], x.items[ii - 1]]; })} disabled={ii === 0} aria-label={`Move ${it.n} up`} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface disabled:opacity-30">↑</button>
               <button onClick={() => set((x) => { [x.items[ii + 1], x.items[ii]] = [x.items[ii], x.items[ii + 1]]; })} disabled={ii === b.items.length - 1} aria-label={`Move ${it.n} down`} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface disabled:opacity-30">↓</button>
-              <button onClick={() => set((x) => { x.items.splice(ii, 1); })} aria-label={`Remove ${it.n}`} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface">✕</button>
+              <button onClick={() => set((x) => { x.items.splice(ii, 1); })} aria-label={`Remove ${it.n}`} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface"><XIcon /></button>
             </span>
           </li>
         ))}
