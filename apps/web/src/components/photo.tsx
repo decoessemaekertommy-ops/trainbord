@@ -3,10 +3,8 @@
 // Photos support the design: they sit in cards and side panels, never behind text that has to be read.
 
 const WIDTHS: Record<string, number[]> = {
-  personal: [480, 831], 'duo-pads': [480, 960, 1385], 'duo-box': [480, 622], 'group-class': [480, 960, 1386], 'group-circuit': [480, 960, 1050],
-  hyrox: [438], spinning: [480, 960, 1386], strength: [480, 960, 1386], muscle: [480, 856], running: [354], core: [287],
-  stretching: [480, 686], speed: [480, 758], recovery: [480, 610], nutrition: [480, 800],
-  cycling: [480, 960, 1600], swimming: [480, 960, 1600], 'after-workout': [480, 960, 1600], 'looking-ahead': [480, 960, 1600], rest: [480, 960, 1600], 'team-sport': [480, 960, 1449],
+  personal: [480, 831], 'duo-box': [480, 622], 'group-circuit': [480, 960, 1050], spinning: [480, 960, 1386], strength: [480, 960, 1386], speed: [480, 758],
+  muscle: [480, 960, 1600], running: [480, 960, 1600], hyrox: [480, 960, 1600], 'fat-loss': [480, 960, 1600], core: [480, 960, 1600], 'team-floor': [480, 960, 1600], flexibility: [480, 960, 1600], cycling: [480, 960, 1600], swimming: [480, 960, 1600], 'after-workout': [480, 960, 1600], 'looking-ahead': [480, 960, 1600], rest: [480, 960, 1600],
 };
 export type PhotoName = keyof typeof WIDTHS;
 const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -28,20 +26,20 @@ export const MODE_PHOTO: Record<string, { name: PhotoName; alt: string; position
   pt: { name: 'personal', alt: 'A coach spotting a client on a dumbbell press' },
   duo: { name: 'duo-box', alt: 'Two people training together, one on a box jump' },
   groep: { name: 'group-circuit', alt: 'A group resting between rounds of a circuit in a gym', position: 'center 60%' },
-  hyrox: { name: 'hyrox', alt: 'An athlete carrying a sandbag on the shoulders', position: 'center 30%' },
+  hyrox: { name: 'hyrox', alt: 'An athlete throwing a wall ball at a competition', position: 'center 55%' },
   spinning: { name: 'spinning', alt: 'An indoor bike in a dark spinning room', position: 'center 60%' },
 };
 export const GOAL_PHOTO: Record<string, { name: PhotoName; alt: string; position?: string }> = {
   strength: { name: 'strength', alt: 'An athlete with a barbell on the back, ready to squat' },
-  muscle: { name: 'muscle', alt: 'An athlete pressing a kettlebell overhead from the floor' },
-  running: { name: 'running', alt: 'A runner on a track at sunset' },
-  hyrox: { name: 'hyrox', alt: 'An athlete carrying a sandbag on the shoulders', position: 'center 30%' },
-  fat_loss: { name: 'group-class', alt: 'A group class working on mats' },
-  core_mobility: { name: 'core', alt: 'An athlete holding a plank on parallettes' },
-  stretching: { name: 'stretching', alt: 'An athlete stretching the hamstrings on a terrace' },
+  muscle: { name: 'muscle', alt: 'An athlete pulling a lat pulldown, back muscles working', position: 'center 40%' },
+  running: { name: 'running', alt: 'Runners in a race and their shadows on the road' },
+  hyrox: { name: 'hyrox', alt: 'An athlete throwing a wall ball at a competition', position: 'center 55%' },
+  fat_loss: { name: 'fat-loss', alt: 'A coach holding the feet of a client doing sit-ups with a weight plate', position: 'center 55%' },
+  core_mobility: { name: 'core', alt: 'A man doing a push-up on a mat outside', position: 'center 70%' },
+  team_sport: { name: 'team-floor', alt: 'Two athletes lying on the gym floor next to a barbell after a hard set' },
+  stretching: { name: 'flexibility', alt: 'A dancer stretching in a side split', position: 'center 65%' },
   speed: { name: 'speed', alt: 'An athlete in mid-air during a jump' },
   cycling: { name: 'cycling', alt: 'A cyclist on a time-trial bike on the road', position: 'center 60%' },
   triathlon: { name: 'cycling', alt: 'A cyclist on a time-trial bike on the road', position: 'center 60%' },
   swimming: { name: 'swimming', alt: 'A swimmer doing front crawl in a pool lane' },
-  team_sport: { name: 'team-sport', alt: 'A team stretching together on the pitch before training', position: 'center 35%' },
 };
