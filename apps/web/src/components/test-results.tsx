@@ -1,5 +1,6 @@
 'use client';
 // Test results: filled in on the test exercise of a session, or by hand; shown over time with first against latest.
+import { DateField } from '@/components/date-field';
 import { useEffect, useMemo, useState } from 'react';
 import { TESTS, type TestDef, compare, formatResult, parseResult, testByKey } from '@trainbord/core/tests';
 import { Line } from '@/components/charts';
@@ -123,9 +124,7 @@ function AddResult({ athleteId, onDone }: { athleteId: string; onDone: (test: st
       <label className="block"><span className="mb-1 block text-sm font-semibold">Result</span>
         <input value={text} onChange={(e) => { setText(e.target.value); setState(''); }} placeholder={t.hint} className="field min-h-10" />
       </label>
-      <label className="block"><span className="mb-1 block text-sm font-semibold">Date</span>
-        <input type="date" value={day} max={isoDay(new Date())} onChange={(e) => setDay(e.target.value)} className="field min-h-10" />
-      </label>
+      <DateField value={day} max={isoDay(new Date())} onChange={setDay} past days={4} />
       <div className="flex flex-wrap items-center gap-3 sm:col-span-3">
         <SubmitButton className="btn btn-primary">Save</SubmitButton>
         <button type="button" onClick={() => onDone(null)} className="btn btn-quiet">Cancel</button>

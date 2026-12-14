@@ -1,4 +1,5 @@
 'use client';
+import { DateField } from '@/components/date-field';
 import { ProgramStretch } from '@/components/program-stretch';
 import type { Database } from '@trainbord/db';
 import Link from 'next/link';
@@ -149,11 +150,11 @@ function Editor() {
           </ul>
         ) : <p className="mt-2 text-sm text-muted">Nobody follows this program yet.</p>}
         {unassigned.length > 0 && (
-          <form action={assign} className="mt-4 grid gap-3 sm:grid-cols-[1fr_180px_auto] sm:items-end">
+          <form action={assign} className="mt-4 grid max-w-xl gap-3">
             <label><span className="mb-1.5 block text-sm">Athlete</span>
               <select name="athlete" className="field">{unassigned.map((a) => <option key={a.athlete} value={a.athlete}>{a.name}</option>)}</select>
             </label>
-            <label><span className="mb-1.5 block text-sm">Starts on</span><input name="start" type="date" defaultValue={isoDay(new Date())} className="field" /></label>
+            <StartDate />
             <SubmitButton className="btn btn-quiet">Assign program</SubmitButton>
           </form>
         )}
@@ -293,4 +294,10 @@ function ExerciseInput() {
       <datalist id={id}>{(q.trim().length < 2 ? [] : list).map((n) => <option key={n} value={n} />)}</datalist>
     </>
   );
+}
+
+/** The start date of a program for a client, as a form field named "start". */
+function StartDate() {
+  const [d, setD] = useState(isoDay(new Date()));
+  return <DateField name="start" label="Starts on" value={d} onChange={setD} />;
 }

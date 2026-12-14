@@ -1,4 +1,5 @@
 'use client';
+import { DateField } from '@/components/date-field';
 import { useState } from 'react';
 import { Modal } from '@/components/modal';
 import { isoDay } from '@/lib/data';
@@ -31,9 +32,7 @@ export function PlanTimeDialog({ title, sub, initial, onSave, onClose }:
     <Modal title="When do you train?" onClose={onClose}>
       <p className="font-semibold">{title}</p>
       {sub && <p className="text-sm text-muted">{sub}</p>}
-      <label className="mt-4 block"><span className="mb-1.5 block text-sm font-semibold">Day</span>
-        <input type="date" value={day} min={today} onChange={(e) => setDay(e.target.value)} className="field w-auto" />
-      </label>
+      <div className="mt-4"><DateField label="Day" value={day} min={today} onChange={setDay} /></div>
       <fieldset className="mt-4">
         <legend className="mb-1.5 text-sm font-semibold">Time</legend>
         <div className="flex flex-wrap gap-2">

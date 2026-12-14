@@ -1,4 +1,5 @@
 'use client';
+import { DateField } from '@/components/date-field';
 import { byProgramOrder } from '@trainbord/core/progress';
 import { prescription } from '@trainbord/core/workout';
 import Link from 'next/link';
@@ -96,11 +97,7 @@ function View() {
           </div>
         ) : (
           <div className="flex flex-wrap items-end gap-4">
-            <label className="min-w-40">
-              <span className="mb-1.5 block text-sm text-ground/70">Start on</span>
-              <input type="date" value={start} min={isoDay(new Date())} onChange={(e) => setStart(e.target.value)}
-                className="field border-ground/30 bg-transparent text-ground [color-scheme:dark]" />
-            </label>
+            <div className="w-full"><DateField label="Start on" value={start} min={isoDay(new Date())} onChange={setStart} dark /></div>
             <button onClick={begin} disabled={busy} className="btn btn-volt">{busy ? 'Starting…' : 'Start this program'}</button>
             <p className="w-full text-sm text-ground/70">
               {lockedWeeks.size ? 'Week 1 is free. ' : ''}

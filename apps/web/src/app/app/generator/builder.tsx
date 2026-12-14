@@ -1,4 +1,5 @@
 'use client';
+import { DateField } from '@/components/date-field';
 import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, generate, swap } from '@trainbord/core/generator';
 import { MATERIAL_GROUPS, MATERIALS, defaultCount, storedCount } from '@trainbord/core/materials';
 import Link from 'next/link';
@@ -392,7 +393,7 @@ export function SaveDialog({ kind, s, mode, format, onClose, onDone }: { kind: '
       {kind === 'plan' && (
         <>
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <label><span className="mb-1.5 block text-sm font-semibold">Day</span><input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="field" /></label>
+            <div className="col-span-2"><DateField label="Day" value={day} onChange={setDay} /></div>
             <label><span className="mb-1.5 block text-sm font-semibold">Time</span><input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
           </div>
           <p className="mt-4 text-sm font-semibold">{mode === 'pt' ? 'Athlete' : mode === 'duo' ? 'Two athletes' : 'Athletes'}</p>

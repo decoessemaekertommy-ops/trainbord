@@ -1,4 +1,5 @@
 'use client';
+import { DateField } from '@/components/date-field';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -765,7 +766,7 @@ function PlanDialog({ at, athletes, programs, onClose, onDone, onClass }: { at: 
               {athlete && <p className="mt-2 rounded-md border border-line bg-raised px-3 py-2 text-sm" aria-live="polite">{programStatus(athlete)}</p>}
             </div>
           )}
-          <label><span className="mb-1.5 block text-sm">Date</span><input type="date" required value={day} onChange={(e) => setDay(e.target.value)} className="field" /></label>
+          <div className="sm:col-span-2"><DateField value={day} onChange={setDay} required /></div>
           <label><span className="mb-1.5 block text-sm">Time</span><input name="time" type="time" required defaultValue={time} step={60} className="field" /></label>
           <Duration value={minutes} onChange={setMinutes} />
           {team.length > 1 && (
@@ -943,8 +944,8 @@ function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: Unit; co
         </div>
       )}
       {!coach && own && s.status === 'planned' && (
-        <div className="mt-5 grid grid-cols-[1fr_1fr_auto] items-end gap-3">
-          <label><span className="mb-1.5 block text-sm">Date</span><input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="field" /></label>
+        <div className="mt-5 grid grid-cols-[1fr_auto] items-end gap-3">
+          <div className="col-span-2"><DateField value={day} onChange={setDay} /></div>
           <label><span className="mb-1.5 block text-sm">Time</span><input type="time" step={60} value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
           <button onClick={move} disabled={day === isoDay(when) && time === hhmm(when)} className="btn btn-quiet">Move</button>
         </div>
@@ -1000,7 +1001,7 @@ function OwnPlanDialog({ at, todo, todos, onClose, onDone }: { at: string; todo?
             </select>
           </label>
           {t && <p className="text-sm text-muted sm:col-span-2">Suggested for {new Date(`${t.day}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}{t.pw.est_minutes ? ` · about ${t.pw.est_minutes} min` : ''}. Any day that suits you is fine.</p>}
-          <label><span className="mb-1.5 block text-sm">Date</span><input type="date" required value={day} onChange={(e) => setDay(e.target.value)} className="field" /></label>
+          <div className="sm:col-span-2"><DateField value={day} onChange={setDay} required /></div>
           <label><span className="mb-1.5 block text-sm">Time</span><input type="time" required step={60} value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
           {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
           <button onClick={plan} disabled={busy || !t || !day || !time} className="btn btn-primary">{busy ? 'Saving…' : 'Put in my calendar'}</button>

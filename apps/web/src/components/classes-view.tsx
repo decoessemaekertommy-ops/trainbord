@@ -1,4 +1,5 @@
 'use client';
+import { DateField } from '@/components/date-field';
 import { workingCompany } from '@/lib/company';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -258,6 +259,7 @@ export function ClassForm({ c, at, onClose, onDone }: { c: Cls | null; at?: Date
   const startAt = c ? hhmm(c.starts_at) : at ? hhmm(at.toISOString()) : '19:00';
   const endAt = c ? hhmm(c.ends_at) : at ? hhmm(new Date(at.getTime() + 3600e3).toISOString()) : '20:00';
   const [format, setFormat] = useState<ClassFormat>(c?.format ?? 'group');
+  const [day, setDay] = useState(() => isoDay(c ? new Date(c.starts_at) : tomorrow));
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
 
@@ -294,8 +296,7 @@ export function ClassForm({ c, at, onClose, onDone }: { c: Cls | null; at?: Date
         </fieldset>
         <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Title <span className="text-muted">(optional)</span></span>
           <input name="title" maxLength={120} defaultValue={c?.title} placeholder={classFormats.find((f) => f.v === format)?.l} className="field" /></label>
-        <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Date</span>
-          <input name="day" type="date" required defaultValue={isoDay(c ? new Date(c.starts_at) : tomorrow)} className="field" /></label>
+        <div className="sm:col-span-2"><DateField name="day" value={day} onChange={setDay} required /></div>
         <label><span className="mb-1.5 block text-sm">Start</span><input name="start" type="time" required step={60} defaultValue={startAt} className="field" /></label>
         <label><span className="mb-1.5 block text-sm">End</span><input name="end" type="time" required step={60} defaultValue={endAt} className="field" /></label>
         <label><span className="mb-1.5 block text-sm">Location</span><input name="location" maxLength={120} defaultValue={c?.location} placeholder="e.g. Studio 2" className="field" /></label>
