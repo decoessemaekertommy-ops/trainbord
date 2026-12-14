@@ -14,8 +14,8 @@ import { type Role, RoleContext } from '@/lib/role';
 import { readCache, writeCache } from '@/lib/cache';
 import { supabase } from '@/lib/supabase';
 import { refreshCompanies, useView } from '@/lib/company';
-import { CompanySwitcher } from '@/components/company-switcher';
-import { Nav, SettingsIcon, TabBar } from './nav';
+import { SettingsIcon, TabBar } from './nav';
+import { Sidebar } from './sidebar';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -35,8 +35,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     // the confirmation link lands here with the session in the URL; supabase-js reads it before getSession resolves
-    supabase.auth.getSession().then(({ data }) => (data.session ? setSession(data.session) : router.replace('/login')));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => (s ? setSession(s) : router.replace('/login')));
+    // someone who never signed in on this device lands on the welcome page first; a returning user goes straight to sign-in
+    const SEEN = 'trainbord.signedInBefore';
+    const signedIn = (s: Session) => { try { localStorage.setItem(SEEN, '1'); } catch { /* storage blocked: no harm */ } setSession(s); };
+    const away = () => { let seen = false; try { seen = localStorage.getItem(SEEN) === '1'; } catch { /* storage blocked */ } router.replace(seen ? '/login' : '/'); };
+    supabase.auth.getSession().then(({ data }) => (data.session ? signedIn(data.session) : away()));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => (s ? signedIn(s) : away()));
     return () => data.subscription.unsubscribe();
   }, [router]);
 
@@ -77,27 +81,25 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [session, consent, gv]);
 
   return (
-    <div className="min-h-dvh bg-ground text-ink lg:grid lg:grid-cols-[240px_1fr] lg:bg-[linear-gradient(to_right,#111111_240px,transparent_240px)]">
-      {/* the navy rail: the one dark block of the app; the page itself stays light */}
-      {/* behind the phone's status bar (light text): navy, also while scrolling. Zero height in a browser. */}
+    <div className="min-h-dvh bg-ground text-ink md:grid md:grid-cols-[72px_1fr] md:bg-[linear-gradient(to_right,#111111_72px,transparent_72px)] lg:grid-cols-[256px_1fr] lg:bg-[linear-gradient(to_right,#111111_256px,transparent_256px)]">
+      {/* the dark rail: the one dark block of the app; the page itself stays light */}
+      {/* behind the phone's status bar (light text): dark, also while scrolling. Zero height in a browser. */}
       <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-[#111111] print:hidden" />
-      <aside data-theme="dark" className={`print:hidden flex flex-col gap-6 bg-surface p-4 ${role ? 'max-lg:sticky max-lg:top-0 max-lg:z-40 max-lg:flex-row max-lg:items-center max-lg:justify-between max-lg:pb-2 max-lg:pt-[calc(env(safe-area-inset-top)+0.5rem)]' : ''} pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] text-ink lg:sticky lg:top-0 lg:h-dvh lg:p-5 lg:pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))]`}>
-        <Link href="/app" aria-label="Trainbord, today"><Logo size={28} /></Link>
-        <nav aria-label="App" className="max-lg:hidden"><Nav role={role} /></nav>
-        {accountRole === 'coach' && <div className="max-lg:hidden"><CompanySwitcher dark /></div>}
+      {/* phones: a slim top bar; the tab bar at the bottom carries the navigation */}
+      <header data-theme="dark" className="print:hidden sticky top-0 z-40 flex items-center justify-between bg-surface px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] text-ink md:hidden">
+        <Link href="/app" aria-label="Trainbord, home"><Logo size={28} /></Link>
         {role && (
-          <Link href="/app/settings" aria-label="Settings" className="flex size-11 items-center justify-center rounded-full text-muted transition-colors hover:text-ink aria-[current=page]:text-gold lg:hidden"
+          <Link href="/app/settings" aria-label="Settings" className="flex size-11 items-center justify-center rounded-full text-muted transition-colors hover:text-ink aria-[current=page]:text-gold"
             aria-current={pathname.startsWith('/app/settings') ? 'page' : undefined}><SettingsIcon /></Link>
         )}
-        {session && (
-          <div className="mt-auto border-t border-line pt-4 text-sm max-lg:hidden">
-            <p className="truncate font-semibold">{name || session.user.email}</p>
-            <p className="truncate text-muted">{session.user.email}</p>
-            <button onClick={() => supabase.auth.signOut()} className="mt-3 text-muted underline underline-offset-4 hover:text-ink">Sign out</button>
-          </div>
-        )}
+      </header>
+      {/* tablets and computers: the grouped sidebar (icons only below 1024 px) */}
+      <aside data-theme="dark" className="print:hidden bg-surface px-3 pb-4 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] text-ink max-md:hidden md:sticky md:top-0 md:h-dvh lg:px-4">
+        {role && session
+          ? <Sidebar role={role} accountRole={accountRole} name={name} email={session.user.email ?? ''} onSignOut={() => supabase.auth.signOut()} />
+          : <Link href="/app" aria-label="Trainbord, home" className="flex h-11 items-center max-lg:justify-center lg:px-2"><Logo size={28} /></Link>}
       </aside>
-      <main className={`mx-auto w-full max-w-[1080px] px-5 py-8 sm:px-8 ${role ? 'max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))]' : 'pb-[max(2rem,env(safe-area-inset-bottom))]'} lg:py-12 lg:pb-[max(3rem,env(safe-area-inset-bottom))]`}>
+      <main className={`mx-auto w-full max-w-[1080px] px-5 py-8 sm:px-8 ${role ? 'max-md:pb-[calc(6rem+env(safe-area-inset-bottom))]' : 'pb-[max(2rem,env(safe-area-inset-bottom))]'} lg:py-12 lg:pb-[max(3rem,env(safe-area-inset-bottom))]`}>
         {joinError && <p role="alert" className="mb-6 rounded-md border border-danger/40 px-4 py-3 text-sm text-danger">Your coach&apos;s invite could not be accepted: {joinError}</p>}
         {profileError ? <p role="alert" className="text-danger">Your profile could not be loaded. Check your connection and reload the page.</p>
           : session && role && consent && consent !== 'ok' ? <ConsentGate userId={session.user.id} again={consent === 'again'} askBirth={askBirth} onDone={() => { setConsent('ok'); setAskBirth(false); }} />

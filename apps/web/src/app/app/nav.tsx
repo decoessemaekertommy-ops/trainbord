@@ -18,7 +18,6 @@ const items: { href: string; label: string; athlete?: boolean; coach?: boolean }
   { href: '/app/check-ins', label: 'Check-ins' },
   { href: '/app/messages', label: 'Messages' },
   { href: '/app/nutrition', label: 'Nutrition', athlete: true },
-  { href: '/app/news', label: 'News', athlete: true },
   { href: '/app/generator', label: 'Generator' },
   { href: '/app/team', label: 'Team' },
   { href: '/app/settings', label: 'Settings', athlete: true },
@@ -51,7 +50,6 @@ const TABS: { href: string; label: string; icon: React.ReactNode }[] = [
   { href: '/app/calendar', label: 'Calendar', icon: <svg {...icon}><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="M8 14h2M14 14h2M8 17.5h2" /></svg> },
   { href: '/app/progress', label: 'Progress', icon: <svg {...icon}><path d="M4 20V4" /><path d="M4 20h16" /><path d="m7.5 15 4-4.5 3 3L20 7" /><path d="M16 7h4v4" /></svg> },
   { href: '/app/nutrition', label: 'Nutrition', icon: <svg {...icon}><path d="M12 7.5c-1.4-1.3-3.6-1.8-5.3-.6-2.2 1.6-2.2 5.3-.6 8.4 1.2 2.4 3 4.3 4.6 4.3.6 0 .9-.3 1.3-.3s.7.3 1.3.3c1.6 0 3.4-1.9 4.6-4.3 1.6-3.1 1.6-6.8-.6-8.4-1.7-1.2-3.9-.7-5.3.6Z" /><path d="M12 7.5c0-2 1-3.6 3-4.5" /></svg> },
-  { href: '/app/news', label: 'News', icon: <svg {...icon}><path d="M5 4.5h11.5a1 1 0 0 1 1 1V18a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2V5.5a1 1 0 0 1 1-1Z" /><path d="M17.5 9h2a1 1 0 0 1 1 1v8a2 2 0 0 1-2 2" /><path d="M7.5 8.5h6.5M7.5 12h6.5M7.5 15.5h4" /></svg> },
 ];
 
 const I = {
@@ -81,7 +79,7 @@ const COACH_MORE: { href: string; label: string; icon: React.ReactNode; count?: 
 ];
 
 /** Unread messages and check-ins to review, for the coach's badges; refreshed on every page change and each minute. */
-function useCoachCounts(on: boolean, path: string) {
+export function useCoachCounts(on: boolean, path: string) {
   const [c, setC] = useState({ unread: 0, checkIns: 0 });
   useEffect(() => {
     if (!on) return;
@@ -123,7 +121,7 @@ export function TabBar({ role }: { role: Role }) {
   return (
     <>
       <nav aria-label="Main" data-theme="dark"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] text-ink print:hidden lg:hidden">
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] text-ink print:hidden md:hidden">
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {tabs.map((t) => (
             <li key={t.href}>
@@ -156,7 +154,7 @@ function MoreSheet({ onClose, isOn, counts }: { onClose: () => void; isOn: (href
   return (
     <dialog ref={ref} onClose={onClose} aria-label="More" data-theme="dark"
       onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}
-      className="mb-0 mt-auto w-full max-w-none rounded-t-2xl border-t border-line bg-surface p-0 pb-[env(safe-area-inset-bottom)] text-ink backdrop:bg-black/50 lg:hidden">
+      className="mb-0 mt-auto w-full max-w-none rounded-t-2xl border-t border-line bg-surface p-0 pb-[env(safe-area-inset-bottom)] text-ink backdrop:bg-black/50 md:hidden">
       <div className="mx-auto max-w-lg px-4 pb-6 pt-3">
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line" aria-hidden />
         <div className="mb-3 flex items-center justify-between">
