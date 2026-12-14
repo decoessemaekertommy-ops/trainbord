@@ -1,4 +1,5 @@
 'use client';
+import { GOAL_PHOTO, Photo } from '@/components/photo';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { GOALS, LEVELS, type Kind, goalLabel, kindBar, levelLabel } from '@/lib/data';
@@ -53,6 +54,11 @@ export function ProgramCatalogue() {
 
       {!plans ? <p className="mt-8 text-muted">Loading programs…</p> : (
         <>
+          {goal && GOAL_PHOTO[goal] && (
+            <div className="mt-6 aspect-[3/1] max-h-56 w-full overflow-hidden rounded-lg bg-raised sm:aspect-[4/1]">
+              <Photo name={GOAL_PHOTO[goal].name} alt={GOAL_PHOTO[goal].alt} position={GOAL_PHOTO[goal].position} sizes="(min-width: 1024px) 900px, 100vw" />
+            </div>
+          )}
           <p className="mt-4 text-sm text-muted" aria-live="polite">{shown.length} of {plans.length} programs</p>
           {!shown.length && <p className="mt-4">No program matches. <button className="underline underline-offset-4" onClick={() => { setQ(''); setPer(0); setGoal(''); setLevel(0); }}>Clear the filters</button></p>}
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">

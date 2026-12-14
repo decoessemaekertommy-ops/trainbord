@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { ModeIcon, modes } from '@/components/modes';
+import { MODE_PHOTO, Photo } from '@/components/photo';
 import { Builder } from './builder';
 import { ClassBuilder } from './class-builder';
 import { HyroxBuilder } from './hyrox-builder';
@@ -30,14 +31,20 @@ function Generator() {
       <h1 className="text-[clamp(40px,5vw,56px)]">Workout generator</h1>
       <p className="mt-2 max-w-[60ch] text-muted">Pick a kind of training, set your space, material and time, and get a complete session you can give with the timer, save or plan.</p>
       <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {modes.map((m) => (
-          <li key={m.k}>
-            <Link href={m.k === 'finder' ? '/app/library' : `/app/generator?m=${m.k}`} className="flex h-full gap-4 rounded-lg border border-line bg-surface p-5 transition-colors hover:border-muted">
-              <ModeIcon k={m.k} />
-              <span><span className="block font-semibold">{m.k === 'finder' ? 'Exercise library' : m.n}</span><span className="mt-1 block text-sm text-muted">{m.k === 'finder' ? 'Search 1,840 exercises by muscle, material and level.' : m.d}</span></span>
-            </Link>
-          </li>
-        ))}
+        {modes.map((m) => {
+          const ph = MODE_PHOTO[m.k];
+          return (
+            <li key={m.k}>
+              <Link href={m.k === 'finder' ? '/app/library' : `/app/generator?m=${m.k}`} className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-muted">
+                {ph && <span className="block aspect-[3/2] overflow-hidden bg-raised"><Photo name={ph.name} alt="" position={ph.position} sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw" /></span>}
+                <span className="flex flex-1 gap-4 p-5">
+                  {!ph && <ModeIcon k={m.k} />}
+                  <span><span className="block font-semibold">{m.k === 'finder' ? 'Exercise library' : m.n}</span><span className="mt-1 block text-sm text-muted">{m.k === 'finder' ? 'Search 1,840 exercises by muscle, material and level.' : m.d}</span></span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
       <Link href={`/app/generator?m=${OWN.k}`} className="mt-3 flex items-center gap-4 rounded-lg border border-dashed border-muted bg-surface p-5 transition-colors hover:border-ember">
         <ModeIcon k={OWN.k} />

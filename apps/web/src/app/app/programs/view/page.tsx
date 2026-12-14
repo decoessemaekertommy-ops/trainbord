@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { LockIcon, LockedWeek, type LockedWorkout } from '@/components/locked-week';
+import { GOAL_PHOTO, Photo } from '@/components/photo';
 import { ProgramStretch } from '@/components/program-stretch';
 import { type Kind, goalLabel, isoDay, kindBar, levelLabel } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
@@ -77,6 +78,11 @@ function View() {
     <div className="max-w-4xl">
       <title>{`${d.plan.title} · Trainbord`}</title>
       <Link href="/app/programs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← All programs</Link>
+      {GOAL_PHOTO[d.plan.goal] && (
+        <div className="mt-4 aspect-[3/1] w-full overflow-hidden rounded-lg bg-raised sm:aspect-[4/1]">
+          <Photo name={GOAL_PHOTO[d.plan.goal].name} alt={GOAL_PHOTO[d.plan.goal].alt} position={GOAL_PHOTO[d.plan.goal].position} sizes="(min-width: 1024px) 900px, 100vw" eager />
+        </div>
+      )}
       <h1 className="mt-4 text-[clamp(32px,4.5vw,52px)]">{d.plan.title}</h1>
       <p className="mt-1 text-muted">
         {[goalLabel(d.plan.goal), levelLabel(d.plan.level), d.plan.sessions_per_week > 0 && `${d.plan.sessions_per_week}× per week`, d.plan.duration_weeks && `${d.plan.duration_weeks} weeks`].filter(Boolean).join(' · ')}

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Logo } from '@/components/logo';
+import { Photo } from '@/components/photo';
 import { WeekLanes } from '@/components/product-ui';
 import { AuthForm } from './form';
 import { pageMeta } from '@/lib/seo';
@@ -19,10 +20,12 @@ export default function LoginPage() {
           </Suspense>
         </div>
       </div>
-      <aside data-theme="dark" className="hidden flex-col justify-end bg-ground p-12 text-ink lg:flex" aria-hidden="true">
-        <p className="figure text-[120px] text-ember">93.5<span className="ml-2 text-3xl text-muted">kg</span></p>
-        <p className="mt-3 text-muted">Estimated 1RM, bench press. Recorded the moment the set was logged.</p>
-        <div className="mt-12"><WeekLanes compact /></div>
+      <aside data-theme="dark" className="relative hidden flex-col justify-end overflow-hidden bg-ground p-12 text-ink lg:flex" aria-hidden="true">
+        <div className="absolute inset-x-0 top-0 h-[55%]"><Photo name="spinning" alt="" sizes="50vw" position="center 55%" eager /></div>
+        <div className="absolute inset-x-0 top-[35%] h-[20%] bg-gradient-to-b from-transparent to-[var(--ground)]" />
+        <p className="figure relative text-[120px] text-ember">93.5<span className="ml-2 text-3xl text-muted">kg</span></p>
+        <p className="relative mt-3 text-muted">Estimated 1RM, bench press. Recorded the moment the set was logged.</p>
+        <div className="relative mt-12"><WeekLanes compact /></div>
       </aside>
     </main>
   );
