@@ -289,7 +289,7 @@ export function generateHyrox(o: HyroxOptions, data: GenData, seed: number): Ses
   const core = coreOf(blocks);
   if (Math.abs(core - o.core * 60) >= 180) warnings.push(`Deze sessie duurt ongeveer ${mins(core)} min in plaats van ${o.core} min: de tijd hangt af van je tempo.`);
   if (hits('kj', o.injuries)) warnings.push('Met deze blessure worden de stations aangepast. Laat de training nakijken door wie de blessure opvolgt.');
-  const go: Options = { ...o, blocks: [{ form: 'circuit', goal: 'uithouding', focus: 'full', rounds: 1, count: 1 }] };
+  const go: Options = { ...o, aim: 'hyrox', blocks: [{ form: 'circuit', goal: 'uithouding', focus: 'full', rounds: 1, count: 1 }] };
   const wu = warmup(o.warmup * 60, go, data, rand, new Set()), cd = cooldown(o.cooldown * 60, go, data, rand);
   return {
     title: `Hyrox: ${HYROX_TYPES[o.type].n.toLowerCase()}${o.mode === 'group' ? ` voor ${o.people}` : o.mode === 'duo' ? ' (duo)' : ''}`,

@@ -1,4 +1,5 @@
 'use client';
+import { type Change, GIRTHS, GIRTH_RANGE, type Measurement, WEIGHT_RANGE, changes, fromRow, parseValue, signed } from '@trainbord/core/measurements';
 import { needsParent } from '@/lib/guardian';
 import { Explain, type Term } from '@/components/explain';
 import { bestPerDay, kmPerWeek, sessionsPerWeek, weekStreak } from '@trainbord/core/stats';
@@ -22,7 +23,7 @@ const WEEKS = 12;
 type W = { id: string; kind: string; at: string; dist: number | null; time: number | null };
 type Pt = { at: string; value: number; name: string };
 type Rec = { exercise_name: string; metric: string; distance_m: number | null; value: number; achieved_at: string };
-type Data = { now: number; name: string; athlete: string; workouts: W[]; e1rm: Pt[]; prs: Rec[]; weight: { at: string; value: number }[]; waist: { at: string; value: number }[] };
+type Data = { now: number; name: string; athlete: string; workouts: W[]; e1rm: Pt[]; prs: Rec[]; weight: { at: string; value: number }[]; waist: { at: string; value: number }[]; measures?: Measurement[] };
 
 const short = (d: string) => new Date(d.length === 10 ? `${d}T12:00` : d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const long = (d: string) => new Date(d.length === 10 ? `${d}T12:00` : d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' });
@@ -71,7 +72,8 @@ function Progress() {
         const e1rm = ((sets.data ?? []) as unknown as SRow[]).map((s) => ({ name: s.workout_exercises.exercise_name, value: Number(s.e1rm_kg), at: s.workouts.started_at ?? s.workouts.scheduled_at ?? s.completed_at ?? '' })).filter((p) => p.at);
         const waist = (bm.data ?? []).map((r) => ({ at: r.measured_on, value: Number((r.extra as { waist_cm?: number } | null)?.waist_cm ?? 0) })).filter((r) => r.value > 0);
         const weight = [...(bm.data ?? []).filter((r) => r.weight_kg != null).map((r) => ({ at: r.measured_on, value: Number(r.weight_kg) })), ...(ci.data ?? []).map((r) => ({ at: r.week_start, value: Number(r.bodyweight_kg) }))];
-        const fresh: Data = { now, name, athlete, workouts, e1rm, prs: (pr.data ?? []) as Rec[], weight, waist };
+        const measures = (bm.data ?? []).map((r) => fromRow(r as { measured_on: string; weight_kg: number | null; extra: Record<string, unknown> | null }));
+        const fresh: Data = { now, name, athlete, workouts, e1rm, prs: (pr.data ?? []) as Rec[], weight, waist, measures };
         writeCache(`progress:${link ?? 'me'}`, fresh);
         if (live) setD(fresh);
       } catch (e) { if (live) setError(friendly(e, 'Your progress could not be loaded.')); }
@@ -187,6 +189,7 @@ function Progress() {
               <Line title="Waist" unit="cm" color="var(--lane)" points={d.waist.map((p) => ({ x: short(p.at), long: long(p.at), y: p.value }))} />
             </div>
           )}
+          <Girths list={changes(d.measures ?? []).filter((c) => c.key !== 'weight_kg' && c.key !== 'waist_cm')} />
           <Measure athleteId={d.athlete} onSaved={() => setReload((x) => x + 1)} />
         </Card>
 
@@ -209,31 +212,64 @@ function Card({ id, title, sub, info, action, children }: { id?: string; title: 
 }
 const Empty = ({ children }: { children: React.ReactNode }) => <p className="mt-6 rounded-md border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{children}</p>;
 
-/** Add a body measurement: weight and waist; either is enough. */
+/** Other girths, last value and the change since the measurement before. Measured by the coach in a review, or here. */
+function Girths({ list }: { list: Change[] }) {
+  if (!list.length) return null;
+  return (
+    <div className="mt-6">
+      <h3 className="text-lg">Other measurements</h3>
+      <ul className="mt-2 divide-y divide-line text-sm tabular-nums">
+        {list.map((c) => (
+          <li key={c.key} className="flex flex-wrap justify-between gap-2 py-2">
+            <span className="font-semibold">{c.label}</span>
+            <span>{String(c.now).replace('.', ',')} cm{c.diff != null && <span className="text-muted"> · {signed(c.diff)} cm since {long(c.since!)}</span>}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Add a body measurement: weight, waist and, folded away, the other girths. Any one is enough. */
 function Measure({ athleteId, onSaved }: { athleteId: string; onSaved: () => void }) {
   const [open, setOpen] = useState(false);
-  const [kg, setKg] = useState('');
-  const [waist, setWaist] = useState('');
+  const [vals, setVals] = useState<Record<string, string>>({});
   const [state, setState] = useState('');
-  const num = (t: string) => (t.trim() ? Number(t.replace(',', '.')) : null);
   async function save() {
-    const w = num(kg), c = num(waist);
-    if (w == null && c == null) return setState('Fill in your weight, your waist or both.');
-    if (w != null && !(w >= 20 && w <= 400)) return setState('Weight is between 20 and 400 kg.');
-    if (c != null && !(c >= 30 && c <= 250)) return setState('Waist is between 30 and 250 cm.');
+    const extra: Record<string, number> = {};
+    let weight: number | null = null;
+    for (const k of ['weight_kg', ...GIRTHS.map((g) => g.key)]) {
+      const p = parseValue(vals[k] ?? '', k === 'weight_kg' ? WEIGHT_RANGE : GIRTH_RANGE);
+      if (p.error) return setState(`${k === 'weight_kg' ? 'Weight' : GIRTHS.find((g) => g.key === k)!.label}: ${p.error.toLowerCase()}`);
+      if (p.value == null) continue;
+      if (k === 'weight_kg') weight = p.value; else extra[k] = p.value;
+    }
+    if (weight == null && !Object.keys(extra).length) return setState('Fill in at least one measurement.');
     setState('Saving…');
-    const { error } = await supabase.from('body_metrics').insert({ athlete_id: athleteId, measured_on: isoDay(new Date()), weight_kg: w, extra: c != null ? { waist_cm: c } : {} });
+    const { error } = await supabase.from('body_metrics').insert({ athlete_id: athleteId, measured_on: isoDay(new Date()), weight_kg: weight, extra });
     if (error) return setState(needsParent(error) ? 'A parent has to agree before this is kept. Ask them in Settings.' : 'Not saved. Try again.');
-    setKg(''); setWaist(''); setOpen(false); setState(''); onSaved();
+    setVals({}); setOpen(false); setState(''); onSaved();
   }
+  const box = (k: string, l: string, u: string) => (
+    <label key={k} className="block"><span className="mb-1 block text-sm font-semibold">{l} ({u})</span>
+      <input value={vals[k] ?? ''} onChange={(e) => setVals({ ...vals, [k]: e.target.value })} inputMode="decimal" className="field min-h-10 w-28" /></label>
+  );
   if (!open) return <button onClick={() => setOpen(true)} className="mt-5 text-sm font-semibold underline underline-offset-4">Add a measurement</button>;
   return (
-    <form action={save} className="mt-5 flex flex-wrap items-end gap-3">
-      <label className="block"><span className="mb-1 block text-sm font-semibold">Weight (kg)</span><input value={kg} onChange={(e) => setKg(e.target.value)} inputMode="decimal" className="field min-h-10 w-28" /></label>
-      <label className="block"><span className="mb-1 block text-sm font-semibold">Waist (cm)</span><input value={waist} onChange={(e) => setWaist(e.target.value)} inputMode="decimal" className="field min-h-10 w-28" /></label>
-      <SubmitButton className="btn btn-primary min-h-10">Save</SubmitButton>
-      <button type="button" onClick={() => setOpen(false)} className="btn btn-quiet min-h-10">Cancel</button>
-      <span className="w-full text-sm text-muted" aria-live="polite">{state}</span>
+    <form action={save} className="mt-5">
+      <div className="flex flex-wrap items-end gap-3">
+        {box('weight_kg', 'Weight', 'kg')}
+        {box('waist_cm', 'Waist', 'cm')}
+      </div>
+      <details className="mt-3">
+        <summary className="cursor-pointer text-sm text-muted underline-offset-4 hover:text-ink hover:underline">More measurements</summary>
+        <div className="mt-2 flex flex-wrap items-end gap-3">{GIRTHS.filter((g) => g.key !== 'waist_cm').map((g) => box(g.key, g.label, 'cm'))}</div>
+      </details>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <SubmitButton className="btn btn-primary min-h-10">Save</SubmitButton>
+        <button type="button" onClick={() => setOpen(false)} className="btn btn-quiet min-h-10">Cancel</button>
+        <span className="text-sm text-muted" aria-live="polite">{state}</span>
+      </div>
     </form>
   );
 }

@@ -147,6 +147,31 @@ export const RECOVERY_ROUTINES: HomeWorkout[] = [
     ],
   },
   {
+    id: 'rec-hyrox', title: 'HYROX recovery stretch', kind: 'mobility', minutes: 11, level: 'All levels', focus: 'Calves, hips, legs and upper back', needs: 'No equipment, a wall',
+    about: 'De dag na een HYROX-training of -wedstrijd: lopen, sled, lunges en wall balls belasten vooral kuiten, heupen, bovenbenen en bovenrug.',
+    exercises: [
+      r('Kuitstretch tegen de muur', 120, 'Kuiten · 2 × 30 s per been: eerst been gestrekt, dan knie licht gebogen (diepe kuitspier).'),
+      r('Heupbuigerstretch in halfknielend', 120, 'Heupbuigers · 2 × 30 s per kant, bil aanspannen, heup naar voren.'),
+      r('Quadricepsstretch staand', 90, 'Quadriceps · 45 s per been, knieën naast elkaar.'),
+      r('Hamstringstretch met voet op verhoging', 90, 'Hamstrings · 45 s per been, rug recht.'),
+      r('Figuur 4 liggend', 90, 'Bilspieren · 45 s per kant.'),
+      r('Lat-stretch tegen de muur', 90, 'Rug en lats · 45 s per kant, heup naar achter duwen.'),
+      r('Rustig ademen', 60, 'Op je rug, 4 s in, 6 s uit.'),
+    ],
+  },
+  {
+    id: 'rec-strength', title: 'After a strength day', kind: 'mobility', minutes: 9, level: 'All levels', focus: 'Hips, back, chest and shoulders', needs: 'No equipment',
+    about: 'Op de dag na zware kracht: bewegen zonder belasting en de grote spiergroepen rustig rekken.',
+    exercises: [
+      r('Cat-cow', 60, 'Rug · 10 trage herhalingen, mee met je ademhaling.'),
+      r('World\'s greatest stretch', 120, 'Heupen en bovenrug · 5 per kant.'),
+      r('Bilstretch zittend', 90, 'Bilspieren · 45 s per kant.'),
+      r('Hamstringstretch liggend', 90, 'Hamstrings · 45 s per been, met een handdoek rond je voet.'),
+      r('Borst openen tegen de muur', 90, 'Borst en schouders · 45 s per kant.'),
+      r('Child\'s pose', 60, 'Onderrug en lats · 60 s, armen ver voor je.'),
+    ],
+  },
+  {
     id: 'rec-walk', title: 'Recovery walk or easy spin', kind: 'conditioning', minutes: 25, level: 'All levels', focus: 'Blood flow, easy legs', needs: 'Shoes or a bike',
     about: 'Actief herstel: zo rustig dat je makkelijk kan praten (zone 1).',
     exercises: [

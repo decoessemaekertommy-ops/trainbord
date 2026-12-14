@@ -1,12 +1,14 @@
 'use client';
 // The intake or a follow-up review, filled in by the coach about one client, during or after the conversation.
 // Saves as you go; at the end the next review date is set and can be planned in the calendar right away.
-import { FORM, KIND_LABEL, type Field, type Kind, answered, nextReview, track } from '@trainbord/core/assessment';
+import { FORM, KIND_LABEL, MEASURE_SECTION, type Field, type Kind, answered, nextReview, track } from '@trainbord/core/assessment';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import type { Screening } from '@/components/health-screening';
+import { BodyMeasure } from '@/components/body-measure';
 import { PlanReview } from '@/components/plan-review';
+import { ReviewWins } from '@/components/review-wins';
 import { isoDay } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
 
@@ -124,6 +126,7 @@ function Assess() {
           <p className="mt-2"><Link href={`/app/progress?c=${link}`} className="underline underline-offset-4">Open their progress and tests</Link></p>
         </aside>
       )}
+      {d.kind === 'review' && (last ?? intake) && <ReviewWins athleteId={d.athlete} since={(last ?? intake)!.held_on} until={d.held_on} />}
 
       {FORM[d.kind].map((sec) => (
         <section key={sec.title} className="mt-10" aria-labelledby={`h-${sec.title}`}>
@@ -134,6 +137,10 @@ function Assess() {
               {d.screening ? <p>{d.screening.any_yes ? <b className="text-danger">The health check has a yes.</b> : 'Health check: all no.'} <span className="text-muted">Filled in by them on {short(d.screening.completed_at ?? '')}.</span></p>
                 : <p className="text-muted">They have not filled in the health check yet. Ask them to do it in the app under Get started (2 minutes, 8 yes/no questions), or before the first training.</p>}
             </div>
+          )}
+          {MEASURE_SECTION[d.kind] === sec.title && (
+            <BodyMeasure athleteId={d.athlete} heldOn={d.held_on} bmId={typeof d.answers.bm_id === 'string' ? d.answers.bm_id : null}
+              target={String(d.answers.target_kg ?? '')} onTarget={(v) => set('target_kg', v)} onLink={(id) => set('bm_id', id)} />
           )}
           <div className="mt-4 space-y-5">{sec.fields.map((f) => <Question key={f.key} f={f} v={d.answers[f.key]} onChange={(v) => set(f.key, v)} />)}</div>
         </section>

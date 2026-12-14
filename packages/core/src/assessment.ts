@@ -48,16 +48,30 @@ export const INTAKE: Section[] = [
   ] },
 ];
 
+// The follow-up runs as a conversation: how they are, how training went, recovery, then the body, then the plan.
+// Keys of earlier versions (progress, motivation, went_well, hard, pain, retest, goal_status, new_goal, plan) are kept,
+// so reviews already filled in still open with all their answers.
 export const REVIEW: Section[] = [
-  { title: 'Looking back', fields: [
-    { key: 'progress', label: 'Progress towards the goal', type: 'scale', low: 'None', high: 'A lot' },
-    { key: 'motivation', label: 'Motivation', type: 'scale', low: 'Low', high: 'High' },
+  { title: 'How it is going', intro: 'Start with how they are, not with the scale. Let them talk; fill in afterwards.', fields: [
+    { key: 'feel', label: 'How do they feel overall?', type: 'scale', low: 'Bad', high: 'Great' },
+    { key: 'progress', label: 'Progress towards the goal, in their eyes', type: 'scale', low: 'None', high: 'A lot' },
     { key: 'went_well', label: 'What went well?', type: 'text', rows: 2 },
     { key: 'hard', label: 'What was hard?', type: 'text', rows: 2, hint: 'Time, energy, motivation, technique…' },
   ] },
-  { title: 'Body', fields: [
+  { title: 'Training', fields: [
+    { key: 'training', label: 'How did the training go?', type: 'text', rows: 2, hint: 'Sessions done, too heavy or too light, favourite and least favourite parts.' },
+    { key: 'strength', label: 'Strength', type: 'choice', options: ['Stronger', 'About the same', 'Less strong', 'Not tested'] },
+    { key: 'fitness', label: 'Fitness and endurance', type: 'choice', options: ['Better', 'About the same', 'Less', 'Not tested'] },
+  ] },
+  { title: 'Recovery and energy', intro: 'Low scores here make the recovery advice and the next weeks lighter.', fields: [
+    { key: 'recovery', label: 'Recovery between sessions', type: 'scale', low: 'Slow', high: 'Quick' },
+    { key: 'energy', label: 'Energy during the day', type: 'scale', low: 'Low', high: 'High' },
+    { key: 'sleep', label: 'Sleep', type: 'scale', low: 'Bad', high: 'Good' },
+    { key: 'motivation', label: 'Motivation', type: 'scale', low: 'Low', high: 'High' },
+  ] },
+  { title: 'Body', intro: 'Weight and measurements are one sign among others. Same time of day, same tape, same side.', fields: [
     { key: 'pain', label: 'Pain or complaints now', type: 'text', rows: 2, hint: 'New, better, worse? No diagnoses: refer when it does not go away.' },
-    { key: 'retest', label: 'Retest and measurements', type: 'text', hint: 'Compare with the start values. Log the tests in their progress.' },
+    { key: 'retest', label: 'Tests and notes', type: 'text', rows: 2, hint: 'Retests compared with the start values. Log the tests in their progress.' },
   ] },
   { title: 'Next block', fields: [
     { key: 'goal_status', label: 'Goal', type: 'choice', options: ['Same goal', 'Goal adjusted', 'Goal reached: new goal'] },
@@ -65,6 +79,19 @@ export const REVIEW: Section[] = [
     { key: 'plan', label: 'Plan for the next weeks', type: 'text', hint: 'What changes in the program, sessions, focus.' },
   ] },
 ];
+
+/** Sections that get the weight and measurements next to them. */
+export const MEASURE_SECTION: Partial<Record<Kind, string>> = { intake: 'Start values', review: 'Body' };
+
+/**
+ * What a review says about recovery, for the recovery advice and the nutrition hints until the next review.
+ * Tired: recovery, energy or sleep at 2 or lower. Old reviews without these answers say nothing.
+ */
+export function reviewSignals(a: Record<string, unknown>): { tired: boolean; reasons: string[] } {
+  const low = (k: string) => typeof a[k] === 'number' && (a[k] as number) <= 2;
+  const reasons = [low('recovery') && 'slow recovery', low('energy') && 'low energy', low('sleep') && 'bad sleep'].filter((x): x is string => !!x);
+  return { tired: reasons.length > 0, reasons };
+}
 
 export const NUTRITION: Section[] = [
   { title: 'Goal', intro: 'Advice stays at the level of habits. Medical conditions, allergies with risk, signs of disordered eating or big weight changes: refer to a dietitian or doctor.', fields: [

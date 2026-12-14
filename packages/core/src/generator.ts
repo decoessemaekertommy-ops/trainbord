@@ -7,6 +7,7 @@
 // - with a score instead of pure chance: hand-picked exercises and compound lifts first, exercises from recent
 //   sessions and near-duplicates last, so sessions vary without strange picks;
 // - doses per goal and level (reps, "per side", calories on cardio machines) and timing that fills the chosen minutes.
+import { AIM_STRETCH, MUSCLE_LABEL, WARM_PHASE, ZONE_LABEL, holdDose, moveDose, stretchMuscle } from './stretching.ts';
 
 
 // ── data ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -32,6 +33,7 @@ export type Form = 'klassikaal' | 'circuit' | 'tabata' | 'emom' | 'amrap' | 'par
 export type BlockOptions = { form: Form; goal: Goal; focus: Focus; rounds: number; count: number };
 export type Options = {
   mode: Mode; people: number; warmup: number; core: number; cooldown: number;   // minutes
+  aim?: string;   // the training aim chosen in the generator (see aims.ts): shapes the blocks and the stretches
   space: Space; level: Level; mats: Record<string, number>; injuries: string; blocks: BlockOptions[];
   recent?: string[];   // exercise names of recent sessions: they come back less often
   finisher?: Finisher;   // a short closer after the core; its minutes come out of the core
@@ -128,7 +130,8 @@ export type Block = {
   stations?: boolean;    // everyone works at their own station at the same time, then moves on
   finisher?: FinFocus;   // the closer at the end
 };
-export type Step = { name: string; cue: string; seconds: number; game?: boolean };
+/** phase: when in the session and what for (Raise, Dynamic mobility, Static stretch…); muscle and dose: shown like an exercise. */
+export type Step = { name: string; cue: string; seconds: number; game?: boolean; phase?: string; muscle?: string; dose?: string };
 export type Session = {
   title: string; kind?: 'strength' | 'conditioning' | 'hybrid' | 'mobility'; warmup: Step[]; blocks: Block[]; cooldown: Step[];
   seconds: number; coreSeconds: number; materials: { key: string; count: number }[]; warnings: string[];
@@ -343,7 +346,7 @@ export function warmup(T: number, o: Options, data: GenData, rand: () => number,
     return out;
   };
   const first = take(data.warmup.filter((w) => w.ph === 's' && ok(w)), 1)[0] ?? { n: 'Rustig wandelen en armen zwaaien', q: 'Rustig opbouwen' };
-  const steps: Step[] = [{ name: first.n, cue: first.q ?? '', seconds: Math.min(T >= 480 ? 120 : 60, T) }];
+  const steps: Step[] = [{ name: first.n, cue: first.q ?? '', seconds: Math.min(T >= 480 ? 120 : 60, T), phase: WARM_PHASE.s, muscle: 'Heart and whole body' }];
   let rest = T - steps[0].seconds;
   let game: Step | null = null;
   if (sp.lv >= 1 && o.people >= 4 && rest >= 300) {
@@ -356,10 +359,11 @@ export function warmup(T: number, o: Options, data: GenData, rand: () => number,
   for (const [ph, k] of [['m', nm], ['a', na], ['p', np]] as const) {
     let got = take(data.warmup.filter((w) => w.ph === ph && ok(w)), k);
     if (got.length < k) got = got.concat(take(data.warmup.filter((w) => w.ph !== 's' && ok(w)), k - got.length));
-    for (const w of got) steps.push({ name: w.n, cue: w.q ?? '', seconds: 60 });
+    for (const w of got) steps.push({ name: w.n, cue: w.q ?? '', seconds: 60, phase: WARM_PHASE[w.ph ?? ph] ?? WARM_PHASE[ph], muscle: w.z ? ZONE_LABEL[w.z] : 'Whole body' });
   }
   rest -= (steps.length - 1) * 60;
-  if (game) { game.seconds += rest; steps.push(game); } else steps[0].seconds += rest;
+  if (game) { game.seconds += rest; game.phase = 'Game'; steps.push(game); } else steps[0].seconds += rest;
+  for (const st of steps) if (!st.game) st.dose = st.phase === WARM_PHASE.s ? `${Math.round(st.seconds / 60)} min, easy to moderate` : moveDose(st.cue, st.seconds);
   return steps;
 }
 
@@ -367,25 +371,29 @@ export function cooldown(T: number, o: Options, data: GenData, rand: () => numbe
   if (T <= 0) return [];
   const sp = SPACES[o.space], end = T >= 120 ? 60 : 0;
   let rest = T - end;
-  const steps: Step[] = [{ name: sp.lv >= 2 ? 'Uitlopen en wandelen' : 'Rustig wandelen ter plaatse', cue: sp.lv >= 2 ? 'Hartslag rustig laten zakken' : 'Diep in- en uitademen', seconds: Math.min(rest, T >= 300 ? 120 : 60) }];
+  const steps: Step[] = [{ name: sp.lv >= 2 ? 'Uitlopen en wandelen' : 'Rustig wandelen ter plaatse', cue: sp.lv >= 2 ? 'Hartslag rustig laten zakken' : 'Diep in- en uitademen', seconds: Math.min(rest, T >= 300 ? 120 : 60), phase: 'Cool down', muscle: 'Heart and breathing' }];
   rest -= steps[0].seconds;
   // stretches for the muscles that worked, from the hand-picked list first
-  const worked = new Set(o.blocks.flatMap((b) => FOCUS[b.focus].muscles ?? ['quads', 'hamstrings', 'glutes', 'chest', 'back', 'shoulders']));
+  const worked = new Set([...o.blocks.flatMap((b) => FOCUS[b.focus].muscles ?? ['quads', 'hamstrings', 'glutes', 'chest', 'back', 'shoulders']), ...(AIM_STRETCH[o.aim ?? ''] ?? [])]);
   const extra = data.stretch.filter((s) => s.m.every((a) => (o.mats[a] ?? 0) >= o.people) && !hits(s.x, o.injuries))
     .map((s) => ({ s, k: rand() + (worked.has(main(s)) ? 1 : 0) })).sort((a, b) => b.k - a.k).map((x) => x.s);
   const cnt = Math.max(0, Math.floor(rest / 45)), own = Math.min(data.cooldown.length, Math.ceil(cnt * 0.6));
-  const mine = data.cooldown.map((c) => ({ c, k: rand() })).sort((a, b) => a.k - b.k).slice(0, own).map((x) => x.c);
-  for (const c of mine) steps.push({ name: c.n, cue: c.q, seconds: 45 });
+  // the coach's own cool-down list: the stretches for the muscles that worked first
+  const ownKey = (n: string) => Object.entries(MUSCLE_LABEL).find(([, l]) => l === stretchMuscle(n))?.[0] ?? '';
+  const mine = data.cooldown.map((c) => ({ c, k: rand() + (worked.has(ownKey(c.n)) ? 1 : 0) })).sort((a, b) => b.k - a.k).slice(0, own).map((x) => x.c);
+  const hold = (n: string, q: string, mu?: string[]): Step => ({ name: n, cue: q, seconds: 45, phase: 'Static stretch', muscle: stretchMuscle(n, mu) ?? undefined, dose: holdDose(`${n} ${q}`, 45) });
+  for (const c of mine) steps.push(hold(c.n, c.q));
   // no second stretch for a muscle already stretched (Quadricepsstretch and Quadricepsstretch in zijlig)
   const first = (n: string) => n.toLowerCase().split(/[\s(]/)[0];
   const have = new Set(mine.map((c) => first(c.n)));
   for (const s of extra) {
     if (steps.length - 1 >= cnt) break;
     if (have.has(first(s.n))) continue;
-    have.add(first(s.n)); steps.push({ name: s.n, cue: s.q ?? '', seconds: 45 });
+    have.add(first(s.n)); steps.push(hold(s.n, s.q ?? '', s.mu));
   }
   steps[0].seconds += rest - (steps.length - 1) * 45;
-  if (end) steps.push({ name: 'Ademhaling en afsluiten', cue: '4 tellen in, 6 tellen uit. Kort terugblikken: wat ging goed?', seconds: end });
+  steps[0].dose = `${Math.round(steps[0].seconds / 60)} min, easy`;
+  if (end) steps.push({ name: 'Ademhaling en afsluiten', cue: '4 tellen in, 6 tellen uit. Kort terugblikken: wat ging goed?', seconds: end, phase: 'Breathing', muscle: 'Calm down', dose: '1 min' });
   return steps;
 }
 
@@ -654,7 +662,7 @@ export type TimerStep = { part: string; name: string; detail: string; seconds: n
 
 export function timeline(s: Session, o: Options): TimerStep[] {
   const out: TimerStep[] = [];
-  for (const w of s.warmup) out.push({ part: 'Opwarming', name: w.name, detail: w.cue, seconds: w.seconds });
+  for (const w of s.warmup) out.push({ part: 'Opwarming', name: w.name, detail: [w.muscle, w.dose, w.cue].filter(Boolean).join(' · '), seconds: w.seconds });
   s.blocks.forEach((b, bi) => {
     const part = b.title ?? `Blok ${bi + 1}`;
     const gap = b.gap ?? BLOCK_GAP;
@@ -719,6 +727,6 @@ export function timeline(s: Session, o: Options): TimerStep[] {
       }
     }
   });
-  for (const c of s.cooldown) out.push({ part: 'Cooldown', name: c.name, detail: c.cue, seconds: c.seconds });
+  for (const c of s.cooldown) out.push({ part: 'Cooldown', name: c.name, detail: [c.muscle, c.dose, c.cue].filter(Boolean).join(' · '), seconds: c.seconds });
   return out;
 }

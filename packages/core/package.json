@@ -22,7 +22,10 @@
     "./intake": "./src/intake.ts",
     "./tests": "./src/tests.ts",
     "./quick": "./src/quick.ts",
-    "./assessment": "./src/assessment.ts"
+    "./assessment": "./src/assessment.ts",
+    "./measurements": "./src/measurements.ts",
+    "./aims": "./src/aims.ts",
+    "./stretching": "./src/stretching.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

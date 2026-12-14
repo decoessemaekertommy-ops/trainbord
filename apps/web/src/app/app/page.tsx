@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ModeIcon, modes } from '@/components/modes';
+import { AimCards } from '@/components/aim-cards';
+import { ModeIcon } from '@/components/modes';
 import { fullName, myAthletes } from '@/lib/data';
 import { useRole } from '@/lib/role';
 import { readCache, writeCache } from '@/lib/cache';
@@ -103,20 +104,8 @@ function CoachHome() {
       </ul>
 
       <h2 className="mt-12 text-[28px]">Training generator</h2>
-      <p className="mt-1 text-muted">Pick what you&apos;re giving, set space, material and time, and run it with the timer.</p>
-      <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {modes.map((m) => (
-          <li key={m.k}>
-            <Link href={`/app/generator?m=${m.k}`} className="flex h-full min-h-[128px] sm:min-h-[152px] flex-col justify-between rounded-lg border border-line bg-surface p-5 transition-colors hover:border-ember">
-              <ModeIcon k={m.k} size={44} />
-              <span>
-                <span className="block text-lg font-semibold sm:text-xl">{m.n}</span>
-                <span className="mt-0.5 block text-sm text-muted max-sm:hidden">{m.d}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <p className="mt-1 text-muted">Pick what the training is for, set who, space, material and time, and run it with the timer.</p>
+      <div className="mt-4"><AimCards compact /></div>
     </>
   );
 }
