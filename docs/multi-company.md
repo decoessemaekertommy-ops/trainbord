@@ -96,3 +96,12 @@ Every migration from phase 1 on has a down script in `supabase/rollback/`, run n
 `tests/sql/rollback_check.sh` builds everything, runs all tests, rolls back to phase 1 and checks that every function, column,
 policy, trigger and grant is identical to a database built only up to phase 1. Last run 2026-12-14: identical.
 Data that exists only in the rolled-back tables is lost (the scripts say which); `backup_20261211` stays.
+
+## Sharing programs, reminders
+
+`20261214090000_shared_programs.sql` (tests `99t`): a coach shares a program with a company they coach in (`plans.company_id`);
+colleagues there read it and give it to that company's clients, only the owner edits it. A coach's own exercises are readable
+by colleagues and by the company's clients, so shared programs and sessions planned by a colleague show their exercises.
+
+`20261214100000_reminders_companies.sql` (tests `99u`): reminders only ever go to the person, about their own sessions. A client of
+two companies gets one workout reminder naming the sessions of both and one check-in reminder; a deactivated company's sessions no longer remind.

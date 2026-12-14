@@ -2358,6 +2358,7 @@ export type Database = {
       plans: {
         Row: {
           archived_at: string | null
+          company_id: string | null
           created_at: string
           description: string
           duration_weeks: number | null
@@ -2374,6 +2375,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           archived_at?: string | null
+          company_id?: string | null
           created_at?: string
           description?: string
           duration_weeks?: number | null
@@ -2389,6 +2391,7 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          company_id?: string | null
           created_at?: string
           description?: string
           duration_weeks?: number | null

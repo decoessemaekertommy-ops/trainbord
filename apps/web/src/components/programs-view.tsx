@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { GOALS, LEVELS, type Kind, goalLabel, kindBar, kinds, levelLabel } from '@/lib/data';
+import { useCompanies } from '@/lib/company';
 import { supabase, userId } from '@/lib/supabase';
 
-type Plan = { id: string; title: string; description: string; kind: Kind; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null; plan_workouts: { count: number }[]; plan_assignments: { status: string }[] };
+type Plan = { id: string; title: string; description: string; kind: Kind; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null; plan_workouts: { count: number }[]; plan_assignments: { status: string }[]; owner_id?: string; company_id?: string | null };
 type SortablePlan = { title: string; goal: string; level: number | null; sessions_per_week: number };
 // goal in the order of the goal filter, then level from beginner to expert, then distance or name, then how often a week;
 // programs without a goal or level last
@@ -22,6 +23,8 @@ export const words = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\
 export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const [plans, setPlans] = useState<Plan[] | null>(null);
+  const [me, setMe] = useState('');
+  const { current } = useCompanies();
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const [q, setQ] = useState('');
@@ -38,13 +41,17 @@ export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
 
   useEffect(() => {
     (async () => {
+      // your own programs, and the ones colleagues shared with the company you work in now
+      if (current === undefined) return;   // still loading the companies
+      const me = await userId(), co = current?.company_id ?? null;
       const { data, error } = await supabase.from('plans')
-        .select('id, title, description, kind, goal, level, sessions_per_week, duration_weeks, plan_workouts(count), plan_assignments(status)')
-        .eq('owner_id', await userId()).is('archived_at', null).order('updated_at', { ascending: false });
+        .select('id, title, description, kind, goal, level, sessions_per_week, duration_weeks, owner_id, company_id, plan_workouts(count), plan_assignments(status)')
+        .or(co ? `owner_id.eq.${me},company_id.eq.${co}` : `owner_id.eq.${me}`).is('archived_at', null).order('updated_at', { ascending: false });
+      setMe(me);
       if (error) setError('Your programs could not be loaded. Reload the page to try again.');
       setPlans((data as Plan[] | null) ?? []);
     })();
-  }, []);
+  }, [current]);
 
   async function create(form: FormData) {
     const title = String(form.get('title') ?? '').trim();
@@ -100,7 +107,7 @@ export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
                   <span className="min-w-0">
                     <span className="block truncate text-lg font-semibold">{p.title}</span>
                     <span className="mt-1 block text-sm text-muted">
-                      {[goalLabel(p.goal), levelLabel(p.level), p.sessions_per_week > 0 && `${p.sessions_per_week}× per week`, p.duration_weeks && `${p.duration_weeks} weeks`, !p.sessions_per_week && `${n} ${n === 1 ? 'workout' : 'workouts'}`, `${active} ${active === 1 ? 'athlete' : 'athletes'}`].filter(Boolean).join(' · ')}
+                      {[me && p.owner_id !== me ? 'From a colleague' : p.company_id ? 'Shared with your team' : '', goalLabel(p.goal), levelLabel(p.level), p.sessions_per_week > 0 && `${p.sessions_per_week}× per week`, p.duration_weeks && `${p.duration_weeks} weeks`, !p.sessions_per_week && `${n} ${n === 1 ? 'workout' : 'workouts'}`, `${active} ${active === 1 ? 'athlete' : 'athletes'}`].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                 </Link>

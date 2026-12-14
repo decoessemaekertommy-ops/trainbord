@@ -1,7 +1,7 @@
 # Multi-company: the 14 test scenarios
 
 Every scenario runs against a real Postgres with the real policies and functions, as the real roles (`tests/sql/run.sh`).
-Run: `PGHOST=/tmp PGPORT=5499 PGUSER=postgres tests/sql/run.sh`. Last run 2026-12-12: 420 checks, all pass; core 107 pass.
+Run: `PGHOST=/tmp PGPORT=5499 PGUSER=postgres tests/sql/run.sh`. Last run 2026-12-14: 486 checks, all pass; core 107 pass. `tests/sql/rollback_check.sh`: rolling everything back gives exactly the phase 1 database.
 
 | # | Scenario | Where | What is checked |
 |---|----------|-------|-----------------|

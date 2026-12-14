@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { type AthleteOption, GOALS, LEVELS, type Kind, isoDay, kindBorder, kinds, myAthletes } from '@/lib/data';
-import { supabase } from '@/lib/supabase';
+import { useCompanies } from '@/lib/company';
+import { supabase, userId } from '@/lib/supabase';
 
 type Plan = Database['public']['Tables']['plans']['Row'];
 type Item = Database['public']['Tables']['plan_items']['Row'];
@@ -22,6 +23,8 @@ function Editor() {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [assigned, setAssigned] = useState<Assignment[]>([]);
+  const [me, setMe] = useState('');
+  const { list: companies } = useCompanies();
   const [athletes, setAthletes] = useState<AthleteOption[]>([]);
   const [error, setError] = useState('');
 
@@ -40,6 +43,7 @@ function Editor() {
     if (p.error) return setError('This program could not be found.');
     setPlan(p.data); setWorkouts((w.data as Workout[] | null) ?? []); setAssigned((a.data as Assignment[] | null) ?? []);
     setAthletes(await myAthletes());
+    setMe(await userId());
     })();
     return () => { live = false; };
   }, [id, v]);
@@ -73,6 +77,10 @@ function Editor() {
 
   if (error && !plan) return <p role="alert" className="text-danger">{error}</p>;
   if (!plan) return <p className="text-muted">Loading program…</p>;
+  // a colleague's program shared with the company: read it and give it to clients; only its coach changes it
+  const mine = !me || plan.owner_id === me;
+  const sharedIn = companies?.find((c) => c.company_id === plan.company_id);
+  const canShare = (companies ?? []).filter((c) => c.is_coach);
   const weeks = [...new Set(workouts.map((w) => w.week ?? 0))];
   const unassigned = athletes.filter((a) => !assigned.some((x) => x.athlete_id === a.athlete));
 
@@ -82,6 +90,8 @@ function Editor() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/app/library?tab=programs" className="text-sm text-muted underline underline-offset-4 hover:text-ink">All programs</Link>
       </div>
+      {!mine && <p className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">A colleague shared this program with {sharedIn?.name ?? 'your company'}. You can give it to your clients; only the coach who made it can change it.</p>}
+      <fieldset disabled={!mine} className="contents">
       <input aria-label="Program name" defaultValue={plan.title} maxLength={120}
         onBlur={(e) => e.target.value.trim() && e.target.value !== plan.title && savePlan({ title: e.target.value.trim() })}
         className="mt-3 w-full rounded-md bg-transparent font-display text-[clamp(36px,4.5vw,52px)] font-extrabold leading-none outline-none focus:bg-surface" />
@@ -102,6 +112,22 @@ function Editor() {
         <input aria-label="Weeks" type="number" min={1} max={104} defaultValue={plan.duration_weeks ?? ''} placeholder="Weeks"
           onBlur={(e) => savePlan({ duration_weeks: Number(e.target.value) || null })} className="field" />
       </div>
+      </fieldset>
+      {mine && canShare.length > 0 && (
+        <label className="mt-4 flex max-w-xl items-start gap-3 text-sm">
+          <input type="checkbox" checked={!!plan.company_id} className="mt-0.5 size-5 shrink-0"
+            onChange={(e) => savePlan({ company_id: e.target.checked ? (canShare.find((c) => c.company_id === plan.company_id) ?? canShare[0]).company_id : null })} />
+          <span>
+            Share with the coaches of
+            {canShare.length > 1 && !plan.company_id ? (
+              <> <select aria-label="Company" className="field ml-1 inline w-auto py-1" onChange={(e) => savePlan({ company_id: e.target.value })} defaultValue="">
+                <option value="" disabled>pick a company</option>{canShare.map((c) => <option key={c.company_id} value={c.company_id}>{c.name}</option>)}
+              </select></>
+            ) : ` ${(sharedIn ?? canShare[0]).name}`}
+            <span className="block text-muted">They can read it and give it to their clients. Only you change it.</span>
+          </span>
+        </label>
+      )}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
 
       {/* athletes */}
@@ -131,6 +157,7 @@ function Editor() {
       </section>
 
       {/* workouts */}
+      <fieldset disabled={!mine} className="contents">
       <h2 className="mt-12 text-[32px]">Workouts</h2>
       {weeks.map((wk) => (
         <div key={wk} className="mt-6">
@@ -141,7 +168,7 @@ function Editor() {
         </div>
       ))}
 
-      <form action={addWorkout} className="mt-6 grid gap-3 rounded-lg border border-dashed border-line p-5 sm:grid-cols-[2fr_80px_100px_130px_110px_auto] sm:items-end">
+      {mine && <form action={addWorkout} className="mt-6 grid gap-3 rounded-lg border border-dashed border-line p-5 sm:grid-cols-[2fr_80px_100px_130px_110px_auto] sm:items-end">
         <label><span className="mb-1.5 block text-sm">New workout</span><input name="title" required maxLength={120} placeholder="e.g. Lower body A" className="field" /></label>
         <label><span className="mb-1.5 block text-sm">Week</span><input name="week" type="number" min={1} max={104} defaultValue={weeks.filter(Boolean).at(-1) || 1} className="field" /></label>
         <label><span className="mb-1.5 block text-sm">Day</span>
@@ -152,9 +179,10 @@ function Editor() {
         </label>
         <label><span className="mb-1.5 block text-sm">Minutes</span><input name="minutes" type="number" min={5} max={600} step={5} defaultValue={60} className="field" /></label>
         <button className="btn btn-primary">Add workout</button>
-      </form>
+      </form>}
 
-      <button onClick={archive} className="mt-12 text-sm text-muted underline underline-offset-4 hover:text-danger">Archive program</button>
+      {mine && <button onClick={archive} className="mt-12 text-sm text-muted underline underline-offset-4 hover:text-danger">Archive program</button>}
+      </fieldset>
     </>
   );
 }
