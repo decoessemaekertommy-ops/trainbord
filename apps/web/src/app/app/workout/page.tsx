@@ -4,6 +4,7 @@ import { Explain, mentionsZones } from '@/components/explain';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import { exerciseKey, sameExercise } from '@trainbord/core/exercise-key';
 import { type LastTime, type Suggestion, describeLast, suggestLoad } from '@trainbord/core/progression';
 import { type Target, prescription, sections } from '@trainbord/core/workout';
 import { type Kind, formatLabel, fullName, kindBorder, kinds } from '@/lib/data';
@@ -24,7 +25,7 @@ import { DoneToggle, type LoggedSet, SetLogger } from './logger';
 // One session, readable at a glance: what, when, for whom, from which program, and per exercise the
 // target as big figures. Opened from the calendar by coach and athlete; prints cleanly for the gym floor.
 
-type Ex = { id: string; position: number; exercise_name: string; notes: string; skipped: boolean; target: Target; workout_sets: LoggedSet[] };
+type Ex = { id: string; position: number; exercise_name: string; exercise_id?: string | null; notes: string; skipped: boolean; target: Target; workout_sets: LoggedSet[] };
 type Help = { sug: Suggestion | null; last: string };
 type Person = { first_name: string; last_name: string };
 type W = {
@@ -63,7 +64,7 @@ function Workout() {
     (async () => {
       const { data, error } = await supabase.from('workouts')
         .select('id, athlete_id, plan_workout_id, purpose, title, kind, format, status, scheduled_at, started_at, planned_minutes, group_id, notes, coach_feedback, rpe, feeling, pain_area, pain_level, athletes(first_name, last_name), '
-          + 'workout_exercises(id, position, exercise_name, notes, skipped, target, workout_sets(id, position, kind, reps, load_kg, duration_s, distance_m, completed)), '
+          + 'workout_exercises(id, position, exercise_name, exercise_id, notes, skipped, target, workout_sets(id, position, kind, reps, load_kg, duration_s, distance_m, completed)), '
           + 'plan_workouts(plan_id, week, day, title, notes, plans(title, duration_weeks))')
         .eq('id', id).maybeSingle();
       if (!live) return;
@@ -332,34 +333,44 @@ async function suggestions(w: W): Promise<Map<string, Help>> {
   const out = new Map<string, Help>();
   const strength = w.workout_exercises.filter((e) => e.target.reps_max ?? e.target.reps_min);
   if (!strength.length) return out;
-  const names = [...new Set(strength.map((e) => e.exercise_name))];
-  const keys = names.map((n) => n.trim().toLowerCase());
+  // the last time of the same lift, whatever the program called it ("Squat" in this one, "Back squat" in the last)
   const before = w.started_at ?? w.scheduled_at ?? new Date().toISOString();
-  const [hist, maxes, prs] = await Promise.all([
-    supabase.from('workout_exercises')
-      .select('exercise_name, target, workouts!inner(id, athlete_id, started_at, scheduled_at, rpe), workout_sets(load_kg, reps, completed, kind)')
-      .eq('workouts.athlete_id', w.athlete_id).neq('workout_id', w.id).in('exercise_name', names).limit(400),
-    supabase.from('training_maxes').select('exercise_key, kg').eq('athlete_id', w.athlete_id).in('exercise_key', keys),
-    supabase.from('personal_records').select('exercise_name, value').eq('athlete_id', w.athlete_id).eq('metric', 'e1rm').in('exercise_name', names),
+  // the last 150 sessions they finished before this one, in two batches of ids (keeps the request short)
+  const { data: recent } = await supabase.from('workouts').select('id').eq('athlete_id', w.athlete_id).eq('status', 'completed').neq('id', w.id)
+    .order('scheduled_at', { ascending: false, nullsFirst: false }).limit(150);
+  const ids = (recent ?? []).map((r) => r.id);
+  const cols = 'exercise_name, exercise_id, target, workouts!inner(id, athlete_id, started_at, scheduled_at, rpe), workout_sets(load_kg, reps, completed, kind)';
+  const [h1, h2, maxes, prs] = await Promise.all([
+    ids.length ? supabase.from('workout_exercises').select(cols).in('workout_id', ids.slice(0, 75)) : Promise.resolve({ data: [] }),
+    ids.length > 75 ? supabase.from('workout_exercises').select(cols).in('workout_id', ids.slice(75)) : Promise.resolve({ data: [] }),
+    supabase.from('training_maxes').select('exercise_name, kg').eq('athlete_id', w.athlete_id),
+    supabase.from('personal_records').select('exercise_name, value').eq('athlete_id', w.athlete_id).eq('metric', 'e1rm').limit(1000),
   ]);
-  type H = { exercise_name: string; target: Target; workouts: { started_at: string | null; scheduled_at: string | null; rpe: number | null }; workout_sets: LastTime['sets'] };
-  const last = new Map<string, { at: string; t: LastTime }>();
-  for (const h of (hist.data ?? []) as unknown as H[]) {
+  const hist = { data: [...(h1.data ?? []), ...(h2.data ?? [])] };
+  type H = { exercise_name: string; exercise_id: string | null; target: Target; workouts: { started_at: string | null; scheduled_at: string | null; rpe: number | null }; workout_sets: LastTime['sets'] };
+  const done = ((hist.data ?? []) as unknown as H[]).filter((h) => {
     const at = h.workouts.started_at ?? h.workouts.scheduled_at ?? '';
-    if (!at || at >= before || !h.workout_sets.some((s) => s.completed)) continue;
-    const k = h.exercise_name.trim().toLowerCase(), cur = last.get(k);
-    if (!cur || at > cur.at) last.set(k, { at, t: { target: h.target, sets: h.workout_sets, sessionRpe: h.workouts.rpe == null ? null : Number(h.workouts.rpe) } });
-  }
-  const oneRm = (k: string) => {
-    const tm = (maxes.data ?? []).find((m) => m.exercise_key === k)?.kg;
+    return at && at < before && h.workout_sets.some((s) => s.completed);
+  });
+  const lastOf = (e: Ex) => {
+    let best: { at: string; t: LastTime } | null = null;
+    for (const h of done) {
+      if (!sameExercise({ name: e.exercise_name, id: e.exercise_id }, { name: h.exercise_name, id: h.exercise_id })) continue;
+      const at = h.workouts.started_at ?? h.workouts.scheduled_at ?? '';
+      if (!best || at > best.at) best = { at, t: { target: h.target, sets: h.workout_sets, sessionRpe: h.workouts.rpe == null ? null : Number(h.workouts.rpe) } };
+    }
+    return best?.t ?? null;
+  };
+  const oneRm = (name: string) => {
+    const k = exerciseKey(name);
+    const tm = (maxes.data ?? []).find((m) => exerciseKey(m.exercise_name) === k)?.kg;
     if (tm) return Number(tm);
-    const best = Math.max(0, ...(prs.data ?? []).filter((p) => p.exercise_name.trim().toLowerCase() === k).map((p) => Number(p.value)));
+    const best = Math.max(0, ...(prs.data ?? []).filter((p) => exerciseKey(p.exercise_name) === k).map((p) => Number(p.value)));
     return best || null;
   };
   for (const e of strength) {
-    const k = e.exercise_name.trim().toLowerCase();
-    const prev = last.get(k)?.t ?? null;
-    out.set(e.id, { sug: suggestLoad(e.exercise_name, e.target, prev, oneRm(k)), last: prev ? describeLast(prev.sets) : '' });
+    const prev = lastOf(e);
+    out.set(e.id, { sug: suggestLoad(e.exercise_name, e.target, prev, oneRm(e.exercise_name)), last: prev ? describeLast(prev.sets) : '' });
   }
   return out;
 }
