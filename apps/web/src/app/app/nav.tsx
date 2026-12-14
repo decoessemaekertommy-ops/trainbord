@@ -61,11 +61,13 @@ const I = {
   checkins: <svg {...icon}><rect x="4" y="4" width="16" height="16" rx="3" /><path d="m8.5 12.5 2.5 2.5 4.5-5.5" /></svg>,
   generator: <svg {...icon}><path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18.2l-1.8-5.6-5.7-1.8L10.2 9 12 3.5Z" /><path d="M19 3v3M17.5 4.5h3M5 17v3M3.5 18.5h3" /></svg>,
 };
+/** A phone tab by its route, never by position: removing a tab must not shift what the others point to. */
+const tab = (href: string) => TABS.find((t) => t.href === href)!;
 type Tab = { href: string; label: string; icon: React.ReactNode; count?: 'unread' };
 const COACH_TABS: Tab[] = [
-  TABS[0],
+  tab('/app'),
   { href: '/app/athletes', label: 'Athletes', icon: I.athletes },
-  TABS[1],
+  tab('/app/calendar'),
   { href: '/app/library', label: 'Library', icon: I.library },
 ];
 /** The coach's other pages, in the More sheet. */
@@ -74,8 +76,7 @@ const COACH_MORE: { href: string; label: string; icon: React.ReactNode; count?: 
   { href: '/app/check-ins', label: 'Check-ins', icon: I.checkins, count: 'checkIns' },
   { href: '/app/generator', label: 'Generator', icon: I.generator },
   { href: '/app/team', label: 'Team', icon: I.athletes },
-  TABS[3],
-  TABS[4],
+  tab('/app/nutrition'),
 ];
 
 /** Unread messages and check-ins to review, for the coach's badges; refreshed on every page change and each minute. */

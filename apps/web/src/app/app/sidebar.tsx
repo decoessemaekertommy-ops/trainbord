@@ -65,9 +65,9 @@ export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: R
         <span className="max-lg:hidden"><Logo size={28} /></span>
       </Link>
 
-      <nav aria-label="App" className="mt-6 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none]">
+      <nav aria-label="App" className="mt-6 flex-1 lg:overflow-y-auto lg:overflow-x-hidden lg:[scrollbar-width:none]">
         {groups.map((g, gi) => (
-          <div key={g.label} className={gi ? 'mt-6' : ''}>
+          <div key={g.label} className={gi ? 'mt-5' : ''}>
             <p className="mb-1.5 px-3 text-[11px] font-medium uppercase tracking-[0.08em] text-muted/70 max-lg:sr-only">{g.label}</p>
             {gi > 0 && <span aria-hidden="true" className="mx-auto mb-3 block h-px w-6 bg-line lg:hidden" />}
             <ul className="flex flex-col gap-0.5">
@@ -100,7 +100,7 @@ export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: R
 /** One navigation row: icon in a fixed column, label beside it; on the rail only the icon, with a tooltip. */
 function Row({ item, active, count }: { item: Item; active: boolean; count: number }) {
   const Icon = item.icon;
-  const cls = `group relative flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-[15px] transition-colors max-lg:justify-center max-lg:px-0
+  const cls = `group relative flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-[15px] transition-colors max-lg:justify-center max-lg:px-0
     ${active ? 'bg-raised text-ink before:absolute before:inset-y-2.5 before:left-0 before:w-px before:bg-gold' : 'text-muted hover:bg-raised/60 hover:text-ink'}`;
   const inner = (
     <>
