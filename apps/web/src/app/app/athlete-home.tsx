@@ -1,4 +1,5 @@
 'use client';
+import { AutoAdapt } from '@/components/auto-adapt';
 import { needsParent } from '@/lib/guardian';
 import type { Database } from '@trainbord/db';
 import { duration, kg, weekStart } from '@trainbord/core';
@@ -247,6 +248,7 @@ export function AthleteHome() {
         {!coach && !prog.length && <p className="mt-2 text-sm text-ground/70">No program yet. <Link href="/app/programs" className="font-semibold text-volt underline underline-offset-4">Choose a program</Link> to train on your own, or open the invite link from your coach.</p>}
       </section>
 
+      {!d.coaches.length && <AutoAdapt athleteId={d.me} />}
       <IntakeCard athleteId={d.me} />
 
       {timing && <PlanTimeDialog title={timing.title} sub={timing.sub} initial={timing.initial} onClose={() => setTiming(null)}

@@ -20,7 +20,7 @@ test('every question has its own key', () => {
     const keys = FORM[kind].flatMap((s) => s.fields.map((f) => f.key));
     assert.equal(new Set(keys).size, keys.length, kind);
   }
-  assert.deepEqual(answered('review', { progress: 4, plan: '  ', hard: 'Time' }), { done: 2, total: 16 });
+  assert.deepEqual(answered('review', { progress: 4, plan: '  ', hard: 'Time' }), { done: 2, total: 17 });
 });
 
 test('old review keys still exist, so earlier reviews open with all their answers', () => {

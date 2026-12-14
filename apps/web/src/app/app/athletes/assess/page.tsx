@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import type { Screening } from '@/components/health-screening';
+import { AdaptProgram } from '@/components/adapt-program';
 import { BodyMeasure } from '@/components/body-measure';
 import { PlanReview } from '@/components/plan-review';
 import { ReviewWins } from '@/components/review-wins';
@@ -145,6 +146,8 @@ function Assess() {
           <div className="mt-4 space-y-5">{sec.fields.map((f) => <Question key={f.key} f={f} v={d.answers[f.key]} onChange={(v) => set(f.key, v)} />)}</div>
         </section>
       ))}
+
+      {d.kind === 'review' && <AdaptProgram athleteId={d.athlete} name={d.name.split(' ')[0]} answers={d.answers} heldOn={d.held_on} nextReview={d.next_review} />}
 
       <section className="mt-12 rounded-lg bg-ink p-5 text-ground sm:p-7" aria-labelledby="h-next">
         <h2 id="h-next" className="text-[26px]">{d.kind === 'nutrition' ? 'Next nutrition check' : 'Next review'}</h2>

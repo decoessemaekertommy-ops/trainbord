@@ -76,7 +76,8 @@ export const REVIEW: Section[] = [
   { title: 'Next block', fields: [
     { key: 'goal_status', label: 'Goal', type: 'choice', options: ['Same goal', 'Goal adjusted', 'Goal reached: new goal'] },
     { key: 'new_goal', label: 'New or adjusted goal', type: 'text', rows: 2 },
-    { key: 'plan', label: 'Plan for the next weeks', type: 'text', hint: 'What changes in the program, sessions, focus.' },
+    { key: 'per_week', label: 'Sessions a week in the next block', type: 'choice', options: ['1', '2', '3', '4', '5+'] },
+    { key: 'plan', label: 'Plan for the next weeks', type: 'text', hint: 'What changes in the program, sessions, focus. The proposal below adapts their program.' },
   ] },
 ];
 

@@ -1,5 +1,7 @@
 'use client';
-import type { Kind } from './data';
+import { describe, weekOf } from '@trainbord/core/adapt';
+import { ADJUSTED, adapted, readAdjust } from './adapt';
+import { type Kind, isoDay } from './data';
 import { supabase, userId } from './supabase';
 
 // Athletes doing an assigned program on their own: start a program workout as a session they can log.
@@ -69,17 +71,23 @@ async function createProgramSession(a: Assignment, pw: PlanWorkout, when: Date):
     planned_minutes: pw.est_minutes ?? 45, plan_workout_id: pw.id, assignment_id: a.id,
   }).select('id').single();
   if (error || !wo) throw new Error('The workout could not be saved. Check your connection and try again.');
-  const { data: items } = await supabase.from('plan_items').select('*').eq('plan_workout_id', pw.id).order('position');
+  const [{ data: items }, { data: pa }] = await Promise.all([
+    supabase.from('plan_items').select('*').eq('plan_workout_id', pw.id).order('position'),
+    supabase.from('plan_assignments').select('block_adjust').eq('id', a.id).maybeSingle(),
+  ]);
+  // the program adapted after a review or to their feedback, for this day (adapt.ts)
+  const adj = readAdjust(pa?.block_adjust), day = isoDay(when), on = adj && weekOf(adj, day);
   if (items?.length) {
-    const { error: exErr } = await supabase.from('workout_exercises').insert(items.map((it) => ({
-      workout_id: wo.id, position: it.position, exercise_id: it.exercise_id, exercise_name: it.exercise_name, group_label: it.group_label, notes: it.notes,
-      target: Object.fromEntries(Object.entries({ sets: it.sets, reps_min: it.reps_min, reps_max: it.reps_max, load_kg: it.load_kg, load_pct_1rm: it.load_pct_1rm, rpe: it.rpe, rest_s: it.rest_s, duration_s: it.duration_s, distance_m: it.distance_m, pace_s_per_km: it.pace_s_per_km }).filter(([, x]) => x != null)),
-    })));
+    const { error: exErr } = await supabase.from('workout_exercises').insert(items.map((it) => {
+      const x = adapted(it, pw.kind, day, adj);
+      return { workout_id: wo.id, position: it.position, exercise_id: x.name === it.exercise_name ? it.exercise_id : null, exercise_name: x.name, group_label: it.group_label, notes: it.notes, target: x.target };
+    }));
     if (exErr) {
       await supabase.from('workouts').delete().eq('id', wo.id);   // no half-made session left behind
       throw new Error('The workout could not be saved. Check your connection and try again.');
     }
   }
+  if (on) await supabase.from('workouts').update({ coach_feedback: `${ADJUSTED}${describe(adj!)}.` }).eq('id', wo.id);
   await supabase.rpc('apply_next_adjust', { p_workout: wo.id });   // a lighter workout the coach asked for, if any
   return wo.id;
 }

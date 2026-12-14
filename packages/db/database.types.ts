@@ -2170,6 +2170,7 @@ export type Database = {
           company_id: string | null
           created_at: string
           id: string
+          block_adjust: Json | null
           next_adjust: Json | null
           plan_id: string
           start_date: string
@@ -2183,6 +2184,7 @@ export type Database = {
           company_id?: string | null
           created_at?: string
           id?: string
+          block_adjust?: Json | null
           next_adjust?: Json | null
           plan_id: string
           start_date?: string
@@ -2195,6 +2197,7 @@ export type Database = {
           company_id?: string | null
           created_at?: string
           id?: string
+          block_adjust?: Json | null
           next_adjust?: Json | null
           plan_id?: string
           start_date?: string
