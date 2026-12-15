@@ -1,5 +1,5 @@
 'use client';
-import { type ClassOptions, JUMP_TYPES, type JumpType, SPIN_TYPES, type SpinType, spinning, swissjump } from '@trainbord/core/classes';
+import { BOX_TYPES, type BoxType, type ClassOptions, JUMP_TYPES, type JumpType, SPIN_TYPES, type SpinType, boxing, spinning, swissjump } from '@trainbord/core/classes';
 import { type Level, type Options, type Session } from '@trainbord/core/generator';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -9,16 +9,18 @@ import { SaveDialog, SessionView } from './builder';
 import { Timer } from './timer';
 import { SubmitButton } from '@/components/submit-button';
 
-// Spinning and Swiss Jump classes: a kind of class, the level and the time; the tracks or combinations follow.
+// Spinning, Swiss Jump and boxing classes: a kind of class, the level and the time; the tracks, combinations or rounds follow.
 
-type Kind = 'spinning' | 'swissjump';
+type Kind = 'spinning' | 'swissjump' | 'boxing';
 type State = ClassOptions & { type: string };
 const INFO: Record<Kind, { n: string; types: Record<string, { n: string; d: string }>; def: string }> = {
   spinning: { n: 'Spinning', types: SPIN_TYPES, def: 'mix' },
   swissjump: { n: 'Swiss Jump', types: JUMP_TYPES, def: 'cardio' },
+  boxing: { n: 'Boxing', types: BOX_TYPES, def: 'bag' },
 };
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
-const make = (k: Kind, o: State, seed: number) => (k === 'spinning' ? spinning({ ...o, type: o.type as SpinType }, seed) : swissjump({ ...o, type: o.type as JumpType }, seed));
+const make = (k: Kind, o: State, seed: number) => (k === 'spinning' ? spinning({ ...o, type: o.type as SpinType }, seed)
+  : k === 'boxing' ? boxing({ ...o, type: o.type as BoxType }, seed) : swissjump({ ...o, type: o.type as JumpType }, seed));
 
 export function ClassBuilder({ kind }: { kind: Kind }) {
   const info = INFO[kind], key = `trainbord.gen.${kind}`;
@@ -31,7 +33,9 @@ export function ClassBuilder({ kind }: { kind: Kind }) {
   useEffect(() => {
     let last: Partial<State> = {};
     try { last = JSON.parse(localStorage.getItem(key) ?? '{}'); } catch { /* private mode */ }
-    const start: State = { level: 'gemengd', warmup: 8, core: 35, cooldown: 7, people: 12, type: info.def, ...last };
+    const start: State = kind === 'boxing'
+      ? { level: 'gemengd', warmup: 10, core: 42, cooldown: 8, people: 8, type: info.def, ...last }   // an hour, like the gym sessions
+      : { level: 'gemengd', warmup: 8, core: 35, cooldown: 7, people: 12, type: info.def, ...last };
     if (!info.types[start.type]) start.type = info.def;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this device's storage
     setO(start); setS(make(kind, start, newSeed()));
@@ -86,7 +90,7 @@ export function ClassBuilder({ kind }: { kind: Kind }) {
               ))}
             </div>
           </fieldset>
-          <label className="block"><span className="mb-1.5 block text-sm font-semibold">{kind === 'spinning' ? 'Bikes' : 'Trampolines'}</span>
+          <label className="block"><span className="mb-1.5 block text-sm font-semibold">{kind === 'spinning' ? 'Bikes' : kind === 'boxing' ? 'Athletes' : 'Trampolines'}</span>
             <input type="number" min={1} max={60} value={o.people} onChange={(e) => set({ people: Math.max(1, Math.min(60, Number(e.target.value) || 1)) })} className="field w-28" /></label>
           <SubmitButton className="btn btn-primary w-full">Generate</SubmitButton>
         </form>

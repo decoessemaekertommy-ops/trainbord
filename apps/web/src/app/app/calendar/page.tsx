@@ -753,7 +753,7 @@ function PlanDialog({ at, athletes, programs, saved = '', onClose, onDone, onCla
               {purpose && <p className="mt-1.5 text-sm text-muted">{TALK[purpose].coach} Open the session to fill in the form.</p>}
             </fieldset>
           )}
-          {(format === 'group' || format === 'spinning' || format === 'swissjump') && (
+          {(format === 'group' || format === 'spinning' || format === 'swissjump' || format === 'boxing') && (
             <p className="text-sm text-muted sm:col-span-2">Want athletes to sign up themselves? <button type="button" onClick={onClass} className="underline underline-offset-4">Publish a class</button> instead.</p>
           )}
           {many ? (

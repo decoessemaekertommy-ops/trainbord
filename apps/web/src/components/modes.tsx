@@ -6,6 +6,7 @@ export const modes = [
   { k: 'hyrox', n: 'Hyrox', d: 'Running and the 8 race stations, with substitutes for any material.' },
   { k: 'spinning', n: 'Spinning', d: 'Indoor cycling with tracks, RPM, resistance and RPE.' },
   { k: 'swissjump', n: 'Swissjump', d: 'Mini-trampoline combinations on music.' },
+  { k: 'boxing', n: 'Boxing', d: 'Boxfit rounds on pads, a bag or shadow, with the bell. No sparring.' },
   { k: 'finder', n: 'Exercise finder', d: 'Find exercises by muscle, goal, material and level.' },
 ] as const;
 
@@ -16,6 +17,7 @@ const paths: Record<string, React.ReactNode> = {
   hyrox: <><circle cx="13" cy="11" r="4.5" /><path d="M15 16l9 8M24 24l-7 11M24 24l3 11M15 19l13 4M9 40h34" /><rect x="30" y="18" width="10" height="17" rx="1.5" className="!stroke-ember" /></>,
   spinning: <><circle cx="20" cy="10" r="4.5" /><path d="M20 16l6 9-8 3M26 25l6 2M14 22l6 6" /><circle cx="34" cy="36" r="7" className="!fill-none !stroke-ember" /><circle cx="16" cy="36" r="4" className="!fill-none !stroke-ember" /><path d="M16 36l10-12h8" /></>,
   swissjump: <><circle cx="24" cy="9" r="5" /><path d="M24 15v12M16 18l8 3 8-3M24 27l-6 7M24 27l6 7M8 40h32M12 40l-3 5M36 40l3 5" /></>,
+  boxing: <><circle cx="20" cy="10" r="4.5" /><path d="M20 16v12M20 28l-6 12M20 28l6 12M20 20l8-2" /><rect x="28" y="13" width="9" height="9" rx="3.5" className="!stroke-ember" /><path d="M20 22l-7 3 3-7" /></>,
   own: <><path d="M12 36l18-18 6 6-18 18h-6z" /><path d="M27 21l6 6" /><path d="M34 10v8M30 14h8" className="!stroke-ember" /></>,
   finder: <><circle cx="21" cy="21" r="12" className="!fill-none !stroke-ember" /><path d="M30 30l10 10M15 21h12" /></>,
   calendar: <><rect x="7" y="10" width="34" height="31" rx="4" className="!fill-none" /><path d="M7 19h34M16 6v8M32 6v8" /><circle cx="17" cy="28" r="2" /><circle cx="24" cy="28" r="2" /><circle cx="31" cy="28" r="2" /><circle cx="17" cy="35" r="2" /></>,

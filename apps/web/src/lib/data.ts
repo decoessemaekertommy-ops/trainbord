@@ -48,7 +48,7 @@ export function waNumber(t: string) {
 }
 
 /** How a session is given. Duo and group sessions have one row per participant with a shared group_id. */
-export type Format = 'pt' | 'duo' | 'group' | 'jumpless' | 'spinning' | 'swissjump';
+export type Format = 'pt' | 'duo' | 'group' | 'jumpless' | 'spinning' | 'swissjump' | 'boxing';
 /** Sessions the coach plans. The athlete's own training (program workouts, home workouts) has format 'self'. */
 export const formats: { v: Format; l: string; short: string }[] = [
   { v: 'pt', l: 'Personal training', short: 'PT' },
@@ -56,14 +56,15 @@ export const formats: { v: Format; l: string; short: string }[] = [
   { v: 'group', l: 'Group training', short: 'Group' },
   { v: 'spinning', l: 'Spinning', short: 'Spinning' },
   { v: 'swissjump', l: 'Swiss Jump', short: 'Swiss Jump' },
+  { v: 'boxing', l: 'Boxing', short: 'Boxing' },
   { v: 'jumpless', l: 'Jumpless', short: 'Jumpless' },
 ];
 export const formatLabel = (f: string) => (f === 'self' ? 'Own training' : formats.find((x) => x.v === f)?.l ?? 'Personal training');
 
 /** Group classes a coach publishes and athletes book themselves. */
-export type ClassFormat = 'group' | 'spinning' | 'swissjump';
+export type ClassFormat = 'group' | 'spinning' | 'swissjump' | 'boxing';
 export const classFormats: { v: ClassFormat; l: string }[] = [
-  { v: 'group', l: 'Group training' }, { v: 'spinning', l: 'Spinning' }, { v: 'swissjump', l: 'Swiss Jump' },
+  { v: 'group', l: 'Group training' }, { v: 'spinning', l: 'Spinning' }, { v: 'swissjump', l: 'Swiss Jump' }, { v: 'boxing', l: 'Boxing' },
 ];
 export const classTitle = (c: { format: string; title: string }) => c.title.trim() || (classFormats.find((f) => f.v === c.format)?.l ?? 'Group training');
 
@@ -72,7 +73,7 @@ export const GOALS = [
   ['strength', 'Strength'], ['muscle', 'Muscle'], ['running', 'Running'], ['hyrox', 'Hyrox'],
   ['fat_loss', 'Fat loss & fitness'], ['core_mobility', 'Core & mobility'], ['team_sport', 'Team sport'], ['swimming', 'Swimming'], ['cycling', 'Cycling'],
   ['triathlon', 'Triathlon'],
-  ['speed', 'Speed & jumping'], ['stretching', 'Stretching & flexibility'],
+  ['speed', 'Speed & jumping'], ['stretching', 'Stretching & flexibility'], ['boxing', 'Boxing'],
 ] as const;
 export const goalLabel = (g: string) => GOALS.find(([k]) => k === g)?.[1] ?? '';
 

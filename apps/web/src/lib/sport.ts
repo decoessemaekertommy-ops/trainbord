@@ -2,7 +2,7 @@
 
 export const SPORTS = [
   ['strength', 'Strength training'], ['running', 'Running'], ['hyrox', 'Hyrox'], ['cycling', 'Cycling'], ['swimming', 'Swimming'],
-  ['triathlon', 'Triathlon'], ['team_sport', 'Team sport'], ['fitness', 'General fitness'], ['other', 'Other'],
+  ['triathlon', 'Triathlon'], ['team_sport', 'Team sport'], ['boxing', 'Boxing'], ['fitness', 'General fitness'], ['other', 'Other'],
 ] as const;
 export const LEVELS = [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']] as const;
 export const EQUIPMENT = [

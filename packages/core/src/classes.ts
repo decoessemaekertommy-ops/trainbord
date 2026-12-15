@@ -193,3 +193,123 @@ export function swissjump(o: ClassOptions & { type: JumpType }, seed: number): S
     prep: ['1 minitrampoline per persoon, met minstens 1 m ruimte rondom', 'Stevige sportschoenen, drinkbus', 'Muziek: 125–140 BPM, bounce op de tel'],
   };
 }
+
+// ── Boxing (boxfit) ─────────────────────────────────────────────────────────────────────────────────────
+// Rounds with the bell (2:00–3:00 work, 1:00 rest), on pads, a bag or shadow. Never against each other: no sparring,
+// so a coach can give it without a boxing licence and nobody takes a punch. Punches: 1 jab, 2 cross, 3 hook (lead),
+// 4 hook (rear), 5 uppercut (lead), 6 uppercut (rear).
+export type BoxType = 'pads' | 'partner' | 'bag' | 'shadow';
+export const BOX_TYPES: Record<BoxType, { n: string; d: string }> = {
+  pads: { n: 'Pads with the coach', d: 'Personal: you hold the pads and call the combinations.' },
+  partner: { n: 'Partner pads', d: 'In pairs: one punches, one holds the pads, swap every round.' },
+  bag: { n: 'Bag circuit', d: 'Group: rounds on the bags with conditioning in between.' },
+  shadow: { n: 'Shadowboxing & conditioning', d: 'No gear needed: technique in the air, footwork and conditioning.' },
+};
+type Drill = { n: string; q: string; hold: string; lv: 0 | 1 | 2 };
+const DRILLS: Drill[] = [
+  { n: 'Jab-cross (1-2)', q: 'Handen hoog, kin laag, na elke stoot de hand terug naar het gezicht', hold: 'Pads op schouderhoogte, de jab-pad iets naar voren', lv: 0 },
+  { n: 'Dubbele jab, cross (1-1-2)', q: 'Twee snelle jabs, dan de cross met heupdraai', hold: 'Pads stevig, meegeven met de stoot', lv: 0 },
+  { n: 'Speed: 1-2 op de tel', q: 'Snel en licht, 30 s zo snel mogelijk, dan 30 s rustiger', hold: 'Pads dicht bij elkaar, snel ritme', lv: 0 },
+  { n: 'Jab-cross-hoek (1-2-3)', q: 'Bij de hoek draait de voorste voet mee, elleboog op schouderhoogte', hold: 'Hoek-pad naar binnen gedraaid', lv: 0 },
+  { n: 'Jab naar het lichaam, cross naar het hoofd', q: 'Door de knieën zakken voor de lage jab, niet voorover buigen', hold: 'Eén pad laag voor de buik, één hoog', lv: 1 },
+  { n: 'Uppercuts en cross (5-6-2)', q: 'Kort van onderuit, kracht uit de benen', hold: 'Pads met de palm naar beneden, op borsthoogte', lv: 1 },
+  { n: 'Jab-cross-hoek-cross (1-2-3-2)', q: 'Vloeiend, steeds terug naar je stance', hold: 'Pads op dezelfde plek, rustig tempo aangeven', lv: 1 },
+  { n: 'Dubbele hoek (3-3) en cross', q: 'Eerste hoek laag naar het lichaam, tweede hoog', hold: 'Hoek-pad eerst laag, dan hoog', lv: 1 },
+  { n: 'Power-ronde: 10 s alles, 10 s rustig', q: 'Rechte stoten op volle kracht, dan los en ademen', hold: 'Pads stevig, armen licht gebogen', lv: 1 },
+  { n: '1-2, ontwijken (slip), 2-3', q: 'Kort zijwaarts uit de lijn met het hoofd, meteen terug stoten', hold: 'Zachte zwaai met de pad over het hoofd als signaal om te ontwijken', lv: 2 },
+  { n: '1-2-3, wegduiken (roll), 3-2', q: 'Door de knieën onder de denkbeeldige hoek, ogen naar voren', hold: 'Langzame zwaai met de pad op hoofdhoogte als signaal', lv: 2 },
+  { n: 'Hoek-uppercut-hoek (3-6-3)', q: 'Korte stoten dichtbij, voeten blijven bewegen', hold: 'Pads dicht bij je lichaam', lv: 2 },
+];
+const SHADOW: Drill[] = [
+  { n: 'Voetenwerk in de stance', q: 'Kleine pasjes vooruit, achteruit en opzij, voeten nooit kruisen', hold: '', lv: 0 },
+  { n: 'Schaduwboksen: 1-2 en bewegen', q: 'Stoten in de lucht, niet volledig strekken (sparen je ellebogen)', hold: '', lv: 0 },
+  { n: 'Schaduwboksen met ontwijken', q: 'Stoot, ontwijk links of rechts, stoot terug', hold: '', lv: 1 },
+  { n: 'Schaduwboksen: combinaties naar keuze', q: 'Twee tot vier stoten, dan bewegen; hou je handen hoog', hold: '', lv: 1 },
+];
+const COND: [string, string, string][] = [
+  ['Burpees', 'Rustig landen, rug recht', 'Squat thrusts zonder sprong'], ['Sprawls', 'Benen snel naar achter, heupen laag, meteen terug in je stance', 'Rustige squat thrust'],
+  ['Plank met schoudertikken', 'Heupen stil, voeten iets breder', 'Op de knieën'], ['Squat jumps', 'Zacht landen op de voorvoeten', 'Squats zonder sprong'],
+  ['Mountain climbers', 'Knieën om beurten naar de borst, heupen laag', 'Langzaam stappen'], ['Romp draaien (Russian twists)', 'Rug lang, draai vanuit de borst', 'Voeten op de grond'],
+  ['Push-ups', 'Lichaam in één lijn', 'Op de knieën of tegen een bank'], ['Springtouw of ter plaatse huppen', 'Licht op de voorvoeten', 'Marcheren'],
+];
+
+export function boxing(o: ClassOptions & { type: BoxType }, seed: number): Session {
+  const rand = rng(seed), L = lv(o.level);
+  const [work, rest] = ([[120, 60], [150, 60], [180, 60]] as const)[L];
+  const gear = o.type !== 'shadow';
+  // warm-up: rope (or hopping), arm circles, light shadowboxing
+  const W = o.warmup * 60, warmup: Step[] = [];
+  if (W > 0) {
+    const base: Step[] = [
+      { name: gear ? 'Springtouw' : 'Ter plaatse huppen', cue: 'Licht op de voorvoeten, rustig tempo opbouwen', seconds: 0 },
+      { name: 'Armen en schouders losmaken', cue: 'Grote cirkels vooruit en achteruit, nek rustig draaien', seconds: 0 },
+      { name: 'Stance en voetenwerk', cue: 'Linkervoet voor (rechtshandig), knieën licht gebogen, kleine pasjes', seconds: 0 },
+      { name: 'Licht schaduwboksen', cue: 'Losse jabs en crosses, nog niet hard', seconds: 0 },
+    ];
+    const n = W >= 240 ? 4 : W >= 120 ? 2 : 1, each = Math.max(5, Math.floor(W / n / 5) * 5);
+    base.slice(0, n).forEach((s, i) => warmup.push({ ...s, seconds: each + (i === 0 ? W - each * n : 0) }));
+  }
+  // the rounds: blocks of 3 rounds, conditioning between the blocks (not for pads with the coach: they rest)
+  const pool = DRILLS.filter((d) => d.lv <= L);
+  const drills = o.type === 'shadow' ? SHADOW.filter((d) => d.lv <= L).concat(pool) : pool;
+  const order = shuffle(drills, rand);
+  const condSec = o.type === 'pads' ? 0 : 4 * 30 + 3 * 15;
+  let K = o.core * 60, r = 0;
+  const blocks: Block[] = [];
+  while (blocks.length < 8) {
+    const first = blocks.length === 0;
+    const per = work + rest;
+    const fit = Math.min(3, Math.floor((K - (first ? 0 : condSec + 60)) / per));
+    if (fit < 1) break;
+    if (!first && condSec) {   // conditioning between two blocks of rounds
+      const c = shuffle(COND, rand).slice(0, 4);
+      blocks.push({ form: 'circuit', goal: 'cardio', focus: 'full', rounds: 1, count: 4, work: 30, rest: 15, loose: false, title: 'Conditie', gap: 60, seconds: condSec, roundRest: 0,
+        how: '4 oefeningen · 30 s werken / 15 s rust', items: c.map(([n, q, e]) => ({ ...blank(), name: n, cue: q, easier: e, dose: '30 s', slot: 'strength' })) });
+      K -= condSec + 60;
+    }
+    const items: Item[] = [];
+    for (let k = 0; k < fit; k++) {
+      const d = order[r % order.length];
+      r++;
+      const role = o.type === 'partner' ? ` · ${r % 2 ? 'A stoot, B houdt de pads' : 'B stoot, A houdt de pads'}` : o.type === 'bag' ? ' · op de bokszak' : o.type === 'pads' ? ' · op de pads van de coach' : ' · in de lucht';
+      items.push({ ...blank(), name: `Ronde ${r}: ${d.n}`, cue: o.type === 'pads' || o.type === 'partner' ? `${d.q}. Pads: ${d.hold}` : d.q, dose: `${Math.floor(work / 60)}:${String(work % 60).padStart(2, '0')}${role}`, est: work, slot: 'seg', rpe: 7 + (d.n.startsWith('Power') ? 1 : 0) });
+      items.push({ ...blank(), name: 'Rust', cue: 'Drinken, schouders los, ademen door de neus', dose: `${rest} s`, est: rest, slot: 'rest', rpe: 3 });
+    }
+    blocks.push({ form: 'segments', goal: 'cardio', focus: 'full', rounds: 1, count: items.length, work: 0, rest: 0, items, seconds: sum(items), loose: false,
+      title: `Rondes ${r - fit + 1}–${r}`, gap: 0, how: `${fit} rondes · ${Math.floor(work / 60)}:${String(work % 60).padStart(2, '0')} werken / ${rest} s rust · op de bel` });
+    K -= sum(items);
+  }
+  if (!blocks.length) {
+    const t = Math.max(60, K);
+    blocks.push({ form: 'segments', goal: 'cardio', focus: 'full', rounds: 1, count: 1, work: 0, rest: 0, loose: false, title: 'Ronde', gap: 0, seconds: t, how: '1 ronde',
+      items: [{ ...blank(), name: 'Schaduwboksen: 1-2 en bewegen', cue: SHADOW[1].q, dose: `${t} s`, est: t, slot: 'seg' }] });
+    K = 0;
+  }
+  if (K >= 30) {   // what is left: a finisher round
+    blocks.push({ form: 'segments', goal: 'cardio', focus: 'full', rounds: 1, count: 1, work: 0, rest: 0, loose: false, title: 'Finisher', gap: 0, seconds: K, how: 'Tot de bel',
+      items: [{ ...blank(), name: gear ? 'Rechte stoten aan één stuk (1-2)' : 'Snelle stoten in de lucht (1-2)', cue: 'Zo snel als je kan, handen blijven hoog', dose: `${K} s`, est: K, slot: 'seg', rpe: 9 }] });
+  } else if (blocks.length) blocks[blocks.length - 1].seconds += K;
+  // cool-down: easy shadowboxing, then stretching (chest, shoulders, hips, calves)
+  const C = o.cooldown * 60, cooldown: Step[] = [];
+  if (C > 0) {
+    const easy = Math.min(120, Math.max(60, Math.round((C * 0.3) / 60) * 60));
+    const st = C - easy >= 45 ? fill(['borst', 'zij', 'heup', 'kuit', 'ham', 'kind'], C - easy, 45) : [];
+    cooldown.push({ name: 'Rustig uitbewegen', cue: 'Losse stoten en wandelen, hartslag laten zakken', seconds: C - sum(st) }, ...st);
+  }
+  const core = blocks.reduce((a, x) => a + x.seconds, 0) + blocks.filter((x) => x.gap).length * 60;
+  const n = Math.max(1, o.people);
+  const materials = o.type === 'shadow' ? [] : [
+    { key: 'bokshand', count: n },
+    ...(o.type === 'bag' ? [{ key: 'bokszak', count: Math.max(1, Math.ceil(n / 2)) }] : [{ key: 'pads', count: o.type === 'pads' ? 1 : Math.max(1, Math.ceil(n / 2)) }]),
+    { key: 'touw', count: n },
+  ];
+  return {
+    title: `Boxing: ${BOX_TYPES[o.type].n.toLowerCase()}`, kind: 'conditioning', warmup, blocks, cooldown, coreSeconds: core,
+    seconds: sum(warmup) + core + sum(cooldown), materials, warnings: [],
+    prep: [
+      'Geen sparren: stoot alleen op pads, een bokszak of in de lucht, nooit op elkaar',
+      ...(gear ? ['Bokshandschoenen (en liefst bandages) per persoon', o.type === 'bag' ? '1 bokszak per 2 personen: wisselen per ronde of samen aan één zak' : 'Pads (focus mitts): de houder draagt ze, de bokser draagt handschoenen'] : ['Geen materiaal nodig, wel ruimte om te bewegen (2 × 2 m per persoon)']),
+      'Rondetimer of de timer van Trainbord: een bel bij elke wissel', 'Drinkbus en handdoek',
+    ],
+  };
+}

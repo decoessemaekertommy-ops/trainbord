@@ -23,7 +23,7 @@ function Generator() {
   if (mode === 'pt' || mode === 'duo') return <Builder key={mode} mode={mode} />;
   if (mode === 'groep') return <Builder key={mode} mode="group" />;
   if (mode === 'hyrox') return <HyroxBuilder />;
-  if (mode === 'spinning' || mode === 'swissjump') return <ClassBuilder key={mode} kind={mode} />;
+  if (mode === 'spinning' || mode === 'swissjump' || mode === 'boxing') return <ClassBuilder key={mode} kind={mode} />;
   if (mode === 'own') return <OwnBuilder />;
 
   return (

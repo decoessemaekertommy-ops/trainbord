@@ -30,13 +30,14 @@ export type Profile = { sport: string; sports?: string[]; level: string; goal: s
 
 const BY_SPORT: Record<string, string[]> = {
   strength: ['strength', 'muscle'], running: ['running'], hyrox: ['hyrox'], cycling: ['cycling'], swimming: ['swimming'],
-  triathlon: ['triathlon'], team_sport: ['team_sport', 'speed'], fitness: ['fat_loss', 'strength', 'muscle', 'core_mobility'], other: [],
+  triathlon: ['triathlon'], team_sport: ['team_sport', 'speed'], boxing: ['boxing', 'fat_loss'], fitness: ['fat_loss', 'strength', 'muscle', 'core_mobility'], other: [],
 };
 const BY_WORDS: [RegExp, string][] = [
   [/afval|gewicht|vet\b|vetverlies|lose|weight|fat|slank/i, 'fat_loss'], [/sneller|snelheid|sprint|spring|jump|explosi|speed/i, 'speed'],
   [/spier|muscle|bulk|hypertro|bovenlichaam/i, 'muscle'], [/sterk|kracht|strength|squat|deadlift|bench/i, 'strength'],
   [/mobil|lenig|core|buik|rug|back|posture|houding/i, 'core_mobility'], [/marathon|\b5 ?km|\b10 ?km|lopen|run/i, 'running'],
   [/hyrox/i, 'hyrox'], [/triatlon|triathlon/i, 'triathlon'], [/zwem|swim/i, 'swimming'], [/fiets|cycl|wielr/i, 'cycling'],
+  [/boks|\bboxing|kickbox/i, 'boxing'],
 ];
 const LEVEL: Record<string, number> = { beginner: 1.5, intermediate: 3, advanced: 4.5 };
 // distances named in the goal: the program title should match

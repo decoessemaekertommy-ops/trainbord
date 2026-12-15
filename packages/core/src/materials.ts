@@ -379,6 +379,22 @@ export const MATERIALS: Material[] = [
   "g": "gym"
  },
  {
+  "k": "bokszak",
+  "n": "Bokszakken",
+  "mach": 1,
+  "g": "fit"
+ },
+ {
+  "k": "bokshand",
+  "n": "Bokshandschoenen",
+  "g": "basis"
+ },
+ {
+  "k": "pads",
+  "n": "Pads (focus mitts)",
+  "g": "basis"
+ },
+ {
   "k": "trap",
   "n": "Trap",
   "loc": 1,
