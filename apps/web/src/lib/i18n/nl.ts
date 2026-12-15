@@ -766,4 +766,5 @@ export const NL: Record<string, string> = {
   "Tap again to delete": "Tik nog eens om te verwijderen",
   "Delete": "Verwijderen",
   "Workout": "Workout",
+  "Boxing": "Boksen",
 };

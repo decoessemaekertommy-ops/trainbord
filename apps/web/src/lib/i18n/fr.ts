@@ -767,4 +767,5 @@ export const FR: Record<string, string> = {
   "Tap again to delete": "Touche encore pour supprimer",
   "Delete": "Supprimer",
   "Workout": "Séance",
+  "Boxing": "Boxe",
 };
