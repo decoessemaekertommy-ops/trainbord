@@ -48,8 +48,8 @@ export const GOAL_PHOTO: Record<string, { name: PhotoName; alt: string; position
 
 /** One photo per meal for the recipes: every recipe of that meal shows it. */
 export const MEAL_PHOTO: Record<string, { name: PhotoName; alt: string; position?: string }> = {
-  breakfast: { name: 'meal-breakfast', alt: 'A bowl of granola with yoghurt, raspberries and blueberries', position: 'center 60%' },
-  lunch: { name: 'meal-lunch', alt: 'A bowl with quinoa, kale, sliced chicken, pumpkin and tomatoes, seen from above' },
-  dinner: { name: 'meal-dinner', alt: 'An oven dish with potatoes and parsley in a deep plate', position: 'center 65%' },
+  breakfast: { name: 'meal-breakfast', alt: 'A breakfast table on a terrace with bread, cheese, olives, vegetables and tea', position: 'center 62%' },
+  lunch: { name: 'meal-lunch', alt: 'Friends sharing a meal with salad, roasted vegetables and bread at a sunny table', position: 'center 55%' },
+  dinner: { name: 'meal-dinner', alt: 'A dinner table with a fresh salad and salmon in warm evening light', position: 'center 60%' },
   snack: { name: 'meal-snack', alt: 'Snacks on a picnic blanket: vegetable sticks, mozzarella skewers, grapes and hummus', position: 'center 45%' },
 };
