@@ -33,18 +33,18 @@ export const MODE_PHOTO: Record<string, { name: PhotoName; alt: string; position
   swissjump: { name: 'swiss-jump', alt: 'A woman jumping high above a fitness trampoline in a hall with tall windows', position: 'center 12%' },
 };
 export const GOAL_PHOTO: Record<string, { name: PhotoName; alt: string; position?: string }> = {
-  strength: { name: 'strength', alt: 'An athlete with a barbell on the back, ready to squat' },
-  muscle: { name: 'muscle', alt: 'An athlete pulling a lat pulldown, back muscles working', position: 'center 40%' },
-  running: { name: 'running', alt: 'Runners in a race and their shadows on the road' },
-  hyrox: { name: 'hyrox', alt: 'An athlete throwing a wall ball at a competition', position: 'center 55%' },
-  fat_loss: { name: 'fat-loss', alt: 'A coach holding the feet of a client doing sit-ups with a weight plate', position: 'center 55%' },
-  core_mobility: { name: 'core', alt: 'A man doing a push-up on a mat outside', position: 'center 70%' },
-  team_sport: { name: 'team-floor', alt: 'Two athletes lying on the gym floor next to a barbell after a hard set' },
-  stretching: { name: 'flexibility', alt: 'A dancer stretching in a side split', position: 'center 65%' },
-  speed: { name: 'speed', alt: 'An athlete in mid-air during a jump' },
-  cycling: { name: 'cycling', alt: 'A cyclist on a time-trial bike on the road', position: 'center 60%' },
-  triathlon: { name: 'cycling', alt: 'A cyclist on a time-trial bike on the road', position: 'center 60%' },
-  swimming: { name: 'swimming', alt: 'A swimmer doing front crawl in a pool lane' },
+  strength: { name: 'strength', alt: 'An athlete with a barbell on the back, ready to squat', position: 'center 8%' },
+  muscle: { name: 'muscle', alt: 'An athlete pulling a lat pulldown, back muscles working', position: 'center 15%' },
+  running: { name: 'running', alt: 'Runners in a race and their shadows on the road', position: 'center 40%' },
+  hyrox: { name: 'hyrox', alt: 'An athlete throwing a wall ball at a competition', position: 'center 70%' },
+  fat_loss: { name: 'fat-loss', alt: 'A coach holding the feet of a client doing sit-ups with a weight plate', position: 'center 50%' },
+  core_mobility: { name: 'core', alt: 'A man doing a push-up on a mat outside', position: 'center 75%' },
+  team_sport: { name: 'team-floor', alt: 'Two athletes lying on the gym floor next to a barbell after a hard set', position: 'center 45%' },
+  stretching: { name: 'flexibility', alt: 'A dancer stretching in a side split', position: 'center 70%' },
+  speed: { name: 'speed', alt: 'An athlete in mid-air during a jump', position: 'center 22%' },
+  cycling: { name: 'cycling', alt: 'A cyclist on a time-trial bike on the road', position: 'center 50%' },
+  triathlon: { name: 'cycling', alt: 'A cyclist on a time-trial bike on the road', position: 'center 50%' },
+  swimming: { name: 'swimming', alt: 'A swimmer doing front crawl in a pool lane', position: 'center 50%' },
 };
 
 /** One photo per meal for the recipes: every recipe of that meal shows it. */

@@ -55,7 +55,7 @@ export function ProgramCatalogue() {
       {!plans ? <p className="mt-8 text-muted">Loading programs…</p> : (
         <>
           {goal && GOAL_PHOTO[goal] && (
-            <div className="mt-6 aspect-[3/1] max-h-56 w-full overflow-hidden rounded-lg bg-raised sm:aspect-[4/1]">
+            <div className="mt-6 aspect-[2/1] max-h-80 w-full overflow-hidden rounded-lg bg-raised sm:aspect-[3/1]">
               <Photo name={GOAL_PHOTO[goal].name} alt={GOAL_PHOTO[goal].alt} position={GOAL_PHOTO[goal].position} sizes="(min-width: 1024px) 900px, 100vw" />
             </div>
           )}
