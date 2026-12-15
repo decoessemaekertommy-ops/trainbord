@@ -6,7 +6,7 @@
 const WIDTHS: Record<string, number[]> = {
   personal: [480, 831], 'duo-box': [480, 622], 'group-circuit': [480, 960, 1050], spinning: [480, 960, 1386], strength: [480, 960, 1386], speed: [480, 758],
   muscle: [480, 960, 1600], running: [480, 960, 1600], hyrox: [480, 960, 1600], 'fat-loss': [480, 960, 1600], core: [480, 960, 1600], 'team-floor': [480, 960, 1600], flexibility: [480, 960, 1600], cycling: [480, 960, 1600], swimming: [480, 960, 1600], 'after-workout': [480, 960, 1600], 'looking-ahead': [480, 960, 1600], rest: [480, 960, 1600], 'coach-talk': [480, 960, 1600], 'swiss-jump': [480, 960, 1346],
-  'meal-breakfast-2': [480, 960, 1600], 'meal-lunch-2': [480, 960, 1600], 'meal-dinner-2': [480, 960, 1600], 'meal-snack': [480, 960, 1600], 'team-gym': [480, 960, 1600],
+  'meal-breakfast-2': [480, 960, 1600], 'meal-lunch-2': [480, 960, 1600], 'meal-dinner-2': [480, 960, 1600], 'meal-snack': [480, 960, 1600], 'team-gym': [480, 960, 1600], 'all-programs': [480, 960, 1600],
 };
 export type PhotoName = keyof typeof WIDTHS;
 const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -33,6 +33,7 @@ export const MODE_PHOTO: Record<string, { name: PhotoName; alt: string; position
   swissjump: { name: 'swiss-jump', alt: 'A woman jumping high above a fitness trampoline in a hall with tall windows', position: 'center 12%' },
 };
 export const GOAL_PHOTO: Record<string, { name: PhotoName; alt: string; position?: string }> = {
+  '': { name: 'all-programs', alt: 'A barbell and a kettlebell on the gym floor', position: 'center 55%' },   // no goal picked: all programs
   strength: { name: 'strength', alt: 'An athlete with a barbell on the back, ready to squat', position: 'center 8%' },
   muscle: { name: 'muscle', alt: 'An athlete pulling a lat pulldown, back muscles working', position: 'center 15%' },
   running: { name: 'running', alt: 'Runners in a race and their shadows on the road', position: 'center 40%' },
