@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -12,6 +13,7 @@ import { SubmitButton } from '@/components/submit-button';
 // here they choose a new password and continue (to a pending invite if there is one).
 
 export default function ResetPage() {
+  const tx = useT();
   const router = useRouter();
   const [ready, setReady] = useState<boolean | null>(null);
   const [error, setError] = useState('');
@@ -27,8 +29,8 @@ export default function ResetPage() {
 
   async function save(form: FormData) {
     const pw = String(form.get('password') ?? ''), again = String(form.get('again') ?? '');
-    if (pw.length < 10) return setError('Use a password of at least 10 characters.');
-    if (pw !== again) return setError('The two passwords are not the same.');
+    if (pw.length < 10) return setError(tx('Use a password of at least 10 characters.'));
+    if (pw !== again) return setError(tx('The two passwords are not the same.'));
     setPending(true); setError('');
     const { error } = await supabase.auth.updateUser({ password: pw });
     setPending(false);
@@ -40,26 +42,26 @@ export default function ResetPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[400px] flex-col px-6 py-8">
-      <Link href="/" aria-label="Trainbord home"><Logo size={30} /></Link>
+      <Link href="/" aria-label={tx('Trainbord home')}><Logo size={30} /></Link>
       <div className="my-auto py-12">
-        {ready === null && <p role="status" className="text-muted">One moment…</p>}
+        {ready === null && <p role="status" className="text-muted">{tx('One moment…')}</p>}
         {ready === false && (
           <div role="alert">
-            <h1 className="text-[44px]">This link has expired</h1>
-            <p className="mt-4 text-muted">Reset links work once and for a limited time. Ask for a new one and open the newest e-mail.</p>
-            <Link href="/login?mode=forgot" className="btn btn-primary mt-8 w-full">Send a new link</Link>
+            <h1 className="text-[44px]">{tx('This link has expired')}</h1>
+            <p className="mt-4 text-muted">{tx('Reset links work once and for a limited time. Ask for a new one and open the newest e-mail.')}</p>
+            <Link href="/login?mode=forgot" className="btn btn-primary mt-8 w-full">{tx('Send a new link')}</Link>
           </div>
         )}
         {ready && (
           <>
-            <h1 className="text-[44px]">Choose a new password</h1>
+            <h1 className="text-[44px]">{tx('Choose a new password')}</h1>
             <form action={save} className="mt-8 space-y-5">
-              <label className="block"><span className="mb-2 block text-sm font-semibold">New password</span>
+              <label className="block"><span className="mb-2 block text-sm font-semibold">{tx('New password')}</span>
                 <PasswordInput name="password" required minLength={10} autoComplete="new-password" /></label>
-              <label className="block"><span className="mb-2 block text-sm font-semibold">Repeat the new password</span>
+              <label className="block"><span className="mb-2 block text-sm font-semibold">{tx('Repeat the new password')}</span>
                 <PasswordInput name="again" required minLength={10} autoComplete="new-password" /></label>
               {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
-              <SubmitButton className="btn btn-primary w-full" busy={pending}>{pending ? 'Saving…' : 'Save and sign in'}</SubmitButton>
+              <SubmitButton className="btn btn-primary w-full" busy={pending}>{pending ? 'Saving…' : tx('Save and sign in')}</SubmitButton>
             </form>
           </>
         )}

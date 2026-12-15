@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 // App-wide behaviour that every page gets without code of its own (mounted once, in the root layout):
 //  - fields are checked when the person leaves them, with the message under the field (never before they typed)
 //  - a form cannot be sent twice (see also <SubmitButton>)
@@ -178,6 +179,7 @@ function Toaster() {
 }
 
 function ToastItem({ t, onClose }: { t: Toast; onClose: () => void }) {
+  const tx = useT();
   // the timer counts down only while nothing holds the toast (hover, keyboard focus or a finger on it)
   const left = useRef(t.ms);
   const holds = useRef(new Set<string>());
@@ -200,8 +202,8 @@ function ToastItem({ t, onClose }: { t: Toast; onClose: () => void }) {
       onTouchStart={() => hold('touch')} onTouchEnd={() => window.setTimeout(() => release('touch'), 1500)}
       className={`pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border bg-surface py-3 pl-4 pr-1 text-sm text-ink shadow-lg ${t.kind === 'error' ? 'border-danger' : 'border-line'}`}>
       <span aria-hidden="true" className={`mt-1.5 size-2 shrink-0 rounded-full ${t.kind === 'error' ? 'bg-danger' : t.kind === 'success' ? 'bg-turf' : 'bg-muted'}`} />
-      <p className="min-w-0 flex-1 py-0.5">{t.text}</p>
-      <button type="button" onClick={onClose} aria-label="Dismiss" className="-my-1 grid size-9 shrink-0 place-items-center rounded-md text-muted hover:text-ink"><XIcon /></button>
+      <p className="min-w-0 flex-1 py-0.5">{tx(t.text)}</p>
+      <button type="button" onClick={onClose} aria-label={tx('Dismiss')} className="-my-1 grid size-9 shrink-0 place-items-center rounded-md text-muted hover:text-ink"><XIcon /></button>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 import type { Session } from '@supabase/supabase-js';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -17,6 +18,7 @@ export function Join() {
 }
 
 function JoinCoach({ token }: { token: string }) {
+  const tx = useT();
   const router = useRouter();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [state, setState] = useState<State>({ k: 'checking' });
@@ -42,23 +44,23 @@ function JoinCoach({ token }: { token: string }) {
 
   if (!token) return (
     <div role="alert">
-      <h1 className="text-[44px]">This link is incomplete</h1>
-      <p className="mt-4 text-muted">Open the full link your coach sent you, or ask for a new one.</p>
+      <h1 className="text-[44px]">{tx('This link is incomplete')}</h1>
+      <p className="mt-4 text-muted">{tx('Open the full link your coach sent you, or ask for a new one.')}</p>
     </div>
   );
 
   if (state.k === 'signed-out') return (
     <>
-      <p className="mb-6 rounded-md bg-ember-soft px-4 py-3 text-sm">Your coach invited you to Trainbord. Create an account, or sign in if you already have one, and you are connected.</p>
+      <p className="mb-6 rounded-md bg-ember-soft px-4 py-3 text-sm">{tx('Your coach invited you to Trainbord. Create an account, or sign in if you already have one, and you are connected.')}</p>
       <AuthForm invite={token} />
     </>
   );
 
   if (state.k === 'done') return (
     <div role="status">
-      <h1 className="text-[44px]">You are connected</h1>
-      <p className="mt-4 text-muted">Your coach can now plan sessions for you. You will find them, your program and your messages on your home screen.</p>
-      <Link href="/app" className="btn btn-primary mt-8 w-full">Open Trainbord</Link>
+      <h1 className="text-[44px]">{tx('You are connected')}</h1>
+      <p className="mt-4 text-muted">{tx('Your coach can now plan sessions for you. You will find them, your program and your messages on your home screen.')}</p>
+      <Link href="/app" className="btn btn-primary mt-8 w-full">{tx('Open Trainbord')}</Link>
     </div>
   );
 
@@ -73,33 +75,34 @@ function JoinCoach({ token }: { token: string }) {
     const wrongAccount = /own invite|another account|already been used/i.test(state.msg);
     return (
       <div role="alert">
-        <h1 className="text-[44px]">{wrongAccount ? 'You are signed in with another account' : 'This invite did not work'}</h1>
+        <h1 className="text-[44px]">{wrongAccount ? tx('You are signed in with another account') : tx('This invite did not work')}</h1>
         <p className="mt-4 text-muted">
           {wrongAccount
-            ? <>This browser is signed in as <span className="font-semibold text-ink">{session?.user.email}</span>. To accept the invite, sign out and sign in with the athlete&apos;s account.</>
+            ? <>{tx('This browser is signed in as')}{' '}<span className="font-semibold text-ink">{session?.user.email}</span>{tx('. To accept the invite, sign out and sign in with the athlete\'s account.')}</>
             : state.msg}
         </p>
-        {!wrongAccount && <p className="mt-4 text-muted">You are signed in as {session?.user.email}. If that is the wrong account, sign out and open the link again.</p>}
+        {!wrongAccount && <p className="mt-4 text-muted">{tx('You are signed in as')}{' '}{session?.user.email}{tx('. If that is the wrong account, sign out and open the link again.')}</p>}
         <div className="mt-8 flex flex-wrap gap-3">
           {wrongAccount
-            ? <button className="btn btn-primary" onClick={switchAccount}>Sign out and continue</button>
-            : <Link href="/app" className="btn btn-primary">Open Trainbord</Link>}
+            ? <button className="btn btn-primary" onClick={switchAccount}>{tx('Sign out and continue')}</button>
+            : <Link href="/app" className="btn btn-primary">{tx('Open Trainbord')}</Link>}
           {wrongAccount
-            ? <Link href="/app" className="btn btn-quiet">Back to my account</Link>
-            : <button className="btn btn-quiet" onClick={switchAccount}>Sign out</button>}
+            ? <Link href="/app" className="btn btn-quiet">{tx('Back to my account')}</Link>
+            : <button className="btn btn-quiet" onClick={switchAccount}>{tx('Sign out')}</button>}
         </div>
-        {wrongAccount && <p className="mt-6 text-sm text-muted">Tip: to stay signed in as coach, open the link in a private window or another browser.</p>}
+        {wrongAccount && <p className="mt-6 text-sm text-muted">{tx('Tip: to stay signed in as coach, open the link in a private window or another browser.')}</p>}
       </div>
     );
   }
 
-  return <p role="status" className="text-muted">{state.k === 'accepting' ? 'Connecting you to your coach…' : 'One moment…'}</p>;
+  return <p role="status" className="text-muted">{state.k === 'accepting' ? tx('Connecting you to your coach…') : tx('One moment…')}</p>;
 }
 
 type CodeState = { k: 'checking' } | { k: 'ask' } | { k: 'signed-out' } | { k: 'joining' } | { k: 'done'; j: Joined } | { k: 'failed'; msg: string };
 
 /** Joining a company with a coach's link (?c=CODE) or a code typed in. */
 function JoinCompany({ code: fromLink }: { code: string }) {
+  const tx = useT();
   const [code, setCode] = useState(fromLink);
   const [typed, setTyped] = useState('');
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -127,28 +130,28 @@ function JoinCompany({ code: fromLink }: { code: string }) {
 
   if (state.k === 'ask' || (state.k === 'failed' && !fromLink)) return (
     <form onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { setState({ k: 'checking' }); setCode(typed.trim()); } }}>
-      <h1 className="text-[44px]">Join your coach</h1>
-      <p className="mt-4 text-muted">Enter the code your coach or gym gave you. You use the same account for every gym or coach you train with.</p>
-      <label className="mt-8 block"><span className="mb-1.5 block text-sm font-semibold">Code</span>
+      <h1 className="text-[44px]">{tx('Join your coach')}</h1>
+      <p className="mt-4 text-muted">{tx('Enter the code your coach or gym gave you. You use the same account for every gym or coach you train with.')}</p>
+      <label className="mt-8 block"><span className="mb-1.5 block text-sm font-semibold">{tx('Code')}</span>
         <input value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="characters" autoComplete="off" spellCheck={false}
-          placeholder="TOMMY-7K4Q or X8F2-M9QP-T3LD" className="field w-full uppercase tracking-wide" /></label>
+          placeholder={tx('TOMMY-7K4Q or X8F2-M9QP-T3LD')} className="field w-full uppercase tracking-wide" /></label>
       {state.k === 'failed' && <p role="alert" className="mt-3 text-sm text-danger">{state.msg}</p>}
-      <SubmitButton className="btn btn-primary mt-6 w-full" disabled={!typed.trim()}>Join</SubmitButton>
+      <SubmitButton className="btn btn-primary mt-6 w-full" disabled={!typed.trim()}>{tx('Join')}</SubmitButton>
     </form>
   );
 
   if (state.k === 'signed-out') return (
     <>
-      <p className="mb-6 rounded-md bg-ember-soft px-4 py-3 text-sm">You were invited to train with a coach on Trainbord. Create an account, or sign in if you already have one: you keep one account for every gym or coach.</p>
+      <p className="mb-6 rounded-md bg-ember-soft px-4 py-3 text-sm">{tx('You were invited to train with a coach on Trainbord. Create an account, or sign in if you already have one: you keep one account for every gym or coach.')}</p>
       <AuthForm code={code} />
     </>
   );
 
   if (state.k === 'done' && state.j.team) return (
     <div role="status">
-      <h1 className="text-[44px]">Welcome to the team of {state.j.company}</h1>
-      <p className="mt-4 text-muted">You are now {state.j.role === 'admin' ? 'admin and coach' : 'coach'} here. You see the clients of {state.j.company} and can take clients yourself.</p>
-      <a href={`${basePath}/app/team`} onClick={() => { try { localStorage.removeItem('tb-view'); } catch {} }} className="btn btn-primary mt-8 w-full">Open the team</a>
+      <h1 className="text-[44px]">{tx('Welcome to the team of')}{' '}{state.j.company}</h1>
+      <p className="mt-4 text-muted">{tx('You are now')}{' '}{state.j.role === 'admin' ? tx('admin and coach') : 'coach'} {tx('here. You see the clients of')}{' '}{state.j.company} {tx('and can take clients yourself.')}</p>
+      <a href={`${basePath}/app/team`} onClick={() => { try { localStorage.removeItem('tb-view'); } catch {} }} className="btn btn-primary mt-8 w-full">{tx('Open the team')}</a>
     </div>
   );
 
@@ -156,20 +159,20 @@ function JoinCompany({ code: fromLink }: { code: string }) {
     <div role="status">
       <h1 className="text-[44px]">{state.j.joined ? `Welcome to ${state.j.company}` : `You are with ${state.j.company}`}</h1>
       <p className="mt-4 text-muted">{state.j.joined
-        ? `${state.j.coach || 'Your coach'} can now plan your training. First, a few questions so they know where you start.`
-        : `You were already a client here; you are now also connected to ${state.j.coach || 'this coach'}.`}</p>
-      <Link href={state.j.joined ? `/app/intake?company=${state.j.company_id}` : '/app'} className="btn btn-primary mt-8 w-full">{state.j.joined ? 'Start the intake' : 'Open Trainbord'}</Link>
+        ? `${state.j.coach || tx('Your coach')} can now plan your training. First, a few questions so they know where you start.`
+        : `You were already a client here; you are now also connected to ${state.j.coach || tx('this coach')}.`}</p>
+      <Link href={state.j.joined ? `/app/intake?company=${state.j.company_id}` : '/app'} className="btn btn-primary mt-8 w-full">{state.j.joined ? tx('Start the intake') : tx('Open Trainbord')}</Link>
     </div>
   );
 
   if (state.k === 'failed') return (
     <div role="alert">
-      <h1 className="text-[44px]">This link did not work</h1>
+      <h1 className="text-[44px]">{tx('This link did not work')}</h1>
       <p className="mt-4 text-muted">{state.msg}</p>
-      <p className="mt-4 text-muted">You are signed in as {session?.user.email}.</p>
+      <p className="mt-4 text-muted">{tx('You are signed in as')}{' '}{session?.user.email}.</p>
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/join" className="btn btn-primary">Type a code</Link>
-        <Link href="/app" className="btn btn-quiet">Open Trainbord</Link>
+        <Link href="/join" className="btn btn-primary">{tx('Type a code')}</Link>
+        <Link href="/app" className="btn btn-quiet">{tx('Open Trainbord')}</Link>
       </div>
     </div>
   );

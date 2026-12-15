@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 import { type Activity, type Aim, type Sex, recommend } from '@trainbord/core/nutrition';
 import { useEffect, useState } from 'react';
 import { isoDay } from '@/lib/data';
@@ -15,6 +16,7 @@ const FIELDS: [keyof Form, string, number, number][] = [
 ];
 
 export default function GoalsPage() {
+  const tx = useT();
   const [athleteId, setAthleteId] = useState('');
   const [form, setForm] = useState<Form>({ kcal: '', protein_g: '', carbs_g: '', fat_g: '', water_ml: '' });
   const [msg, setMsg] = useState<{ error?: string; ok?: string }>({});
@@ -58,55 +60,55 @@ export default function GoalsPage() {
 
   return (
     <>
-      <title>Nutrition goals · Trainbord</title>
-      <h1 className="text-[clamp(40px,5vw,56px)]">Nutrition</h1>
+      <title>{tx('Nutrition goals · Trainbord')}</title>
+      <h1 className="text-[clamp(40px,5vw,56px)]">{tx('Nutrition')}</h1>
       <NutritionNav current="goals" />
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <form onSubmit={save} className="rounded-lg border border-line bg-surface p-5">
-          <h2 className="text-2xl">Your daily goals</h2>
-          <p className="mt-1 text-sm text-muted">Leave a field empty if you don&apos;t want a goal for it.</p>
+          <h2 className="text-2xl">{tx('Your daily goals')}</h2>
+          <p className="mt-1 text-sm text-muted">{tx('Leave a field empty if you don\'t want a goal for it.')}</p>
           <div className="mt-5 grid grid-cols-2 gap-3">
             {FIELDS.map(([k, l, lo, hi]) => (
-              <label key={k} className={k === 'kcal' ? 'col-span-2' : ''}><span className="mb-1.5 block text-sm">{l}</span>
+              <label key={k} className={k === 'kcal' ? 'col-span-2' : ''}><span className="mb-1.5 block text-sm">{tx(l)}</span>
                 <input inputMode="numeric" value={form[k]} min={lo} max={hi} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))} className="field" />
               </label>
             ))}
           </div>
           {msg.error && <p role="alert" className="mt-3 text-sm text-danger">{msg.error}</p>}
           {msg.ok && <p role="status" className="mt-3 text-sm text-turf">{msg.ok}</p>}
-          <SubmitButton className="btn btn-primary mt-5" disabled={!athleteId}>Save goals</SubmitButton>
+          <SubmitButton className="btn btn-primary mt-5" disabled={!athleteId}>{tx('Save goals')}</SubmitButton>
         </form>
 
         <section className="rounded-lg border border-line bg-surface p-5">
-          <h2 className="text-2xl">Estimate what you need</h2>
-          <p className="mt-1 text-sm text-muted">An estimate with the Mifflin-St Jeor formula. It is not medical advice; with a medical condition, ask a doctor or dietitian.</p>
+          <h2 className="text-2xl">{tx('Estimate what you need')}</h2>
+          <p className="mt-1 text-sm text-muted">{tx('An estimate with the Mifflin-St Jeor formula. It is not medical advice; with a medical condition, ask a doctor or dietitian.')}</p>
           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <label><span className="mb-1.5 block text-sm">Sex</span><select value={calc.sex} onChange={setC('sex')} className="field"><option value="male">Male</option><option value="female">Female</option></select></label>
-            <label><span className="mb-1.5 block text-sm">Age</span><input inputMode="numeric" value={calc.age} onChange={setC('age')} className="field" /></label>
-            <label><span className="mb-1.5 block text-sm">Height (cm)</span><input inputMode="numeric" value={calc.cm} onChange={setC('cm')} className="field" /></label>
-            <label><span className="mb-1.5 block text-sm">Weight (kg)</span><input inputMode="decimal" value={calc.kg} onChange={setC('kg')} className="field" /></label>
-            <label className="col-span-2"><span className="mb-1.5 block text-sm">Activity</span>
+            <label><span className="mb-1.5 block text-sm">{tx('Sex')}</span><select value={calc.sex} onChange={setC('sex')} className="field"><option value="male">{tx('Male')}</option><option value="female">{tx('Female')}</option></select></label>
+            <label><span className="mb-1.5 block text-sm">{tx('Age')}</span><input inputMode="numeric" value={calc.age} onChange={setC('age')} className="field" /></label>
+            <label><span className="mb-1.5 block text-sm">{tx('Height (cm)')}</span><input inputMode="numeric" value={calc.cm} onChange={setC('cm')} className="field" /></label>
+            <label><span className="mb-1.5 block text-sm">{tx('Weight (kg)')}</span><input inputMode="decimal" value={calc.kg} onChange={setC('kg')} className="field" /></label>
+            <label className="col-span-2"><span className="mb-1.5 block text-sm">{tx('Activity')}</span>
               <select value={calc.activity} onChange={setC('activity')} className="field">
-                <option value="sedentary">Little or no exercise</option><option value="light">Light: 1–3 sessions a week</option>
-                <option value="moderate">Moderate: 3–5 sessions a week</option><option value="active">Active: 6–7 sessions a week</option>
-                <option value="very_active">Very active: twice a day or physical job</option>
+                <option value="sedentary">{tx('Little or no exercise')}</option><option value="light">{tx('Light: 1–3 sessions a week')}</option>
+                <option value="moderate">{tx('Moderate: 3–5 sessions a week')}</option><option value="active">{tx('Active: 6–7 sessions a week')}</option>
+                <option value="very_active">{tx('Very active: twice a day or physical job')}</option>
               </select>
             </label>
-            <label className="col-span-2"><span className="mb-1.5 block text-sm">Aim</span>
-              <select value={calc.aim} onChange={setC('aim')} className="field"><option value="lose">Lose weight</option><option value="maintain">Maintain</option><option value="gain">Gain weight</option></select>
+            <label className="col-span-2"><span className="mb-1.5 block text-sm">{tx('Aim')}</span>
+              <select value={calc.aim} onChange={setC('aim')} className="field"><option value="lose">{tx('Lose weight')}</option><option value="maintain">{tx('Maintain')}</option><option value="gain">{tx('Gain weight')}</option></select>
             </label>
           </div>
           {r ? (
             <div className="mt-5 rounded-md bg-raised p-4">
-              <p className="text-sm text-muted">Maintenance about {fmt(r.maintain)} kcal a day. Suggested:</p>
-              <p className="mt-2"><span className="figure text-[44px]">{fmt(r.kcal)}</span> <span className="text-muted">kcal</span></p>
-              <p className="mt-1 text-sm tabular-nums">Protein {r.protein_g} g · Carbs {r.carbs_g} g · Fat {r.fat_g} g · Water {fmt(r.water_ml / 1000, 1)} l</p>
+              <p className="text-sm text-muted">{tx('Maintenance about')}{' '}{fmt(r.maintain)} {tx('kcal a day. Suggested:')}</p>
+              <p className="mt-2"><span className="figure text-[44px]">{fmt(r.kcal)}</span> <span className="text-muted">{tx('kcal')}</span></p>
+              <p className="mt-1 text-sm tabular-nums">{tx('Protein')}{' '}{r.protein_g} {tx('g · Carbs')}{' '}{r.carbs_g} {tx('g · Fat')}{' '}{r.fat_g} {tx('g · Water')}{' '}{fmt(r.water_ml / 1000, 1)} l</p>
               <button type="button" className="btn btn-quiet mt-4" onClick={() => setForm({ kcal: String(r.kcal), protein_g: String(r.protein_g), carbs_g: String(r.carbs_g), fat_g: String(r.fat_g), water_ml: String(r.water_ml) })}>
-                Use these as my goals
+                {tx('Use these as my goals')}
               </button>
             </div>
-          ) : <p className="mt-5 text-sm text-muted">Fill in age (14–100), height and weight to see an estimate.</p>}
+          ) : <p className="mt-5 text-sm text-muted">{tx('Fill in age (14–100), height and weight to see an estimate.')}</p>}
         </section>
       </div>
     </>

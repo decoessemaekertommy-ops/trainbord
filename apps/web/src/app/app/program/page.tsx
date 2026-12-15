@@ -1,4 +1,5 @@
 'use client';
+import { t as tr, useT } from '@/lib/i18n';
 import { ProgramStretch } from '@/components/program-stretch';
 import { byProgramOrder, programWeek } from '@trainbord/core/progress';
 import Link from 'next/link';
@@ -24,10 +25,12 @@ type Data = { today: string; me: string; a: Assignment; plan: Plan; workouts: Pl
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function Page() {
-  return <Suspense fallback={<p className="text-muted">Loading program…</p>}><Program /></Suspense>;
+  const tx = useT();
+  return <Suspense fallback={<p className="text-muted">{tx('Loading program…')}</p>}><Program /></Suspense>;
 }
 
 function Program() {
+  const tx = useT();
   const id = useSearchParams().get('a') ?? '';
   const router = useRouter();
   const [d, setD] = useState<Data | null>(() => readCache<Data>(`program:${id}`));
@@ -52,7 +55,7 @@ function Program() {
     let live = true;
     (async () => {
       const { data: a } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, plans(title, description, duration_weeks)').eq('id', id).maybeSingle();
-      if (!a?.plans) { if (live) setError('This program was not found or is no longer assigned to you.'); return; }
+      if (!a?.plans) { if (live) setError(tr('This program was not found or is no longer assigned to you.')); return; }
       const [w, l, lk, me] = await Promise.all([
         supabase.from('plan_workouts').select('id, week, day, position, title, kind, est_minutes, notes').eq('plan_id', a.plan_id),
         supabase.from('workouts').select('id, plan_workout_id, status, scheduled_at').eq('assignment_id', a.id),
@@ -68,8 +71,8 @@ function Program() {
     return () => { live = false; };
   }, [id, v]);
 
-  if (error) return <p role="alert" className="text-danger">{error} <Link href="/app" className="underline">Back to home</Link></p>;
-  if (!d) return <p className="text-muted">Loading program…</p>;
+  if (error) return <p role="alert" className="text-danger">{error} <Link href="/app" className="underline">{tx('Back to home')}</Link></p>;
+  if (!d) return <p className="text-muted">{tx('Loading program…')}</p>;
 
   const by = sessionFor(d.linked);
   const done = d.workouts.filter((w) => by.get(w.id)?.status === 'completed').length;
@@ -92,7 +95,7 @@ function Program() {
   async function stop() {
     if (!confirm(`Stop "${d!.plan.title}"? Its workouts leave your calendar. What you already did stays in your progress.`)) return;
     const { error } = await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', d!.a.id);
-    if (error) return setError('The program could not be stopped. Try again.');
+    if (error) return setError(tx('The program could not be stopped. Try again.'));
     router.push('/app');
   }
 
@@ -105,44 +108,44 @@ function Program() {
   return (
     <div className="max-w-4xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/app" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← Home</Link>
-        {self && <button onClick={stop} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Stop this program</button>}
+        <Link href="/app" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Home')}</Link>
+        {self && <button onClick={stop} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Stop this program')}</button>}
       </div>
-      <h1 className="mt-4 text-[clamp(36px,5vw,56px)]">{d.plan.title}</h1>
+      <h1 className="mt-4 text-[clamp(36px,5vw,56px)]">{tx(d.plan.title)}</h1>
       <p className="mt-1 text-muted">
-        {d.plan.duration_weeks ? `${d.plan.duration_weeks} weeks · ` : ''}{perWeek}× per week
+        {d.plan.duration_weeks ? `${d.plan.duration_weeks} weeks · ` : ''}{perWeek}{tx('× per week')}
         {nowWeek >= 1 && d.plan.duration_weeks && nowWeek <= d.plan.duration_weeks ? ` · you are in week ${nowWeek}` : ''}
       </p>
       <div className="mt-4 max-w-md">
         <div className="h-2 rounded-full bg-raised" aria-hidden="true"><div className="h-full rounded-full bg-turf" style={{ width: `${d.workouts.length ? (done / d.workouts.length) * 100 : 0}%` }} /></div>
-        <p className="mt-1 text-sm text-muted">{done} of {d.workouts.length} workouts done</p>
+        <p className="mt-1 text-sm text-muted">{done} {tx('of')}{' '}{d.workouts.length} {tx('workouts done')}</p>
       </div>
 
       {next ? (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ink px-6 py-5 text-ground">
-          <p className="text-lg"><span className="font-semibold">Next:</span> week {next.week}{next.day ? `, ${DAY[next.day - 1]}` : ''} · {next.title}{next.est_minutes ? ` · ${next.est_minutes} min` : ''}</p>
+          <p className="text-lg"><span className="font-semibold">{tx('Next:')}</span> {tx('week')}{' '}{next.week}{next.day ? `, ${tx(DAY[next.day - 1])}` : ''} · {tx(next.title)}{next.est_minutes ? ` · ${next.est_minutes} min` : ''}</p>
           <span className="flex gap-2">
             {(!by.get(next.id) || by.get(next.id)?.status === 'planned') && (
               <button onClick={() => setPlanning(next)} className="btn border border-ground/30 text-ground hover:bg-ground/10">
-                {by.get(next.id)?.status === 'planned' ? 'Change time' : 'Choose a time'}
+                {by.get(next.id)?.status === 'planned' ? tx('Change time') : tx('Choose a time')}
               </button>
             )}
             <button onClick={() => start(next)} disabled={!!busy} className="btn btn-volt">
-              {busy === next.id ? 'Starting…' : by.get(next.id) ? 'Continue' : 'Start workout'}
+              {busy === next.id ? 'Starting…' : by.get(next.id) ? tx('Continue') : tx('Start workout')}
             </button>
           </span>
         </div>
       ) : lockedWeeks.size ? (
-        <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4"><span className="font-semibold">Week 1 done.</span> The next weeks are part of Trainbord Premium, which is coming soon.</p>
-      ) : <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4 font-semibold">Program finished. Every week of it is in your history.</p>}
+        <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4"><span className="font-semibold">{tx('Week 1 done.')}</span> {tx('The next weeks are part of Trainbord Premium, which is coming soon.')}</p>
+      ) : <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4 font-semibold">{tx('Program finished. Every week of it is in your history.')}</p>}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       {missed.length > 0 && <CatchUp missed={missed} busyDays={busyDays} onDone={() => setV((x) => x + 1)} />}
 
       {d.plan.description && <p className="mt-6 max-w-[70ch] whitespace-pre-wrap text-muted">{d.plan.description}</p>}
 
-      <h2 className="mt-10 text-[28px]">Weeks</h2>
-      <p className="mt-1 text-sm text-muted">Your program is in your <Link href="/app/calendar" className="underline underline-offset-4">calendar</Link>: choose a day and time for each workout with Plan, or start it right away. Doing them in order works best.</p>
-      <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Week">
+      <h2 className="mt-10 text-[28px]">{tx('Weeks')}</h2>
+      <p className="mt-1 text-sm text-muted">{tx('Your program is in your')}{' '}<Link href="/app/calendar" className="underline underline-offset-4">{tx('calendar')}</Link>{tx(': choose a day and time for each workout with Plan, or start it right away. Doing them in order works best.')}</p>
+      <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label={tx('Week')}>
         {weeks.map((wk) => {
           const list = d.workouts.filter((w) => w.week === wk);
           const all = list.every((w) => by.get(w.id)?.status === 'completed');
@@ -164,18 +167,18 @@ function Program() {
               <span className={`h-10 w-1 shrink-0 rounded-full ${kindBar[w.kind]}`} aria-hidden="true" />
               <span className="w-10 shrink-0 text-sm text-muted">{w.day ? DAY[w.day - 1] : ''}</span>
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{w.title}</span>
+                <span className="block font-semibold">{tx(w.title)}</span>
                 <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, label, s?.status === 'planned' && s.scheduled_at && new Date(s.scheduled_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ')}</span>
               </span>
               {(!s || s.status === 'skipped' || s.status === 'planned') && (
-                <button onClick={() => setPlanning(w)} className="btn btn-quiet">{s?.status === 'planned' ? 'Change time' : 'Plan'}</button>
+                <button onClick={() => setPlanning(w)} className="btn btn-quiet">{s?.status === 'planned' ? tx('Change time') : tx('Plan')}</button>
               )}
               {s?.status === 'completed'
-                ? <Link href={`/app/workout?id=${s.id}`} className="btn btn-quiet">View</Link>
-                : <button onClick={() => start(w)} disabled={!!busy} className="btn btn-quiet">{busy === w.id ? 'Starting…' : s && s.status !== 'skipped' ? 'Continue' : 'Start'}</button>}
+                ? <Link href={`/app/workout?id=${s.id}`} className="btn btn-quiet">{tx('View')}</Link>
+                : <button onClick={() => start(w)} disabled={!!busy} className="btn btn-quiet">{busy === w.id ? 'Starting…' : s && s.status !== 'skipped' ? tx('Continue') : tx('Start')}</button>}
               </div>
               <button onClick={() => toggleItems(w.id)} aria-expanded={shownItems === w.id} className="mt-2 ml-[5.5rem] text-sm text-muted underline underline-offset-4 hover:text-ink">
-                {shownItems === w.id ? 'Hide exercises' : 'Show exercises'}
+                {shownItems === w.id ? tx('Hide exercises') : tx('Show exercises')}
               </button>
               {shownItems === w.id && <ItemList list={items[w.id]} onInfo={setInfo} />}
             </li>
@@ -188,7 +191,7 @@ function Program() {
         const s = by.get(planning.id);
         const sug = suggestedDay(d.a.start_date, planning); sug.setHours(18, 0, 0, 0);
         const initial = s?.status === 'planned' && s.scheduled_at ? new Date(s.scheduled_at) : sug < new Date() ? new Date(new Date().setHours(18, 0, 0, 0)) : sug;
-        return <PlanTimeDialog title={planning.title} sub={`Week ${planning.week}${planning.est_minutes ? ` · about ${planning.est_minutes} min` : ''}`} initial={initial}
+        return <PlanTimeDialog title={tx(planning.title)} sub={`Week ${planning.week}${planning.est_minutes ? ` · about ${planning.est_minutes} min` : ''}`} initial={initial}
           onClose={() => setPlanning(null)} onSave={async (when) => { await planProgramWorkout(d.a, planning, when, s); setPlanning(null); setV((x) => x + 1); }} />;
       })()}
     </div>
@@ -203,9 +206,10 @@ function amount(i: Item) {
 
 /** The exercises of one workout; tap a name for how it is done and which muscles it trains. */
 function ItemList({ list, onInfo }: { list: Item[] | 'error' | undefined; onInfo: (name: string) => void }) {
-  if (!list) return <p className="mt-2 ml-[5.5rem] text-sm text-muted">Loading exercises…</p>;
-  if (list === 'error') return <p role="alert" className="mt-2 ml-[5.5rem] text-sm text-danger">The exercises could not be loaded. Try again.</p>;
-  if (!list.length) return <p className="mt-2 ml-[5.5rem] text-sm text-muted">No exercises in this workout.</p>;
+  const tx = useT();
+  if (!list) return <p className="mt-2 ml-[5.5rem] text-sm text-muted">{tx('Loading exercises…')}</p>;
+  if (list === 'error') return <p role="alert" className="mt-2 ml-[5.5rem] text-sm text-danger">{tx('The exercises could not be loaded. Try again.')}</p>;
+  if (!list.length) return <p className="mt-2 ml-[5.5rem] text-sm text-muted">{tx('No exercises in this workout.')}</p>;
   return (
     <ol className="mt-2 ml-[5.5rem] space-y-1">
       {list.map((i) => (
@@ -215,9 +219,9 @@ function ItemList({ list, onInfo }: { list: Item[] | 'error' | undefined; onInfo
         </li>
       ))}
       {list.some((i) => mentionsZones(i.exercise_name) || mentionsZones(i.notes) || /rustig|vlot|duurloop|interval/i.test(i.exercise_name)) && (
-        <li className="pt-1 text-xs text-muted">How fast is rustig, zone 2 or drempeltempo?<Explain term="zones" /></li>
+        <li className="pt-1 text-xs text-muted">{tx('How fast is rustig, zone 2 or drempeltempo?')}<Explain term="zones" /></li>
       )}
-      <li className="pt-1 text-xs text-muted">Tap an exercise to see how it is done and which muscles it trains.</li>
+      <li className="pt-1 text-xs text-muted">{tx('Tap an exercise to see how it is done and which muscles it trains.')}</li>
       <li className="pt-2"><ProgramStretch names={list.map((i) => i.exercise_name)} /></li>
     </ol>
   );

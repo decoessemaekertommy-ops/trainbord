@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 // A small ⓘ next to a training word (RPE, PR, estimated 1RM): tap it for a short, plain explanation.
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -30,64 +31,66 @@ const RPE_ROWS: [string, string, string][] = [
 const TITLE: Record<Term, string> = { rpe: 'What is RPE?', pr: 'What is a PR?', e1rm: 'What is the estimated 1RM?', zones: 'Running zones and paces' };
 
 function Body({ term }: { term: Term }) {
+  const tx = useT();
   if (term === 'zones') return (
     <>
-      <p>Your workouts tell you how hard to run with a <b>zone</b> (1 to 5) or a <b>pace word</b>. Each zone is a range of your heart rate, but you do not need a watch: the talk test works just as well.</p>
+      <p>{tx('Your workouts tell you how hard to run with a')}{' '}<b>{tx('zone')}</b> (1 to 5) or a <b>{tx('pace word')}</b>{tx('. Each zone is a range of your heart rate, but you do not need a watch: the talk test works just as well.')}</p>
       <ul className="mt-3 space-y-2">
         {ZONE_ROWS.map(([z, n, hr, rpe, talk]) => (
           <li key={z} className="flex gap-3">
             <span className="figure w-8 shrink-0 text-2xl leading-tight">Z{z}</span>
-            <span><b>{n}</b> <span className="text-sm text-muted">· {hr} of max heart rate · {rpe}</span><br /><span className="text-sm">{talk}</span></span>
+            <span><b>{n}</b> <span className="text-sm text-muted">· {hr} {tx('of max heart rate ·')}{' '}{rpe}</span><br /><span className="text-sm">{talk}</span></span>
           </li>
         ))}
       </ul>
-      <p className="mt-4"><b>Rustig</b> means zone 1 to 2. <b>Vlot</b> means zone 3 to 4: faster, but you stay in control. A <b>race pace</b> (5 km-, 10 km-, marathontempo) is the speed you could hold in that race today, not the one you hope for.</p>
-      <p className="mt-3"><b>Max heart rate:</b> the formula 220 minus your age is only a rough guess and can be 10 beats off. A better value is the highest heart rate your watch saw at the end of a hard race or test. When in doubt, go by the talk test.</p>
-      <p className="mt-3">Easy days really should feel easy. Running them too fast is the most common mistake: it makes the hard sessions worse and slows down your progress.</p>
+      <p className="mt-4"><b>{tx('Rustig')}</b> {tx('means zone 1 to 2.')}{' '}<b>{tx('Vlot')}</b> {tx('means zone 3 to 4: faster, but you stay in control. A')}{' '}<b>{tx('race pace')}</b> (5 km-, 10 km-, marathontempo) is the speed you could hold in that race today, not the one you hope for.</p>
+      <p className="mt-3"><b>{tx('Max heart rate:')}</b> {tx('the formula 220 minus your age is only a rough guess and can be 10 beats off. A better value is the highest heart rate your watch saw at the end of a hard race or test. When in doubt, go by the talk test.')}</p>
+      <p className="mt-3">{tx('Easy days really should feel easy. Running them too fast is the most common mistake: it makes the hard sessions worse and slows down your progress.')}</p>
     </>
   );
   if (term === 'rpe') return (
     <>
-      <p>RPE stands for <b>Rating of Perceived Exertion</b>: how hard something felt, on a scale from 1 to 10. There is no right or wrong answer, only how it felt to you.</p>
-      <p className="mt-3">For a set, the easiest way to think about it is: how many more reps could you have done with good technique?</p>
+      <p>{tx('RPE stands for')}{' '}<b>{tx('Rating of Perceived Exertion')}</b>{tx(': how hard something felt, on a scale from 1 to 10. There is no right or wrong answer, only how it felt to you.')}</p>
+      <p className="mt-3">{tx('For a set, the easiest way to think about it is: how many more reps could you have done with good technique?')}</p>
       <table className="mt-3 w-full text-sm">
-        <thead className="text-left text-muted"><tr><th className="py-1 pr-3 font-normal">RPE</th><th className="py-1 pr-3 font-normal">Feels</th><th className="py-1 font-normal">Reps left</th></tr></thead>
+        <thead className="text-left text-muted"><tr><th className="py-1 pr-3 font-normal">{tx('RPE')}</th><th className="py-1 pr-3 font-normal">{tx('Feels')}</th><th className="py-1 font-normal">{tx('Reps left')}</th></tr></thead>
         <tbody className="divide-y divide-line">
           {RPE_ROWS.map(([n, f, l]) => <tr key={n}><td className="figure py-1.5 pr-3 text-lg">{n}</td><td className="py-1.5 pr-3 font-semibold">{f}</td><td className="py-1.5">{l}</td></tr>)}
         </tbody>
       </table>
-      <p className="mt-3"><b>As a target</b> (for example &ldquo;3 × 8 at RPE 8&rdquo;): pick a weight where you could still do about 2 more reps. Feels easier? Go a bit heavier next set. Harder? Go lighter.</p>
-      <p className="mt-3"><b>After a workout</b> you rate the whole session. Your coach uses it to see whether the training is too easy or too hard, and to adjust the next one.</p>
+      <p className="mt-3"><b>{tx('As a target')}</b> (for example &ldquo;3 × 8 at RPE 8&rdquo;): pick a weight where you could still do about 2 more reps. Feels easier? Go a bit heavier next set. Harder? Go lighter.</p>
+      <p className="mt-3"><b>{tx('After a workout')}</b> {tx('you rate the whole session. Your coach uses it to see whether the training is too easy or too hard, and to adjust the next one.')}</p>
     </>
   );
   if (term === 'pr') return (
     <>
-      <p>A PR is a <b>personal record</b>: your best performance ever on an exercise. The app spots them by itself from what you log.</p>
+      <p>{tx('A PR is a')}{' '}<b>{tx('personal record')}</b>{tx(': your best performance ever on an exercise. The app spots them by itself from what you log.')}</p>
       <ul className="mt-3 list-disc space-y-1 pl-5">
-        <li><b>Heaviest:</b> the most weight you lifted for at least one rep.</li>
-        <li><b>Estimated 1RM:</b> your strongest set, worked out as if it were one rep (see below).</li>
-        <li><b>Most reps:</b> the most reps in one set, for example push-ups or pull-ups.</li>
-        <li><b>Fastest:</b> your best time on a distance, for example 5 km.</li>
+        <li><b>{tx('Heaviest:')}</b> {tx('the most weight you lifted for at least one rep.')}</li>
+        <li><b>{tx('Estimated 1RM:')}</b> {tx('your strongest set, worked out as if it were one rep (see below).')}</li>
+        <li><b>{tx('Most reps:')}</b> {tx('the most reps in one set, for example push-ups or pull-ups.')}</li>
+        <li><b>{tx('Fastest:')}</b> {tx('your best time on a distance, for example 5 km.')}</li>
       </ul>
-      <p className="mt-3">A PR does not mean you have to go all out every time. Most progress comes from steady training; records follow by themselves.</p>
+      <p className="mt-3">{tx('A PR does not mean you have to go all out every time. Most progress comes from steady training; records follow by themselves.')}</p>
     </>
   );
   return (
     <>
-      <p>1RM means <b>one-rep max</b>: the heaviest weight you can lift exactly once. Testing that is hard and not without risk, so the app <b>estimates</b> it from your normal sets.</p>
-      <p className="mt-3">Example: 80 kg for 8 reps is about the same effort as roughly 100 kg once. The more reps in a set, the less exact the estimate, so sets of 1 to 10 reps count most.</p>
-      <p className="mt-3">You never need to test it. Use it to follow your progress: when the line goes up, you got stronger, even if you lifted the same weight for more reps.</p>
+      <p>{tx('1RM means')}{' '}<b>{tx('one-rep max')}</b>{tx(': the heaviest weight you can lift exactly once. Testing that is hard and not without risk, so the app')}{' '}<b>{tx('estimates')}</b> {tx('it from your normal sets.')}</p>
+      <p className="mt-3">{tx('Example: 80 kg for 8 reps is about the same effort as roughly 100 kg once. The more reps in a set, the less exact the estimate, so sets of 1 to 10 reps count most.')}</p>
+      <p className="mt-3">{tx('You never need to test it. Use it to follow your progress: when the line goes up, you got stronger, even if you lifted the same weight for more reps.')}</p>
     </>
   );
 }
 
 export function Explain({ term, className = '' }: { term: Term; className?: string }) {
+  const tx = useT();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true); }} aria-label={TITLE[term]} title={TITLE[term]}
+      <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true); }} aria-label={tx(TITLE[term])} title={tx(TITLE[term])}
         className={`ml-1 inline-flex size-5 items-center justify-center rounded-full border border-current align-middle text-[11px] font-semibold leading-none opacity-70 hover:opacity-100 print:hidden ${className}`}>i</button>
-      {open && createPortal(<Modal title={TITLE[term]} onClose={() => setOpen(false)}><Body term={term} /></Modal>, document.body)}
+      {open && createPortal(<Modal title={tx(TITLE[term])} onClose={() => setOpen(false)}><Body term={term} /></Modal>, document.body)}
     </>
   );
 }

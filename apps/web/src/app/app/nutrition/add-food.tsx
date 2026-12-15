@@ -1,4 +1,5 @@
 'use client';
+import { t as tr, useT } from '@/lib/i18n';
 import { type InputUnit, NUTRIENTS, scaleAll, toBasis, unitsFor } from '@trainbord/core/nutrition';
 import { useEffect, useRef, useState } from 'react';
 import { ATTRIBUTION, FOOD_COLS, type Food, type Item, MEALS, type Meal, fmt, lookup, searchLocal } from '@/lib/nutrition';
@@ -20,6 +21,7 @@ type Tab = 'search' | 'recent' | 'favorites' | 'scan' | 'own';
 
 /** Find a food (search, recent, favourites, barcode or your own), then choose the amount. */
 export function AddFood({ day, meal, athleteId, onClose, onAdded }: { day: string; meal: Meal; athleteId: string; onClose: () => void; onAdded: () => void }) {
+  const tx = useT();
   const [tab, setTab] = useState<Tab>('search');
   const [food, setFood] = useState<Food | null>(null);
   const [barcode, setBarcode] = useState('');
@@ -31,7 +33,7 @@ export function AddFood({ day, meal, athleteId, onClose, onAdded }: { day: strin
         <Amount food={food} day={day} meal={meal} athleteId={athleteId} onBack={() => setFood(null)} onDone={onAdded} />
       ) : (
         <>
-          <div role="tablist" aria-label="How to find the food" className="-mx-1 flex gap-1 overflow-x-auto pb-1">
+          <div role="tablist" aria-label={tx('How to find the food')} className="-mx-1 flex gap-1 overflow-x-auto pb-1">
             {([['search', 'Search'], ['recent', 'Recent'], ['favorites', 'Favourites'], ['scan', 'Scan barcode'], ['own', 'Own food']] as [Tab, string][]).map(([k, l]) => (
               <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
                 className={`min-h-10 whitespace-nowrap rounded-md px-3 text-sm ${tab === k ? 'bg-raised font-semibold' : 'text-muted hover:text-ink'}`}>{l}</button>
@@ -52,6 +54,7 @@ export function AddFood({ day, meal, athleteId, onClose, onAdded }: { day: strin
 }
 
 function FoodList({ foods, onPick, empty }: { foods: Food[]; onPick: (f: Food) => void; empty: string }) {
+  const tx = useT();
   if (!foods.length) return <p className="py-6 text-center text-sm text-muted">{empty}</p>;
   return (
     <ul className="divide-y divide-line">
@@ -63,7 +66,7 @@ function FoodList({ foods, onPick, empty }: { foods: Food[]; onPick: (f: Food) =
               <span className="block truncate text-sm text-muted">{[f.brand, SOURCE[f.source]].filter(Boolean).join(' · ')}</span>
             </span>
             <span className="shrink-0 text-right text-sm tabular-nums">
-              <span className="font-semibold">{fmt(f.kcal)}</span> <span className="text-muted">kcal / 100 {f.basis}</span>
+              <span className="font-semibold">{fmt(f.kcal)}</span> <span className="text-muted">{tx('kcal / 100')}{' '}{f.basis}</span>
             </span>
           </button>
         </li>
@@ -73,6 +76,7 @@ function FoodList({ foods, onPick, empty }: { foods: Food[]; onPick: (f: Food) =
 }
 
 function Search({ onPick }: { onPick: (f: Food) => void }) {
+  const tx = useT();
   const [q, setQ] = useState('');
   const [foods, setFoods] = useState<Food[] | null>(null);
   const [state, setState] = useState<{ loading?: boolean; error?: string; note?: string }>({});
@@ -93,19 +97,20 @@ function Search({ onPick }: { onPick: (f: Food) => void }) {
   return (
     <>
       <form onSubmit={run} className="flex gap-2" role="search">
-        <input value={q} onChange={(e) => setQ(e.target.value)} autoFocus maxLength={80} placeholder="e.g. oats, banana, skyr" aria-label="Search foods" className="field flex-1" />
-        <SubmitButton className="btn btn-primary" busy={state.loading}>{state.loading ? 'Searching…' : 'Search'}</SubmitButton>
+        <input value={q} onChange={(e) => setQ(e.target.value)} autoFocus maxLength={80} placeholder={tx('e.g. oats, banana, skyr')} aria-label={tx('Search foods')} className="field flex-1" />
+        <SubmitButton className="btn btn-primary" busy={state.loading}>{state.loading ? 'Searching…' : tx('Search')}</SubmitButton>
       </form>
       {state.error && <p role="alert" className="mt-3 text-sm text-danger">{state.error}</p>}
       {state.note && <p className="mt-3 text-sm text-muted">{state.note}</p>}
       <div className="mt-3">
-        {foods && <FoodList foods={foods} onPick={onPick} empty={state.loading ? 'Searching NEVO, Open Food Facts and USDA…' : 'Nothing found. Try another word, or add it as your own food.'} />}
+        {foods && <FoodList foods={foods} onPick={onPick} empty={state.loading ? tx('Searching NEVO, Open Food Facts and USDA…') : tx('Nothing found. Try another word, or add it as your own food.')} />}
       </div>
     </>
   );
 }
 
 function Saved({ kind, athleteId, onPick }: { kind: 'recent' | 'favorites'; athleteId?: string; onPick: (f: Food) => void }) {
+  const tx = useT();
   const [foods, setFoods] = useState<Food[] | null>(null);
   useEffect(() => {
     (async () => {
@@ -120,12 +125,13 @@ function Saved({ kind, athleteId, onPick }: { kind: 'recent' | 'favorites'; athl
       }
     })();
   }, [kind, athleteId]);
-  if (!foods) return <p className="py-6 text-center text-sm text-muted">Loading…</p>;
-  return <FoodList foods={foods} onPick={onPick} empty={kind === 'recent' ? 'Foods you log appear here.' : 'Tap the star on a food to keep it here.'} />;
+  if (!foods) return <p className="py-6 text-center text-sm text-muted">{tx('Loading…')}</p>;
+  return <FoodList foods={foods} onPick={onPick} empty={kind === 'recent' ? tx('Foods you log appear here.') : tx('Tap the star on a food to keep it here.')} />;
 }
 
 /** Camera scanner: the browser's BarcodeDetector where it exists, otherwise ZXing. A code can also be typed. */
 function Scan({ onFound, onMissing }: { onFound: (f: Food) => void; onMissing: (code: string) => void }) {
+  const tx = useT();
   const video = useRef<HTMLVideoElement>(null);
   const [code, setCode] = useState('');
   const [state, setState] = useState<{ busy?: boolean; error?: string; missing?: string }>({});
@@ -178,18 +184,18 @@ function Scan({ onFound, onMissing }: { onFound: (f: Food) => void; onMissing: (
   return (
     <>
       <div className="relative overflow-hidden rounded-md bg-black">
-        <video ref={video} muted playsInline className="aspect-[4/3] w-full object-cover" aria-label="Camera preview" />
+        <video ref={video} muted playsInline className="aspect-[4/3] w-full object-cover" aria-label={tx('Camera preview')} />
         <div className="pointer-events-none absolute inset-x-10 top-1/2 h-0.5 -translate-y-1/2 bg-ember/80" aria-hidden="true" />
       </div>
       <form onSubmit={(e) => { e.preventDefault(); find(code); }} className="mt-3 flex gap-2">
-        <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" placeholder="Or type the barcode (EAN)" aria-label="Barcode" className="field flex-1" />
-        <SubmitButton className="btn btn-quiet" busy={state.busy}>{state.busy ? 'Looking up…' : 'Look up'}</SubmitButton>
+        <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" placeholder={tx('Or type the barcode (EAN)')} aria-label={tx('Barcode')} className="field flex-1" />
+        <SubmitButton className="btn btn-quiet" busy={state.busy}>{state.busy ? tx('Looking up…') : tx('Look up')}</SubmitButton>
       </form>
       {state.error && <p role="alert" className="mt-3 text-sm text-danger">{state.error}</p>}
       {state.missing && (
         <div className="mt-3 rounded-md bg-raised p-4 text-sm">
-          <p>Barcode {state.missing} is not in Open Food Facts yet.</p>
-          <button onClick={() => onMissing(state.missing!)} className="btn btn-primary mt-3">Add it yourself</button>
+          <p>{tx('Barcode')}{' '}{state.missing} {tx('is not in Open Food Facts yet.')}</p>
+          <button onClick={() => onMissing(state.missing!)} className="btn btn-primary mt-3">{tx('Add it yourself')}</button>
         </div>
       )}
     </>
@@ -198,11 +204,12 @@ function Scan({ onFound, onMissing }: { onFound: (f: Food) => void; onMissing: (
 
 /** A food the user enters from the label. Empty fields stay empty: nothing is filled in for them. */
 function OwnFood({ barcode, onCreated }: { barcode: string; onCreated: (f: Food) => void }) {
+  const tx = useT();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   async function save(form: FormData) {
     const name = String(form.get('name') ?? '').trim();
-    if (!name) return setError('Give the food a name.');
+    if (!name) return setError(tx('Give the food a name.'));
     const n = (k: string, max = 100) => {
       const raw = String(form.get(k) ?? '').trim().replace(',', '.');
       if (!raw) return null;
@@ -220,8 +227,8 @@ function OwnFood({ barcode, onCreated }: { barcode: string; onCreated: (f: Food)
         kcal: n('kcal', 1000), protein_g: n('protein_g'), carbs_g: n('carbs_g'), fat_g: n('fat_g'), sat_fat_g: n('sat_fat_g'),
         sugars_g: n('sugars_g'), fiber_g: n('fiber_g'), salt_g: n('salt_g'), serving_size: n('serving_size', 5000),
       };
-    } catch { return setError('Check the numbers: per 100, calories 0–1000 and nutrients 0–100.'); }
-    if (row.kcal == null) return setError('Enter at least the calories per 100.');
+    } catch { return setError(tx('Check the numbers: per 100, calories 0–1000 and nutrients 0–100.')); }
+    if (row.kcal == null) return setError(tx('Enter at least the calories per 100.'));
     setBusy(true);
     const { data, error } = await supabase.from('foods').insert(row).select(FOOD_COLS).single();
     setBusy(false);
@@ -234,12 +241,12 @@ function OwnFood({ barcode, onCreated }: { barcode: string; onCreated: (f: Food)
   return (
     <form action={save} className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="sm:col-span-2"><span className="mb-1 block text-sm">Name</span><input name="name" required maxLength={200} className="field" /></label>
-        <label><span className="mb-1 block text-sm">Brand (optional)</span><input name="brand" maxLength={200} className="field" /></label>
-        <label><span className="mb-1 block text-sm">Barcode (optional)</span><input name="barcode" defaultValue={barcode} inputMode="numeric" className="field" /></label>
+        <label className="sm:col-span-2"><span className="mb-1 block text-sm">{tx('Name')}</span><input name="name" required maxLength={200} className="field" /></label>
+        <label><span className="mb-1 block text-sm">{tx('Brand (optional)')}</span><input name="brand" maxLength={200} className="field" /></label>
+        <label><span className="mb-1 block text-sm">{tx('Barcode (optional)')}</span><input name="barcode" defaultValue={barcode} inputMode="numeric" className="field" /></label>
       </div>
       <fieldset>
-        <legend className="mb-2 text-sm">Values per 100 <select name="basis" className="field ml-1 inline-block min-h-8 w-auto px-2 py-0 text-sm"><option value="g">g</option><option value="ml">ml</option></select> — leave empty what the label does not say</legend>
+        <legend className="mb-2 text-sm">{tx('Values per 100')}{' '}<select name="basis" className="field ml-1 inline-block min-h-8 w-auto px-2 py-0 text-sm"><option value="g">g</option><option value="ml">{tx('ml')}</option></select> {tx('— leave empty what the label does not say')}</legend>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {field('kcal', 'Calories (kcal)')}{field('protein_g', 'Protein (g)')}{field('carbs_g', 'Carbohydrates (g)')}{field('fat_g', 'Fat (g)')}
           {field('sat_fat_g', 'Saturated fat (g)')}{field('sugars_g', 'Sugars (g)')}{field('fiber_g', 'Fibre (g)')}{field('salt_g', 'Salt (g)')}
@@ -247,7 +254,7 @@ function OwnFood({ barcode, onCreated }: { barcode: string; onCreated: (f: Food)
         </div>
       </fieldset>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      <SubmitButton className="btn btn-primary" busy={busy}>{busy ? 'Saving…' : 'Save and continue'}</SubmitButton>
+      <SubmitButton className="btn btn-primary" busy={busy}>{busy ? 'Saving…' : tx('Save and continue')}</SubmitButton>
     </form>
   );
 }
@@ -256,6 +263,7 @@ function OwnFood({ barcode, onCreated }: { barcode: string; onCreated: (f: Food)
 export function Amount({ food, day, meal, athleteId, item, onBack, onDone }: {
   food: Food; day: string; meal: Meal; athleteId: string; item?: Item; onBack?: () => void; onDone: () => void;
 }) {
+  const tx = useT();
   const [amount, setAmount] = useState(item ? String(item.amount) : String(food.serving_size ?? 100));
   const [unit, setUnit] = useState<InputUnit>(food.basis as InputUnit);
   const [m, setM] = useState<Meal>(item?.meal ?? meal);
@@ -294,7 +302,7 @@ export function Amount({ food, day, meal, athleteId, item, onBack, onDone }: {
       ? await supabase.from('food_diary_items').update({ amount: base, unit: food.basis, meal: m }).eq('id', item.id)
       : await supabase.rpc('add_diary_item', { p_day: day, p_meal: m, p_food: food.id, p_amount: base, p_unit: food.basis });
     setBusy(false);
-    if (error) return setError('It could not be saved. Try again.');
+    if (error) return setError(tx('It could not be saved. Try again.'));
     onDone();
   }
 
@@ -303,7 +311,7 @@ export function Amount({ food, day, meal, athleteId, item, onBack, onDone }: {
     setBusy(true);
     const { error } = await supabase.from('food_diary_items').delete().eq('id', item.id);
     setBusy(false);
-    if (error) return setError('It could not be removed.');
+    if (error) return setError(tx('It could not be removed.'));
     onDone();
   }
 
@@ -316,55 +324,55 @@ export function Amount({ food, day, meal, athleteId, item, onBack, onDone }: {
         <p className="text-sm text-muted">{[food.brand, SOURCE[food.source], food.barcode].filter(Boolean).join(' · ')}</p>
         {fav != null && (
           <button onClick={toggleFav} aria-pressed={fav} className={`inline-flex shrink-0 items-center gap-1.5 text-sm ${fav ? 'text-ember' : 'text-muted hover:text-ink'}`}>
-            <StarIcon filled={fav} />{fav ? 'Favourite' : 'Add to favourites'}
+            <StarIcon filled={fav} />{fav ? tx('Favourite') : tx('Add to favourites')}
           </button>
         )}
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
         {quick.map((p) => (
-          <button key={p.label} type="button" onClick={() => { setAmount(String(p.amount)); setUnit(food.basis as InputUnit); }}
-            className="rounded-md border border-line px-3 py-1.5 text-sm hover:border-muted">{p.label} <span className="text-muted">({fmt(p.amount)} {food.basis})</span></button>
+          <button key={tx(p.label)} type="button" onClick={() => { setAmount(String(p.amount)); setUnit(food.basis as InputUnit); }}
+            className="rounded-md border border-line px-3 py-1.5 text-sm hover:border-muted">{tx(p.label)} <span className="text-muted">({fmt(p.amount)} {food.basis})</span></button>
         ))}
       </div>
 
       <div className="mt-4 grid grid-cols-[1fr_96px] gap-2 sm:grid-cols-[1fr_96px_1.2fr]">
-        <label><span className="mb-1 block text-sm">Amount</span>
+        <label><span className="mb-1 block text-sm">{tx('Amount')}</span>
           <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" className="field" aria-invalid={!base} />
         </label>
-        <label><span className="mb-1 block text-sm">Unit</span>
+        <label><span className="mb-1 block text-sm">{tx('Unit')}</span>
           <select value={unit} onChange={(e) => setUnit(e.target.value as InputUnit)} className="field">{unitsFor(food.basis as 'g' | 'ml').map((u) => <option key={u}>{u}</option>)}</select>
         </label>
-        <label className="col-span-2 sm:col-span-1"><span className="mb-1 block text-sm">Meal</span>
+        <label className="col-span-2 sm:col-span-1"><span className="mb-1 block text-sm">{tx('Meal')}</span>
           <select value={m} onChange={(e) => setM(e.target.value as Meal)} className="field">{MEALS.map((x) => <option key={x.k} value={x.k}>{x.n}</option>)}</select>
         </label>
       </div>
 
       <table className="mt-5 w-full text-sm">
-        <thead className="text-muted"><tr><th className="pb-2 text-left font-medium">Nutrient</th><th className="pb-2 text-right font-medium">Per 100 {food.basis}</th><th className="pb-2 text-right font-medium">This amount</th></tr></thead>
+        <thead className="text-muted"><tr><th className="pb-2 text-left font-medium">{tx('Nutrient')}</th><th className="pb-2 text-right font-medium">{tx('Per 100')}{' '}{food.basis}</th><th className="pb-2 text-right font-medium">{tx('This amount')}</th></tr></thead>
         <tbody className="divide-y divide-line tabular-nums">
           {NUTRIENTS.map((k) => (
             <tr key={k}>
-              <td className="py-1.5">{LABEL[k][0]}</td>
+              <td className="py-1.5">{tr(LABEL[k][0])}</td>
               <td className="py-1.5 text-right text-muted">{fmt(food[k] as number | null, 2)}{food[k] != null ? ` ${LABEL[k][1]}` : ''}</td>
               <td className="py-1.5 text-right font-semibold">{values ? fmt(values[k], k === 'salt_g' ? 2 : 1) : '–'}{values?.[k] != null ? ` ${LABEL[k][1]}` : ''}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      {NUTRIENTS.some((k) => food[k] == null) && <p className="mt-2 text-xs text-muted">– means the source gives no value. It is left empty instead of guessed.</p>}
+      {NUTRIENTS.some((k) => food[k] == null) && <p className="mt-2 text-xs text-muted">{tx('– means the source gives no value. It is left empty instead of guessed.')}</p>}
       {micro.length > 0 && (
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-muted">Vitamins and minerals (per 100 {food.basis})</summary>
+          <summary className="cursor-pointer text-muted">{tx('Vitamins and minerals (per 100')}{' '}{food.basis})</summary>
           <ul className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1">{micro.map((x) => <li key={x.nutrient} className="flex justify-between"><span>{x.nutrient.replace(/_/g, ' ')}</span><span className="tabular-nums">{fmt(x.amount, 2)} {x.unit}</span></li>)}</ul>
         </details>
       )}
 
       {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <button onClick={submit} disabled={busy || !base} className="btn btn-primary">{busy ? 'Saving…' : item ? 'Save changes' : `Add to ${MEALS.find((x) => x.k === m)?.n.toLowerCase()}`}</button>
-        {onBack && <button onClick={onBack} className="btn btn-quiet">Back</button>}
-        {item && <button onClick={remove} disabled={busy} className="btn btn-quiet ml-auto text-danger">Remove</button>}
+        <button onClick={submit} disabled={busy || !base} className="btn btn-primary">{busy ? 'Saving…' : item ? tx('Save changes') : `Add to ${MEALS.find((x) => x.k === m)?.n.toLowerCase()}`}</button>
+        {onBack && <button onClick={onBack} className="btn btn-quiet">{tx('Back')}</button>}
+        {item && <button onClick={remove} disabled={busy} className="btn btn-quiet ml-auto text-danger">{tx('Remove')}</button>}
       </div>
     </>
   );

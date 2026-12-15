@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 // At the top of a follow-up review: what went forward since the last talk that is not on the scale.
 // Records, sessions done (and compared with the period before), kilometres run. Read-only.
 import { wins } from '@trainbord/core/measurements';
@@ -6,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
 export function ReviewWins({ athleteId, since, until }: { athleteId: string; since: string; until: string }) {
+  const tx = useT();
   const [lines, setLines] = useState<string[] | null>(null);
   useEffect(() => {
     let live = true;
@@ -32,10 +34,10 @@ export function ReviewWins({ athleteId, since, until }: { athleteId: string; sin
   if (!lines) return null;
   return (
     <aside className="mt-6 rounded-lg border border-line bg-surface p-4 text-sm" aria-labelledby="h-wins">
-      <p id="h-wins" className="font-semibold">Since the last talk</p>
+      <p id="h-wins" className="font-semibold">{tx('Since the last talk')}</p>
       {lines.length
         ? <ul className="mt-1 list-disc space-y-0.5 pl-5">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
-        : <p className="mt-1 text-muted">No sessions or records logged in the app in this period. Ask what they did on their own.</p>}
+        : <p className="mt-1 text-muted">{tx('No sessions or records logged in the app in this period. Ask what they did on their own.')}</p>}
     </aside>
   );
 }

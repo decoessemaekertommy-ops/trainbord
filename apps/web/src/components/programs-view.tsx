@@ -116,7 +116,7 @@ export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
                   <span className="min-w-0">
                     <span className="block truncate text-lg font-semibold">{tx(p.title)}</span>
                     <span className="mt-1 block text-sm text-muted">
-                      {[me && p.owner_id !== me ? tx('From a colleague') : p.company_id ? tx('Shared with your team') : '', goalLabel(p.goal), levelLabel(p.level), p.sessions_per_week > 0 && tr('{n}× per week', { n: p.sessions_per_week }), p.duration_weeks && tr('{n} weeks', { n: p.duration_weeks }), !p.sessions_per_week && tr(n === 1 ? '{n} workout' : '{n} workouts', { n }), tr(active === 1 ? '{n} athlete' : '{n} athletes', { n: active })].filter(Boolean).join(' · ')}
+                      {[me && p.owner_id !== me ? tx('From a colleague') : p.company_id ? tx('Shared with your team') : '', goalLabel(p.goal), levelLabel(p.level), p.sessions_per_week > 0 && tr('{n}× per week', { n: p.sessions_per_week }), p.duration_weeks && tr('{n} weeks', { n: p.duration_weeks }), !p.sessions_per_week && tr(n === 1 ? tx('{n} workout') : tx('{n} workouts'), { n }), tr(active === 1 ? tx('{n} athlete') : tx('{n} athletes'), { n: active })].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                 </Link>

@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { Bars } from '@/components/nutrition-ui';
 import { isoDay } from '@/lib/data';
@@ -14,6 +15,7 @@ const long = (d: string) => new Date(`${d}T12:00`).toLocaleDateString('en-GB', {
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 export default function StatsPage() {
+  const tx = useT();
   const [range, setRange] = useState<(typeof RANGES)[number]>(30);
   const [rows, setRows] = useState<Day[] | null>(null);           // last 365 days, logged days only
   const [meals, setMeals] = useState<{ day: string; meal: Meal; kcal: number | null }[]>([]);
@@ -36,7 +38,7 @@ export default function StatsPage() {
     })();
   }, []);
 
-  if (!rows) return <><h1 className="text-[clamp(40px,5vw,56px)]">Nutrition</h1><NutritionNav current="stats" /><p className="mt-8 text-muted">Loading statistics…</p></>;
+  if (!rows) return <><h1 className="text-[clamp(40px,5vw,56px)]">{tx('Nutrition')}</h1><NutritionNav current="stats" /><p className="mt-8 text-muted">{tx('Loading statistics…')}</p></>;
 
   // every day in the range, also days without a log (shown as empty)
   const by = new Map(rows.map((r) => [r.day, r]));
@@ -66,14 +68,14 @@ export default function StatsPage() {
   const card = 'rounded-lg border border-line bg-surface p-5';
   return (
     <>
-      <title>Nutrition statistics · Trainbord</title>
-      <h1 className="text-[clamp(40px,5vw,56px)]">Nutrition</h1>
+      <title>{tx('Nutrition statistics · Trainbord')}</title>
+      <h1 className="text-[clamp(40px,5vw,56px)]">{tx('Nutrition')}</h1>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <NutritionNav current="stats" />
-        <div role="tablist" aria-label="Period" className="inline-flex rounded-md border border-line p-1">
+        <div role="tablist" aria-label={tx('Period')} className="inline-flex rounded-md border border-line p-1">
           {RANGES.map((r) => (
             <button key={r} role="tab" aria-selected={range === r} onClick={() => setRange(r)}
-              className={`min-h-9 rounded px-4 text-sm ${range === r ? 'bg-raised font-semibold' : 'text-muted'}`}>{r} days</button>
+              className={`min-h-9 rounded px-4 text-sm ${range === r ? 'bg-raised font-semibold' : 'text-muted'}`}>{r} {tx('days')}</button>
           ))}
         </div>
       </div>
@@ -90,47 +92,47 @@ export default function StatsPage() {
       </dl>
 
       {error && <p role="alert" className="mt-6 text-danger">{error}</p>}
-      {!error && !inRange.length && <p className="mt-6 text-muted">No food logged in this period yet. Log a few days to see trends here.</p>}
+      {!error && !inRange.length && <p className="mt-6 text-muted">{tx('No food logged in this period yet. Log a few days to see trends here.')}</p>}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <section className={card}>
-          <h2 className="text-2xl">Calories per day</h2>
+          <h2 className="text-2xl">{tx('Calories per day')}</h2>
           <div className="mt-5"><Bars unit="kcal" goal={goal.kcal} series={[{ name: 'Calories', color: 'var(--ember)' }]}
             data={days.map((d) => ({ label: short(d).split(' ')[0], title: long(d), values: [by.get(d)?.kcal ?? null] }))} /></div>
         </section>
         <section className={card}>
-          <h2 className="text-2xl">Protein, carbohydrates and fat</h2>
+          <h2 className="text-2xl">{tx('Protein, carbohydrates and fat')}</h2>
           <div className="mt-5"><Bars unit="g" series={[{ name: 'Protein', color: 'var(--ember)' }, { name: 'Carbohydrates', color: 'var(--lane)' }, { name: 'Fat', color: 'var(--turf)' }]}
             data={days.map((d) => { const r = by.get(d); return { label: short(d).split(' ')[0], title: long(d), values: [r?.protein_g ?? null, r?.carbs_g ?? null, r?.fat_g ?? null] }; })} /></div>
         </section>
         <section className={card}>
-          <h2 className="text-2xl">Calories per week</h2>
+          <h2 className="text-2xl">{tx('Calories per week')}</h2>
           <div className="mt-5"><Bars unit="kcal" goal={goal.kcal ? goal.kcal * 7 : null} series={[{ name: 'Calories', color: 'var(--ember)' }]}
             data={[...weeks].map(([w, k]) => ({ label: short(w), title: `Week of ${short(w)}`, values: [k] }))} /></div>
         </section>
         <section className={card}>
-          <h2 className="text-2xl">Water per day</h2>
+          <h2 className="text-2xl">{tx('Water per day')}</h2>
           <div className="mt-5"><Bars unit="l" goal={goal.water ? goal.water / 1000 : null} series={[{ name: 'Water', color: 'var(--lane)' }]}
             data={days.map((d) => ({ label: short(d).split(' ')[0], title: long(d), values: [(by.get(d)?.water_ml ?? 0) / 1000] }))} /></div>
         </section>
         <section className={card}>
-          <h2 className="text-2xl">Calories per meal</h2>
-          <p className="mt-1 text-sm text-muted">Average on the days the meal was logged, last {range} days.</p>
+          <h2 className="text-2xl">{tx('Calories per meal')}</h2>
+          <p className="mt-1 text-sm text-muted">{tx('Average on the days the meal was logged, last')}{' '}{range} {tx('days.')}</p>
           <ul className="mt-5 space-y-3">
             {perMeal.map((m) => (
               <li key={m.k}>
-                <div className="flex justify-between text-sm"><span className="font-semibold">{m.n}</span><span className="tabular-nums text-muted"><span className="text-ink">{fmt(m.avg)}</span> kcal · {m.days} {m.days === 1 ? 'day' : 'days'}</span></div>
+                <div className="flex justify-between text-sm"><span className="font-semibold">{m.n}</span><span className="tabular-nums text-muted"><span className="text-ink">{fmt(m.avg)}</span> {tx('kcal ·')}{' '}{m.days} {m.days === 1 ? 'day' : 'days'}</span></div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-ember" style={{ width: `${((m.avg ?? 0) / mealMax) * 100}%` }} /></div>
               </li>
             ))}
           </ul>
         </section>
         <section className={card}>
-          <h2 className="text-2xl">Monthly averages</h2>
-          <p className="mt-1 text-sm text-muted">Per logged day.</p>
+          <h2 className="text-2xl">{tx('Monthly averages')}</h2>
+          <p className="mt-1 text-sm text-muted">{tx('Per logged day.')}</p>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[420px] text-sm tabular-nums">
-              <thead className="text-muted"><tr><th className="pb-2 text-left font-medium">Month</th><th className="pb-2 text-right font-medium">kcal</th><th className="pb-2 text-right font-medium">Protein</th><th className="pb-2 text-right font-medium">Carbs</th><th className="pb-2 text-right font-medium">Fat</th><th className="pb-2 text-right font-medium">Water</th><th className="pb-2 text-right font-medium">Days</th></tr></thead>
+              <thead className="text-muted"><tr><th className="pb-2 text-left font-medium">{tx('Month')}</th><th className="pb-2 text-right font-medium">{tx('kcal')}</th><th className="pb-2 text-right font-medium">{tx('Protein')}</th><th className="pb-2 text-right font-medium">{tx('Carbs')}</th><th className="pb-2 text-right font-medium">{tx('Fat')}</th><th className="pb-2 text-right font-medium">{tx('Water')}</th><th className="pb-2 text-right font-medium">{tx('Days')}</th></tr></thead>
               <tbody className="divide-y divide-line">
                 {[...months].reverse().map(([k, list]) => (
                   <tr key={k}>
@@ -143,7 +145,7 @@ export default function StatsPage() {
                     <td className="py-2 text-right">{list.length}</td>
                   </tr>
                 ))}
-                {!months.size && <tr><td colSpan={7} className="py-4 text-muted">No months with logs yet.</td></tr>}
+                {!months.size && <tr><td colSpan={7} className="py-4 text-muted">{tx('No months with logs yet.')}</td></tr>}
               </tbody>
             </table>
           </div>

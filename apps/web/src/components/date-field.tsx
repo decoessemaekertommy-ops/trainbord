@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 // A date in one tap: the coming days (or, for things that already happened, the last days) as buttons, and the
 // calendar field for any other date. Used wherever a session, class, program or talk gets a date.
 import { useId } from 'react';
@@ -16,6 +17,7 @@ export function DateField({ value, onChange, label = 'Date', name, min, max, pas
   value: string; onChange: (iso: string) => void; label?: string; name?: string; min?: string; max?: string;
   past?: boolean; days?: number; dark?: boolean; required?: boolean;
 }) {
+  const tx = useT();
   const id = useId();
   const today = isoDay(new Date());
   const list = Array.from({ length: days }, (_, i) => shift(today, past ? -i : i)).filter((d) => (!min || d >= min) && (!max || d <= max));
@@ -32,7 +34,7 @@ export function DateField({ value, onChange, label = 'Date', name, min, max, pas
         ))}
       </div>
       <label htmlFor={id} className={`mt-1.5 flex items-center gap-2 text-sm ${dark ? 'text-ground/70' : 'text-muted'}`}>
-        {listed ? 'Other date' : 'Date'}
+        {listed ? tx('Other date') : tx('Date')}
         <input id={id} type="date" value={value} min={min} max={max} required={required} name={name}
           onChange={(e) => e.target.value && onChange(e.target.value)}
           className={`field min-h-10 w-auto ${dark ? 'border-ground/30 bg-transparent text-ground [color-scheme:dark]' : ''} ${listed ? 'opacity-70 focus:opacity-100' : ''}`} />

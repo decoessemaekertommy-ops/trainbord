@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 import { type Activity, type Aim, type Sex, recommend } from '@trainbord/core/nutrition';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -16,6 +17,7 @@ const ACTIVITIES: [Activity, string][] = [
 ];
 
 export function GoalSetup({ athleteId, onDone }: { athleteId: string; onDone: () => void }) {
+  const tx = useT();
   const [c, setC] = useState({ sex: '' as Sex | '', age: '', cm: '', kg: '', activity: 'moderate' as Activity, aim: 'maintain' as Aim });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -49,7 +51,7 @@ export function GoalSetup({ athleteId, onDone }: { athleteId: string; onDone: ()
       athlete_id: athleteId, valid_from: isoDay(new Date()),
       kcal: r.kcal, protein_g: r.protein_g, carbs_g: r.carbs_g, fat_g: r.fat_g, water_ml: r.water_ml,
     }, { onConflict: 'athlete_id,valid_from' });
-    if (error) { setBusy(false); return setError('Your goals could not be saved. Check your connection and try again.'); }
+    if (error) { setBusy(false); return setError(tx('Your goals could not be saved. Check your connection and try again.')); }
     // keep height and sex on the profile, so the goals page and the coach have them too (not needed for the goals themselves)
     await supabase.from('athletes').update({ height_cm: Math.round(num(c.cm)), sex: c.sex }).eq('id', athleteId);
     onDone();
@@ -60,11 +62,11 @@ export function GoalSetup({ athleteId, onDone }: { athleteId: string; onDone: ()
   return (
     <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <section aria-labelledby="h-setup" className="rounded-lg border border-line bg-surface p-5 sm:p-7">
-        <h2 id="h-setup" className="text-[28px]">Set your daily goals</h2>
-        <p className="mt-1 text-muted">Answer a few questions; we work out your calories and macros straight away. You can change them later.</p>
+        <h2 id="h-setup" className="text-[28px]">{tx('Set your daily goals')}</h2>
+        <p className="mt-1 text-muted">{tx('Answer a few questions; we work out your calories and macros straight away. You can change them later.')}</p>
 
         <fieldset className="mt-6">
-          <legend className="text-sm font-semibold">Sex</legend>
+          <legend className="text-sm font-semibold">{tx('Sex')}</legend>
           <div className="mt-2 grid grid-cols-2 gap-2 sm:max-w-xs">
             {([['male', 'Male'], ['female', 'Female']] as const).map(([v, l]) => (
               <label key={v} className={chip}><input type="radio" name="sex" value={v} checked={c.sex === v} onChange={() => set('sex')(v)} className="sr-only" />{l}</label>
@@ -77,13 +79,13 @@ export function GoalSetup({ athleteId, onDone }: { athleteId: string; onDone: ()
             <label key={k}>
               <span className="mb-1.5 block text-sm font-semibold">{l} <span className="font-normal text-muted">({unit})</span></span>
               <input inputMode={k === 'kg' ? 'decimal' : 'numeric'} value={c[k]} onChange={(e) => set(k)(e.target.value)} aria-invalid={!!c[k] && !good} className="field" />
-              {c[k] && !good && <span className="mt-1 block text-xs text-danger">Between {range}</span>}
+              {c[k] && !good && <span className="mt-1 block text-xs text-danger">{tx('Between')}{' '}{range}</span>}
             </label>
           ))}
         </div>
 
         <fieldset className="mt-5">
-          <legend className="text-sm font-semibold">How active are you?</legend>
+          <legend className="text-sm font-semibold">{tx('How active are you?')}</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {ACTIVITIES.map(([v, l]) => (
               <label key={v} className={`${chip} justify-start text-left`}><input type="radio" name="activity" value={v} checked={c.activity === v} onChange={() => set('activity')(v)} className="sr-only" />{l}</label>
@@ -92,7 +94,7 @@ export function GoalSetup({ athleteId, onDone }: { athleteId: string; onDone: ()
         </fieldset>
 
         <fieldset className="mt-5">
-          <legend className="text-sm font-semibold">What is your goal?</legend>
+          <legend className="text-sm font-semibold">{tx('What is your goal?')}</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
             {AIMS.map(([v, l, sub]) => (
               <label key={v} className={`${chip} flex-col py-2`}><input type="radio" name="aim" value={v} checked={c.aim === v} onChange={() => set('aim')(v)} className="sr-only" />
@@ -104,24 +106,24 @@ export function GoalSetup({ athleteId, onDone }: { athleteId: string; onDone: ()
 
       {/* the result, updated while answering */}
       <aside aria-live="polite" className="h-fit rounded-lg bg-ink p-6 text-ground lg:sticky lg:top-6">
-        <p className="text-sm text-ground/70">Your daily goal</p>
+        <p className="text-sm text-ground/70">{tx('Your daily goal')}</p>
         {r ? (
           <>
-            <p className="mt-1"><span className="figure text-[64px] leading-none">{fmt(r.kcal)}</span> <span className="text-ground/70">kcal</span></p>
-            <p className="mt-1 text-sm text-ground/70">You burn about {fmt(r.maintain)} kcal a day{c.aim === 'lose' ? '; 500 less to lose weight' : c.aim === 'gain' ? '; 300 more to gain' : ''}.</p>
+            <p className="mt-1"><span className="figure text-[64px] leading-none">{fmt(r.kcal)}</span> <span className="text-ground/70">{tx('kcal')}</span></p>
+            <p className="mt-1 text-sm text-ground/70">{tx('You burn about')}{' '}{fmt(r.maintain)} {tx('kcal a day')}{c.aim === 'lose' ? tx('; 500 less to lose weight') : c.aim === 'gain' ? tx('; 300 more to gain') : ''}.</p>
             <dl className="mt-5 grid grid-cols-2 gap-3">
               {([['Protein', `${r.protein_g} g`], ['Carbohydrates', `${r.carbs_g} g`], ['Fat', `${r.fat_g} g`], ['Water', `${fmt(r.water_ml / 1000, 1)} l`]] as const).map(([k, v]) => (
-                <div key={k} className="rounded-md bg-ground/10 p-3"><dt className="text-xs text-ground/70">{k}</dt><dd className="figure text-2xl">{v}</dd></div>
+                <div key={k} className="rounded-md bg-ground/10 p-3"><dt className="text-xs text-ground/70">{tx(k)}</dt><dd className="figure text-2xl">{v}</dd></div>
               ))}
             </dl>
             {error && <p role="alert" className="mt-3 text-sm text-volt">{error}</p>}
-            <button onClick={save} disabled={busy} className="btn btn-volt mt-5 w-full">{busy ? 'Saving…' : 'Use these as my goals'}</button>
+            <button onClick={save} disabled={busy} className="btn btn-volt mt-5 w-full">{busy ? 'Saving…' : tx('Use these as my goals')}</button>
           </>
         ) : (
-          <p className="mt-2 text-lg">Fill in sex, age, height and weight: your calories appear here right away.</p>
+          <p className="mt-2 text-lg">{tx('Fill in sex, age, height and weight: your calories appear here right away.')}</p>
         )}
-        <p className="mt-4 text-xs text-ground/60">An estimate with the Mifflin-St Jeor formula, not medical advice. With a medical condition, ask a doctor or dietitian.</p>
-        <Link href="/app/nutrition/goals" className="mt-3 inline-block text-sm text-ground/80 underline underline-offset-4">I know my numbers: enter them myself</Link>
+        <p className="mt-4 text-xs text-ground/60">{tx('An estimate with the Mifflin-St Jeor formula, not medical advice. With a medical condition, ask a doctor or dietitian.')}</p>
+        <Link href="/app/nutrition/goals" className="mt-3 inline-block text-sm text-ground/80 underline underline-offset-4">{tx('I know my numbers: enter them myself')}</Link>
       </aside>
     </div>
   );

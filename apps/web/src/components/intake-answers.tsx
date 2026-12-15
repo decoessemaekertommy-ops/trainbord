@@ -43,7 +43,7 @@ export function IntakeAnswers({ link, athleteId, name }: { link: string; athlete
       <h2 id="h-intake-a" className="text-[28px]">{tx('Intake answers')}</h2>
       <p className="mt-1 text-sm text-muted">
         {answered.length ? tr('{a} of {b} answered', { a: answered.length, b: d.qs.filter((q) => q.active).length }) : tr('{n} has not started the intake yet', { n: name })}
-        {d.left ? ` · ${tr(d.left === 1 ? '{n} needed question open' : '{n} needed questions open', { n: d.left })}` : answered.length ? tx(' · complete') : ''}
+        {d.left ? ` · ${tr(d.left === 1 ? tx('{n} needed question open') : tx('{n} needed questions open'), { n: d.left })}` : answered.length ? tx(' · complete') : ''}
         {' · '}<Link href="/app/intake-questions" className="underline underline-offset-4">{tx('Questions')}</Link>
       </p>
       {yes.length > 0 && <p className="mt-2 font-semibold text-danger">{tx('Health check: yes on')}{' '}{yes.length} {tx('question')}{yes.length === 1 ? '' : 's'}{tx('. Ask whether a doctor gave the OK.')}</p>}

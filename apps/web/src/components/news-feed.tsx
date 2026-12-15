@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
@@ -19,6 +20,7 @@ function ago(iso: string, now: number) {
 }
 
 export function NewsFeed() {
+  const tx = useT();
   const [cat, setCat] = useState('');
   const [lang, setLang] = useState('');
   const [list, setList] = useState<Item[] | null>(null);
@@ -61,18 +63,18 @@ export function NewsFeed() {
   const [lead, ...rest] = list ?? [];
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Topic">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={tx('Topic')}>
         {CATS.map(([v, l]) => (
           <button key={v} onClick={() => { setCat(v); setList(null); }} aria-pressed={cat === v}
             className="min-h-10 rounded-md border border-line bg-surface px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ground">{l}</button>
         ))}
-        <select aria-label="Language" value={lang} onChange={(e) => { setLang(e.target.value); setList(null); }} className="field ml-auto w-auto min-h-10 py-0 text-sm">
+        <select aria-label={tx('Language')} value={lang} onChange={(e) => { setLang(e.target.value); setList(null); }} className="field ml-auto w-auto min-h-10 py-0 text-sm">
           {LANGS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
       </div>
       {error && <p role="alert" className="mt-6 text-danger">{error}</p>}
-      {list === null ? <p className="mt-8 text-muted">Loading the news…</p>
-        : !list.length ? <p className="mt-8 rounded-lg border border-line bg-surface px-5 py-4 text-muted">No news in this topic yet. New articles come in every few hours.</p>
+      {list === null ? <p className="mt-8 text-muted">{tx('Loading the news…')}</p>
+        : !list.length ? <p className="mt-8 rounded-lg border border-line bg-surface px-5 py-4 text-muted">{tx('No news in this topic yet. New articles come in every few hours.')}</p>
         : (
           <>
             {/* the newest story gets the room */}
@@ -84,7 +86,7 @@ export function NewsFeed() {
                 : <div className="hidden bg-raised/10 md:block" aria-hidden="true" />}
               <div className="flex flex-col justify-end gap-3 p-6 md:p-8">
                 <p className="text-sm text-ground/70"><span className="rounded-sm bg-volt px-1.5 py-0.5 font-semibold text-volt-ink">{lead.news_sources?.name}</span> · {ago(lead.published_at, now)}</p>
-                <h2 className="text-[clamp(24px,2.6vw,34px)] group-hover:underline group-hover:underline-offset-4">{lead.title}</h2>
+                <h2 className="text-[clamp(24px,2.6vw,34px)] group-hover:underline group-hover:underline-offset-4">{tx(lead.title)}</h2>
                 {lead.summary && <p className="text-ground/80">{lead.summary}</p>}
               </div>
             </a>
@@ -97,16 +99,16 @@ export function NewsFeed() {
                       ? <img src={n.image_url} alt="" width={1600} height={900} decoding="async" loading="lazy" referrerPolicy="no-referrer" className="aspect-[16/9] w-full rounded-md bg-raised object-cover" />
                       : <div className="grid aspect-[16/9] w-full place-items-center rounded-md bg-raised text-sm font-semibold text-muted" aria-hidden="true">{n.news_sources?.name}</div>}
                     <p className="mt-3 text-sm text-muted">{n.news_sources?.name} · {ago(n.published_at, now)}</p>
-                    <h3 className="mt-1 text-lg leading-snug [font-stretch:100%] group-hover:underline group-hover:underline-offset-4">{n.title}</h3>
+                    <h3 className="mt-1 text-lg leading-snug [font-stretch:100%] group-hover:underline group-hover:underline-offset-4">{tx(n.title)}</h3>
                     {n.summary && <p className="mt-1.5 line-clamp-3 text-sm text-muted">{n.summary}</p>}
                   </a>
                 </li>
               ))}
             </ul>
-            {more && <button onClick={loadMore} disabled={busy} className="btn btn-quiet mt-10">{busy ? 'Loading…' : 'More news'}</button>}
+            {more && <button onClick={loadMore} disabled={busy} className="btn btn-quiet mt-10">{busy ? 'Loading…' : tx('More news')}</button>}
           </>
         )}
-      <p className="mt-10 text-sm text-muted">Headlines and short intros from the sites listed; each article opens on the site that wrote it. Updated every three hours.</p>
+      <p className="mt-10 text-sm text-muted">{tx('Headlines and short intros from the sites listed; each article opens on the site that wrote it. Updated every three hours.')}</p>
     </div>
   );
 }

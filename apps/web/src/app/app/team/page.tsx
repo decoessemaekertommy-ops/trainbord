@@ -129,7 +129,7 @@ export default function TeamPage() {
                   <span className="min-w-0">
                     <span className="block font-semibold">{m.name}{m.user_id === me ? tx(' (you)') : ''}</span>
                     <span className="block text-sm text-muted">
-                      {gone ? tx('Left the team') : [m.is_admin && tr('Admin'), m.is_coach && tr(m.clients === 1 ? 'Coach of {n} client' : 'Coach of {n} clients', { n: m.clients })].filter(Boolean).join(', ')}
+                      {gone ? tx('Left the team') : [m.is_admin && tr('Admin'), m.is_coach && tr(m.clients === 1 ? tx('Coach of {n} client') : tx('Coach of {n} clients'), { n: m.clients })].filter(Boolean).join(', ')}
                       {m.email ? `. ${m.email}` : ''}
                     </span>
                   </span>
@@ -185,7 +185,7 @@ export default function TeamPage() {
 
       <section className="mt-12" aria-labelledby="h-clients">
         <h2 id="h-clients" className="text-[28px]">{tx('Clients')}</h2>
-        <p className="mt-1 text-sm text-muted">{clients ? `${tr(clients.length === 1 ? '{n} client' : '{n} clients', { n: clients.length })}${free ? `, ${tr('{n} without coach', { n: free })}` : ''}.` : ''} {tx('A client can have more than one coach.')}</p>
+        <p className="mt-1 text-sm text-muted">{clients ? `${tr(clients.length === 1 ? tx('{n} client') : tx('{n} clients'), { n: clients.length })}${free ? `, ${tr('{n} without coach', { n: free })}` : ''}.` : ''} {tx('A client can have more than one coach.')}</p>
         <div className="mt-3 flex flex-wrap items-center gap-4">
           <label className="block w-full max-w-sm"><span className="sr-only">{tx('Search clients')}</span>
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search by name')} className="field" /></label>

@@ -1,9 +1,11 @@
 'use client';
+import { t as tr, useT } from '@/lib/i18n';
 import { useState } from 'react';
 import { fmt } from '@/lib/nutrition';
 
 /** Calories eaten as a ring around the remaining number. Over the goal, the ring turns red. */
 export function CalorieRing({ eaten, goal, incomplete }: { eaten: number; goal: number | null; incomplete: number }) {
+  const tx = useT();
   const r = 84, c = 2 * Math.PI * r;
   const share = goal ? Math.min(1, eaten / goal) : 0;
   const over = goal != null && eaten > goal;
@@ -20,15 +22,15 @@ export function CalorieRing({ eaten, goal, incomplete }: { eaten: number; goal: 
         {goal != null ? (
           <>
             <span className={`figure block text-[56px] ${over ? 'text-danger' : ''}`}>{fmt(Math.abs(goal - eaten))}</span>
-            <span className="text-sm text-muted">{over ? 'kcal over goal' : 'kcal left'}</span>
+            <span className="text-sm text-muted">{over ? tx('kcal over goal') : tx('kcal left')}</span>
           </>
         ) : (
           <>
             <span className="figure block text-[56px]">{fmt(eaten)}</span>
-            <span className="text-sm text-muted">kcal eaten</span>
+            <span className="text-sm text-muted">{tx('kcal eaten')}</span>
           </>
         )}
-        {incomplete > 0 && <span className="mt-1 block text-xs text-muted">{incomplete} without calories</span>}
+        {incomplete > 0 && <span className="mt-1 block text-xs text-muted">{incomplete} {tx('without calories')}</span>}
       </figcaption>
     </figure>
   );
@@ -39,13 +41,14 @@ export function Progress({ label, value, goal, unit, color = 'bg-ember', missing
   label: string; value: number; goal?: number | null; unit: string; color?: string; missing?: number; decimals?: number;
 }) {
   const pct = goal ? Math.min(100, (value / goal) * 100) : 0;
+  const tx = useT();
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="font-semibold">{label}</span>
+        <span className="font-semibold">{tx(label)}</span>
         <span className="tabular-nums text-muted">
           <span className="text-ink">{fmt(value, decimals)}</span>{goal ? ` / ${fmt(goal)}` : ''} {unit}
-          {missing > 0 && <span title={`${missing} item(s) have no value for ${label.toLowerCase()}`}> *</span>}
+          {missing > 0 && <span title={tx('{n} item(s) have no value for {l}', { n: missing, l: tx(label).toLowerCase() })}> *</span>}
         </span>
       </div>
       {goal ? (
@@ -72,7 +75,7 @@ export function Bars({ data, series, goal, unit, height = 220 }: {
     <div className="relative">
       {series.length > 1 && (
         <ul className="mb-3 flex flex-wrap gap-4 text-sm text-muted">
-          {series.map((s) => <li key={s.name} className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: s.color }} />{s.name}</li>)}
+          {series.map((s) => <li key={s.name} className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: s.color }} />{tr(s.name)}</li>)}
         </ul>
       )}
       <div className="relative" style={{ height }}>

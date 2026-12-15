@@ -1,8 +1,10 @@
 'use client';
+import { useT } from '@/lib/i18n';
 // A password field with an eye button to show or hide what you typed.
 import { useState } from 'react';
 
 export function PasswordInput({ className = 'field', ...input }: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const tx = useT();
   const [show, setShow] = useState(false);
   return (
     <span className="relative block" data-field-wrap>
@@ -10,9 +12,9 @@ export function PasswordInput({ className = 'field', ...input }: Omit<React.Inpu
       <button
         type="button"
         onClick={() => setShow((s) => !s)}
-        aria-label={show ? 'Hide password' : 'Show password'}
+        aria-label={show ? tx('Hide password') : tx('Show password')}
         aria-pressed={show}
-        title={show ? 'Hide password' : 'Show password'}
+        title={show ? tx('Hide password') : tx('Show password')}
         className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-md text-muted hover:text-ink focus-visible:text-ink"
       >
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
