@@ -1,4 +1,5 @@
 'use client';
+import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -29,10 +30,12 @@ import { OwnPlanDialog } from './own-plan-dialog';
 // dashed class block); booked classes show up here like any session.
 
 export default function Page() {
-  return <Suspense fallback={<p className="text-muted">Loading calendar…</p>}><Calendar /></Suspense>;
+  const tx = useT();
+  return <Suspense fallback={<p className="text-muted">{tx('Loading calendar…')}</p>}><Calendar /></Suspense>;
 }
 
 function Calendar() {
+  const tx = useT();
   const coach = useRole() === 'coach';
   const router = useRouter();
   const params = useSearchParams();
@@ -98,7 +101,7 @@ function Calendar() {
           .gte('starts_at', from.toISOString()).lt('starts_at', addDays(from, 7).toISOString()).order('starts_at'),
       ]);
       if (!live) return;
-      if (week.error) setError('The calendar could not be loaded. Reload the page to try again.');
+      if (week.error) setError(tr('The calendar could not be loaded. Reload the page to try again.'));
       const fresh = { s: (week.data as Session[] | null) ?? [], c: (cls.data as Cls[] | null) ?? [], t: (tom.data as Session[] | null) ?? [] };
       if (!week.error) writeCache(ck, fresh);
       setSessions(fresh.s); setClasses(fresh.c); setTomorrow(fresh.t);
@@ -198,9 +201,9 @@ function Calendar() {
   const todoChip = (t: Todo) => (
     <button key={t.pw.id} type="button" onClick={() => { if (!dragged.current) setPlanOwn({ at: `${t.day < today ? today : t.day}T18:00`, todo: t }); }}
       onPointerDown={(ev) => startDrag(ev, { t })} onContextMenu={(ev) => ev.preventDefault()}
-      aria-label={`Not planned yet: ${t.plan}, ${t.pw.title}. Choose when, or drag it onto an hour.`}
+      aria-label={`Not planned yet: ${t.plan}, ${tx(t.pw.title)}. Choose when, or drag it onto an hour.`}
       className={`block w-full cursor-grab select-none rounded-md border border-dashed border-line px-2 py-1 text-left text-xs [-webkit-touch-callout:none] hover:border-ember ${ghost?.key === `todo-${t.pw.id}` ? 'opacity-40' : ''} ${kindBorder[t.pw.kind]}`}>
-      <b className="block truncate">{t.pw.title}</b><span className="block truncate text-muted">Week {t.pw.week} · Plan it</span>
+      <b className="block truncate">{tx(t.pw.title)}</b><span className="block truncate text-muted">{tx('Week')}{' '}{t.pw.week} {tx('· Plan it')}</span>
     </button>
   );
 
@@ -211,7 +214,7 @@ function Calendar() {
   });
   const nPlan = evs.filter((e) => e.u.s.status === 'planned' && e.u.all.length).length, nDone = evs.filter((e) => e.u.s.status === 'completed').length;
   const last = days[6];
-  const range = `${mon.toLocaleDateString('en-GB', { day: 'numeric', month: mon.getMonth() === last.getMonth() ? undefined : 'short' })} – ${last.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  const range = `${mon.toLocaleDateString(dateLocale(), { day: 'numeric', month: mon.getMonth() === last.getMonth() ? undefined : 'short' })} – ${last.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' })}`;
   const go = (d: Date) => router.push(`/app/calendar?w=${isoDay(d)}`);
   const lastKey = isoDay(last);
   const inWeek = (k: string) => k >= monKey && k <= lastKey;
@@ -234,7 +237,7 @@ function Calendar() {
     for (const r of [dayScroller, dayScrollerWide]) if (r.current) r.current.scrollTop = top;
   }, [sel, dayMode, firstHour]);
   const busyOn = (key: string) => evs.some((e) => isoDay(new Date(e.st)) === key) || (!coach && todoOn(key).length > 0);
-  const longDay = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const longDay = (d: Date) => d.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
   const nextSlot = () => {
     const d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1);
     return isoDay(d) >= monKey && isoDay(d) <= isoDay(last) ? `${isoDay(d)}T${String(d.getHours()).padStart(2, '0')}:00` : `${monKey}T09:00`;
@@ -280,13 +283,13 @@ function Calendar() {
   // the day view: a strip with the 7 days of the week, the chosen day as a time grid
   const dayView = (ref: React.RefObject<HTMLDivElement | null>) => (
     <section aria-label={`Day: ${longDay(selDate)}`} className="mt-4">
-      <div role="tablist" aria-label="Days of this week" className="grid grid-cols-7 gap-1">
+      <div role="tablist" aria-label={tx('Days of this week')} className="grid grid-cols-7 gap-1">
         {days.map((d) => {
           const key = isoDay(d);
           return (
             <button key={key} role="tab" type="button" aria-selected={key === sel} onClick={() => setSelPick(key)}
               className={`flex flex-col items-center rounded-lg py-1.5 aria-selected:bg-ink aria-selected:text-surface ${key === today ? 'text-ember' : ''}`}>
-              <span className="text-xs opacity-70">{d.toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2)}</span>
+              <span className="text-xs opacity-70">{d.toLocaleDateString(dateLocale(), { weekday: 'short' }).slice(0, 2)}</span>
               <b className="figure text-lg leading-tight">{d.getDate()}</b>
               <span className={`mt-0.5 size-1.5 rounded-full ${busyOn(key) ? 'bg-current' : 'bg-transparent'}`} aria-hidden="true" />
             </button>
@@ -294,13 +297,13 @@ function Calendar() {
         })}
       </div>
       <div className="mt-3 flex items-center justify-between gap-2">
-        <button className="btn btn-quiet px-3" onClick={() => moveDay(-1)} aria-label="Previous day">‹</button>
+        <button className="btn btn-quiet px-3" onClick={() => moveDay(-1)} aria-label={tx('Previous day')}>‹</button>
         <h2 className="text-center text-xl">{longDay(selDate)}</h2>
-        <button className="btn btn-quiet px-3" onClick={() => moveDay(1)} aria-label="Next day">›</button>
+        <button className="btn btn-quiet px-3" onClick={() => moveDay(1)} aria-label={tx('Next day')}>›</button>
       </div>
       {!coach && todoOn(sel).length > 0 && (
         <div className="mt-3">
-          <p className="mb-1 text-xs text-muted">To plan this day</p>
+          <p className="mb-1 text-xs text-muted">{tx('To plan this day')}</p>
           <div className="grid gap-1.5 sm:grid-cols-2">{todoOn(sel).map(todoChip)}</div>
         </div>
       )}
@@ -339,17 +342,17 @@ function Calendar() {
   }
   async function planTodo(t: Todo, day: string, mins: number) {
     const at = new Date(`${day}T00:00`); at.setMinutes(mins);
-    if (at.getTime() < now) return toast('A workout cannot be planned in the past.', 'error');
+    if (at.getTime() < now) return toast(tx('A workout cannot be planned in the past.'), 'error');
     try { await planProgramWorkout(t.a, t.pw, at); } catch (e) { return toast(friendly(e, 'This workout could not be planned. Try again.'), 'error'); }
-    toast(`${t.pw.title} planned on ${longDay(at)} at ${hhmm(at.getTime())}.`);
+    toast(`${tx(t.pw.title)} planned on ${longDay(at)} at ${hhmm(at.getTime())}.`);
     reload();
   }
   async function moveTo(u: Unit, day: string, mins: number) {
     const at = new Date(`${day}T00:00`); at.setMinutes(mins);
-    if (at.getTime() < now) return toast('A session cannot be moved to the past.', 'error');
+    if (at.getTime() < now) return toast(tx('A session cannot be moved to the past.'), 'error');
     if (at.getTime() === new Date(u.s.scheduled_at).getTime()) return;
     const { error } = await supabase.from('workouts').update({ scheduled_at: at.toISOString() }).in('id', u.all.map((x) => x.id));
-    if (error) return toast('This session could not be moved. Open it to change the time.', 'error');
+    if (error) return toast(tx('This session could not be moved. Open it to change the time.'), 'error');
     toast(`Moved to ${longDay(at)} at ${hhmm(at.getTime())}.`);
     reload();
   }
@@ -394,69 +397,69 @@ function Calendar() {
       <button key={e.u.key} type="button" onClick={() => { if (!dragged.current) setOpen(e.u); }} style={style}
         onPointerDown={grid ? (ev) => startDrag(ev, { u: e.u }) : undefined}
         onContextMenu={grid && canDrag(e.u) ? (ev) => ev.preventDefault() : undefined}
-        aria-label={`${status(s.status)}: ${hhmm(e.st)} to ${hhmm(e.en)}, ${formatLabel(s.format)}, ${coach ? e.u.all.map((x) => fullName(x.athletes)).join(', ') + ', ' : ''}${s.title}`}
+        aria-label={`${status(s.status)}: ${hhmm(e.st)} to ${hhmm(e.en)}, ${formatLabel(s.format)}, ${coach ? e.u.all.map((x) => fullName(x.athletes)).join(', ') + ', ' : ''}${tx(s.title)}`}
         className={`${grid ? 'absolute z-10 overflow-hidden' : 'block w-full'} rounded-md border-l-[3px] px-2 py-1 text-left text-xs transition-[filter] hover:brightness-125 ${kindBorder[s.kind]} ${s.status === 'completed' ? 'opacity-60' : ''} ${ghost?.key === e.u.key ? 'opacity-40' : ''} ${grid && canDrag(e.u) ? 'cursor-grab select-none [-webkit-touch-callout:none]' : ''} ${openClass(e.u) ? 'border border-dashed bg-surface' : 'bg-raised'}`}>
         <b className="block truncate text-[13px]">{label}</b>
-        <span className="block truncate text-muted">{hhmm(e.st)}{grid ? '' : ` – ${hhmm(e.en)}`} · {s.title}</span>
+        <span className="block truncate text-muted">{hhmm(e.st)}{grid ? '' : ` – ${hhmm(e.en)}`} · {tx(s.title)}</span>
       </button>
     );
   };
 
   return (
     <>
-      <title>Calendar · Trainbord</title>
+      <title>{tx('Calendar · Trainbord')}</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[clamp(40px,5vw,56px)]">{coach ? 'Calendar' : 'My calendar'}</h1>
-          <p className="mt-1 text-muted">{range} · {nPlan} planned{nDone ? ` · ${nDone} done` : ''}</p>
+          <h1 className="text-[clamp(40px,5vw,56px)]">{coach ? tx('Calendar') : tx('My calendar')}</h1>
+          <p className="mt-1 text-muted">{range} · {nPlan} {tx('planned')}{nDone ? ` · ${nDone} done` : ''}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button className="btn btn-quiet px-3" onClick={() => go(addDays(mon, -7))} aria-label="Previous week">←</button>
-          <button className="btn btn-quiet" onClick={() => router.push('/app/calendar')}>Today</button>
-          <button className="btn btn-quiet px-3" onClick={() => go(addDays(mon, 7))} aria-label="Next week">→</button>
-          <label><span className="sr-only">Go to date</span>
+          <button className="btn btn-quiet px-3" onClick={() => go(addDays(mon, -7))} aria-label={tx('Previous week')}>←</button>
+          <button className="btn btn-quiet" onClick={() => router.push('/app/calendar')}>{tx('Today')}</button>
+          <button className="btn btn-quiet px-3" onClick={() => go(addDays(mon, 7))} aria-label={tx('Next week')}>→</button>
+          <label><span className="sr-only">{tx('Go to date')}</span>
             <input type="date" value={monKey} onChange={(e) => e.target.value && go(new Date(`${e.target.value}T12:00`))} className="field w-auto" />
           </label>
-          <button className={`btn ${coach ? 'btn-quiet' : 'btn-primary'}`} onClick={() => { setFocusClass(''); setShowClasses(true); }}>Classes</button>
-          {coach && <button className="btn btn-quiet" onClick={() => setClassAt(new Date(`${nextSlot()}`))}>New class</button>}
-          {coach && <button className="btn btn-primary" onClick={() => setPlanAt(nextSlot())}>Plan session</button>}
+          <button className={`btn ${coach ? 'btn-quiet' : 'btn-primary'}`} onClick={() => { setFocusClass(''); setShowClasses(true); }}>{tx('Classes')}</button>
+          {coach && <button className="btn btn-quiet" onClick={() => setClassAt(new Date(`${nextSlot()}`))}>{tx('New class')}</button>}
+          {coach && <button className="btn btn-primary" onClick={() => setPlanAt(nextSlot())}>{tx('Plan session')}</button>}
         </div>
       </div>
       {coach && (
         <label className="mt-3 inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm text-muted">
           <input type="checkbox" checked={showOwn} onChange={(e) => setShowOwn(e.target.checked)} className="size-4 accent-[var(--ember)]" />
-          Also show the training athletes plan themselves (programs, home workouts)
+          {tx('Also show the training athletes plan themselves (programs, home workouts)')}
         </label>
       )}
       <div className="md:hidden">{dayView(dayScroller)}</div>
-      <p className="mt-2 text-xs text-muted md:hidden">{coach ? 'Hold a planned session, then slide it to another hour.' : 'Hold a workout (also one to plan), then slide it to an hour.'}</p>
+      <p className="mt-2 text-xs text-muted md:hidden">{coach ? tx('Hold a planned session, then slide it to another hour.') : tx('Hold a workout (also one to plan), then slide it to an hour.')}</p>
 
       {!coach && mine && mine.assigns.length > 0 && (
         <section className="mt-6 rounded-lg border border-line bg-surface p-5" aria-labelledby="h-prog">
-          <h2 id="h-prog" className="text-2xl">My programs</h2>
-          <p className="mt-1 text-sm text-muted">Your program is in your calendar. Dashed blocks are not planned yet: choose a day and time that suit you.</p>
+          <h2 id="h-prog" className="text-2xl">{tx('My programs')}</h2>
+          <p className="mt-1 text-sm text-muted">{tx('Your program is in your calendar. Dashed blocks are not planned yet: choose a day and time that suit you.')}</p>
           <ul className="mt-3 space-y-3">
             {mine.assigns.map((a) => {
               const p = progressOf(a), late = behind.filter((t) => t.a.id === a.id);
               return (
                 <li key={a.id}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Link href={`/app/program?a=${a.id}`} className="font-semibold underline-offset-4 hover:underline">{a.plans?.title ?? 'Program'}</Link>
-                    <span className="text-sm text-muted">{p.done} of {p.total} done{p.planned ? ` · ${p.planned} planned` : ''}{p.skipped ? ` · ${p.skipped} skipped` : ''} · {p.total - p.done - p.planned - p.skipped} still to plan</span>
+                    <Link href={`/app/program?a=${a.id}`} className="font-semibold underline-offset-4 hover:underline">{a.plans?.title ?? tx('Program')}</Link>
+                    <span className="text-sm text-muted">{p.done} {tx('of')}{' '}{p.total} {tx('done')}{p.planned ? ` · ${p.planned} planned` : ''}{p.skipped ? ` · ${p.skipped} skipped` : ''} · {p.total - p.done - p.planned - p.skipped} {tx('still to plan')}</span>
                   </div>
                   <div className="mt-1.5 h-1.5 rounded-full bg-raised" aria-hidden="true"><div className="h-full rounded-full bg-turf" style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} /></div>
                   {late.length > 0 && (
                     <div className="mt-2">
-                      <p className="text-sm">From earlier weeks, not planned yet:</p>
+                      <p className="text-sm">{tx('From earlier weeks, not planned yet:')}</p>
                       <div className="mt-1 flex flex-wrap gap-2">
                         {late.slice(0, 6).map((t) => (
                           <button key={t.pw.id} onClick={() => { if (!dragged.current) setPlanOwn({ at: `${today}T18:00`, todo: t }); }}
                             onPointerDown={(ev) => startDrag(ev, { t })} onContextMenu={(ev) => ev.preventDefault()}
                             className="btn btn-quiet min-h-9 cursor-grab select-none px-3 text-sm [-webkit-touch-callout:none]">
-                            Week {t.pw.week} · {t.pw.title}
+                            {tx('Week')}{' '}{t.pw.week} · {tx(t.pw.title)}
                           </button>
                         ))}
-                        {late.length > 6 && <span className="self-center text-sm text-muted">+{late.length - 6} more</span>}
+                        {late.length > 6 && <span className="self-center text-sm text-muted">+{late.length - 6} {tx('more')}</span>}
                       </div>
                       {late.length >= 2 && (
                         <CatchUp missed={late.map((t) => ({ a: t.a, w: t.pw, program: t.plan }))}
@@ -475,20 +478,20 @@ function Calendar() {
 
       {coach && tomorrow.length > 0 && (
         <section className="mt-6 rounded-lg border border-line bg-surface p-5">
-          <h2 className="text-2xl">Reminders for tomorrow</h2>
-          <p className="mt-1 text-sm text-muted">The message is ready; you only press send.</p>
+          <h2 className="text-2xl">{tx('Reminders for tomorrow')}</h2>
+          <p className="mt-1 text-sm text-muted">{tx('The message is ready; you only press send.')}</p>
           <ul className="mt-3 divide-y divide-line">
             {tomorrow.map((s) => {
               const a = s.athletes, when = new Date(s.scheduled_at);
-              const text = `Hi ${a?.first_name ?? ''}, a quick reminder: tomorrow (${when.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}) at ${hhmm(when)} we train together${s.title ? ` (${s.title})` : ''}. See you then!`;
+              const text = `Hi ${a?.first_name ?? ''}, a quick reminder: tomorrow (${when.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}) at ${hhmm(when)} we train together${s.title ? ` (${tx(s.title)})` : ''}. See you then!`;
               const wa = a?.phone ? waNumber(a.phone) : '';
               return (
                 <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <span><b>{hhmm(when)} · {fullName(a)}</b> <span className="text-sm text-muted">{formatLabel(s.format)} · {s.title}</span></span>
+                  <span><b>{hhmm(when)} · {fullName(a)}</b> <span className="text-sm text-muted">{formatLabel(s.format)} · {tx(s.title)}</span></span>
                   <span className="flex gap-2">
-                    {wa && <a className="btn btn-quiet min-h-9 px-3 text-sm" target="_blank" rel="noopener" href={`https://wa.me/${wa}?text=${encodeURIComponent(text)}`}>WhatsApp</a>}
-                    {a?.email && <a className="btn btn-quiet min-h-9 px-3 text-sm" href={`mailto:${a.email}?subject=${encodeURIComponent(`Reminder: training tomorrow at ${hhmm(when)}`)}&body=${encodeURIComponent(text)}`}>E-mail</a>}
-                    {!wa && !a?.email && <span className="text-sm text-muted">No phone or e-mail saved</span>}
+                    {wa && <a className="btn btn-quiet min-h-9 px-3 text-sm" target="_blank" rel="noopener" href={`https://wa.me/${wa}?text=${encodeURIComponent(text)}`}>{tx('WhatsApp')}</a>}
+                    {a?.email && <a className="btn btn-quiet min-h-9 px-3 text-sm" href={`mailto:${a.email}?subject=${encodeURIComponent(`Reminder: training tomorrow at ${hhmm(when)}`)}&body=${encodeURIComponent(text)}`}>{tx('E-mail')}</a>}
+                    {!wa && !a?.email && <span className="text-sm text-muted">{tx('No phone or e-mail saved')}</span>}
                   </span>
                 </li>
               );
@@ -498,14 +501,14 @@ function Calendar() {
       )}
 
       <p className="mt-6 text-sm text-muted max-md:hidden">
-        {coach ? 'Click an empty hour to plan a session or publish a class there. Click a session or class to see it, or drag a session to another day or hour (on a phone: hold it, then move). Dashed blocks are classes nobody booked yet; Classes shows all of them with who booked.'
-          : 'Click an empty hour to plan a program workout there, or drag a workout from "To plan" onto an hour. Drag your own workouts to another day or hour (on a phone: hold one, then move). Your coach plans PT and duo sessions; book a class with Classes or by tapping a dashed block.'}
+        {coach ? tx('Click an empty hour to plan a session or publish a class there. Click a session or class to see it, or drag a session to another day or hour (on a phone: hold it, then move). Dashed blocks are classes nobody booked yet; Classes shows all of them with who booked.')
+          : tx('Click an empty hour to plan a program workout there, or drag a workout from "To plan" onto an hour. Drag your own workouts to another day or hour (on a phone: hold one, then move). Your coach plans PT and duo sessions; book a class with Classes or by tapping a dashed block.')}
       </p>
 
       {/* day view (tablet and desktop, after clicking a date) */}
       {dayMode && (
         <div className="max-md:hidden">
-          <button className="btn btn-quiet mt-3" onClick={() => setDayMode(false)}>← Back to week</button>
+          <button className="btn btn-quiet mt-3" onClick={() => setDayMode(false)}>{tx('← Back to week')}</button>
           {dayView(dayScrollerWide)}
         </div>
       )}
@@ -517,12 +520,12 @@ function Calendar() {
           {days.map((d) => (
             <button key={isoDay(d)} type="button" onClick={() => { setSelPick(isoDay(d)); setDayMode(true); }} aria-label={`Show ${longDay(d)}`}
               className={`sticky top-0 z-20 flex h-11 items-center justify-center gap-1 border-b border-l border-line bg-ground text-center hover:bg-raised ${isoDay(d) === today ? 'text-ember' : ''}`}>
-              <span className="text-xs text-muted">{d.toLocaleDateString('en-GB', { weekday: 'short' })}</span> <b className="figure text-xl">{d.getDate()}</b>
+              <span className="text-xs text-muted">{d.toLocaleDateString(dateLocale(), { weekday: 'short' })}</span> <b className="figure text-xl">{d.getDate()}</b>
             </button>
           ))}
           {!coach && todos.some((t) => t.day >= monKey && t.day <= isoDay(last)) && (
             <>
-              <div className="sticky top-11 z-20 border-b border-line bg-ground py-2 pr-2 text-right text-xs text-muted">To plan</div>
+              <div className="sticky top-11 z-20 border-b border-line bg-ground py-2 pr-2 text-right text-xs text-muted">{tx('To plan')}</div>
               {days.map((d) => <div key={isoDay(d)} className="sticky top-11 z-20 space-y-1 border-b border-l border-line bg-ground p-1">{todoOn(isoDay(d)).map(todoChip)}</div>)}
             </>
           )}
@@ -535,7 +538,7 @@ function Calendar() {
         onClass={() => { setClassAt(new Date(planAt)); setPlanAt(null); }} />}
       {open && <SessionDialog u={open} coach={coach} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); reload(); }}
         onManage={(id) => { setOpen(null); setFocusClass(id); setShowClasses(true); }} />}
-      {showClasses && <Modal title="Classes" onClose={() => { setShowClasses(false); setFocusClass(''); reload(); }}><ClassesView embedded focus={focusClass} onChange={reload} /></Modal>}
+      {showClasses && <Modal title={tx('Classes')} onClose={() => { setShowClasses(false); setFocusClass(''); reload(); }}><ClassesView embedded focus={focusClass} onChange={reload} /></Modal>}
       {classAt && <ClassForm c={null} at={classAt} onClose={() => setClassAt(null)} onDone={() => { setClassAt(null); reload(); }} />}
       {planOwn && <OwnPlanDialog at={planOwn.at} todo={planOwn.todo} todos={todos} onClose={() => setPlanOwn(null)} onDone={() => { setPlanOwn(null); reload(); }} />}
     </>

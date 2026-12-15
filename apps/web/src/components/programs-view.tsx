@@ -1,4 +1,5 @@
 'use client';
+import { t as tr, useT } from '@/lib/i18n';
 import { GOAL_PHOTO, Photo } from '@/components/photo';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -23,6 +24,7 @@ export const words = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\
 
 /** The coach's programs: create one, find one. `embedded`: inside the Library (no page title). */
 export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
+  const tx = useT();
   const router = useRouter();
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [me, setMe] = useState('');
@@ -37,7 +39,7 @@ export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
     if (per && (per === 5 ? p.sessions_per_week < 5 : p.sessions_per_week !== per)) return false;
     if (goal && p.goal !== goal) return false;
     if (level && p.level !== level) return false;
-    const hay = words(`${p.title} ${p.description} ${goalLabel(p.goal)}`);
+    const hay = words(`${tr(p.title)} ${p.description} ${goalLabel(p.goal)}`);
     return words(q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
   }).sort(byLevel), [plans, q, per, goal, level]);
 
@@ -50,47 +52,47 @@ export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
         .select('id, title, description, kind, goal, level, sessions_per_week, duration_weeks, owner_id, company_id, plan_workouts(count), plan_assignments(status)')
         .or(co ? `owner_id.eq.${me},company_id.eq.${co}` : `owner_id.eq.${me}`).is('archived_at', null).order('updated_at', { ascending: false });
       setMe(me);
-      if (error) setError('Your programs could not be loaded. Reload the page to try again.');
+      if (error) setError(tr('Your programs could not be loaded. Reload the page to try again.'));
       setPlans((data as Plan[] | null) ?? []);
     })();
   }, [current]);
 
   async function create(form: FormData) {
     const title = String(form.get('title') ?? '').trim();
-    if (!title) return setError('Give the program a name.');
+    if (!title) return setError(tx('Give the program a name.'));
     const weeks = Number(form.get('weeks')) || null;
     setPending(true);
     const { data, error } = await supabase.from('plans')
       .insert({ title, kind: form.get('kind') as Kind, duration_weeks: weeks }).select('id').single();
     setPending(false);
-    if (error || !data) return setError('The program could not be created. Try again.');
+    if (error || !data) return setError(tx('The program could not be created. Try again.'));
     router.push(`/app/programs/edit?id=${data.id}`);
   }
 
   return (
     <>
-      {!embedded && <title>Programs · Trainbord</title>}
-      {!embedded && <h1 className="text-[clamp(40px,5vw,56px)]">Programs</h1>}
-      <p className={`${embedded ? '' : 'mt-2 '}max-w-[60ch] text-muted`}>Build a program once, by week and day, and assign it to as many athletes as you like.</p>
+      {!embedded && <title>{tx('Programs · Trainbord')}</title>}
+      {!embedded && <h1 className="text-[clamp(40px,5vw,56px)]">{tx('Programs')}</h1>}
+      <p className={`${embedded ? '' : 'mt-2 '}max-w-[60ch] text-muted`}>{tx('Build a program once, by week and day, and assign it to as many athletes as you like.')}</p>
 
       <form action={create} className="mt-8 grid gap-3 rounded-lg border border-line bg-surface p-5 sm:grid-cols-[2fr_1fr_110px_auto] sm:items-end">
-        <label><span className="mb-1.5 block text-sm">Program name</span><input name="title" required maxLength={120} placeholder="e.g. Half marathon + strength, 12 weeks" className="field" /></label>
-        <label><span className="mb-1.5 block text-sm">Type</span>
-          <select name="kind" className="field">{kinds.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}</select>
+        <label><span className="mb-1.5 block text-sm">{tx('Program name')}</span><input name="title" required maxLength={120} placeholder={tx('e.g. Half marathon + strength, 12 weeks')} className="field" /></label>
+        <label><span className="mb-1.5 block text-sm">{tx('Type')}</span>
+          <select name="kind" className="field">{kinds.map((k) => <option key={k.v} value={k.v}>{tx(k.l)}</option>)}</select>
         </label>
-        <label><span className="mb-1.5 block text-sm">Weeks</span><input name="weeks" type="number" min={1} max={104} defaultValue={8} className="field" /></label>
-        <SubmitButton className="btn btn-primary" busy={pending}>{pending ? 'Creating…' : 'Create program'}</SubmitButton>
+        <label><span className="mb-1.5 block text-sm">{tx('Weeks')}</span><input name="weeks" type="number" min={1} max={104} defaultValue={8} className="field" /></label>
+        <SubmitButton className="btn btn-primary" busy={pending}>{pending ? 'Creating…' : tx('Create program')}</SubmitButton>
       </form>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
 
-      {!plans ? <p className="mt-8 text-muted">Loading programs…</p> : !plans.length ? (
-        <p className="mt-8 text-muted">No programs yet. Create your first one above.</p>
+      {!plans ? <p className="mt-8 text-muted">{tx('Loading programs…')}</p> : !plans.length ? (
+        <p className="mt-8 text-muted">{tx('No programs yet. Create your first one above.')}</p>
       ) : (
         <>
         <div className="mt-10 space-y-3">
           <label className="block max-w-md">
-            <span className="sr-only">Search programs</span>
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search programs, e.g. marathon, thuis, kracht" className="field" />
+            <span className="sr-only">{tx('Search programs')}</span>
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search programs, e.g. marathon, thuis, kracht')} className="field" />
           </label>
           <Chips label="Sessions per week" value={per} set={setPer} options={[[0, 'Any'], ...PER_WEEK]} />
           <Chips label="Goal" value={goal} set={setGoal} options={[['', 'Any'], ...GOALS]} />
@@ -101,8 +103,8 @@ export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
             <Photo name={GOAL_PHOTO[goal].name} alt={GOAL_PHOTO[goal].alt} position={GOAL_PHOTO[goal].position} sizes="(min-width: 1024px) 900px, 100vw" />
           </div>
         )}
-        <p className="mt-4 text-sm text-muted" aria-live="polite">{shown.length} of {plans.length} programs</p>
-        {!shown.length && <p className="mt-4">No program matches. <button className="underline underline-offset-4" onClick={() => { setQ(''); setPer(0); setGoal(''); }}>Clear the filters</button></p>}
+        <p className="mt-4 text-sm text-muted" aria-live="polite">{shown.length} {tx('of')}{' '}{plans.length} {tx('programs')}</p>
+        {!shown.length && <p className="mt-4">{tx('No program matches.')}{' '}<button className="underline underline-offset-4" onClick={() => { setQ(''); setPer(0); setGoal(''); }}>{tx('Clear the filters')}</button></p>}
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {shown.map((p) => {
             const active = p.plan_assignments.filter((a) => a.status === 'active').length;
@@ -112,9 +114,9 @@ export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
                 <Link href={`/app/programs/edit?id=${p.id}`} className="flex gap-4 rounded-lg border border-line bg-surface p-5 transition-colors hover:border-muted">
                   <span className={`w-1 shrink-0 rounded-full ${kindBar[p.kind]}`} aria-hidden="true" />
                   <span className="min-w-0">
-                    <span className="block truncate text-lg font-semibold">{p.title}</span>
+                    <span className="block truncate text-lg font-semibold">{tx(p.title)}</span>
                     <span className="mt-1 block text-sm text-muted">
-                      {[me && p.owner_id !== me ? 'From a colleague' : p.company_id ? 'Shared with your team' : '', goalLabel(p.goal), levelLabel(p.level), p.sessions_per_week > 0 && `${p.sessions_per_week}× per week`, p.duration_weeks && `${p.duration_weeks} weeks`, !p.sessions_per_week && `${n} ${n === 1 ? 'workout' : 'workouts'}`, `${active} ${active === 1 ? 'athlete' : 'athletes'}`].filter(Boolean).join(' · ')}
+                      {[me && p.owner_id !== me ? tx('From a colleague') : p.company_id ? tx('Shared with your team') : '', goalLabel(p.goal), levelLabel(p.level), p.sessions_per_week > 0 && `${p.sessions_per_week}× per week`, p.duration_weeks && `${p.duration_weeks} weeks`, !p.sessions_per_week && `${n} ${n === 1 ? 'workout' : 'workouts'}`, `${active} ${active === 1 ? 'athlete' : 'athletes'}`].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                 </Link>

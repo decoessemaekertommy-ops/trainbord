@@ -15,7 +15,7 @@ import { ClientCoaches } from '@/components/client-coaches';
 import { type Kind, kindBar } from '@/lib/data';
 import { SPORT_COLUMNS, type SportProfile, daysLabel, equipmentLabel, levelLabel, sportsLabel } from '@/lib/sport';
 import { supabase } from '@/lib/supabase';
-import { useT } from '@/lib/i18n';
+import { t as tr, useT, dateLocale } from '@/lib/i18n';
 
 // One athlete through the coach's eyes: who they are, what they train for, where they are in their
 // program, what is planned and done, their records and their latest check-in.
@@ -30,10 +30,12 @@ type Rec = { exercise_name: string; metric: string; value: number; achieved_at: 
 type Data = { now: number; link: Link_; upcoming: Session[]; recent: Session[]; assigns: Assign[]; pws: PW[]; links: { plan_workout_id: string | null; status: string }[]; checkin: CheckIn | null; records: Rec[]; screening: Screening };
 
 export default function Page() {
-  return <Suspense fallback={<p className="text-muted">Loading athlete…</p>}><AthleteView /></Suspense>;
+  const tx = useT();
+  return <Suspense fallback={<p className="text-muted">{tx('Loading athlete…')}</p>}><AthleteView /></Suspense>;
 }
 
 function AthleteView() {
+  const tx = useT();
   const id = useSearchParams().get('id') ?? '';
   const [d, setD] = useState<Data | null>(null);
   const [error, setError] = useState('');
@@ -55,7 +57,7 @@ function AthleteView() {
         .select(`id, status, started_on, goals, athletes(id, user_id, first_name, last_name, email, phone, birth_date, height_cm, ${SPORT_COLUMNS})`)
         .eq('id', id).maybeSingle();
       if (!live) return;
-      if (error || !link?.athletes) return setError('This athlete could not be found.');
+      if (error || !link?.athletes) return setError(tr('This athlete could not be found.'));
       const a = (link as unknown as Link_).athletes.id;
       const now = new Date().toISOString();
       const [up, rec, as, ci, pr, ln, hs] = await Promise.all([
@@ -76,8 +78,8 @@ function AthleteView() {
     return () => { live = false; };
   }, [id, v]);
 
-  if (error) return <p role="alert" className="text-danger">{error} <Link href="/app/athletes" className="underline">Back to athletes</Link></p>;
-  if (!d) return <p className="text-muted">Loading athlete…</p>;
+  if (error) return <p role="alert" className="text-danger">{error} <Link href="/app/athletes" className="underline">{tx('Back to athletes')}</Link></p>;
+  if (!d) return <p className="text-muted">{tx('Loading athlete…')}</p>;
   const a = d.link.athletes;
   const name = `${a.first_name} ${a.last_name}`.trim();
   const age = a.birth_date ? Math.floor((d.now - Date.parse(a.birth_date)) / (365.25 * 864e5)) : null;
@@ -86,20 +88,20 @@ function AthleteView() {
   return (
     <>
       <title>{`${name} · Trainbord`}</title>
-      <Link href="/app/athletes" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← Athletes</Link>
+      <Link href="/app/athletes" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Athletes')}</Link>
       <header className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[clamp(40px,5vw,56px)]">{name}</h1>
           <p className="mt-1 text-muted">
-            {[a.sport && sportsLabel(a), a.level && levelLabel(a.level), age != null && `${age} years`, a.height_cm && `${a.height_cm} cm`].filter(Boolean).join(' · ') || 'No sport profile yet'}
+            {[a.sport && sportsLabel(a), a.level && levelLabel(a.level), age != null && `${age} years`, a.height_cm && `${a.height_cm} cm`].filter(Boolean).join(' · ') || tx('No sport profile yet')}
           </p>
-          <p className="mt-1 text-sm text-muted">{[a.email, a.phone].filter(Boolean).join(' · ')}{a.user_id ? '' : ' · not connected yet'}</p>
+          <p className="mt-1 text-sm text-muted">{[a.email, a.phone].filter(Boolean).join(' · ')}{a.user_id ? '' : tx(' · not connected yet')}</p>
           <ClientCoaches link={d.link.id} athleteId={a.id} />
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/app/calendar" className="btn btn-primary">Plan a session</Link>
-          <Link href={`/app/progress?c=${d.link.id}`} className="btn btn-quiet">Progress</Link>
-          {a.user_id && <Link href={`/app/messages?c=${d.link.id}`} className="btn btn-quiet">Message</Link>}
+          <Link href="/app/calendar" className="btn btn-primary">{tx('Plan a session')}</Link>
+          <Link href={`/app/progress?c=${d.link.id}`} className="btn btn-quiet">{tx('Progress')}</Link>
+          {a.user_id && <Link href={`/app/messages?c=${d.link.id}`} className="btn btn-quiet">{tx('Message')}</Link>}
         </div>
       </header>
 
@@ -114,9 +116,9 @@ function AthleteView() {
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0 space-y-10">
           <section aria-labelledby="h-prog">
-            <h2 id="h-prog" className="text-[28px]">Program</h2>
+            <h2 id="h-prog" className="text-[28px]">{tx('Program')}</h2>
             {msg && <p role="status" className="mt-2 text-sm text-turf">{msg}</p>}
-            {!d.assigns.length ? <p className="mt-3 text-muted">No program assigned. Assign one from Programs.</p> : d.assigns.map((as) => {
+            {!d.assigns.length ? <p className="mt-3 text-muted">{tx('No program assigned. Assign one from Programs.')}</p> : d.assigns.map((as) => {
               const pr = programProgress(d.pws.filter((w) => w.plan_id === as.plan_id), d.links);
               const wk = programWeek(as.start_date, today, as.plans?.duration_weeks ?? null);
               const pct = pr.total ? Math.round((pr.done / pr.total) * 100) : 0;
@@ -124,11 +126,11 @@ function AthleteView() {
                 <article key={as.id} className="mt-4 rounded-lg border border-line bg-surface p-5">
                   <p className="text-xl font-semibold">{as.plans?.title}</p>
                   <p className="mt-1 text-sm text-muted">
-                    {wk === 0 ? `Starts ${fmt(as.start_date)}` : `Week ${Math.min(wk, as.plans?.duration_weeks ?? wk)}${as.plans?.duration_weeks ? ` of ${as.plans.duration_weeks}` : ''}`} · {pr.done} of {pr.total} done{pr.planned ? `, ${pr.planned} planned` : ''}
+                    {wk === 0 ? `Starts ${fmt(as.start_date)}` : `Week ${Math.min(wk, as.plans?.duration_weeks ?? wk)}${as.plans?.duration_weeks ? ` of ${as.plans.duration_weeks}` : ''}`} · {pr.done} {tx('of')}{' '}{pr.total} {tx('done')}{pr.planned ? `, ${pr.planned} planned` : ''}
                   </p>
                   <div className="mt-3 h-1.5 rounded-full bg-raised" aria-hidden="true"><div className="h-full rounded-full bg-turf" style={{ width: `${pct}%` }} /></div>
-                  <p className="mt-3 text-sm">{pr.next ? <>Next: <span className="font-semibold">{workoutLabel(pr.next)}</span></> : 'All workouts are done or planned.'}</p>
-                  {as.next_adjust?.lighter && <p className="mt-2 text-sm text-muted">The next workout {a.first_name} plans will be lighter.</p>}
+                  <p className="mt-3 text-sm">{pr.next ? <>{tx('Next:')}{' '}<span className="font-semibold">{workoutLabel(pr.next)}</span></> : tx('All workouts are done or planned.')}</p>
+                  {as.next_adjust?.lighter && <p className="mt-2 text-sm text-muted">{tx('The next workout')}{' '}{a.first_name} {tx('plans will be lighter.')}</p>}
                   <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-3">
                     <ShiftProgram assignmentId={as.id} startDate={as.start_date} onDone={() => setV((x) => x + 1)} />
                     <LightenNext athleteId={a.id} name={a.first_name} className="text-sm underline underline-offset-4" onDone={(m) => { setMsg(m); setV((x) => x + 1); }} />
@@ -138,18 +140,18 @@ function AthleteView() {
             })}
           </section>
 
-          <Sessions title="Coming up" empty="Nothing planned." list={d.upcoming} />
-          <Sessions title="Recently" empty="No finished sessions yet." list={d.recent} />
+          <Sessions title={tx('Coming up')} empty="Nothing planned." list={d.upcoming} />
+          <Sessions title={tx('Recently')} empty="No finished sessions yet." list={d.recent} />
           </div>
           <div className="min-w-0 space-y-10">
           <section aria-labelledby="h-passes">
-            <h2 id="h-passes" className="text-[28px]">Session passes</h2>
+            <h2 id="h-passes" className="text-[28px]">{tx('Session passes')}</h2>
             <div className="mt-4"><CoachPasses athleteId={a.id} name={a.first_name} /></div>
           </section>
 
           <section aria-labelledby="h-sug">
-            <h2 id="h-sug" className="text-[28px]">Programs that fit</h2>
-            <p className="mt-1 mb-4 text-sm text-muted">From the catalogue, by sport, goal, level and training days.</p>
+            <h2 id="h-sug" className="text-[28px]">{tx('Programs that fit')}</h2>
+            <p className="mt-1 mb-4 text-sm text-muted">{tx('From the catalogue, by sport, goal, level and training days.')}</p>
             <ProgramSuggestions profile={a} coach />
           </section>
           </div>
@@ -160,20 +162,20 @@ function AthleteView() {
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0 space-y-10">
           <section aria-labelledby="h-rec">
-            <h2 id="h-rec" className="text-[28px]">Strength records</h2>
-            {!d.records.length ? <p className="mt-3 text-muted">Records appear once sets are logged.</p> : (
+            <h2 id="h-rec" className="text-[28px]">{tx('Strength records')}</h2>
+            {!d.records.length ? <p className="mt-3 text-muted">{tx('Records appear once sets are logged.')}</p> : (
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {d.records.map((r) => (
                   <li key={r.exercise_name} className="rounded-lg border border-line bg-surface p-4">
-                    <p className="figure text-3xl">{String(r.value).replace('.', ',')} kg</p>
+                    <p className="figure text-3xl">{String(r.value).replace('.', ',')} {tx('kg')}</p>
                     <p className="mt-1 font-semibold">{r.exercise_name}</p>
-                    <p className="text-sm text-muted">Estimated 1RM · {fmt(r.achieved_at)}</p>
+                    <p className="text-sm text-muted">{tx('Estimated 1RM ·')}{' '}{fmt(r.achieved_at)}</p>
                   </li>
                 ))}
               </ul>
             )}
           </section>
-          <Link href={`/app/progress?c=${d.link.id}`} className="btn btn-quiet">Open the full progress page</Link>
+          <Link href={`/app/progress?c=${d.link.id}`} className="btn btn-quiet">{tx('Open the full progress page')}</Link>
           </div>
           <div className="min-w-0 space-y-10">
           <Assessments link={id} athleteId={a.id} name={a.first_name} />
@@ -183,17 +185,17 @@ function AthleteView() {
 
       <div role="tabpanel" id="p-checkins" aria-labelledby="t-checkins" hidden={tab !== 'checkins'} className="mt-8 max-w-2xl">
           <section aria-labelledby="h-ci">
-            <h2 id="h-ci" className="text-[28px]">Latest check-in</h2>
-            {!d.checkin?.submitted_at ? <p className="mt-3 text-muted">No check-in submitted yet.</p> : (
+            <h2 id="h-ci" className="text-[28px]">{tx('Latest check-in')}</h2>
+            {!d.checkin?.submitted_at ? <p className="mt-3 text-muted">{tx('No check-in submitted yet.')}</p> : (
               <div className="mt-4 rounded-lg border border-line bg-surface p-5">
-                <p className="text-sm text-muted">Week of {fmt(d.checkin.week_start)}</p>
+                <p className="text-sm text-muted">{tx('Week of')}{' '}{fmt(d.checkin.week_start)}</p>
                 <dl className="mt-3 grid grid-cols-5 gap-2 text-center">
                   {([['Sleep', d.checkin.sleep_quality], ['Energy', d.checkin.energy], ['Stress', d.checkin.stress], ['Sore', d.checkin.soreness], ['Drive', d.checkin.motivation]] as const).map(([k, v]) => (
                     <div key={k}><dd className="figure text-2xl">{v ?? '–'}</dd><dt className="text-xs text-muted">{k}</dt></div>
                   ))}
                 </dl>
                 {d.checkin.struggles && <p className="mt-4 text-sm">{d.checkin.struggles}</p>}
-                <Link href="/app/check-ins" className="mt-4 inline-block text-sm underline underline-offset-4">All check-ins</Link>
+                <Link href="/app/check-ins" className="mt-4 inline-block text-sm underline underline-offset-4">{tx('All check-ins')}</Link>
               </div>
             )}
           </section>
@@ -210,7 +212,7 @@ function AthleteView() {
           </div>
           <div className="min-w-0 space-y-10">
           <section aria-labelledby="h-sport">
-            <h2 id="h-sport" className="text-[28px]">Sport profile</h2>
+            <h2 id="h-sport" className="text-[28px]">{tx('Sport profile')}</h2>
             <div className="mt-4 rounded-lg border border-line bg-surface p-5">
               {a.user_id ? (
                 <dl className="space-y-3 text-sm">
@@ -219,11 +221,11 @@ function AthleteView() {
                   <Item k="Time per session" v={a.session_minutes ? `${a.session_minutes} min` : ''} />
                   <Item k="Equipment" v={a.equipment.map(equipmentLabel).join(', ')} />
                   <Item k="Injuries or limitations" v={a.limitations} />
-                  <p className="pt-2 text-xs text-muted">Filled in by {a.first_name} in their settings.</p>
+                  <p className="pt-2 text-xs text-muted">{tx('Filled in by')}{' '}{a.first_name} {tx('in their settings.')}</p>
                 </dl>
               ) : (
                 <>
-                  <p className="mb-4 text-sm text-muted">{a.first_name} has no account yet, so you can fill this in. Once they join, they keep it up to date.</p>
+                  <p className="mb-4 text-sm text-muted">{a.first_name} {tx('has no account yet, so you can fill this in. Once they join, they keep it up to date.')}</p>
                   <SportProfileForm athleteId={a.id} initial={a} />
                 </>
               )}
@@ -231,11 +233,11 @@ function AthleteView() {
           </section>
 
           <section aria-labelledby="h-hs">
-            <h2 id="h-hs" className="text-[28px]">Health check</h2>
+            <h2 id="h-hs" className="text-[28px]">{tx('Health check')}</h2>
             <div className="mt-4 rounded-lg border border-line bg-surface p-5">
               <ScreeningSummary s={d.screening} />
-              {!d.screening && a.user_id && <p className="mt-2 text-sm text-muted">{a.first_name} fills it in under Get started on their home screen.</p>}
-              {d.screening?.any_yes && !d.screening.doctor_ok && <p className="mt-3 text-sm">Ask {a.first_name} to talk to their doctor before training harder. A yes is a reason to check, not a diagnosis.</p>}
+              {!d.screening && a.user_id && <p className="mt-2 text-sm text-muted">{a.first_name} {tx('fills it in under Get started on their home screen.')}</p>}
+              {d.screening?.any_yes && !d.screening.doctor_ok && <p className="mt-3 text-sm">{tx('Ask')}{' '}{a.first_name} {tx('to talk to their doctor before training harder. A yes is a reason to check, not a diagnosis.')}</p>}
             </div>
           </section>
           </div>
@@ -302,7 +304,7 @@ function Overview({ d, today, first, onTab }: { d: Data; today: string; first: s
             : <span className="font-semibold">{tx('Nothing planned')}</span>}
         </Card>
         <Card onTab={onTab} label="Last session" to="training">
-          {last ? <><span className="block truncate font-semibold">{last.title}</span><span className="text-sm text-muted">{last.scheduled_at ? fmt(last.scheduled_at) : ''}</span></>
+          {last ? <><span className="block truncate font-semibold">{tx(last.title)}</span><span className="text-sm text-muted">{last.scheduled_at ? fmt(last.scheduled_at) : ''}</span></>
             : <span className="font-semibold">{tx('None yet')}</span>}
         </Card>
         <Card onTab={onTab} label="Latest check-in" to="checkins">
@@ -315,6 +317,7 @@ function Overview({ d, today, first, onTab }: { d: Data; today: string; first: s
 }
 
 function Sessions({ title, empty, list }: { title: string; empty: string; list: Session[] }) {
+  const tx = useT();
   return (
     <section>
       <h2 className="text-[28px]">{title}</h2>
@@ -326,14 +329,14 @@ function Sessions({ title, empty, list }: { title: string; empty: string; list: 
                 <span className={`h-9 w-1 shrink-0 rounded-full ${kindBar[s.kind]}`} aria-hidden="true" />
                 <span className="w-28 shrink-0 text-sm tabular-nums text-muted">{s.scheduled_at ? fmt(s.scheduled_at) : '–'}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{s.title}</span>
+                  <span className="block truncate font-semibold">{tx(s.title)}</span>
                   {s.status === 'completed' && s.rpe !== undefined && (
                     <span className={`block truncate text-sm ${(s.pain_level ?? 0) > 0 ? 'font-semibold text-danger' : 'text-muted'}`}>
-                      {feedbackLine({ rpe: s.rpe == null ? null : Number(s.rpe), feeling: s.feeling ?? null, pain_area: s.pain_area ?? '', pain_level: s.pain_level ?? null }) || 'Not rated'}
+                      {feedbackLine({ rpe: s.rpe == null ? null : Number(s.rpe), feeling: s.feeling ?? null, pain_area: s.pain_area ?? '', pain_level: s.pain_level ?? null }) || tx('Not rated')}
                     </span>
                   )}
                 </span>
-                <span className="text-sm text-muted">{s.status === 'skipped' ? 'Skipped' : s.status === 'completed' ? 'Done' : `${s.planned_minutes} min`}</span>
+                <span className="text-sm text-muted">{s.status === 'skipped' ? tx('Skipped') : s.status === 'completed' ? tx('Done') : `${s.planned_minutes} min`}</span>
               </Link>
             </li>
           ))}
@@ -344,6 +347,6 @@ function Sessions({ title, empty, list }: { title: string; empty: string; list: 
 }
 
 const Item = ({ k, v }: { k: string; v: string }) => (
-  <div><dt className="text-muted">{k}</dt><dd className="mt-0.5">{v || <span className="text-muted">Not filled in</span>}</dd></div>
+  <div><dt className="text-muted">{k}</dt><dd className="mt-0.5">{v || <span className="text-muted">{tr('Not filled in')}</span>}</dd></div>
 );
-const fmt = (d: string) => new Date(d.length === 10 ? `${d}T12:00` : d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const fmt = (d: string) => new Date(d.length === 10 ? `${d}T12:00` : d).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' });

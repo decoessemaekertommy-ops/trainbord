@@ -1,4 +1,5 @@
 'use client';
+import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { supabase, userId } from '@/lib/supabase';
@@ -8,6 +9,7 @@ type Msg = { id: string; sender_id: string | null; body: string; created_at: str
 
 /** One coach–athlete conversation: loads, marks read, updates live. */
 export function Thread({ link, name, onRead, back, empty = 'No messages yet. Say hi, or send the plan for this week.' }: { link: string; name: string; onRead?: () => void; back?: string; empty?: string }) {
+  const tx = useT();
   const [me, setMe] = useState('');
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
   const [text, setText] = useState('');
@@ -25,7 +27,7 @@ export function Thread({ link, name, onRead, back, empty = 'No messages yet. Say
         .eq('coach_athlete_id', link).order('created_at').limit(500);
       if (!live) return;
       setMe(uid);
-      if (error) return setError('Messages could not be loaded.');
+      if (error) return setError(tr('Messages could not be loaded.'));
       setMsgs(data);
       const unread = data.filter((m) => m.sender_id !== uid && !m.read_at).map((m) => m.id);
       if (unread.length) { await supabase.from('messages').update({ read_at: new Date().toISOString() }).in('id', unread); onRead?.(); }
@@ -48,14 +50,14 @@ export function Thread({ link, name, onRead, back, empty = 'No messages yet. Say
     if (!body) return;
     setText(''); setError('');
     const { error } = await supabase.from('messages').insert({ coach_athlete_id: link, sender_id: me, body });
-    if (error) { setText(body); return setError('Not sent. Try again.'); }
+    if (error) { setText(body); return setError(tx('Not sent. Try again.')); }
     load();
   }
 
   return (
     <section aria-label={`Conversation with ${name}`} className="flex max-h-[70dvh] min-h-[60dvh] flex-col">
       <header className="flex items-center gap-3 border-b border-line px-5 py-3">
-        {back && <Link href={back} className="text-sm text-muted md:hidden">Back</Link>}
+        {back && <Link href={back} className="text-sm text-muted md:hidden">{tx('Back')}</Link>}
         <p className="font-semibold">{name}</p>
       </header>
       <div className="flex-1 space-y-2 overflow-y-auto p-5">
@@ -65,10 +67,10 @@ export function Thread({ link, name, onRead, back, empty = 'No messages yet. Say
           return (
             <div key={m.id} className={`flex ${mine ? 'justify-end' : ''}`}>
               <p className={`max-w-[75%] whitespace-pre-wrap rounded-lg px-4 py-2.5 ${mine ? 'bg-ember text-surface' : 'bg-raised'}`}>
-                {m.body}
+                {tx(m.body)}
                 <span className={`mt-1 block text-[11px] ${mine ? 'text-surface/70' : 'text-muted'}`}>
-                  {new Date(m.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                  {mine && m.read_at ? ' · read' : ''}
+                  {new Date(m.created_at).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                  {mine && m.read_at ? tx(' · read') : ''}
                 </span>
               </p>
             </div>
@@ -77,10 +79,10 @@ export function Thread({ link, name, onRead, back, empty = 'No messages yet. Say
         <div ref={end} />
       </div>
       <form action={send} className="flex gap-2 border-t border-line p-3">
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={4000} aria-label={`Message to ${name}`} placeholder="Write a message"
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={4000} aria-label={`Message to ${name}`} placeholder={tx('Write a message')}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
           className="field flex-1 resize-none py-2.5" />
-        <SubmitButton className="btn btn-primary" disabled={!text.trim()}>Send</SubmitButton>
+        <SubmitButton className="btn btn-primary" disabled={!text.trim()}>{tx('Send')}</SubmitButton>
       </form>
       {error && <p role="alert" className="px-4 pb-3 text-sm text-danger">{error}</p>}
     </section>

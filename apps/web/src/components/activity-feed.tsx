@@ -18,7 +18,7 @@ function ago(iso: string, tx: (s: string, v?: Record<string, string | number>) =
 
 export function ActivityFeed({ items }: { items: Activity[] }) {
   const tx = useT();
-  if (!items.length) return <Empty title="Nothing new in the last two weeks.">{tx('Finished sessions, check-ins and messages from your clients appear here.')}</Empty>;
+  if (!items.length) return <Empty title={tx('Nothing new in the last two weeks.')}>{tx('Finished sessions, check-ins and messages from your clients appear here.')}</Empty>;
   return (
     <ol className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
       {items.map((a) => (

@@ -1,4 +1,5 @@
 'use client';
+import { useT, dateLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
@@ -7,10 +8,12 @@ import { type AthleteOption, myAthletes } from '@/lib/data';
 import { supabase, userId } from '@/lib/supabase';
 
 export default function Page() {
-  return <Suspense fallback={<p className="text-muted">Loading messages…</p>}><Messages /></Suspense>;
+  const tx = useT();
+  return <Suspense fallback={<p className="text-muted">{tx('Loading messages…')}</p>}><Messages /></Suspense>;
 }
 
 function Messages() {
+  const tx = useT();
   const active = useSearchParams().get('c');
   const [threads, setThreads] = useState<(AthleteOption & { unread: number; last?: string })[] | null>(null);
 
@@ -34,12 +37,12 @@ function Messages() {
   const current = threads?.find((t) => t.link === active);
   return (
     <>
-      <title>Messages · Trainbord</title>
-      <h1 className="text-[clamp(40px,5vw,56px)]">Messages</h1>
+      <title>{tx('Messages · Trainbord')}</title>
+      <h1 className="text-[clamp(40px,5vw,56px)]">{tx('Messages')}</h1>
       <div className="mt-8 grid min-h-[60dvh] overflow-hidden rounded-lg border border-line md:grid-cols-[260px_1fr]">
-        <nav aria-label="Conversations" className={`border-line bg-surface md:border-r ${current ? 'max-md:hidden' : ''}`}>
-          {!threads ? <p className="p-4 text-muted">Loading…</p> : !threads.length ? (
-            <p className="p-4 text-sm text-muted">Add an athlete to start a conversation. <Link className="underline" href="/app/athletes">Go to athletes</Link></p>
+        <nav aria-label={tx('Conversations')} className={`border-line bg-surface md:border-r ${current ? 'max-md:hidden' : ''}`}>
+          {!threads ? <p className="p-4 text-muted">{tx('Loading…')}</p> : !threads.length ? (
+            <p className="p-4 text-sm text-muted">{tx('Add an athlete to start a conversation.')}{' '}<Link className="underline" href="/app/athletes">{tx('Go to athletes')}</Link></p>
           ) : (
             <ul>
               {threads.map((t) => (
@@ -48,7 +51,7 @@ function Messages() {
                     className="flex min-h-14 items-center justify-between gap-3 border-b border-line px-4 hover:bg-raised aria-[current=page]:bg-raised">
                     <span className="min-w-0">
                       <span className="block truncate font-semibold">{t.name}</span>
-                      <span className="block text-xs text-muted">{t.last ? new Date(t.last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'No messages yet'}</span>
+                      <span className="block text-xs text-muted">{t.last ? new Date(t.last).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' }) : tx('No messages yet')}</span>
                     </span>
                     {t.unread > 0 && <span className="grid min-w-6 place-items-center rounded-full bg-ember px-1.5 text-xs font-semibold text-surface" aria-label={`${t.unread} unread`}>{t.unread}</span>}
                   </Link>
@@ -58,7 +61,7 @@ function Messages() {
           )}
         </nav>
         {current ? <Thread key={current.link} link={current.link} name={current.name} onRead={bump} back="/app/messages" />
-          : <p className="grid place-items-center p-8 text-muted max-md:hidden">Choose an athlete to read and send messages.</p>}
+          : <p className="grid place-items-center p-8 text-muted max-md:hidden">{tx('Choose an athlete to read and send messages.')}</p>}
       </div>
     </>
   );

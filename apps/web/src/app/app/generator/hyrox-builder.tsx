@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 import { type Level, type Mode, type Session, type Space } from '@trainbord/core/generator';
 import { HYROX_TYPES, type HyroxOptions, type HyroxType, addRound, generateHyrox, removeRound, roundsOf, swapHyrox } from '@trainbord/core/hyrox';
 import { MATERIALS } from '@trainbord/core/materials';
@@ -19,6 +20,7 @@ const WHO: [Mode, string][] = [['pt', 'Personal'], ['duo', 'Duo'], ['group', 'Gr
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 export function HyroxBuilder() {
+  const tx = useT();
   const [o, setO] = useState<HyroxOptions | null>(null);
   const [s, setS] = useState<Session | null>(null);
   const [error, setError] = useState('');
@@ -52,19 +54,19 @@ export function HyroxBuilder() {
   const set = (p: Partial<HyroxOptions>) => setO((x) => (x ? { ...x, ...p } : x));
 
   if (error) return <p role="alert" className="text-danger">{error}</p>;
-  if (!o) return <p className="text-muted">Loading the generator…</p>;
+  if (!o) return <p className="text-muted">{tx('Loading the generator…')}</p>;
   const opts = { ...o, blocks: [] };
 
   return (
     <>
-      <title>Hyrox · Trainbord</title>
-      <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← Generator</Link>
-      <div className="mt-3 flex items-center gap-3"><ModeIcon k="hyrox" /><h1 className="text-[clamp(32px,4vw,44px)]">Hyrox</h1></div>
+      <title>{tx('Hyrox · Trainbord')}</title>
+      <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Generator')}</Link>
+      <div className="mt-3 flex items-center gap-3"><ModeIcon k="hyrox" /><h1 className="text-[clamp(32px,4vw,44px)]">{tx('Hyrox')}</h1></div>
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label="Settings" className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
+        <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label={tx('Settings')} className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
           <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">Session</legend>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Session')}</legend>
             <ul className="space-y-1.5">
               {(Object.keys(HYROX_TYPES) as HyroxType[]).map((t) => (
                 <li key={t}>
@@ -78,11 +80,11 @@ export function HyroxBuilder() {
           </fieldset>
           <Seg label="Who" value={o.mode} options={WHO} set={(m) => set({ mode: m, people: m === 'pt' ? 1 : m === 'duo' ? 2 : Math.max(3, o.people) })} />
           {o.mode === 'group' && (
-            <label className="block"><span className="mb-1.5 block text-sm font-semibold">People</span>
+            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('People')}</span>
               <input type="number" min={3} max={60} value={o.people} onChange={(e) => set({ people: Math.max(3, Math.min(60, Number(e.target.value) || 3)) })} className="field w-28" /></label>
           )}
           <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">Time <span className="font-normal text-muted">· {o.warmup + o.core + o.cooldown} min</span></legend>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Time')}{' '}<span className="font-normal text-muted">· {o.warmup + o.core + o.cooldown} {tx('min')}</span></legend>
             <div className="grid grid-cols-3 gap-2">
               {([['warmup', 'Warm-up'], ['core', 'Main part'], ['cooldown', 'Cool-down']] as const).map(([k, l]) => (
                 <label key={k}><span className="mb-1 block text-xs text-muted">{l}</span>
@@ -93,13 +95,13 @@ export function HyroxBuilder() {
           <Seg label="Space" value={o.space} options={Object.entries(SPACE_LABEL) as [Space, string][]} set={(v) => set({ space: v })} />
           <Seg label="Level" value={o.level} options={Object.entries(LEVEL_LABEL) as [Level, string][]} set={(v) => set({ level: v })} />
           <div>
-            <p className="mb-1.5 text-sm font-semibold">Material</p>
-            <p className="text-sm text-muted">{Object.keys(o.mats).length ? Object.keys(o.mats).map((k) => MAT_NAME[k]).filter(Boolean).join(', ') : 'No material: bodyweight only'}</p>
-            <p className="mt-1 text-xs text-muted">Missing a SkiErg, sled or rower? The station gets a substitute.</p>
-            <button type="button" onClick={() => setOpenMats(true)} className="btn btn-quiet mt-2 min-h-9 px-3 text-sm">Change material</button>
+            <p className="mb-1.5 text-sm font-semibold">{tx('Material')}</p>
+            <p className="text-sm text-muted">{Object.keys(o.mats).length ? Object.keys(o.mats).map((k) => MAT_NAME[k]).filter(Boolean).join(', ') : tx('No material: bodyweight only')}</p>
+            <p className="mt-1 text-xs text-muted">{tx('Missing a SkiErg, sled or rower? The station gets a substitute.')}</p>
+            <button type="button" onClick={() => setOpenMats(true)} className="btn btn-quiet mt-2 min-h-9 px-3 text-sm">{tx('Change material')}</button>
           </div>
           <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">{o.mode === 'pt' ? 'Injuries' : 'Avoid for everyone'}</legend>
+            <legend className="mb-1.5 text-sm font-semibold">{o.mode === 'pt' ? tx('Injuries') : tx('Avoid for everyone')}</legend>
             <div className="flex flex-wrap gap-1.5">
               {INJURIES.map(([k, l]) => (
                 <button key={k} type="button" aria-pressed={o.injuries.includes(k)} onClick={() => set({ injuries: o.injuries.includes(k) ? o.injuries.replace(k, '') : o.injuries + k })}
@@ -108,11 +110,11 @@ export function HyroxBuilder() {
             </div>
           </fieldset>
           <FinisherField value={o.finisher} set={(f) => set({ finisher: f })} />
-          <SubmitButton className="btn btn-primary w-full">Generate</SubmitButton>
+          <SubmitButton className="btn btn-primary w-full">{tx('Generate')}</SubmitButton>
         </form>
 
-        <section id="session" aria-label="Session" className="min-w-0 scroll-mt-20">
-          {!s ? <p className="text-muted">Making your session…</p> : (
+        <section id="session" aria-label={tx('Session')} className="min-w-0 scroll-mt-20">
+          {!s ? <p className="text-muted">{tx('Making your session…')}</p> : (
             <SessionView s={s} o={opts} onSwap={async (bi, ii) => setS(swapHyrox(s, o, bi, ii, await loadData(), newSeed()))} onAgain={() => run()} onTimer={() => setTimer(true)}
               onSave={() => setDialog('save')} onPlan={() => setDialog('plan')} note={note}
               rounds={{ info: roundsOf, add: (bi) => setS(addRound(s, o, bi)), remove: (bi, r) => setS(removeRound(s, o, bi, r)) }} />

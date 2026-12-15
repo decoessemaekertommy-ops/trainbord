@@ -6,7 +6,7 @@ import { supabase, userId } from '@/lib/supabase';
 import { InviteDialog } from './invite';
 import { NewAthlete } from '@/components/new-athlete';
 import { useCompanies } from '@/lib/company';
-import { useT } from '@/lib/i18n';
+import { useT, dateLocale } from '@/lib/i18n';
 
 const statusLabel = { active: 'Active', invited: 'Invited', paused: 'Paused', ended: 'Ended' } as const;
 type Row = { id: string; athlete_id: string; status: keyof typeof statusLabel; started_on: string; athletes: { first_name: string; last_name: string; email: string; phone: string; user_id: string | null; sport: string; level: string; goal: string } | null };
@@ -105,21 +105,21 @@ export default function AthletesPage() {
 
   return (
     <>
-      <title>Athletes · Trainbord</title>
+      <title>{tx('Athletes · Trainbord')}</title>
       <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <h1 className="text-[clamp(40px,5vw,56px)]">Athletes</h1>
+        <h1 className="text-[clamp(40px,5vw,56px)]">{tx('Athletes')}</h1>
         <span className="flex gap-x-5 text-sm font-semibold">
-          <Link href="/app/team" className="underline underline-offset-4">All clients of {current?.name || 'the company'}</Link>
-          <Link href="/app/intake-questions" className="underline underline-offset-4">Intake questions</Link>
+          <Link href="/app/team" className="underline underline-offset-4">{tx('All clients of')}{' '}{current?.name || tx('the company')}</Link>
+          <Link href="/app/intake-questions" className="underline underline-offset-4">{tx('Intake questions')}</Link>
         </span>
       </div>
       <div className="mt-8"><NewAthlete onAdded={() => setV((x) => x + 1)} /></div>
       {error ? (
-        <p role="alert" className="mt-8 text-danger">Your athletes could not be loaded. Reload the page to try again.</p>
+        <p role="alert" className="mt-8 text-danger">{tx('Your athletes could not be loaded. Reload the page to try again.')}</p>
       ) : !rows ? (
-        <p className="mt-8 text-muted">Loading athletes…</p>
+        <p className="mt-8 text-muted">{tx('Loading athletes…')}</p>
       ) : !rows.length ? (
-        <p className="mt-8 text-muted">No athletes yet. Add your first one above.</p>
+        <p className="mt-8 text-muted">{tx('No athletes yet. Add your first one above.')}</p>
       ) : (
         <>
         <div className="mt-8 flex flex-wrap items-end gap-x-6 gap-y-3">
@@ -145,11 +145,11 @@ export default function AthletesPage() {
           <table className="w-full min-w-[720px] text-left">
             <thead className="border-b border-line bg-surface text-sm text-muted">
               <tr>
-                <th className="px-5 py-3 font-medium">Name</th>
-                <th className="px-5 py-3 font-medium">Sport and goal</th>
-                <th className="px-5 py-3 font-medium">Account</th>
-                <th className="px-5 py-3 font-medium">Status</th>
-                <th className="px-5 py-3 font-medium">Since</th>
+                <th className="px-5 py-3 font-medium">{tx('Name')}</th>
+                <th className="px-5 py-3 font-medium">{tx('Sport and goal')}</th>
+                <th className="px-5 py-3 font-medium">{tx('Account')}</th>
+                <th className="px-5 py-3 font-medium">{tx('Status')}</th>
+                <th className="px-5 py-3 font-medium">{tx('Since')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -161,12 +161,12 @@ export default function AthletesPage() {
                     {reasons(r, sig).length > 0 && <span className="mt-1 block text-sm font-semibold text-danger">{reasons(r, sig).map((x) => tx(x)).join(' · ')}</span>}
                   </td>
                   <td className="max-w-[280px] px-5 py-4 text-sm">
-                    {r.athletes?.sport ? <span className="block">{sportsLabel(r.athletes)}{r.athletes.level ? ` · ${levelLabel(r.athletes.level)}` : ''}</span> : <span className="text-muted">No sport profile</span>}
+                    {r.athletes?.sport ? <span className="block">{sportsLabel(r.athletes)}{r.athletes.level ? ` · ${levelLabel(r.athletes.level)}` : ''}</span> : <span className="text-muted">{tx('No sport profile')}</span>}
                     {r.athletes?.goal && <span className="block truncate text-muted">{r.athletes.goal}</span>}
                   </td>
                   <td className="px-5 py-4 text-sm text-muted">
-                    {r.athletes?.user_id ? 'Connected' : (
-                      <button onClick={() => setInviting(r)} className="btn btn-quiet min-h-9 px-3 text-sm">Invite</button>
+                    {r.athletes?.user_id ? tx('Connected') : (
+                      <button onClick={() => setInviting(r)} className="btn btn-quiet min-h-9 px-3 text-sm">{tx('Invite')}</button>
                     )}
                   </td>
                   <td className="px-5 py-4 text-sm">
@@ -175,7 +175,7 @@ export default function AthletesPage() {
                     {isNew(r) && <span className="block text-muted">{tx('New')}</span>}
                   </td>
                   <td className="px-5 py-4 text-sm tabular-nums text-muted">
-                    {new Date(r.started_on).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    {new Date(r.started_on).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}
                   </td>
                 </tr>
               ))}

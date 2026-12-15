@@ -1,4 +1,5 @@
 'use client';
+import { t as tr, useT } from '@/lib/i18n';
 // The exercise library: all exercises, searchable by name and filtered by body part, muscle and equipment.
 // The list (names and tags) loads once; the instructions of one exercise load when you open it.
 import { MATERIALS } from '@trainbord/core/materials';
@@ -26,6 +27,7 @@ const words = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g
 const PAGE = 60;
 
 export function ExerciseLibrary() {
+  const tx = useT();
   const [all, setAll] = useState<Ex[] | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -42,7 +44,7 @@ export function ExerciseLibrary() {
       const out: Ex[] = [];
       for (let from = 0; ; from += 1000) {   // the API hands out at most 1000 rows at a time
         const { data, error: e } = await supabase.from('exercises').select(cols).eq('hidden', false).order('name').range(from, from + 999);   // odd variants and doubles stay out
-        if (e) { if (live) setError('The exercises could not be loaded. Reload the page to try again.'); return; }
+        if (e) { if (live) setError(tr('The exercises could not be loaded. Reload the page to try again.')); return; }
         out.push(...(data as Ex[]));
         if (!data || data.length < 1000) break;
       }
@@ -71,33 +73,33 @@ export function ExerciseLibrary() {
   return (
     <div>
       <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
-        <label className="sm:col-span-3"><span className="sr-only">Search exercises</span>
-          <input type="search" value={q} onChange={(e) => reset(() => setQ(e.target.value))} placeholder="Search in Dutch or English, e.g. squat, roeien, plank" className="field" />
+        <label className="sm:col-span-3"><span className="sr-only">{tx('Search exercises')}</span>
+          <input type="search" value={q} onChange={(e) => reset(() => setQ(e.target.value))} placeholder={tx('Search in Dutch or English, e.g. squat, roeien, plank')} className="field" />
         </label>
-        <div role="group" aria-label="Body part" className="flex flex-wrap gap-1.5 sm:col-span-3">
+        <div role="group" aria-label={tx('Body part')} className="flex flex-wrap gap-1.5 sm:col-span-3">
           {CATEGORIES.map(([k, l]) => (
             <button key={k} type="button" aria-pressed={cat === k} onClick={() => reset(() => setCat(k))}
               className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
           ))}
         </div>
-        <label><span className="mb-1.5 block text-sm">Muscle</span>
+        <label><span className="mb-1.5 block text-sm">{tx('Muscle')}</span>
           <select value={mus} onChange={(e) => reset(() => setMus(e.target.value))} className="field">
-            <option value="">All muscles</option>
+            <option value="">{tx('All muscles')}</option>
             {Object.entries(MUSCLES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </label>
-        <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Equipment</span>
+        <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">{tx('Equipment')}</span>
           <select value={eq} onChange={(e) => reset(() => setEq(e.target.value))} className="field">
-            <option value="">Any equipment</option>
+            <option value="">{tx('Any equipment')}</option>
             {equipment.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </label>
       </div>
 
-      {error ? <p role="alert" className="mt-6 text-danger">{error}</p> : !all ? <p className="mt-6 text-muted">Loading exercises…</p> : (
+      {error ? <p role="alert" className="mt-6 text-danger">{error}</p> : !all ? <p className="mt-6 text-muted">{tx('Loading exercises…')}</p> : (
         <>
           <p className="mt-6 text-sm text-muted" aria-live="polite">{list.length} {list.length === 1 ? 'exercise' : 'exercises'}</p>
-          {!list.length ? <p className="mt-3">No exercise matches. Try fewer words or clear a filter.</p> : (
+          {!list.length ? <p className="mt-3">{tx('No exercise matches. Try fewer words or clear a filter.')}</p> : (
             <ul className="mt-2 divide-y divide-line rounded-lg border border-line bg-surface">
               {list.slice(0, shown).map((x) => (
                 <li key={x.id}>
@@ -114,7 +116,7 @@ export function ExerciseLibrary() {
           )}
           {list.length > shown && (
             <button type="button" className="btn btn-quiet mt-4 w-full" onClick={() => setShown((n) => n + PAGE)}>
-              Show more ({list.length - shown} left)
+              {tx('Show more (')}{list.length - shown} {tx('left)')}
             </button>
           )}
         </>
@@ -125,6 +127,7 @@ export function ExerciseLibrary() {
 }
 
 function ExerciseDetail({ ex, onClose }: { ex: Ex; onClose: () => void }) {
+  const tx = useT();
   const [steps, setSteps] = useState<string[] | null>(null);
   const [media, setMedia] = useState<{ video?: string; poster?: string } | null>(null);
   useEffect(() => {
@@ -143,12 +146,12 @@ function ExerciseDetail({ ex, onClose }: { ex: Ex; onClose: () => void }) {
         {row('Body part', catLabel(ex.category))}
         {row('Main muscles', ex.primary_muscles.map(muscle).join(', '))}
         {row('Also works', ex.secondary_muscles.filter((m) => !ex.primary_muscles.includes(m)).map(muscle).join(', '))}
-        {row('Equipment', ex.equipment.map(gear).join(', ') || 'None')}
-        {row('Track', `${TRACKING[ex.tracking] ?? ex.tracking}${ex.is_unilateral ? ', per side' : ''}`)}
+        {row('Equipment', ex.equipment.map(gear).join(', ') || tx('None'))}
+        {row('Track', `${tx(TRACKING[ex.tracking] ?? ex.tracking)}${ex.is_unilateral ? tx(', per side') : ''}`)}
       </dl>
       <MuscleMap primary={ex.primary_muscles} secondary={ex.secondary_muscles} />
-      <h3 className="mt-5 font-semibold">How to</h3>
-      {!steps ? <p className="mt-2 text-sm text-muted">Loading…</p> : !steps.length ? <p className="mt-2 text-sm text-muted">No instructions yet.</p> : (
+      <h3 className="mt-5 font-semibold">{tx('How to')}</h3>
+      {!steps ? <p className="mt-2 text-sm text-muted">{tx('Loading…')}</p> : !steps.length ? <p className="mt-2 text-sm text-muted">{tx('No instructions yet.')}</p> : (
         <ol className="mt-2 list-decimal space-y-2 pl-5">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
       )}
     </Modal>

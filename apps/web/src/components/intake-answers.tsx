@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 // On a client's page, for the coaches of the company: what the client answered in this company's intake.
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -10,6 +11,7 @@ const show = (q: Q, v: unknown) => q.kind === 'yesno' ? (v ? 'Yes' : 'No')
   : q.kind === 'scale' ? `${v}/5${q.options[0] ? ` (1 = ${q.options[0].toLowerCase()}, 5 = ${String(q.options[1] ?? '').toLowerCase()})` : ''}` : String(v);
 
 export function IntakeAnswers({ link, athleteId, name }: { link: string; athleteId: string; name: string }) {
+  const tx = useT();
   const [d, setD] = useState<{ company: string; qs: Q[]; a: Record<string, unknown>; left: number } | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -38,23 +40,23 @@ export function IntakeAnswers({ link, athleteId, name }: { link: string; athlete
 
   return (
     <section aria-labelledby="h-intake-a">
-      <h2 id="h-intake-a" className="text-[28px]">Intake answers</h2>
+      <h2 id="h-intake-a" className="text-[28px]">{tx('Intake answers')}</h2>
       <p className="mt-1 text-sm text-muted">
         {answered.length ? `${answered.length} of ${d.qs.filter((q) => q.active).length} answered` : `${name} has not started the intake yet`}
-        {d.left ? ` · ${d.left} needed question${d.left === 1 ? '' : 's'} open` : answered.length ? ' · complete' : ''}
-        {' · '}<Link href="/app/intake-questions" className="underline underline-offset-4">Questions</Link>
+        {d.left ? ` · ${d.left} needed question${d.left === 1 ? '' : 's'} open` : answered.length ? tx(' · complete') : ''}
+        {' · '}<Link href="/app/intake-questions" className="underline underline-offset-4">{tx('Questions')}</Link>
       </p>
-      {yes.length > 0 && <p className="mt-2 font-semibold text-danger">Health check: yes on {yes.length} question{yes.length === 1 ? '' : 's'}. Ask whether a doctor gave the OK.</p>}
+      {yes.length > 0 && <p className="mt-2 font-semibold text-danger">{tx('Health check: yes on')}{' '}{yes.length} {tx('question')}{yes.length === 1 ? '' : 's'}{tx('. Ask whether a doctor gave the OK.')}</p>}
       {answered.length > 0 && (
         <>
-          <button onClick={() => setOpen((x) => !x)} aria-expanded={open} className="mt-2 text-sm underline underline-offset-4">{open ? 'Hide answers' : 'Show answers'}</button>
+          <button onClick={() => setOpen((x) => !x)} aria-expanded={open} className="mt-2 text-sm underline underline-offset-4">{open ? tx('Hide answers') : tx('Show answers')}</button>
           {open && sections.map((s) => (
             <div key={s} className="mt-4">
               <h3 className="font-semibold">{s}</h3>
               <dl className="mt-1 divide-y divide-line rounded-md border border-line bg-surface">
-                {answered.filter((q) => (q.section || 'Questions') === s).map((q) => (
+                {answered.filter((q) => (q.section || tx('Questions')) === s).map((q) => (
                   <div key={q.id} className="px-3 py-2 text-sm">
-                    <dt className="text-muted">{q.label}</dt>
+                    <dt className="text-muted">{tx(q.label)}</dt>
                     <dd className={`whitespace-pre-wrap ${q.sensitive && d.a[q.id] === true ? 'font-semibold text-danger' : ''}`}>{show(q, d.a[q.id])}</dd>
                   </div>
                 ))}

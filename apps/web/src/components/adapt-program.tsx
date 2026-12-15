@@ -1,4 +1,5 @@
 'use client';
+import { useT, dateLocale } from '@/lib/i18n';
 // In a follow-up review: the proposal to adapt the client's program for the next block, from the answers above.
 // The coach sees why, changes what they want, and applies it. Only this client's planned sessions change; the
 // program stays as it is, and the adjustment can be undone.
@@ -12,9 +13,10 @@ import { toast } from '@/lib/toast';
 type Assign = { id: string; plan_id: string; title: string; adjust: Adjust | null; names: string[] };
 const WEEK: [WeekKind, string][] = [['deload', 'Deload'], ['lighter', 'Lighter'], ['same', 'As planned'], ['progress', 'Heavier']];
 const COND: [Adjust['conditioning'], string][] = [['less', '10% shorter'], ['same', 'As planned'], ['more', '10% longer']];
-const day = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const day = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
 
 export function AdaptProgram({ athleteId, name, answers, heldOn, nextReview }: { athleteId: string; name: string; answers: Record<string, unknown>; heldOn: string; nextReview: string }) {
+  const tx = useT();
   const [list, setList] = useState<Assign[] | null>(null);
   const [edit, setEdit] = useState<Record<string, Adjust>>({});
   const [busy, setBusy] = useState('');
@@ -41,7 +43,7 @@ export function AdaptProgram({ athleteId, name, answers, heldOn, nextReview }: {
     setBusy(a.id);
     try {
       const n = await setAdjust(a.id, adj);
-      toast(adj ? `${a.title} adapted until ${day(adj.until)}: ${n} planned session${n === 1 ? '' : 's'} updated, the rest follow when planned.` : `${a.title} is back as written.`);
+      toast(adj ? `${tx(a.title)} adapted until ${day(adj.until)}: ${n} planned session${n === 1 ? '' : 's'} updated, the rest follow when planned.` : `${tx(a.title)} is back as written.`);
       setEdit((e) => { const x = { ...e }; delete x[a.id]; return x; });
       setV((x) => x + 1);
     } catch (e) { toast(e instanceof Error ? e.message : 'Not saved.', 'error'); }
@@ -50,9 +52,9 @@ export function AdaptProgram({ athleteId, name, answers, heldOn, nextReview }: {
 
   return (
     <section className="mt-12" aria-labelledby="h-adapt">
-      <h2 id="h-adapt" className="text-[26px]">Adapt the program</h2>
-      <p className="mt-1 max-w-[65ch] text-sm text-muted">A proposal from this review, for {from === today ? 'today' : day(from)} until the next review ({day(until)}). Only {name}&apos;s planned sessions change; the program itself stays as it is and you can undo it.</p>
-      {!list.length && <p className="mt-3 rounded-md border border-dashed border-line px-4 py-6 text-center text-sm text-muted">{name} follows no program right now: there is nothing to adapt. Give them a program and come back.</p>}
+      <h2 id="h-adapt" className="text-[26px]">{tx('Adapt the program')}</h2>
+      <p className="mt-1 max-w-[65ch] text-sm text-muted">{tx('A proposal from this review, for')}{' '}{from === today ? 'today' : day(from)} {tx('until the next review (')}{day(until)}). Only {name}{tx('\'s planned sessions change; the program itself stays as it is and you can undo it.')}</p>
+      {!list.length && <p className="mt-3 rounded-md border border-dashed border-line px-4 py-6 text-center text-sm text-muted">{name} {tx('follows no program right now: there is nothing to adapt. Give them a program and come back.')}</p>}
       {list.map((a) => {
         const p = proposals[a.id];
         const cur = edit[a.id] ?? (a.adjust?.source === 'coach' && a.adjust.until > today ? a.adjust : p.adjust);
@@ -61,25 +63,25 @@ export function AdaptProgram({ athleteId, name, answers, heldOn, nextReview }: {
         const all = p.adjust?.swaps ?? [];
         return (
           <div key={a.id} className="mt-4 rounded-lg border border-line bg-surface p-4 sm:p-5">
-            <p className="font-semibold">{a.title}</p>
-            {active && <p className="mt-1 text-sm"><span className="font-semibold">Active until {day(active.until)}{active.source === 'auto' ? ' (automatic)' : ''}:</span> {describe(active) || 'as planned'}.</p>}
+            <p className="font-semibold">{tx(a.title)}</p>
+            {active && <p className="mt-1 text-sm"><span className="font-semibold">{tx('Active until')}{' '}{day(active.until)}{active.source === 'auto' ? tx(' (automatic)') : ''}:</span> {describe(active) || tx('as planned')}.</p>}
             {p.reasons.length > 0
               ? <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm">{p.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
-              : <p className="mt-2 text-sm text-muted">The answers give no reason to change the program. Fill in recovery, strength and fitness above for a proposal, or adjust it yourself.</p>}
+              : <p className="mt-2 text-sm text-muted">{tx('The answers give no reason to change the program. Fill in recovery, strength and fitness above for a proposal, or adjust it yourself.')}</p>}
             {p.perWeek && <p className="mt-1 text-sm text-muted">{p.perWeek}</p>}
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <label className="text-sm"><span className="mb-1 block font-semibold">First week</span>
+              <label className="text-sm"><span className="mb-1 block font-semibold">{tx('First week')}</span>
                 <select className="field" value={cur?.weeks[0] ?? 'same'} onChange={(e) => set({ weeks: [e.target.value as WeekKind, ...(cur?.weeks.slice(1) ?? [])] })}>
                   {WEEK.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-              <label className="text-sm"><span className="mb-1 block font-semibold">After that</span>
+              <label className="text-sm"><span className="mb-1 block font-semibold">{tx('After that')}</span>
                 <select className="field" value={cur?.weeks[1] ?? cur?.weeks[0] ?? 'same'} onChange={(e) => set({ weeks: [cur?.weeks[0] ?? 'same', e.target.value as WeekKind] })}>
                   {WEEK.filter(([k]) => k === 'same' || k === 'progress').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-              <label className="text-sm"><span className="mb-1 block font-semibold">Runs and intervals</span>
+              <label className="text-sm"><span className="mb-1 block font-semibold">{tx('Runs and intervals')}</span>
                 <select className="field" value={cur?.conditioning ?? 'same'} onChange={(e) => set({ conditioning: e.target.value as Adjust['conditioning'] })}>
                   {COND.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
             </div>
             {all.length > 0 && (
-              <fieldset className="mt-4 text-sm"><legend className="mb-1 font-semibold">Swap because of pain</legend>
+              <fieldset className="mt-4 text-sm"><legend className="mb-1 font-semibold">{tx('Swap because of pain')}</legend>
                 {all.map((s) => {
                   const on = !!cur?.swaps.some((x) => x.from === s.from);
                   return (
@@ -94,9 +96,9 @@ export function AdaptProgram({ athleteId, name, answers, heldOn, nextReview }: {
             )}
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <button type="button" disabled={busy === a.id || !cur} onClick={() => cur && apply(a, { ...cur, source: 'coach', from, until })} className="btn btn-primary">
-                {busy === a.id ? 'Applying…' : active?.source === 'coach' ? 'Update the adjustment' : 'Apply to the program'}</button>
-              {active && <button type="button" disabled={busy === a.id} onClick={() => apply(a, null)} className="btn btn-quiet">Undo: back to the program as written</button>}
-              {cur && <span className="text-sm text-muted">{describe({ ...cur, from, until }) || 'No changes'}</span>}
+                {busy === a.id ? 'Applying…' : active?.source === 'coach' ? tx('Update the adjustment') : tx('Apply to the program')}</button>
+              {active && <button type="button" disabled={busy === a.id} onClick={() => apply(a, null)} className="btn btn-quiet">{tx('Undo: back to the program as written')}</button>}
+              {cur && <span className="text-sm text-muted">{describe({ ...cur, from, until }) || tx('No changes')}</span>}
             </div>
           </div>
         );

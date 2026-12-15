@@ -1,4 +1,5 @@
 'use client';
+import { useT, dateLocale } from '@/lib/i18n';
 import { OWN_FORMS, OWN_TYPES, type Own, type OwnBlock, type OwnForm, type OwnType, newBlock, newOwn, ownSeconds, ownSession, ownTotal } from '@trainbord/core/own';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -18,6 +19,7 @@ const DRAFT = 'trainbord.own';
 const LETTER = (i: number) => String.fromCharCode(65 + i);
 
 export function OwnBuilder() {
+  const tx = useT();
   const openId = useSearchParams().get('own');
   const [o, setO] = useState<Own>(newOwn());
   const [id, setId] = useState<string | null>(null);       // the saved workout being edited
@@ -44,7 +46,7 @@ export function OwnBuilder() {
       const d = data?.data as Own | undefined;
       if (!data || !d?.blocks) return;
       if (data.owner_id === me) { setO({ ...newOwn(), ...d, title: data.title }); setId(data.id); }
-      else { setO({ ...newOwn(), ...d, title: `${data.title} (copy)`.slice(0, 80) }); setId(null); setMsg({ ok: true, t: 'This is a copy of a colleague\'s workout. Save it to keep your own version.' }); }
+      else { setO({ ...newOwn(), ...d, title: `${tx(data.title)} (copy)`.slice(0, 80) }); setId(null); setMsg({ ok: true, t: 'This is a copy of a colleague\'s workout. Save it to keep your own version.' }); }
     })();
     loadData().then((d) => setNames([...new Set(d.ex.concat(d.stretch).map((e) => e.n))])).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the workout in the link
@@ -77,17 +79,17 @@ export function OwnBuilder() {
 
   return (
     <>
-      <title>Build your own · Trainbord</title>
-      <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← Generator</Link>
-      <div className="mt-3 flex items-center gap-3"><ModeIcon k="own" /><h1 className="text-[clamp(32px,4vw,44px)]">Build your own workout</h1></div>
+      <title>{tx('Build your own · Trainbord')}</title>
+      <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Generator')}</Link>
+      <div className="mt-3 flex items-center gap-3"><ModeIcon k="own" /><h1 className="text-[clamp(32px,4vw,44px)]">{tx('Build your own workout')}</h1></div>
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-5">
           <section className="space-y-4 rounded-lg border border-line bg-surface p-5">
-            <label className="block"><span className="mb-1.5 block text-sm font-semibold">Name</span>
-              <input value={o.title} onChange={(e) => edit((x) => { x.title = e.target.value; })} maxLength={80} placeholder="e.g. Tuesday group bootcamp" className="field" /></label>
+            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Name')}</span>
+              <input value={tx(o.title)} onChange={(e) => edit((x) => { x.title = e.target.value; })} maxLength={80} placeholder={tx('e.g. Tuesday group bootcamp')} className="field" /></label>
             <fieldset>
-              <legend className="mb-1.5 text-sm font-semibold">For</legend>
+              <legend className="mb-1.5 text-sm font-semibold">{tx('For')}</legend>
               <div className="flex flex-wrap gap-1.5">
                 {(Object.keys(OWN_TYPES) as OwnType[]).map((t) => (
                   <button key={t} type="button" aria-pressed={o.type === t} className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface"
@@ -96,8 +98,8 @@ export function OwnBuilder() {
               </div>
             </fieldset>
             <div className="grid max-w-sm grid-cols-2 gap-3">
-              <label><span className="mb-1 block text-xs text-muted">Warm-up (min)</span><input type="number" min={0} max={30} value={o.wu} onChange={(e) => edit((x) => { x.wu = Math.max(0, Math.min(30, Number(e.target.value) || 0)); })} className="field" /></label>
-              <label><span className="mb-1 block text-xs text-muted">Cool-down (min)</span><input type="number" min={0} max={30} value={o.cd} onChange={(e) => edit((x) => { x.cd = Math.max(0, Math.min(30, Number(e.target.value) || 0)); })} className="field" /></label>
+              <label><span className="mb-1 block text-xs text-muted">{tx('Warm-up (min)')}</span><input type="number" min={0} max={30} value={o.wu} onChange={(e) => edit((x) => { x.wu = Math.max(0, Math.min(30, Number(e.target.value) || 0)); })} className="field" /></label>
+              <label><span className="mb-1 block text-xs text-muted">{tx('Cool-down (min)')}</span><input type="number" min={0} max={30} value={o.cd} onChange={(e) => edit((x) => { x.cd = Math.max(0, Math.min(30, Number(e.target.value) || 0)); })} className="field" /></label>
             </div>
           </section>
 
@@ -105,31 +107,31 @@ export function OwnBuilder() {
             <BlockEditor key={bi} b={b} bi={bi} type={o.type} names={names} count={o.blocks.length}
               set={(f) => edit((x) => f(x.blocks[bi]))} remove={() => edit((x) => { x.blocks.splice(bi, 1); })} />
           ))}
-          <button onClick={() => edit((x) => { x.blocks.push(newBlock(x.blocks.at(-1)?.v ?? OWN_TYPES[x.type].forms[0])); })} className="btn btn-quiet w-full">Add a block</button>
+          <button onClick={() => edit((x) => { x.blocks.push(newBlock(x.blocks.at(-1)?.v ?? OWN_TYPES[x.type].forms[0])); })} className="btn btn-quiet w-full">{tx('Add a block')}</button>
 
           <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-10 flex flex-wrap items-center gap-2 rounded-lg bg-ink p-4 text-ground lg:bottom-4">
-            <p className="mr-auto"><span className="font-semibold">{minutes(total)}</span><span className="text-ground/70"> in total</span></p>
-            <button onClick={() => setTimer(true)} disabled={empty} className="btn btn-volt">Start with timer</button>
-            <button onClick={save} className="btn border border-ground/30 text-ground hover:bg-ground/10">{id ? 'Save changes' : 'Save'}</button>
-            <button onClick={() => setDialog('plan')} disabled={empty} className="btn border border-ground/30 text-ground hover:bg-ground/10">Plan for athletes</button>
+            <p className="mr-auto"><span className="font-semibold">{minutes(total)}</span><span className="text-ground/70"> {tx('in total')}</span></p>
+            <button onClick={() => setTimer(true)} disabled={empty} className="btn btn-volt">{tx('Start with timer')}</button>
+            <button onClick={save} className="btn border border-ground/30 text-ground hover:bg-ground/10">{id ? tx('Save changes') : tx('Save')}</button>
+            <button onClick={() => setDialog('plan')} disabled={empty} className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('Plan for athletes')}</button>
             {msg && <p role={msg.ok ? 'status' : 'alert'} className={`w-full text-sm ${msg.ok ? 'text-volt' : 'text-[#f3b4ab]'}`}>{msg.t}</p>}
           </div>
         </div>
 
         <aside aria-labelledby="h-saved" className="rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6">
-          <div className="flex items-center justify-between"><h2 id="h-saved" className="text-[22px]">Saved</h2>
-            <button onClick={() => { setO(newOwn(o.type)); setId(null); setMsg(null); }} className="text-sm font-semibold underline underline-offset-4">New</button></div>
-          <p className="mt-1 text-sm text-muted">In your account, on every device.</p>
-          {!saved ? <p className="mt-3 text-sm text-muted">Loading…</p> : !saved.length ? <p className="mt-3 text-sm text-muted">Nothing saved yet.</p> : (
+          <div className="flex items-center justify-between"><h2 id="h-saved" className="text-[22px]">{tx('Saved')}</h2>
+            <button onClick={() => { setO(newOwn(o.type)); setId(null); setMsg(null); }} className="text-sm font-semibold underline underline-offset-4">{tx('New')}</button></div>
+          <p className="mt-1 text-sm text-muted">{tx('In your account, on every device.')}</p>
+          {!saved ? <p className="mt-3 text-sm text-muted">{tx('Loading…')}</p> : !saved.length ? <p className="mt-3 text-sm text-muted">{tx('Nothing saved yet.')}</p> : (
             <ul className="mt-3 divide-y divide-line">
               {saved.map((x) => (
                 <li key={x.id} className="flex items-center gap-2 py-2">
                   <button onClick={() => { setO({ ...newOwn(), ...x.data, title: x.title }); setId(x.id); setMsg(null); window.scrollTo({ top: 0 }); }} aria-current={id === x.id}
                     className="min-w-0 flex-1 text-left aria-[current=true]:font-semibold">
-                    <span className="block truncate">{x.title}</span>
-                    <span className="block text-xs text-muted">{OWN_TYPES[(x.kind as OwnType)]?.n ?? ''}{x.minutes ? ` · ${x.minutes} min` : ''} · {new Date(x.updated_at).toLocaleDateString('en-GB')}</span>
+                    <span className="block truncate">{tx(x.title)}</span>
+                    <span className="block text-xs text-muted">{OWN_TYPES[(x.kind as OwnType)]?.n ?? ''}{x.minutes ? ` · ${x.minutes} min` : ''} · {new Date(x.updated_at).toLocaleDateString(dateLocale())}</span>
                   </button>
-                  <button onClick={() => remove(x)} aria-label={`Delete ${x.title}`} className={`rounded-md px-2 py-1 text-sm ${sure === x.id ? 'bg-danger text-surface' : 'text-muted hover:bg-raised'}`}>{sure === x.id ? 'Delete?' : <XIcon />}</button>
+                  <button onClick={() => remove(x)} aria-label={`Delete ${tx(x.title)}`} className={`rounded-md px-2 py-1 text-sm ${sure === x.id ? 'bg-danger text-surface' : 'text-muted hover:bg-raised'}`}>{sure === x.id ? 'Delete?' : <XIcon />}</button>
                 </li>
               ))}
             </ul>
@@ -146,6 +148,7 @@ export function OwnBuilder() {
 function BlockEditor({ b, bi, type, names, count, set, remove }: {
   b: OwnBlock; bi: number; type: OwnType; names: string[]; count: number; set: (f: (b: OwnBlock) => void) => void; remove: () => void;
 }) {
+  const tx = useT();
   const [q, setQ] = useState('');
   const hits = useMemo(() => {
     const words = q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/\s+/).filter(Boolean);
@@ -159,12 +162,12 @@ function BlockEditor({ b, bi, type, names, count, set, remove }: {
   return (
     <section aria-label={`Block ${LETTER(bi)}`} className="rounded-lg border border-line bg-surface p-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-[22px]">Block {LETTER(bi)}</h2>
-        <select value={b.v} onChange={(e) => set((x) => { Object.assign(x, { ...newBlock(e.target.value as OwnForm), items: x.items }); })} aria-label="Form" className="field w-auto min-h-9 py-1">
+        <h2 className="text-[22px]">{tx('Block')}{' '}{LETTER(bi)}</h2>
+        <select value={b.v} onChange={(e) => set((x) => { Object.assign(x, { ...newBlock(e.target.value as OwnForm), items: x.items }); })} aria-label={tx('Form')} className="field w-auto min-h-9 py-1">
           {OWN_TYPES[type].forms.map((v) => <option key={v} value={v}>{OWN_FORMS[v].n}</option>)}
         </select>
         <span className="ml-auto text-sm text-muted">{b.items.length ? mmss(ownSeconds(b)) : ''}</span>
-        {count > 1 && <button onClick={remove} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Remove block</button>}
+        {count > 1 && <button onClick={remove} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Remove block')}</button>}
       </div>
       <p className="mt-1 text-sm text-muted">{f.d}</p>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -179,8 +182,8 @@ function BlockEditor({ b, bi, type, names, count, set, remove }: {
           <li key={ii} className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-raised p-2">
             <span className="w-6 text-center text-sm tabular-nums text-muted">{ii + 1}</span>
             <span className="min-w-0 flex-1 font-medium">{it.n}</span>
-            <input value={it.reps ?? ''} onChange={(e) => set((x) => { x.items[ii].reps = e.target.value; })} placeholder={b.v === 'sets' ? 'e.g. 10' : 'e.g. max'} aria-label={`Reps for ${it.n}`} className="field min-h-9 w-24 py-1 text-sm" />
-            <input value={it.note ?? ''} onChange={(e) => set((x) => { x.items[ii].note = e.target.value; })} placeholder="Note" aria-label={`Note for ${it.n}`} className="field min-h-9 w-full py-1 text-sm sm:w-48" />
+            <input value={it.reps ?? ''} onChange={(e) => set((x) => { x.items[ii].reps = e.target.value; })} placeholder={b.v === 'sets' ? 'e.g. 10' : tx('e.g. max')} aria-label={`Reps for ${it.n}`} className="field min-h-9 w-24 py-1 text-sm" />
+            <input value={it.note ?? ''} onChange={(e) => set((x) => { x.items[ii].note = e.target.value; })} placeholder={tx('Note')} aria-label={`Note for ${it.n}`} className="field min-h-9 w-full py-1 text-sm sm:w-48" />
             <span className="flex gap-1">
               <button onClick={() => set((x) => { [x.items[ii - 1], x.items[ii]] = [x.items[ii], x.items[ii - 1]]; })} disabled={ii === 0} aria-label={`Move ${it.n} up`} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface disabled:opacity-30">↑</button>
               <button onClick={() => set((x) => { [x.items[ii + 1], x.items[ii]] = [x.items[ii], x.items[ii + 1]]; })} disabled={ii === b.items.length - 1} aria-label={`Move ${it.n} down`} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface disabled:opacity-30">↓</button>
@@ -190,13 +193,13 @@ function BlockEditor({ b, bi, type, names, count, set, remove }: {
         ))}
       </ol>
       <div className="relative mt-3">
-        <label className="block"><span className="sr-only">Add an exercise to block {LETTER(bi)}</span>
+        <label className="block"><span className="sr-only">{tx('Add an exercise to block')}{' '}{LETTER(bi)}</span>
           <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(hits[0] ?? q); } if (e.key === 'Escape') setQ(''); }}
-            placeholder="Add an exercise: search, or type your own and press Enter" className="field" /></label>
+            placeholder={tx('Add an exercise: search, or type your own and press Enter')} className="field" /></label>
         {q.trim() && (
           <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-auto rounded-md border border-line bg-surface shadow-lg" role="listbox">
             {hits.map((n) => <li key={n}><button onClick={() => add(n)} className="block w-full px-3 py-2 text-left hover:bg-raised">{n}</button></li>)}
-            <li><button onClick={() => add(q)} className="block w-full px-3 py-2 text-left text-muted hover:bg-raised">Add “{q.trim()}” as your own exercise</button></li>
+            <li><button onClick={() => add(q)} className="block w-full px-3 py-2 text-left text-muted hover:bg-raised">{tx('Add “')}{q.trim()}{tx('” as your own exercise')}</button></li>
           </ul>
         )}
       </div>

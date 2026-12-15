@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/lib/i18n';
 import { BOX_TYPES, type BoxType, type ClassOptions, JUMP_TYPES, type JumpType, SPIN_TYPES, type SpinType, boxing, spinning, swissjump } from '@trainbord/core/classes';
 import { type Level, type Options, type Session } from '@trainbord/core/generator';
 import Link from 'next/link';
@@ -23,6 +24,7 @@ const make = (k: Kind, o: State, seed: number) => (k === 'spinning' ? spinning({
   : k === 'boxing' ? boxing({ ...o, type: o.type as BoxType }, seed) : swissjump({ ...o, type: o.type as JumpType }, seed));
 
 export function ClassBuilder({ kind }: { kind: Kind }) {
+  const tx = useT();
   const info = INFO[kind], key = `trainbord.gen.${kind}`;
   const [o, setO] = useState<State | null>(null);
   const [s, setS] = useState<Session | null>(null);
@@ -48,19 +50,19 @@ export function ClassBuilder({ kind }: { kind: Kind }) {
     if (window.innerWidth < 1024) document.getElementById('session')?.scrollIntoView({ behavior: 'smooth' });
   }
   const set = (p: Partial<State>) => setO((x) => (x ? { ...x, ...p } : x));
-  if (!o) return <p className="text-muted">Loading…</p>;
+  if (!o) return <p className="text-muted">{tx('Loading…')}</p>;
   const view = { mode: 'group', people: o.people, level: o.level, space: 'turnzaal', mats: {}, injuries: '', blocks: [], warmup: o.warmup, core: o.core, cooldown: o.cooldown } as Options;
 
   return (
     <>
       <title>{`${info.n} · Trainbord`}</title>
-      <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← Generator</Link>
+      <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Generator')}</Link>
       <div className="mt-3 flex items-center gap-3"><ModeIcon k={kind} /><h1 className="text-[clamp(32px,4vw,44px)]">{info.n}</h1></div>
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label="Settings" className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
+        <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label={tx('Settings')} className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
           <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">Class</legend>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Class')}</legend>
             <ul className="space-y-1.5">
               {Object.entries(info.types).map(([t, x]) => (
                 <li key={t}>
@@ -73,7 +75,7 @@ export function ClassBuilder({ kind }: { kind: Kind }) {
             </ul>
           </fieldset>
           <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">Level</legend>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Level')}</legend>
             <div className="flex flex-wrap gap-1.5">
               {(Object.entries(LEVEL_LABEL) as [Level, string][]).map(([v, l]) => (
                 <button key={v} type="button" aria-pressed={o.level === v} onClick={() => set({ level: v })}
@@ -82,7 +84,7 @@ export function ClassBuilder({ kind }: { kind: Kind }) {
             </div>
           </fieldset>
           <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">Time <span className="font-normal text-muted">· {o.warmup + o.core + o.cooldown} min</span></legend>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Time')}{' '}<span className="font-normal text-muted">· {o.warmup + o.core + o.cooldown} {tx('min')}</span></legend>
             <div className="grid grid-cols-3 gap-2">
               {([['warmup', 'Warm-up'], ['core', 'Main part'], ['cooldown', 'Cool-down']] as const).map(([k, l]) => (
                 <label key={k}><span className="mb-1 block text-xs text-muted">{l}</span>
@@ -90,12 +92,12 @@ export function ClassBuilder({ kind }: { kind: Kind }) {
               ))}
             </div>
           </fieldset>
-          <label className="block"><span className="mb-1.5 block text-sm font-semibold">{kind === 'spinning' ? 'Bikes' : kind === 'boxing' ? 'Athletes' : 'Trampolines'}</span>
+          <label className="block"><span className="mb-1.5 block text-sm font-semibold">{kind === 'spinning' ? tx('Bikes') : kind === 'boxing' ? tx('Athletes') : tx('Trampolines')}</span>
             <input type="number" min={1} max={60} value={o.people} onChange={(e) => set({ people: Math.max(1, Math.min(60, Number(e.target.value) || 1)) })} className="field w-28" /></label>
-          <SubmitButton className="btn btn-primary w-full">Generate</SubmitButton>
+          <SubmitButton className="btn btn-primary w-full">{tx('Generate')}</SubmitButton>
         </form>
 
-        <section id="session" aria-label="Session" className="min-w-0 scroll-mt-20">
+        <section id="session" aria-label={tx('Session')} className="min-w-0 scroll-mt-20">
           {s && <SessionView s={s} o={view} onAgain={run} onTimer={() => setTimer(true)} onSave={() => setDialog('save')} onPlan={() => setDialog('plan')} note={note} />}
         </section>
       </div>

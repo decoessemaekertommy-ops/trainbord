@@ -4,7 +4,7 @@ import { ProgramStretch } from '@/components/program-stretch';
 import type { Database } from '@trainbord/db';
 import Link from 'next/link';
 import { DuplicateProgram } from '@/components/duplicate-program';
-import { useT } from '@/lib/i18n';
+import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { type AthleteOption, GOALS, LEVELS, type Kind, isoDay, kindBorder, kinds, myAthletes } from '@/lib/data';
@@ -20,7 +20,8 @@ type Assignment = { id: string; status: string; start_date: string; athlete_id: 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function Page() {
-  return <Suspense fallback={<p className="text-muted">Loading program…</p>}><Editor /></Suspense>;
+  const tx = useT();
+  return <Suspense fallback={<p className="text-muted">{tx('Loading program…')}</p>}><Editor /></Suspense>;
 }
 
 function Editor() {
@@ -49,7 +50,7 @@ function Editor() {
       supabase.from('plan_assignments').select('id, status, start_date, athlete_id, athletes(first_name, last_name)').eq('plan_id', id).eq('status', 'active'),
     ]);
     if (!live) return;
-    if (p.error) return setError('This program could not be found.');
+    if (p.error) return setError(tr('This program could not be found.'));
     setPlan(p.data); setWorkouts((w.data as Workout[] | null) ?? []); setAssigned((a.data as Assignment[] | null) ?? []);
     setAthletes(await myAthletes());
     setMe(await userId());
@@ -57,7 +58,7 @@ function Editor() {
     return () => { live = false; };
   }, [id, v]);
 
-  const fail = (e: unknown) => e && setError('That change could not be saved. Try again.');
+  const fail = (e: unknown) => e && setError(tx('That change could not be saved. Try again.'));
   const savePlan = async (patch: Partial<Plan>) => { setPlan((p) => p && { ...p, ...patch }); fail((await supabase.from('plans').update(patch).eq('id', id)).error); };
 
   async function addWorkout(form: FormData) {
@@ -85,7 +86,7 @@ function Editor() {
   }
 
   if (error && !plan) return <p role="alert" className="text-danger">{error}</p>;
-  if (!plan) return <p className="text-muted">Loading program…</p>;
+  if (!plan) return <p className="text-muted">{tx('Loading program…')}</p>;
   // a colleague's program shared with the company: read it and give it to clients; only its coach changes it
   const mine = !me || plan.owner_id === me;
   const sharedIn = companies?.find((c) => c.company_id === plan.company_id);
@@ -95,32 +96,32 @@ function Editor() {
 
   return (
     <>
-      <title>{`${plan.title} · Trainbord`}</title>
+      <title>{`${tx(plan.title)} · Trainbord`}</title>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/app/library?tab=programs" className="text-sm text-muted underline underline-offset-4 hover:text-ink">All programs</Link>
+        <Link href="/app/library?tab=programs" className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('All programs')}</Link>
         <DuplicateProgram key={id} planId={id} className="btn btn-quiet min-h-9 px-3 text-sm" />
       </div>
       {copied && mine && <p role="status" className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">{tx('This is your copy. Change it as you like; the original stays as it was.')}</p>}
-      {!mine && <p className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">A colleague shared this program with {sharedIn?.name ?? 'your company'}. You can give it to your clients; only the coach who made it can change it.</p>}
+      {!mine && <p className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">{tx('A colleague shared this program with')}{' '}{sharedIn?.name ?? tx('your company')}{tx('. You can give it to your clients; only the coach who made it can change it.')}</p>}
       <fieldset disabled={!mine} className="contents">
-      <input aria-label="Program name" defaultValue={plan.title} maxLength={120}
+      <input aria-label={tx('Program name')} defaultValue={tx(plan.title)} maxLength={120}
         onBlur={(e) => e.target.value.trim() && e.target.value !== plan.title && savePlan({ title: e.target.value.trim() })}
         className="mt-3 w-full rounded-md bg-transparent font-display text-[clamp(36px,4.5vw,52px)] font-normal leading-tight tracking-[-0.02em] outline-none focus:bg-surface" />
       <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_150px_150px_140px_100px]">
-        <textarea aria-label="Description" defaultValue={plan.description} rows={2} maxLength={2000} placeholder="What this program is for, who it suits"
+        <textarea aria-label={tx('Description')} defaultValue={plan.description} rows={2} maxLength={2000} placeholder={tx('What this program is for, who it suits')}
           onBlur={(e) => e.target.value !== plan.description && savePlan({ description: e.target.value })} className="field py-2.5" />
-        <select aria-label="Type" value={plan.kind} onChange={(e) => savePlan({ kind: e.target.value as Kind })} className="field">
-          {kinds.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}
+        <select aria-label={tx('Type')} value={plan.kind} onChange={(e) => savePlan({ kind: e.target.value as Kind })} className="field">
+          {kinds.map((k) => <option key={k.v} value={k.v}>{tx(k.l)}</option>)}
         </select>
-        <select aria-label="Goal" value={plan.goal} onChange={(e) => savePlan({ goal: e.target.value })} className="field">
-          <option value="">Goal: not set</option>
+        <select aria-label={tx('Goal')} value={plan.goal} onChange={(e) => savePlan({ goal: e.target.value })} className="field">
+          <option value="">{tx('Goal: not set')}</option>
           {GOALS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <select aria-label="Level" value={plan.level ?? ''} onChange={(e) => savePlan({ level: e.target.value ? Number(e.target.value) : null })} className="field">
-          <option value="">Level: not set</option>
+        <select aria-label={tx('Level')} value={plan.level ?? ''} onChange={(e) => savePlan({ level: e.target.value ? Number(e.target.value) : null })} className="field">
+          <option value="">{tx('Level: not set')}</option>
           {LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <input aria-label="Weeks" type="number" min={1} max={104} defaultValue={plan.duration_weeks ?? ''} placeholder="Weeks"
+        <input aria-label={tx('Weeks')} type="number" min={1} max={104} defaultValue={plan.duration_weeks ?? ''} placeholder={tx('Weeks')}
           onBlur={(e) => savePlan({ duration_weeks: Number(e.target.value) || null })} className="field" />
       </div>
       </fieldset>
@@ -129,13 +130,13 @@ function Editor() {
           <input type="checkbox" checked={!!plan.company_id} className="mt-0.5 size-5 shrink-0"
             onChange={(e) => savePlan({ company_id: e.target.checked ? (canShare.find((c) => c.company_id === plan.company_id) ?? canShare[0]).company_id : null })} />
           <span>
-            Share with the coaches of
+            {tx('Share with the coaches of')}
             {canShare.length > 1 && !plan.company_id ? (
-              <> <select aria-label="Company" className="field ml-1 inline w-auto py-1" onChange={(e) => savePlan({ company_id: e.target.value })} defaultValue="">
-                <option value="" disabled>pick a company</option>{canShare.map((c) => <option key={c.company_id} value={c.company_id}>{c.name}</option>)}
+              <> <select aria-label={tx('Company')} className="field ml-1 inline w-auto py-1" onChange={(e) => savePlan({ company_id: e.target.value })} defaultValue="">
+                <option value="" disabled>{tx('pick a company')}</option>{canShare.map((c) => <option key={c.company_id} value={c.company_id}>{c.name}</option>)}
               </select></>
             ) : ` ${(sharedIn ?? canShare[0]).name}`}
-            <span className="block text-muted">They can read it and give it to their clients. Only you change it.</span>
+            <span className="block text-muted">{tx('They can read it and give it to their clients. Only you change it.')}</span>
           </span>
         </label>
       )}
@@ -143,36 +144,36 @@ function Editor() {
 
       {/* athletes */}
       <section className="mt-10 rounded-lg border border-line bg-surface p-5">
-        <h2 className="text-2xl">Athletes on this program</h2>
+        <h2 className="text-2xl">{tx('Athletes on this program')}</h2>
         {assigned.length ? (
           <ul className="mt-3 flex flex-wrap gap-2">
             {assigned.map((a) => (
               <li key={a.id} className="flex items-center gap-2 rounded-md bg-raised py-1.5 pl-3 pr-1.5 text-sm">
-                {a.athletes ? `${a.athletes.first_name} ${a.athletes.last_name}`.trim() : 'Athlete'}
-                <span className="text-muted">from {new Date(a.start_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+                {a.athletes ? `${a.athletes.first_name} ${a.athletes.last_name}`.trim() : tx('Athlete')}
+                <span className="text-muted">{tx('from')}{' '}{new Date(a.start_date).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })}</span>
                 <button onClick={async () => { fail((await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', a.id)).error); load(); }}
-                  className="grid size-7 place-items-center rounded text-muted hover:text-danger" aria-label="Stop this program for this athlete"><XIcon /></button>
+                  className="grid size-7 place-items-center rounded text-muted hover:text-danger" aria-label={tx('Stop this program for this athlete')}><XIcon /></button>
               </li>
             ))}
           </ul>
-        ) : <p className="mt-2 text-sm text-muted">Nobody follows this program yet.</p>}
+        ) : <p className="mt-2 text-sm text-muted">{tx('Nobody follows this program yet.')}</p>}
         {unassigned.length > 0 && (
           <form action={assign} className="mt-4 grid max-w-xl gap-3">
-            <label><span className="mb-1.5 block text-sm">Athlete</span>
+            <label><span className="mb-1.5 block text-sm">{tx('Athlete')}</span>
               <select name="athlete" className="field">{unassigned.map((a) => <option key={a.athlete} value={a.athlete}>{a.name}</option>)}</select>
             </label>
             <StartDate />
-            <SubmitButton className="btn btn-quiet">Assign program</SubmitButton>
+            <SubmitButton className="btn btn-quiet">{tx('Assign program')}</SubmitButton>
           </form>
         )}
       </section>
 
       {/* workouts */}
       <fieldset disabled={!mine} className="contents">
-      <h2 className="mt-12 text-[32px]">Workouts</h2>
+      <h2 className="mt-12 text-[32px]">{tx('Workouts')}</h2>
       {weeks.map((wk) => (
         <div key={wk} className="mt-6">
-          <h3 className="text-xl text-muted">{wk ? `Week ${wk}` : 'Any week'}</h3>
+          <h3 className="text-xl text-muted">{wk ? `Week ${wk}` : tx('Any week')}</h3>
           <div className="mt-3 space-y-4">
             {workouts.filter((w) => (w.week ?? 0) === wk).map((w) => <WorkoutCard key={w.id} w={w} onChange={load} onError={fail} />)}
           </div>
@@ -180,25 +181,26 @@ function Editor() {
       ))}
 
       {mine && <form action={addWorkout} className="mt-6 grid gap-3 rounded-lg border border-dashed border-line p-5 sm:grid-cols-[2fr_80px_100px_130px_110px_auto] sm:items-end">
-        <label><span className="mb-1.5 block text-sm">New workout</span><input name="title" required maxLength={120} placeholder="e.g. Lower body A" className="field" /></label>
-        <label><span className="mb-1.5 block text-sm">Week</span><input name="week" type="number" min={1} max={104} defaultValue={weeks.filter(Boolean).at(-1) || 1} className="field" /></label>
-        <label><span className="mb-1.5 block text-sm">Day</span>
-          <select name="day" className="field"><option value="">Any</option>{DAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select>
+        <label><span className="mb-1.5 block text-sm">{tx('New workout')}</span><input name="title" required maxLength={120} placeholder={tx('e.g. Lower body A')} className="field" /></label>
+        <label><span className="mb-1.5 block text-sm">{tx('Week')}</span><input name="week" type="number" min={1} max={104} defaultValue={weeks.filter(Boolean).at(-1) || 1} className="field" /></label>
+        <label><span className="mb-1.5 block text-sm">{tx('Day')}</span>
+          <select name="day" className="field"><option value="">{tx('Any')}</option>{DAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select>
         </label>
-        <label><span className="mb-1.5 block text-sm">Type</span>
-          <select name="kind" defaultValue={plan.kind} className="field">{kinds.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}</select>
+        <label><span className="mb-1.5 block text-sm">{tx('Type')}</span>
+          <select name="kind" defaultValue={plan.kind} className="field">{kinds.map((k) => <option key={k.v} value={k.v}>{tx(k.l)}</option>)}</select>
         </label>
-        <label><span className="mb-1.5 block text-sm">Minutes</span><input name="minutes" type="number" min={5} max={600} step={1} defaultValue={60} className="field" /></label>
-        <SubmitButton className="btn btn-primary">Add workout</SubmitButton>
+        <label><span className="mb-1.5 block text-sm">{tx('Minutes')}</span><input name="minutes" type="number" min={5} max={600} step={1} defaultValue={60} className="field" /></label>
+        <SubmitButton className="btn btn-primary">{tx('Add workout')}</SubmitButton>
       </form>}
 
-      {mine && <button onClick={archive} className="mt-12 text-sm text-muted underline underline-offset-4 hover:text-danger">Archive program</button>}
+      {mine && <button onClick={archive} className="mt-12 text-sm text-muted underline underline-offset-4 hover:text-danger">{tx('Archive program')}</button>}
       </fieldset>
     </>
   );
 }
 
 function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => void; onError: (e: unknown) => void }) {
+  const tx = useT();
   const run = w.kind === 'run';
   const save = async (itemId: string, patch: Partial<Item>) => onError((await supabase.from('plan_items').update(patch).eq('id', itemId)).error);
   const num = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')));
@@ -218,24 +220,24 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
   return (
     <article className={`rounded-lg border border-line border-t-[3px] bg-surface ${kindBorder[w.kind]}`}>
       <header className="flex items-center justify-between gap-4 px-5 pt-4">
-        <p className="font-semibold">{w.day ? `${DAYS[w.day - 1]} · ` : ''}{w.title}
+        <p className="font-semibold">{w.day ? `${tx(DAYS[w.day - 1])} · ` : ''}{tx(w.title)}
           <label className="ml-3 inline-flex items-center gap-1.5 text-sm font-normal text-muted">
-            <input aria-label="Duration in minutes" type="number" min={5} max={600} step={1} defaultValue={w.est_minutes ?? ''} placeholder="–"
+            <input aria-label={tx('Duration in minutes')} type="number" min={5} max={600} step={1} defaultValue={w.est_minutes ?? ''} placeholder="–"
               onBlur={async (e) => onError((await supabase.from('plan_workouts').update({ est_minutes: Number(e.target.value) || null }).eq('id', w.id)).error)}
-              className="field min-h-8 w-16 px-2 text-sm" /> min
+              className="field min-h-8 w-16 px-2 text-sm" /> {tx('min')}
           </label>
         </p>
-        <button onClick={async () => { if (confirm(`Delete "${w.title}"?`)) { onError((await supabase.from('plan_workouts').delete().eq('id', w.id)).error); onChange(); } }}
-          className="text-sm text-muted hover:text-danger">Delete</button>
+        <button onClick={async () => { if (confirm(`Delete "${tx(w.title)}"?`)) { onError((await supabase.from('plan_workouts').delete().eq('id', w.id)).error); onChange(); } }}
+          className="text-sm text-muted hover:text-danger">{tx('Delete')}</button>
       </header>
       <div className="overflow-x-auto px-5 pb-4">
         <table className="mt-3 w-full min-w-[620px] text-left text-sm">
           <thead className="text-muted">
             <tr>
-              <th className="pb-2 font-medium">Exercise</th>
-              {run ? (<><th className="w-28 pb-2 font-medium">Distance (km)</th><th className="w-28 pb-2 font-medium">Time (min)</th><th className="w-28 pb-2 font-medium">Pace (s/km)</th></>)
-                : (<><th className="w-16 pb-2 font-medium">Sets</th><th className="w-28 pb-2 font-medium">Reps</th><th className="w-24 pb-2 font-medium">Load (kg)</th><th className="w-24 pb-2 font-medium">Rest (s)</th></>)}
-              <th className="pb-2 font-medium">Notes</th><th className="w-8" />
+              <th className="pb-2 font-medium">{tx('Exercise')}</th>
+              {run ? (<><th className="w-28 pb-2 font-medium">{tx('Distance (km)')}</th><th className="w-28 pb-2 font-medium">{tx('Time (min)')}</th><th className="w-28 pb-2 font-medium">{tx('Pace (s/km)')}</th></>)
+                : (<><th className="w-16 pb-2 font-medium">{tx('Sets')}</th><th className="w-28 pb-2 font-medium">{tx('Reps')}</th><th className="w-24 pb-2 font-medium">{tx('Load (kg)')}</th><th className="w-24 pb-2 font-medium">{tx('Rest (s)')}</th></>)}
+              <th className="pb-2 font-medium">{tx('Notes')}</th><th className="w-8" />
             </tr>
           </thead>
           <tbody>
@@ -244,20 +246,20 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
                 <td className="py-2 pr-2 font-medium">{it.exercise_name}</td>
                 {run ? (
                   <>
-                    <td className="py-2 pr-2"><input aria-label="Distance in km" className={cell} defaultValue={it.distance_m != null ? it.distance_m / 1000 : ''} onBlur={(e) => { const v = num(e.target.value); save(it.id, { distance_m: v == null ? null : v * 1000 }); }} /></td>
-                    <td className="py-2 pr-2"><input aria-label="Time in minutes" className={cell} defaultValue={it.duration_s != null ? it.duration_s / 60 : ''} onBlur={(e) => { const v = num(e.target.value); save(it.id, { duration_s: v == null ? null : Math.round(v * 60) }); }} /></td>
-                    <td className="py-2 pr-2"><input aria-label="Pace in seconds per km" className={cell} defaultValue={it.pace_s_per_km ?? ''} onBlur={(e) => save(it.id, { pace_s_per_km: num(e.target.value) })} /></td>
+                    <td className="py-2 pr-2"><input aria-label={tx('Distance in km')} className={cell} defaultValue={it.distance_m != null ? it.distance_m / 1000 : ''} onBlur={(e) => { const v = num(e.target.value); save(it.id, { distance_m: v == null ? null : v * 1000 }); }} /></td>
+                    <td className="py-2 pr-2"><input aria-label={tx('Time in minutes')} className={cell} defaultValue={it.duration_s != null ? it.duration_s / 60 : ''} onBlur={(e) => { const v = num(e.target.value); save(it.id, { duration_s: v == null ? null : Math.round(v * 60) }); }} /></td>
+                    <td className="py-2 pr-2"><input aria-label={tx('Pace in seconds per km')} className={cell} defaultValue={it.pace_s_per_km ?? ''} onBlur={(e) => save(it.id, { pace_s_per_km: num(e.target.value) })} /></td>
                   </>
                 ) : (
                   <>
-                    <td className="py-2 pr-2"><input aria-label="Sets" className={cell} defaultValue={it.sets ?? ''} onBlur={(e) => save(it.id, { sets: num(e.target.value) })} /></td>
-                    <td className="py-2 pr-2"><input aria-label="Reps, e.g. 8-12" className={cell} defaultValue={it.reps_min == null ? '' : it.reps_max && it.reps_max !== it.reps_min ? `${it.reps_min}-${it.reps_max}` : String(it.reps_min)}
+                    <td className="py-2 pr-2"><input aria-label={tx('Sets')} className={cell} defaultValue={it.sets ?? ''} onBlur={(e) => save(it.id, { sets: num(e.target.value) })} /></td>
+                    <td className="py-2 pr-2"><input aria-label={tx('Reps, e.g. 8-12')} className={cell} defaultValue={it.reps_min == null ? '' : it.reps_max && it.reps_max !== it.reps_min ? `${it.reps_min}-${it.reps_max}` : String(it.reps_min)}
                       onBlur={(e) => { const [a, b] = e.target.value.split(/[-–]/).map((x) => num(x)); save(it.id, { reps_min: a ?? null, reps_max: b ?? a ?? null }); }} /></td>
-                    <td className="py-2 pr-2"><input aria-label="Load in kg" className={cell} defaultValue={it.load_kg ?? ''} onBlur={(e) => save(it.id, { load_kg: num(e.target.value) })} /></td>
-                    <td className="py-2 pr-2"><input aria-label="Rest in seconds" className={cell} defaultValue={it.rest_s ?? ''} onBlur={(e) => save(it.id, { rest_s: num(e.target.value) })} /></td>
+                    <td className="py-2 pr-2"><input aria-label={tx('Load in kg')} className={cell} defaultValue={it.load_kg ?? ''} onBlur={(e) => save(it.id, { load_kg: num(e.target.value) })} /></td>
+                    <td className="py-2 pr-2"><input aria-label={tx('Rest in seconds')} className={cell} defaultValue={it.rest_s ?? ''} onBlur={(e) => save(it.id, { rest_s: num(e.target.value) })} /></td>
                   </>
                 )}
-                <td className="py-2 pr-2"><input aria-label="Notes" className={`${cell} w-full`} defaultValue={it.notes} maxLength={1000} onBlur={(e) => e.target.value !== it.notes && save(it.id, { notes: e.target.value })} /></td>
+                <td className="py-2 pr-2"><input aria-label={tx('Notes')} className={`${cell} w-full`} defaultValue={it.notes} maxLength={1000} onBlur={(e) => e.target.value !== it.notes && save(it.id, { notes: e.target.value })} /></td>
                 <td className="py-2 text-right">
                   <button aria-label={`Remove ${it.exercise_name}`} className="text-muted hover:text-danger"
                     onClick={async () => { onError((await supabase.from('plan_items').delete().eq('id', it.id)).error); onChange(); }}><XIcon /></button>
@@ -268,12 +270,12 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
         </table>
         <form action={addItem} className="mt-3 flex gap-2">
           <ExerciseInput key={w.plan_items.length} />
-          <SubmitButton className="btn btn-quiet min-h-9 px-3 text-sm">Add exercise</SubmitButton>
+          <SubmitButton className="btn btn-quiet min-h-9 px-3 text-sm">{tx('Add exercise')}</SubmitButton>
         </form>
         {w.plan_items.length > 0 && (
           <div className="mt-4 border-t border-line pt-3">
-            <p className="mb-2 text-xs text-muted">Added for the athlete from these exercises. Add your own stretching exercise to replace it.</p>
-            <ProgramStretch names={w.plan_items.map((i) => i.exercise_name)} title={w.title} />
+            <p className="mb-2 text-xs text-muted">{tx('Added for the athlete from these exercises. Add your own stretching exercise to replace it.')}</p>
+            <ProgramStretch names={w.plan_items.map((i) => i.exercise_name)} title={tx(w.title)} />
           </div>
         )}
       </div>
@@ -283,6 +285,7 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
 
 /** Text input with suggestions from the exercise library; any name is allowed. */
 function ExerciseInput() {
+  const tx = useT();
   const [q, setQ] = useState('');
   const [list, setList] = useState<string[]>([]);
   const [id] = useState(() => `ex-${Math.random().toString(36).slice(2, 8)}`);
@@ -296,8 +299,8 @@ function ExerciseInput() {
   }, [q]);
   return (
     <>
-      <input name="exercise" list={id} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search 1,800+ exercises or type your own"
-        aria-label="Exercise" maxLength={120} className="field min-h-9 flex-1 text-sm" />
+      <input name="exercise" list={id} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search 1,800+ exercises or type your own')}
+        aria-label={tx('Exercise')} maxLength={120} className="field min-h-9 flex-1 text-sm" />
       <datalist id={id}>{(q.trim().length < 2 ? [] : list).map((n) => <option key={n} value={n} />)}</datalist>
     </>
   );

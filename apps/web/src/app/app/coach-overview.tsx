@@ -1,4 +1,5 @@
 'use client';
+import { useT, dateLocale } from '@/lib/i18n';
 // The coach's home: who needs attention this week (at most 5: low readiness today, behind on their program,
 // no training for a week, pain reported, very hard sessions in a row, program almost done), with a short summary of all athletes above it. With many athletes the list stays short.
 import Link from 'next/link';
@@ -48,6 +49,7 @@ function ago(iso: string | null): string {
 const tone = (s: number | null) => (s == null ? 'bg-line' : s >= 70 ? 'bg-turf' : s >= LOW ? 'bg-lane' : 'bg-danger');
 
 export function CoachOverview() {
+  const tx = useT();
   const [rows, setRows] = useState<Row[] | null>(() => readCache<Row[]>('coach-overview'));
 
   const [v, setV] = useState(0);
@@ -138,8 +140,8 @@ export function CoachOverview() {
   return (
     <section className="mt-12" aria-labelledby="h-attention">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="h-attention" className="text-[28px]">Needs attention</h2>
-        <Link href="/app/athletes" className="text-sm font-semibold underline underline-offset-4">All athletes</Link>
+        <h2 id="h-attention" className="text-[28px]">{tx('Needs attention')}</h2>
+        <Link href="/app/athletes" className="text-sm font-semibold underline underline-offset-4">{tx('All athletes')}</Link>
       </div>
       {rows && (
         <dl className="mt-3 grid grid-cols-3 gap-3">
@@ -149,8 +151,8 @@ export function CoachOverview() {
         </dl>
       )}
       {msg && <p role="status" className="mt-3 text-sm text-turf">{msg}</p>}
-      {!rows ? <p className="mt-4 text-muted">Loading athletes…</p> : !shown.length ? (
-        <p className="mt-4 rounded-lg border border-line bg-surface p-4">Everyone is on track: no pain reported, nobody with low readiness, behind on their program or without training this week.</p>
+      {!rows ? <p className="mt-4 text-muted">{tx('Loading athletes…')}</p> : !shown.length ? (
+        <p className="mt-4 rounded-lg border border-line bg-surface p-4">{tx('Everyone is on track: no pain reported, nobody with low readiness, behind on their program or without training this week.')}</p>
       ) : (
         <>
         <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
@@ -163,11 +165,11 @@ export function CoachOverview() {
                   <Link href={`/app/athletes/view?id=${r.link}`} className="font-semibold underline-offset-4 hover:underline">{r.name}</Link>
                   {flags.length > 0 && <p className="text-sm font-semibold text-danger">{flags.join(', ')}</p>}
                   {r.food && !r.review && (
-                    <Link href={`/app/athletes/assess?id=${r.link}&kind=nutrition`} className="mt-1 inline-block text-sm underline underline-offset-4">Start the nutrition talk</Link>
+                    <Link href={`/app/athletes/assess?id=${r.link}&kind=nutrition`} className="mt-1 inline-block text-sm underline underline-offset-4">{tx('Start the nutrition talk')}</Link>
                   )}
                   {r.review && (
                     <Link href={`/app/athletes/assess?id=${r.link}&kind=${r.review === 'none' ? 'intake' : 'review'}`} className="mt-1 inline-block text-sm underline underline-offset-4">
-                      {r.review === 'none' ? 'Fill in the intake' : 'Start the review'}
+                      {r.review === 'none' ? tx('Fill in the intake') : tx('Start the review')}
                     </Link>
                   )}
                   {(r.fb.pain || r.fb.lighterWeek || r.fb.lowFeeling >= 2 || (r.program?.behind ?? 0) > 0) && (
@@ -179,14 +181,14 @@ export function CoachOverview() {
                     </div>
                   )}
                   {r.watch && (
-                    <p className="text-xs text-muted" title="From the athlete's watch">
+                    <p className="text-xs text-muted" title={tx('From the athlete\'s watch')}>
                       {[r.watch.sleep_minutes && `Sleep ${hm(r.watch.sleep_minutes)}`, r.watch.resting_hr && `RHR ${r.watch.resting_hr}`, r.watch.hrv_ms && `HRV ${r.watch.hrv_ms} ms`].filter(Boolean).join(' · ')}
                     </p>
                   )}
                 </div>
                 <div className="flex items-center gap-1" aria-label={`Readiness last 7 days: ${r.days.map((d) => d.score ?? 'none').join(', ')}`}>
                   {r.days.map((d, i) => (
-                    <span key={d.day} title={`${new Date(`${d.day}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}: ${d.score ?? 'no check'}`}
+                    <span key={d.day} title={`${new Date(`${d.day}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric' })}: ${d.score ?? tx('no check')}`}
                       className={`block rounded-full ${tone(d.score)} ${i === r.days.length - 1 ? 'size-4' : 'size-3'}`} />
                   ))}
                   <span className="figure ml-2 w-8 text-sm">{today ?? '–'}</span>
@@ -194,7 +196,7 @@ export function CoachOverview() {
                 <div className="min-w-0 text-sm">
                   {r.program ? (
                     <>
-                      <p className="truncate">{r.program.title}</p>
+                      <p className="truncate">{tx(r.program.title)}</p>
                       <div className="mt-1 flex items-center gap-2">
                         <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
                           <span className="block h-full rounded-full bg-ember" style={{ width: `${r.program.total ? (r.program.done / r.program.total) * 100 : 0}%` }} />
@@ -202,15 +204,15 @@ export function CoachOverview() {
                         <span className="text-muted">{r.program.done}/{r.program.total}</span>
                       </div>
                     </>
-                  ) : <p className="text-muted">No program</p>}
+                  ) : <p className="text-muted">{tx('No program')}</p>}
                 </div>
-                <p className="text-sm">{r.checkIn ? <span className="text-turf">Check-in in</span> : <span className="text-muted">No check-in yet</span>}</p>
+                <p className="text-sm">{r.checkIn ? <span className="text-turf">{tx('Check-in in')}</span> : <span className="text-muted">{tx('No check-in yet')}</span>}</p>
                 <p className="text-sm text-muted">{ago(r.last)}</p>
               </li>
             );
           })}
         </ul>
-        {need.length > shown.length && <p className="mt-2 text-sm text-muted">And {need.length - shown.length} more: see <Link href="/app/athletes" className="underline underline-offset-4">all athletes</Link>.</p>}
+        {need.length > shown.length && <p className="mt-2 text-sm text-muted">{tx('And')}{' '}{need.length - shown.length} {tx('more: see')}{' '}<Link href="/app/athletes" className="underline underline-offset-4">{tx('all athletes')}</Link>.</p>}
         </>
       )}
       {rows && <WeekTable rows={rows} />}
@@ -261,28 +263,29 @@ function passFlag(list: { kind: string; total: number; used: number; valid_until
     if (p.valid_until && p.valid_until < today) continue;
     if (left === 0) return `${label[0].toUpperCase()}${label.slice(1)} used up`;
     if (left === 1) return `1 session left on the ${label}`;
-    if (p.valid_until && p.valid_until <= soon) return `${label[0].toUpperCase()}${label.slice(1)} ends ${new Date(`${p.valid_until}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} with ${left} left`;
+    if (p.valid_until && p.valid_until <= soon) return `${label[0].toUpperCase()}${label.slice(1)} ends ${new Date(`${p.valid_until}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })} with ${left} left`;
   }
   return null;
 }
 
 /** Every athlete's last 7 days in one table: sessions done and skipped, how hard, pain, new records, behind. */
 function WeekTable({ rows }: { rows: Row[] }) {
+  const tx = useT();
   const list = [...rows].sort((x, y) => x.name.localeCompare(y.name));
   return (
     <div className="mt-10">
-      <h3 className="text-xl">Last 7 days</h3>
+      <h3 className="text-xl">{tx('Last 7 days')}</h3>
       <div className="mt-3 overflow-x-auto rounded-lg border border-line bg-surface">
         <table className="w-full min-w-[640px] text-sm">
           <thead className="text-left text-muted">
             <tr className="border-b border-line">
-              <th className="px-4 py-2 font-normal">Athlete</th>
-              <th className="px-3 py-2 text-right font-normal">Done</th>
-              <th className="px-3 py-2 text-right font-normal">Skipped</th>
-              <th className="px-3 py-2 text-right font-normal">Avg RPE</th>
-              <th className="px-3 py-2 text-right font-normal">Pain</th>
-              <th className="px-3 py-2 font-normal">New records</th>
-              <th className="px-3 py-2 text-right font-normal">Behind</th>
+              <th className="px-4 py-2 font-normal">{tx('Athlete')}</th>
+              <th className="px-3 py-2 text-right font-normal">{tx('Done')}</th>
+              <th className="px-3 py-2 text-right font-normal">{tx('Skipped')}</th>
+              <th className="px-3 py-2 text-right font-normal">{tx('Avg RPE')}</th>
+              <th className="px-3 py-2 text-right font-normal">{tx('Pain')}</th>
+              <th className="px-3 py-2 font-normal">{tx('New records')}</th>
+              <th className="px-3 py-2 text-right font-normal">{tx('Behind')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">

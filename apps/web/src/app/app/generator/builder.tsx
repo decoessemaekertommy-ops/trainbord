@@ -1,4 +1,5 @@
 'use client';
+import { useT, dateLocale } from '@/lib/i18n';
 import { useCompanies } from '@/lib/company';
 import { DateField } from '@/components/date-field';
 import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, generate, swap } from '@trainbord/core/generator';
@@ -20,6 +21,7 @@ const MAT_NAME = Object.fromEntries(MATERIALS.map((m) => [m.k, m]));
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 export function Builder({ mode }: { mode: Mode }) {
+  const tx = useT();
   const [o, setO] = useState<Options | null>(null);
   const [s, setS] = useState<Session | null>(null);
   const [error, setError] = useState('');
@@ -63,13 +65,13 @@ export function Builder({ mode }: { mode: Mode }) {
   const setBlock = (i: number, patch: Partial<BlockOptions>) => setO((x) => (x ? { ...x, blocks: x.blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)) } : x));
 
   if (error) return <p role="alert" className="text-danger">{error}</p>;
-  if (!o) return <p className="text-muted">Loading the generator…</p>;
+  if (!o) return <p className="text-muted">{tx('Loading the generator…')}</p>;
   const total = o.warmup + o.core + o.cooldown;
 
   return (
     <>
       <title>{`${info.n} · Trainbord`}</title>
-      <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← Generator</Link>
+      <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Generator')}</Link>
       <div className="mt-3 flex items-center gap-3">
         <ModeIcon k={mode === 'group' ? 'groep' : mode} />
         <h1 className="text-[clamp(32px,4vw,44px)]">{info.n}</h1>
@@ -77,14 +79,14 @@ export function Builder({ mode }: { mode: Mode }) {
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
         {/* settings */}
-        <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label="Settings" className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
+        <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label={tx('Settings')} className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
           {mode === 'group' && (
-            <label className="block"><span className="mb-1.5 block text-sm font-semibold">People</span>
+            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('People')}</span>
               <input type="number" min={3} max={60} value={o.people} onChange={(e) => set({ people: Math.max(3, Math.min(60, Number(e.target.value) || 3)) })} className="field w-28" />
             </label>
           )}
           <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">Time <span className="font-normal text-muted">· {total} min</span></legend>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Time')}{' '}<span className="font-normal text-muted">· {total} {tx('min')}</span></legend>
             <div className="grid grid-cols-3 gap-2">
               {([['warmup', 'Warm-up'], ['core', 'Main part'], ['cooldown', 'Cool-down']] as const).map(([k, l]) => (
                 <label key={k}><span className="mb-1 block text-xs text-muted">{l}</span>
@@ -96,12 +98,12 @@ export function Builder({ mode }: { mode: Mode }) {
           <Seg label="Space" value={o.space} set={(v) => set({ space: v })} options={Object.entries(SPACE_LABEL) as [Space, string][]} />
           <Seg label="Level" value={o.level} set={(v) => set({ level: v })} options={Object.entries(LEVEL_LABEL) as [Level, string][]} />
           <div>
-            <p className="mb-1.5 text-sm font-semibold">Material</p>
-            <p className="text-sm text-muted">{Object.keys(o.mats).length ? Object.keys(o.mats).map((k) => MAT_NAME[k]?.n).filter(Boolean).join(', ') : 'No material: bodyweight only'}</p>
-            <button type="button" onClick={() => setOpenMats(true)} className="btn btn-quiet mt-2 min-h-9 px-3 text-sm">Change material</button>
+            <p className="mb-1.5 text-sm font-semibold">{tx('Material')}</p>
+            <p className="text-sm text-muted">{Object.keys(o.mats).length ? Object.keys(o.mats).map((k) => MAT_NAME[k]?.n).filter(Boolean).join(', ') : tx('No material: bodyweight only')}</p>
+            <button type="button" onClick={() => setOpenMats(true)} className="btn btn-quiet mt-2 min-h-9 px-3 text-sm">{tx('Change material')}</button>
           </div>
           <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">{mode === 'pt' ? 'Injuries' : 'Avoid for everyone'}</legend>
+            <legend className="mb-1.5 text-sm font-semibold">{mode === 'pt' ? tx('Injuries') : tx('Avoid for everyone')}</legend>
             <div className="flex flex-wrap gap-1.5">
               {INJURIES.map(([k, l]) => (
                 <button key={k} type="button" aria-pressed={o.injuries.includes(k)} onClick={() => set({ injuries: o.injuries.includes(k) ? o.injuries.replace(k, '') : o.injuries + k })}
@@ -111,24 +113,24 @@ export function Builder({ mode }: { mode: Mode }) {
           </fieldset>
 
           <div className="space-y-3">
-            <p className="text-sm font-semibold">Main part</p>
+            <p className="text-sm font-semibold">{tx('Main part')}</p>
             {o.blocks.map((b, i) => (
               <fieldset key={i} className="space-y-2 rounded-md border border-line bg-raised p-3">
-                <legend className="sr-only">Block {i + 1}</legend>
+                <legend className="sr-only">{tx('Block')}{' '}{i + 1}</legend>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold">Block {i + 1}</span>
-                  {o.blocks.length > 1 && <button type="button" onClick={() => set({ blocks: o.blocks.filter((_, j) => j !== i) })} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Remove</button>}
+                  <span className="text-sm font-semibold">{tx('Block')}{' '}{i + 1}</span>
+                  {o.blocks.length > 1 && <button type="button" onClick={() => set({ blocks: o.blocks.filter((_, j) => j !== i) })} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Remove')}</button>}
                 </div>
                 <Select label="Form" value={b.form} set={(v: Form) => setBlock(i, { form: v, count: v === 'circuit' ? 0 : v === 'tabata' ? 2 : b.count || 4, rounds: v === 'amrap' || v === 'piramide' ? 10 : Math.min(b.rounds, 6) })}
                   options={MODE_FORMS[mode].map((f) => [f, FORMS[f].n])} />
                 <div className="grid grid-cols-2 gap-2">
                   <Select label="Goal" value={b.goal} set={(v: Goal) => setBlock(i, { goal: v })} options={Object.entries(GOAL_LABEL) as [Goal, string][]} />
                   <Select label="Focus" value={b.focus} set={(v: Focus) => setBlock(i, { focus: v })} options={Object.entries(FOCUS_LABEL) as [Focus, string][]} />
-                  <label><span className="mb-1 block text-xs text-muted">{b.form === 'klassikaal' && b.goal === 'kracht' ? 'Sets' : FORMS[b.form].rounds}</span>
+                  <label><span className="mb-1 block text-xs text-muted">{b.form === 'klassikaal' && b.goal === 'kracht' ? tx('Sets') : FORMS[b.form].rounds}</span>
                     <input type="number" min={1} max={b.form === 'amrap' || b.form === 'piramide' ? 40 : 10} value={b.rounds} onChange={(e) => setBlock(i, { rounds: Math.max(1, Number(e.target.value) || 1) })} className="field" /></label>
                   <label><span className="mb-1 block text-xs text-muted">{FORMS[b.form].count}</span>
                     {b.form === 'circuit'
-                      ? <select value={b.count} onChange={(e) => setBlock(i, { count: Number(e.target.value) })} className="field"><option value={0}>Auto</option>{[3, 4, 5, 6, 7, 8, 9, 10, 12].map((n) => <option key={n} value={n}>{n}</option>)}</select>
+                      ? <select value={b.count} onChange={(e) => setBlock(i, { count: Number(e.target.value) })} className="field"><option value={0}>{tx('Auto')}</option>{[3, 4, 5, 6, 7, 8, 9, 10, 12].map((n) => <option key={n} value={n}>{n}</option>)}</select>
                       : <input type="number" min={1} max={b.form === 'tabata' ? 4 : 10} value={b.count} onChange={(e) => setBlock(i, { count: Math.max(1, Number(e.target.value) || 1) })} className="field" />}
                   </label>
                 </div>
@@ -137,17 +139,17 @@ export function Builder({ mode }: { mode: Mode }) {
             ))}
             {o.blocks.length < 4 && (
               <button type="button" onClick={() => set({ blocks: [...o.blocks, { form: MODE_FORMS[mode][0], goal: 'uithouding', focus: 'full', rounds: 2, count: MODE_FORMS[mode][0] === 'circuit' ? 0 : 4 }] })}
-                className="btn btn-quiet min-h-9 w-full text-sm">Add a block</button>
+                className="btn btn-quiet min-h-9 w-full text-sm">{tx('Add a block')}</button>
             )}
           </div>
           <FinisherField value={o.finisher} set={(f) => set({ finisher: f })} />
           <BoxingField mode={mode} value={o.boxing?.minutes ?? 0} set={(m) => set({ boxing: m ? { minutes: m } : undefined })} />
-          <SubmitButton className="btn btn-primary w-full">Generate</SubmitButton>
+          <SubmitButton className="btn btn-primary w-full">{tx('Generate')}</SubmitButton>
         </form>
 
         {/* the result */}
-        <section id="session" aria-label="Session" className="min-w-0 scroll-mt-20">
-          {!s ? <p className="text-muted">Making your session…</p> : (
+        <section id="session" aria-label={tx('Session')} className="min-w-0 scroll-mt-20">
+          {!s ? <p className="text-muted">{tx('Making your session…')}</p> : (
             <SessionView s={s} o={o} onSwap={swapOne} onAgain={() => run()} onTimer={() => setTimer(true)} onSave={() => setDialog('save')} onPlan={() => setDialog('plan')} note={note} />
           )}
         </section>
@@ -167,33 +169,34 @@ const ROUND_LABEL: Record<string, string> = { Rondes: 'Rounds', Stations: 'Stati
 export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, note, rounds }: {
   s: Session; o: Options; onSwap?: (b: number, i: number) => void; onAgain: () => void; onTimer: () => void; onSave: () => void; onPlan: () => void; note: string; rounds?: RoundTools;
 }) {
+  const tx = useT();
   // intensity profile of timed parts (spinning): one bar per part, as wide as it lasts, as high as its RPE
   const parts = s.blocks.flatMap((b) => b.items.filter((i) => i.rpe && i.est).map((i) => ({ rpe: i.rpe!, sec: i.est!, n: i.name })));
   const total = parts.reduce((a, p) => a + p.sec, 0);
   return (
     <>
       <div className="rounded-lg bg-ink p-5 text-ground sm:p-6">
-        <h2 className="text-[clamp(26px,3vw,34px)]">{s.title}</h2>
+        <h2 className="text-[clamp(26px,3vw,34px)]">{tx(s.title)}</h2>
         <p className="mt-1 text-ground/70">{minutes(s.seconds)}{o.mode === 'group' ? ` · ${o.people} people` : ''}{o.level ? ` · ${LEVEL_LABEL[o.level].toLowerCase()}` : ''}{s.prep || !o.space ? '' : ` · ${SPACE_LABEL[o.space].toLowerCase()}`}</p>
-        {s.materials.length > 0 && <p className="mt-2 text-sm text-ground/80"><span className="font-semibold">Put out:</span> {s.materials.map((m) => (MAT_NAME[m.key]?.loc ? MAT_NAME[m.key].n : `${m.count} × ${MAT_NAME[m.key]?.n.toLowerCase() ?? m.key}`)).join(', ')}</p>}
+        {s.materials.length > 0 && <p className="mt-2 text-sm text-ground/80"><span className="font-semibold">{tx('Put out:')}</span> {s.materials.map((m) => (MAT_NAME[m.key]?.loc ? MAT_NAME[m.key].n : `${m.count} × ${MAT_NAME[m.key]?.n.toLowerCase() ?? m.key}`)).join(', ')}</p>}
         <div className="mt-4 flex flex-wrap gap-2">
-          <button onClick={onTimer} className="btn btn-volt">Start with timer</button>
-          <button onClick={onAgain} className="btn border border-ground/30 text-ground hover:bg-ground/10">New version</button>
-          <button onClick={onSave} className="btn border border-ground/30 text-ground hover:bg-ground/10">Save</button>
-          <button onClick={onPlan} className="btn border border-ground/30 text-ground hover:bg-ground/10">Plan for athletes</button>
+          <button onClick={onTimer} className="btn btn-volt">{tx('Start with timer')}</button>
+          <button onClick={onAgain} className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('New version')}</button>
+          <button onClick={onSave} className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('Save')}</button>
+          <button onClick={onPlan} className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('Plan for athletes')}</button>
         </div>
         {note && <p role="status" className="mt-3 text-sm text-volt">{note}</p>}
       </div>
       {s.warnings.map((w) => <p key={w} role="alert" className="mt-3 rounded-md border border-gold/50 bg-gold-soft px-4 py-3 text-sm">{w}</p>)}
       {s.prep && (
         <section className="mt-6 rounded-lg border border-line bg-surface px-5 py-4">
-          <h3 className="text-sm font-semibold">Before you start</h3>
+          <h3 className="text-sm font-semibold">{tx('Before you start')}</h3>
           <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-sm text-muted">{s.prep.map((p) => <li key={p}>{p}</li>)}</ul>
         </section>
       )}
       {parts.length > 0 && (
         <figure className="mt-6">
-          <figcaption className="mb-2 flex justify-between text-sm"><span className="font-semibold">Intensity</span><span className="text-muted">RPE per part · gold is 8 or more</span></figcaption>
+          <figcaption className="mb-2 flex justify-between text-sm"><span className="font-semibold">{tx('Intensity')}</span><span className="text-muted">{tx('RPE per part · gold is 8 or more')}</span></figcaption>
           <div className="flex h-24 items-end gap-px rounded-md border border-line bg-surface p-2" role="img"
             aria-label={`Intensity profile: ${parts.length} parts, hardest RPE ${Math.max(...parts.map((p) => p.rpe))}`}>
             {parts.map((p, k) => (
@@ -204,17 +207,17 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
         </figure>
       )}
 
-      <Part title="Warm-up" steps={s.warmup} />
+      <Part title={tx('Warm-up')} steps={s.warmup} />
       {s.blocks.map((b, bi) => { const ri = rounds?.info(b); return (
         <section key={bi} aria-labelledby={`b${bi}`} className="mt-8">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <h3 id={`b${bi}`} className="text-[24px]">{b.title ?? `Block ${bi + 1} · ${FORMS[b.form].n}`}</h3>
-            <span className="text-sm text-muted">{b.title ? '' : `${GOAL_LABEL[b.goal]} · ${FOCUS_LABEL[b.focus]} · `}{minutes(b.seconds)}</span>
+            <span className="text-sm text-muted">{b.title ? '' : `${tx(GOAL_LABEL[b.goal])} · ${tx(FOCUS_LABEL[b.focus])} · `}{minutes(b.seconds)}</span>
           </div>
           <p className="mt-1 text-sm text-muted">{b.how}</p>
           {ri && rounds && (
-            <div className="mt-3 flex items-center gap-3" role="group" aria-label={ROUND_LABEL[ri.label]}>
-              <span className="text-sm font-semibold">{ROUND_LABEL[ri.label]}</span>
+            <div className="mt-3 flex items-center gap-3" role="group" aria-label={tx(ROUND_LABEL[ri.label])}>
+              <span className="text-sm font-semibold">{tx(ROUND_LABEL[ri.label])}</span>
               <button onClick={() => rounds.remove(bi)} disabled={b.rounds <= ri.min} aria-label={`One ${ROUND_LABEL[ri.label].toLowerCase().replace(/s$/, '')} less`}
                 className="grid size-9 place-items-center rounded-md border border-line text-lg hover:border-muted disabled:opacity-40">−</button>
               <span className="min-w-6 text-center text-lg tabular-nums" aria-live="polite">{b.rounds}</span>
@@ -226,8 +229,8 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
             {b.items.map((it, ii) => (<Fragment key={`${ii}-${it.name}`}>
               {ri?.perRound && it.round && it.round !== b.items[ii - 1]?.round && (
                 <li className="flex items-center justify-between bg-raised px-4 py-2 sm:px-5">
-                  <span className="text-sm font-semibold">{ri.label === 'Stations' ? 'Station' : ri.label === 'Herhalingen' ? 'Repeat' : 'Round'} {it.round}</span>
-                  {b.rounds > ri.min && <button onClick={() => rounds!.remove(bi, it.round)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Remove</button>}
+                  <span className="text-sm font-semibold">{ri.label === 'Stations' ? tx('Station') : ri.label === 'Herhalingen' ? tx('Repeat') : tx('Round')} {it.round}</span>
+                  {b.rounds > ri.min && <button onClick={() => rounds!.remove(bi, it.round)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Remove')}</button>}
                 </li>
               )}
               <li className="flex gap-3 px-4 py-3 sm:px-5">
@@ -235,14 +238,14 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                     <span className="font-semibold">{it.name}</span>
-                    <span className="text-sm tabular-nums">{it.dose}{it.est && b.form !== 'segments' ? <span className="text-muted"> · ± {mmss(it.est)}</span> : null}{it.restAfter ? <span className="text-muted"> · {it.restAfter} s rust</span> : null}</span>
+                    <span className="text-sm tabular-nums">{it.dose}{it.est && b.form !== 'segments' ? <span className="text-muted"> · ± {mmss(it.est)}</span> : null}{it.restAfter ? <span className="text-muted"> · {it.restAfter} {tx('s rust')}</span> : null}</span>
                   </div>
                   {it.cue && <p className="mt-0.5 text-sm text-muted">{it.cue}</p>}
                   {(it.easier || it.harder) && (
                     <p className="mt-0.5 text-xs text-muted">{[it.easier && `Easier: ${it.easier}`, it.harder && `Harder: ${it.harder}`].filter(Boolean).join(' · ')}</p>
                   )}
                 </div>
-                {(!onSwap || it.slot === 'hx:run' || it.slot === 'hx:lift' || it.slot === 'fin:team') ? (onSwap ? <span className="size-9 shrink-0" /> : null) : <button onClick={() => onSwap(bi, ii)} aria-label={`Swap ${it.name}`} title="A similar exercise"
+                {(!onSwap || it.slot === 'hx:run' || it.slot === 'hx:lift' || it.slot === 'fin:team') ? (onSwap ? <span className="size-9 shrink-0" /> : null) : <button onClick={() => onSwap(bi, ii)} aria-label={`Swap ${it.name}`} title={tx('A similar exercise')}
                   className="grid size-9 shrink-0 place-items-center rounded-md border border-line text-muted hover:border-muted hover:text-ink">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3" /></svg>
                 </button>}
@@ -251,17 +254,18 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
           </ol>
           {ri?.perRound && rounds && b.rounds < ri.max && (
             <button onClick={() => rounds.add(bi)} className="btn btn-quiet mt-3 min-h-10 w-full text-sm">
-              {ri.label === 'Stations' ? 'Add a station' : ri.label === 'Herhalingen' ? 'Add a repeat' : 'Add a round'}
+              {ri.label === 'Stations' ? tx('Add a station') : ri.label === 'Herhalingen' ? tx('Add a repeat') : tx('Add a round')}
             </button>
           )}
         </section>
       ); })}
-      <Part title="Cool-down and stretching" steps={s.cooldown} />
+      <Part title={tx('Cool-down and stretching')} steps={s.cooldown} />
     </>
   );
 }
 
 function Part({ title, steps }: { title: string; steps: Session['warmup'] }) {
+  const tx = useT();
   if (!steps.length) return null;
   return (
     <section className="mt-8">
@@ -271,7 +275,7 @@ function Part({ title, steps }: { title: string; steps: Session['warmup'] }) {
           <li key={i} className="flex gap-3 px-4 py-3 sm:px-5">
             <span className="w-12 shrink-0 pt-0.5 text-sm tabular-nums text-muted">{mmss(w.seconds)}</span>
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">{w.name}{w.game && <span className="ml-2 rounded-sm bg-gold-soft px-1.5 py-0.5 text-xs font-semibold text-gold-ink">Game</span>}</p>
+              <p className="font-semibold">{w.name}{w.game && <span className="ml-2 rounded-sm bg-gold-soft px-1.5 py-0.5 text-xs font-semibold text-gold-ink">{tx('Game')}</span>}</p>
               {(w.muscle || w.dose) && <p className="text-sm">{[w.muscle, w.dose].filter(Boolean).join(' · ')}</p>}
               {w.cue && <p className="text-sm text-muted">{w.cue}</p>}
             </div>
@@ -285,9 +289,10 @@ function Part({ title, steps }: { title: string; steps: Session['warmup'] }) {
 
 /** A short closer after the main part: what for, and how long. Its minutes come out of the main part. */
 export function FinisherField({ value, set }: { value?: Finisher; set: (f: Finisher | undefined) => void }) {
+  const tx = useT();
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-1.5 text-sm font-semibold">Finisher</legend>
+      <legend className="mb-1.5 text-sm font-semibold">{tx('Finisher')}</legend>
       <div className="flex flex-wrap gap-1.5">
         {([['', 'None'], ...Object.entries(FINISHER_LABEL)] as [FinFocus | '', string][]).map(([k, l]) => (
           <button key={k} type="button" aria-pressed={(value?.focus ?? '') === k} onClick={() => set(k ? { focus: k, minutes: value?.minutes ?? 6 } : undefined)}
@@ -295,32 +300,33 @@ export function FinisherField({ value, set }: { value?: Finisher; set: (f: Finis
         ))}
       </div>
       {value && (
-        <div role="group" aria-label="Finisher length" className="flex flex-wrap items-center gap-1.5">
+        <div role="group" aria-label={tx('Finisher length')} className="flex flex-wrap items-center gap-1.5">
           {FINISHER_MINUTES.map((m) => (
             <button key={m} type="button" aria-pressed={value.minutes === m} onClick={() => set({ ...value, minutes: m })}
-              className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{m} min</button>
+              className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{m} {tx('min')}</button>
           ))}
         </div>
       )}
-      <p className="text-xs text-muted">{value ? 'A short, hard closer with new exercises. Its minutes come out of the main part.' : 'Add a short, hard closer for one thing at the end.'}</p>
+      <p className="text-xs text-muted">{value ? tx('A short, hard closer with new exercises. Its minutes come out of the main part.') : tx('Add a short, hard closer for one thing at the end.')}</p>
     </fieldset>
   );
 }
 
 /** A block of boxing rounds after the main work: on the coach's pads (personal), partner pads (duo) or bags (group). */
 function BoxingField({ mode, value, set }: { mode: Mode; value: number; set: (m: number) => void }) {
+  const tx = useT();
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-1.5 text-sm font-semibold">Boxing block</legend>
+      <legend className="mb-1.5 text-sm font-semibold">{tx('Boxing block')}</legend>
       <div className="flex flex-wrap gap-1.5">
         {[0, 8, 10, 12, 15].map((m) => (
           <button key={m} type="button" aria-pressed={value === m} onClick={() => set(m)}
-            className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{m ? `${m} min` : 'None'}</button>
+            className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{m ? `${m} min` : tx('None')}</button>
         ))}
       </div>
       <p className="text-xs text-muted">{value
-        ? `Rounds ${mode === 'pt' ? 'on your pads' : mode === 'duo' ? 'on partner pads, swapping every round' : 'on the bags'}, after the main blocks. No sparring. Its minutes come out of the main part.`
-        : 'Add boxing rounds on the pads, with gloves. No sparring.'}</p>
+        ? `Rounds ${mode === 'pt' ? tx('on your pads') : mode === 'duo' ? tx('on partner pads, swapping every round') : tx('on the bags')}, after the main blocks. No sparring. Its minutes come out of the main part.`
+        : tx('Add boxing rounds on the pads, with gloves. No sparring.')}</p>
     </fieldset>
   );
 }
@@ -347,10 +353,11 @@ function Select<T extends string>({ label, value, set, options }: { label: strin
 }
 
 export function MaterialDialog({ mats, onClose, onSave }: { mats: Record<string, number>; onClose: () => void; onSave: (m: Record<string, number>) => void }) {
+  const tx = useT();
   const [m, setM] = useState(mats);
   return (
-    <Modal title="Material for this training" onClose={onClose}>
-      <p className="text-sm text-muted">Only for this training. Your usual material is in <Link href="/app/settings#material" className="underline underline-offset-4">Settings</Link>.</p>
+    <Modal title={tx('Material for this training')} onClose={onClose}>
+      <p className="text-sm text-muted">{tx('Only for this training. Your usual material is in')}{' '}<Link href="/app/settings#material" className="underline underline-offset-4">{tx('Settings')}</Link>.</p>
       <div className="mt-4 space-y-5">
         {MATERIAL_GROUPS.map((g) => (
           <fieldset key={g.k}>
@@ -374,14 +381,15 @@ export function MaterialDialog({ mats, onClose, onSave }: { mats: Record<string,
         ))}
       </div>
       <div className="sticky bottom-0 -mx-5 -mb-5 mt-5 flex gap-2 border-t border-line bg-surface px-5 py-3">
-        <button onClick={() => onSave(m)} className="btn btn-primary">Use this material</button>
-        <button onClick={() => setM({})} className="btn btn-quiet">None</button>
+        <button onClick={() => onSave(m)} className="btn btn-primary">{tx('Use this material')}</button>
+        <button onClick={() => setM({})} className="btn btn-quiet">{tx('None')}</button>
       </div>
     </Modal>
   );
 }
 
 export function SaveDialog({ kind, s, mode, format, onClose, onDone }: { kind: 'save' | 'plan'; s: Session; mode: Mode; format?: string; onClose: () => void; onDone: (note: string) => void }) {
+  const tx = useT();
   const [title, setTitle] = useState(s.title);
   const [athletes, setAthletes] = useState<AthleteOption[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
@@ -407,24 +415,24 @@ export function SaveDialog({ kind, s, mode, format, onClose, onDone }: { kind: '
       else {
         const when = new Date(`${day}T${time}`);
         await planSession(s, format ?? mode, title, picked, when);
-        onDone(`Planned for ${picked.length === 1 ? athletes?.find((a) => a.athlete === picked[0])?.name : `${picked.length} athletes`} on ${when.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} at ${time}.`);
+        onDone(`Planned for ${picked.length === 1 ? athletes?.find((a) => a.athlete === picked[0])?.name : `${picked.length} athletes`} on ${when.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })} at ${time}.`);
       }
     } catch (e) { setBusy(false); setError(friendly(e)); }
   }
 
   return (
-    <Modal title={kind === 'save' ? 'Save this training' : 'Plan for athletes'} onClose={onClose}>
-      <label className="block"><span className="mb-1.5 block text-sm font-semibold">Name</span>
+    <Modal title={kind === 'save' ? tx('Save this training') : tx('Plan for athletes')} onClose={onClose}>
+      <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Name')}</span>
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} className="field" /></label>
       {kind === 'plan' && (
         <>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <div className="col-span-2"><DateField label="Day" value={day} onChange={setDay} /></div>
-            <label><span className="mb-1.5 block text-sm font-semibold">Time</span><input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
+            <label><span className="mb-1.5 block text-sm font-semibold">{tx('Time')}</span><input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
           </div>
-          <p className="mt-4 text-sm font-semibold">{mode === 'pt' ? 'Athlete' : mode === 'duo' ? 'Two athletes' : 'Athletes'}</p>
-          {!athletes ? <p className="mt-2 text-sm text-muted">Loading…</p> : !athletes.length ? (
-            <p className="mt-2 text-sm text-muted">No athletes yet. <Link href="/app/athletes" className="underline underline-offset-4">Add one</Link> first.</p>
+          <p className="mt-4 text-sm font-semibold">{mode === 'pt' ? tx('Athlete') : mode === 'duo' ? tx('Two athletes') : tx('Athletes')}</p>
+          {!athletes ? <p className="mt-2 text-sm text-muted">{tx('Loading…')}</p> : !athletes.length ? (
+            <p className="mt-2 text-sm text-muted">{tx('No athletes yet.')}{' '}<Link href="/app/athletes" className="underline underline-offset-4">{tx('Add one')}</Link> {tx('first.')}</p>
           ) : (
             <ul className="mt-2 max-h-64 space-y-1 overflow-auto">
               {athletes.map((a) => (
@@ -439,12 +447,12 @@ export function SaveDialog({ kind, s, mode, format, onClose, onDone }: { kind: '
       {kind === 'save' && team && (
         <label className="mt-4 flex min-h-10 cursor-pointer items-center gap-2.5 text-sm">
           <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[var(--ember)]" />
-          Share with {team.name || 'your team'}, so colleagues can plan it too
+          {tx('Share with')}{' '}{team.name || tx('your team')}{tx(', so colleagues can plan it too')}
         </label>
       )}
-      <p className="mt-4 text-sm text-muted">{kind === 'save' ? 'It goes to Saved workouts, at the bottom of the generator and in the Library under Workouts. Plan it from there.' : 'Each athlete gets the session in their calendar, with the exercises to log.'}</p>
+      <p className="mt-4 text-sm text-muted">{kind === 'save' ? tx('It goes to Saved workouts, at the bottom of the generator and in the Library under Workouts. Plan it from there.') : tx('Each athlete gets the session in their calendar, with the exercises to log.')}</p>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
-      <button onClick={go} disabled={busy || !valid || !title.trim()} className="btn btn-primary mt-4">{busy ? 'Saving…' : kind === 'save' ? 'Save' : 'Plan'}</button>
+      <button onClick={go} disabled={busy || !valid || !title.trim()} className="btn btn-primary mt-4">{busy ? 'Saving…' : kind === 'save' ? tx('Save') : tx('Plan')}</button>
     </Modal>
   );
 }

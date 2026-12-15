@@ -1,4 +1,5 @@
 'use client';
+import { t as tr, useT } from '@/lib/i18n';
 import { GOAL_PHOTO, Photo } from '@/components/photo';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -11,6 +12,7 @@ import { Chips, PER_WEEK, byLevel, words } from './programs-view';
 type Plan = { id: string; title: string; description: string; kind: Kind; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null };
 
 export function ProgramCatalogue() {
+  const tx = useT();
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -21,7 +23,7 @@ export function ProgramCatalogue() {
     if (per && (per === 5 ? p.sessions_per_week < 5 : p.sessions_per_week !== per)) return false;
     if (goal && p.goal !== goal) return false;
     if (level && p.level !== level) return false;
-    const hay = words(`${p.title} ${p.description} ${goalLabel(p.goal)}`);
+    const hay = words(`${tr(p.title)} ${p.description} ${goalLabel(p.goal)}`);
     return words(q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
   }).sort(byLevel), [plans, q, per, goal, level]);
 
@@ -30,44 +32,44 @@ export function ProgramCatalogue() {
       const { data, error } = await supabase.from('plans')
         .select('id, title, description, kind, goal, level, sessions_per_week, duration_weeks')
         .eq('is_public', true).is('archived_at', null);
-      if (error) setError('The programs could not be loaded. Reload the page to try again.');
+      if (error) setError(tr('The programs could not be loaded. Reload the page to try again.'));
       setPlans((data as Plan[] | null) ?? []);
     })();
   }, []);
 
   return (
     <>
-      <title>Programs · Trainbord</title>
-      <h1 className="text-[clamp(40px,5vw,56px)]">Programs</h1>
-      <p className="mt-2 max-w-[60ch] text-muted">Ready-made programs, week by week. Pick your goal and how often you can train, and start today. Week 1 is free.</p>
+      <title>{tx('Programs · Trainbord')}</title>
+      <h1 className="text-[clamp(40px,5vw,56px)]">{tx('Programs')}</h1>
+      <p className="mt-2 max-w-[60ch] text-muted">{tx('Ready-made programs, week by week. Pick your goal and how often you can train, and start today. Week 1 is free.')}</p>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
 
       <div className="mt-8 space-y-3">
         <label className="block max-w-md">
-          <span className="sr-only">Search programs</span>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search, e.g. marathon, kracht, thuis" className="field" />
+          <span className="sr-only">{tx('Search programs')}</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search, e.g. marathon, kracht, thuis')} className="field" />
         </label>
         <Chips label="Goal" value={goal} set={setGoal} options={[['', 'Any'], ...GOALS]} />
         <Chips label="Sessions per week" value={per} set={setPer} options={[[0, 'Any'], ...PER_WEEK]} />
         <Chips label="Level" value={level} set={setLevel} options={[[0, 'Any'], ...LEVELS]} />
       </div>
 
-      {!plans ? <p className="mt-8 text-muted">Loading programs…</p> : (
+      {!plans ? <p className="mt-8 text-muted">{tx('Loading programs…')}</p> : (
         <>
           {GOAL_PHOTO[goal] && (
             <div className="mt-6 aspect-[2/1] max-h-80 w-full overflow-hidden rounded-lg bg-raised sm:aspect-[3/1]">
               <Photo name={GOAL_PHOTO[goal].name} alt={GOAL_PHOTO[goal].alt} position={GOAL_PHOTO[goal].position} sizes="(min-width: 1024px) 900px, 100vw" />
             </div>
           )}
-          <p className="mt-4 text-sm text-muted" aria-live="polite">{shown.length} of {plans.length} programs</p>
-          {!shown.length && <p className="mt-4">No program matches. <button className="underline underline-offset-4" onClick={() => { setQ(''); setPer(0); setGoal(''); setLevel(0); }}>Clear the filters</button></p>}
+          <p className="mt-4 text-sm text-muted" aria-live="polite">{shown.length} {tx('of')}{' '}{plans.length} {tx('programs')}</p>
+          {!shown.length && <p className="mt-4">{tx('No program matches.')}{' '}<button className="underline underline-offset-4" onClick={() => { setQ(''); setPer(0); setGoal(''); setLevel(0); }}>{tx('Clear the filters')}</button></p>}
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {shown.map((p) => (
               <li key={p.id}>
                 <Link href={`/app/programs/view?id=${p.id}`} className="flex h-full gap-4 rounded-lg border border-line bg-surface p-5 transition-colors hover:border-muted">
                   <span className={`w-1 shrink-0 rounded-full ${kindBar[p.kind]}`} aria-hidden="true" />
                   <span className="min-w-0">
-                    <span className="block text-lg font-semibold">{p.title}</span>
+                    <span className="block text-lg font-semibold">{tx(p.title)}</span>
                     <span className="mt-1 block text-sm text-muted">
                       {[goalLabel(p.goal), levelLabel(p.level), p.sessions_per_week > 0 && `${p.sessions_per_week}× per week`, p.duration_weeks && `${p.duration_weeks} weeks`].filter(Boolean).join(' · ')}
                     </span>

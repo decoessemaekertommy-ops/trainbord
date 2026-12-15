@@ -1,3 +1,4 @@
+import { dateLocale } from '@/lib/i18n';
 // Types and small helpers the calendar page and its dialogs share.
 import { type Kind, classTitle, formatLabel, formats } from '@/lib/data';
 import { type Assignment, type Linked, type PlanWorkout } from '@/lib/program';
@@ -30,7 +31,7 @@ export const HOURS = [...Array(24).keys()];
 export const SEL = 'id, athlete_id, plan_workout_id, group_id, format, purpose, title, kind, status, scheduled_at, started_at, ended_at, planned_minutes, athletes(first_name, last_name, phone, email), workout_exercises(exercise_name, position), plan_workouts(week, day, title, plans(title, duration_weeks))';
 export const monday = (d: Date) => { const m = new Date(d); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; };
 export const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-export const hhmm = (t: number | string | Date) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+export const hhmm = (t: number | string | Date) => new Date(t).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
 export const status = (s: string) => (s === 'completed' ? 'Done' : s === 'in_progress' ? 'Running' : s === 'skipped' ? 'Skipped' : 'Planned');
 
 /** overlapping sessions get side-by-side lanes */

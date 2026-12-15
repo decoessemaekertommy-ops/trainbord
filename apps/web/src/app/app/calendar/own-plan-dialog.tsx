@@ -1,4 +1,5 @@
 'use client';
+import { useT, dateLocale } from '@/lib/i18n';
 import { DateField } from '@/components/date-field';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -10,6 +11,7 @@ import { Todo } from './shared';
 
 
 export function OwnPlanDialog({ at, todo, todos, onClose, onDone }: { at: string; todo?: Todo; todos: Todo[]; onClose: () => void; onDone: () => void }) {
+  const tx = useT();
   const router = useRouter();
   const [date, time0] = at.split('T');
   const [pick, setPick] = useState(todo ? todo.pw.id : todos[0]?.pw.id ?? '');
@@ -33,22 +35,22 @@ export function OwnPlanDialog({ at, todo, todos, onClose, onDone }: { at: string
   }
 
   return (
-    <Modal title="Plan a workout" onClose={onClose}>
+    <Modal title={tx('Plan a workout')} onClose={onClose}>
       {!todos.length ? (
-        <p className="text-muted">All workouts of your program are planned or done. PT and duo sessions are planned by your coach; classes you book with the Classes button at the top of your calendar.</p>
+        <p className="text-muted">{tx('All workouts of your program are planned or done. PT and duo sessions are planned by your coach; classes you book with the Classes button at the top of your calendar.')}</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Workout from your program</span>
+          <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">{tx('Workout from your program')}</span>
             <select value={pick} onChange={(e) => setPick(e.target.value)} className="field">
               {todos.map((x) => <option key={x.pw.id} value={x.pw.id}>{x.plan} · {workoutLabel(x.pw)}</option>)}
             </select>
           </label>
-          {t && <p className="text-sm text-muted sm:col-span-2">Suggested for {new Date(`${t.day}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}{t.pw.est_minutes ? ` · about ${t.pw.est_minutes} min` : ''}. Any day that suits you is fine.</p>}
+          {t && <p className="text-sm text-muted sm:col-span-2">{tx('Suggested for')}{' '}{new Date(`${t.day}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}{t.pw.est_minutes ? ` · about ${t.pw.est_minutes} min` : ''}{tx('. Any day that suits you is fine.')}</p>}
           <div className="sm:col-span-2"><DateField value={day} onChange={setDay} required /></div>
-          <label><span className="mb-1.5 block text-sm">Time</span><input type="time" required step={60} value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
+          <label><span className="mb-1.5 block text-sm">{tx('Time')}</span><input type="time" required step={60} value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
           {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
-          <button onClick={plan} disabled={busy || !t || !day || !time} className="btn btn-primary">{busy ? 'Saving…' : 'Put in my calendar'}</button>
-          <button onClick={startNow} disabled={busy || !t} className="btn btn-quiet">Start now</button>
+          <button onClick={plan} disabled={busy || !t || !day || !time} className="btn btn-primary">{busy ? 'Saving…' : tx('Put in my calendar')}</button>
+          <button onClick={startNow} disabled={busy || !t} className="btn btn-quiet">{tx('Start now')}</button>
         </div>
       )}
     </Modal>
@@ -62,13 +64,14 @@ export const clampMin = (m: number) => Math.min(600, Math.max(5, Math.round(m) |
  * empty); checked when leaving the field: 5 to 600. The common lengths are one tap away.
  */
 export function Duration({ value, onChange }: { value: number; onChange: (m: number) => void }) {
+  const tx = useT();
   const [text, setText] = useState(String(value));
   const [seen, setSeen] = useState(value);
   if (value !== seen) { setSeen(value); setText(String(value)); }   // set from outside (a program's length)
   const commit = (t: string) => { const m = clampMin(Number(t.replace(',', '.'))); setText(String(m)); onChange(m); };
   return (
     <div>
-      <label><span className="mb-1.5 block text-sm">Duration (min)</span>
+      <label><span className="mb-1.5 block text-sm">{tx('Duration (min)')}</span>
         <input type="text" inputMode="numeric" pattern="[0-9]*" value={text} aria-describedby="duration-hint"
           onChange={(e) => { const t = e.target.value.replace(/[^0-9]/g, '').slice(0, 3); setText(t); if (t && Number(t) >= 5 && Number(t) <= 600) onChange(Number(t)); }}
           onBlur={(e) => commit(e.target.value)} className="field" /></label>

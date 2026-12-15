@@ -1,4 +1,5 @@
 'use client';
+import { useT, dateLocale } from '@/lib/i18n';
 // On a client's page: their intake and follow-up reviews, when the next review is, and the buttons to start or plan one.
 import { KIND_LABEL, type Kind, REVIEW_WEEKS, answered, track } from '@trainbord/core/assessment';
 import Link from 'next/link';
@@ -8,9 +9,10 @@ import { isoDay } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
 
 type Row = { id: string; kind: Kind; held_on: string; next_review: string | null; answers: Record<string, unknown> };
-const day = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const day = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 export function Assessments({ link, athleteId, name }: { link: string; athleteId: string; name: string }) {
+  const tx = useT();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [today] = useState(() => isoDay(new Date()));
   useEffect(() => {
@@ -28,33 +30,33 @@ export function Assessments({ link, athleteId, name }: { link: string; athleteId
 
   return (
     <section aria-labelledby="h-assess">
-      <h2 id="h-assess" className="text-[28px]">Intake, reviews and nutrition</h2>
-      <p className="mt-1 text-sm text-muted">Only you see these. First review {REVIEW_WEEKS.intake} weeks after the intake, then every {REVIEW_WEEKS.review} weeks.</p>
+      <h2 id="h-assess" className="text-[28px]">{tx('Intake, reviews and nutrition')}</h2>
+      <p className="mt-1 text-sm text-muted">{tx('Only you see these. First review')}{' '}{REVIEW_WEEKS.intake} {tx('weeks after the intake, then every')}{' '}{REVIEW_WEEKS.review} {tx('weeks.')}</p>
       {!intake ? (
         <div className="mt-3 rounded-lg border border-line bg-surface p-4">
-          <p className="font-semibold">No intake yet</p>
-          <p className="mt-1 text-sm text-muted">Goal, background, health, life around training and what you agree. About 30 minutes, together with {name}.</p>
+          <p className="font-semibold">{tx('No intake yet')}</p>
+          <p className="mt-1 text-sm text-muted">{tx('Goal, background, health, life around training and what you agree. About 30 minutes, together with')}{' '}{name}.</p>
           <div className="mt-3 flex flex-wrap items-end gap-4">
-            <Link href={`/app/athletes/assess?id=${link}&kind=intake`} className="btn btn-primary">Fill in the intake</Link>
+            <Link href={`/app/athletes/assess?id=${link}&kind=intake`} className="btn btn-primary">{tx('Fill in the intake')}</Link>
             <PlanReview athleteId={athleteId} name={name} date={today} kind="intake" />
           </div>
         </div>
       ) : (
         <div className="mt-3 rounded-lg border border-line bg-surface p-4">
-          {next && <p className={late ? 'font-semibold text-danger' : 'font-semibold'}>Next review {late ? 'was due' : ''} {day(next)}</p>}
+          {next && <p className={late ? 'font-semibold text-danger' : 'font-semibold'}>{tx('Next review')}{' '}{late ? tx('was due') : ''} {day(next)}</p>}
           <div className="mt-3 flex flex-wrap items-end gap-4">
-            <Link href={`/app/athletes/assess?id=${link}&kind=review`} className="btn btn-primary">New review</Link>
+            <Link href={`/app/athletes/assess?id=${link}&kind=review`} className="btn btn-primary">{tx('New review')}</Link>
             {next && <PlanReview athleteId={athleteId} name={name} date={next < today ? today : next} />}
           </div>
         </div>
       )}
       <div className="mt-3 rounded-lg border border-line bg-surface p-4">
-        <p className="font-semibold">Nutrition</p>
+        <p className="font-semibold">{tx('Nutrition')}</p>
         <p className="mt-1 text-sm text-muted">{food
-          ? <>Last talk {day(food.held_on)}{foodNext ? <>. Check {foodNext < today ? <b className="text-danger">was due {day(foodNext)}</b> : `on ${day(foodNext)}`}.</> : '.'}</>
-          : 'Eating habits, a normal day, needs, and one to three small changes. About 30 minutes.'}</p>
+          ? <>{tx('Last talk')}{' '}{day(food.held_on)}{foodNext ? <>{tx('. Check')}{' '}{foodNext < today ? <b className="text-danger">{tx('was due')}{' '}{day(foodNext)}</b> : `on ${day(foodNext)}`}.</> : '.'}</>
+          : tx('Eating habits, a normal day, needs, and one to three small changes. About 30 minutes.')}</p>
         <div className="mt-3 flex flex-wrap items-end gap-4">
-          <Link href={`/app/athletes/assess?id=${link}&kind=nutrition`} className="btn btn-quiet">{food ? 'New nutrition talk' : 'Nutrition talk'}</Link>
+          <Link href={`/app/athletes/assess?id=${link}&kind=nutrition`} className="btn btn-quiet">{food ? tx('New nutrition talk') : tx('Nutrition talk')}</Link>
           <PlanReview athleteId={athleteId} name={name} date={foodNext && foodNext > today ? foodNext : today} kind="nutrition" />
         </div>
       </div>
@@ -66,7 +68,7 @@ export function Assessments({ link, athleteId, name }: { link: string; athleteId
             return (
               <li key={r.id}>
                 <Link href={`/app/athletes/assess?id=${link}&a=${r.id}`} className="block px-4 py-3 hover:bg-raised">
-                  <span className="font-semibold">{KIND_LABEL[r.kind]}</span> <span className="text-sm text-muted">· {day(r.held_on)} · {a.done}/{a.total} answered</span>
+                  <span className="font-semibold">{tx(KIND_LABEL[r.kind])}</span> <span className="text-sm text-muted">· {day(r.held_on)} · {a.done}/{a.total} {tx('answered')}</span>
                   {line && <span className="block truncate text-sm">{line}</span>}
                 </Link>
               </li>

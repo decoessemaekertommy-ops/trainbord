@@ -14,13 +14,12 @@ import { ActivityFeed } from '@/components/activity-feed';
 import { Stat, StatRow } from '@/components/stat';
 import { ErrorNote, Loading } from '@/components/states';
 import { type Activity, type CoachFigures, coachActivity } from '@/lib/activity';
-import { useT } from '@/lib/i18n';
+import { dateLocale, useT } from '@/lib/i18n';
 
 type Next = { title: string; scheduled_at: string; athletes: { first_name: string; last_name: string } | null } | null;
 type Counts = { name: string; athletes: number; today: number; next: Next; programs: number; checkIns: number; unread: number };
 
 const greeting = (h: number) => (h < 6 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening');
-const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 export default function Home() {
   return useRole() === 'athlete' ? <AthleteHome /> : <CoachHome />;
@@ -71,34 +70,34 @@ function CoachHome() {
 
   const now = new Date();
   const when = (iso: string) => {
-    const d = new Date(iso), t = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    return d.toDateString() === now.toDateString() ? `today at ${t}` : `${d.toLocaleDateString('en-GB', { weekday: 'long' })} at ${t}`;
+    const d = new Date(iso), t = d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === now.toDateString() ? tx('today at {t}', { t }) : tx('{d} at {t}', { d: d.toLocaleDateString(dateLocale(), { weekday: 'long' }), t });
   };
 
   const tiles = [
-    { href: '/app/calendar', k: 'calendar', t: 'Calendar', s: c ? (c.today ? `${plural(c.today, 'session')} today` : 'Nothing planned today') : '', badge: 0 },
-    { href: '/app/athletes', k: 'athletes', t: 'Athletes', s: c ? plural(c.athletes, 'athlete') : '', badge: 0 },
-    { href: '/app/library?tab=programs', k: 'programs', t: 'Programs', s: c ? plural(c.programs, 'program') : '', badge: 0 },
-    { href: '/app/check-ins', k: 'checkins', t: 'Check-ins', s: c ? (c.checkIns ? `${c.checkIns} to review` : 'All reviewed') : '', badge: c?.checkIns ?? 0 },
-    { href: '/app/messages', k: 'messages', t: 'Messages', s: c ? (c.unread ? `${c.unread} unread` : 'No new messages') : '', badge: c?.unread ?? 0 },
-    { href: '/app/nutrition', k: 'nutrition', t: 'Nutrition', s: 'Food diary and water', badge: 0 },
+    { href: '/app/calendar', k: 'calendar', t: tx('Calendar'), s: c ? (c.today ? tx(c.today === 1 ? '{n} session today' : '{n} sessions today', { n: c.today }) : tx('Nothing planned today')) : '', badge: 0 },
+    { href: '/app/athletes', k: 'athletes', t: tx('Athletes'), s: c ? tx(c.athletes === 1 ? '{n} athlete' : '{n} athletes', { n: c.athletes }) : '', badge: 0 },
+    { href: '/app/library?tab=programs', k: 'programs', t: tx('Programs'), s: c ? tx(c.programs === 1 ? '{n} program' : '{n} programs', { n: c.programs }) : '', badge: 0 },
+    { href: '/app/check-ins', k: 'checkins', t: tx('Check-ins'), s: c ? (c.checkIns ? tx('{n} to review', { n: c.checkIns }) : tx('All reviewed')) : '', badge: c?.checkIns ?? 0 },
+    { href: '/app/messages', k: 'messages', t: tx('Messages'), s: c ? (c.unread ? tx('{n} unread', { n: c.unread }) : tx('No new messages')) : '', badge: c?.unread ?? 0 },
+    { href: '/app/nutrition', k: 'nutrition', t: tx('Nutrition'), s: tx('Food diary and water'), badge: 0 },
   ];
 
   return (
     <>
-      <title>Trainbord</title>
-      <p className="text-muted">{now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-      <h1 className="mt-1 text-[clamp(44px,6vw,72px)]">{greeting(now.getHours())}{c?.name ? `, ${c.name}` : ''}</h1>
+      <title>{tx('Trainbord')}</title>
+      <p className="text-muted">{now.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <h1 className="mt-1 text-[clamp(44px,6vw,72px)]">{tx(greeting(now.getHours()))}{c?.name ? `, ${c.name}` : ''}</h1>
       <GettingStarted role="coach" />
 
       {/* next up: the one thing to know right now */}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ink px-6 py-5 text-ground">
         {c?.next ? (
-          <p className="text-lg"><span className="font-semibold">Next up:</span> {fullName(c.next.athletes)}, {c.next.title}, {when(c.next.scheduled_at)}</p>
+          <p className="text-lg"><span className="font-semibold">{tx('Next up:')}</span> {fullName(c.next.athletes)}, {tx(c.next.title)}, {when(c.next.scheduled_at)}</p>
         ) : (
-          <p className="text-lg">{c ? (c.athletes ? 'No sessions coming up. Plan the next one.' : 'Start by adding your first athlete.') : 'Loading your day…'}</p>
+          <p className="text-lg">{c ? (c.athletes ? tx('No sessions coming up. Plan the next one.') : tx('Start by adding your first athlete.')) : tx('Loading your day…')}</p>
         )}
-        {c && <Link href={c.athletes ? '/app/calendar' : '/app/athletes'} className="btn btn-volt">{c.athletes ? 'Open calendar' : 'Add an athlete'}</Link>}
+        {c && <Link href={c.athletes ? '/app/calendar' : '/app/athletes'} className="btn btn-volt">{c.athletes ? tx('Open calendar') : tx('Add an athlete')}</Link>}
       </div>
 
       {/* the week in four numbers */}
@@ -118,7 +117,7 @@ function CoachHome() {
           : !act ? <Loading rows={3} /> : <ActivityFeed items={act.feed} />}
       </section>
 
-      <h2 className="mt-12 text-[28px]">Coaching</h2>
+      <h2 className="mt-12 text-[28px]">{tx('Coaching')}</h2>
       <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         {tiles.map((t) => (
           <li key={t.href}>
@@ -134,8 +133,8 @@ function CoachHome() {
         ))}
       </ul>
 
-      <h2 className="mt-12 text-[28px]">Training generator</h2>
-      <p className="mt-1 text-muted">Pick what you&apos;re giving, set space, material and time, and run it with the timer.</p>
+      <h2 className="mt-12 text-[28px]">{tx('Training generator')}</h2>
+      <p className="mt-1 text-muted">{tx('Pick what you\'re giving, set space, material and time, and run it with the timer.')}</p>
       <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {modes.map((m) => (
           <li key={m.k}>
