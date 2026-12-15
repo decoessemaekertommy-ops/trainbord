@@ -1,4 +1,5 @@
 'use client';
+import { MEAL_PHOTO, Photo } from '@/components/photo';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -71,6 +72,11 @@ function RecipeView() {
       <Link href="/app/nutrition/recipes" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← All recipes</Link>
       <p className="mt-4 text-muted">{MEAL_LABEL[r.meal]} · {r.minutes} min · {r.servings} {r.servings === 1 ? 'portion' : 'portions'}</p>
       <h1 className="mt-1 text-[clamp(32px,4.5vw,52px)]">{r.title}</h1>
+      {MEAL_PHOTO[r.meal] && (
+        <div className="mt-5 aspect-[21/9] max-w-3xl overflow-hidden rounded-lg bg-raised">
+          <Photo name={MEAL_PHOTO[r.meal].name} alt={MEAL_PHOTO[r.meal].alt} position={MEAL_PHOTO[r.meal].position} eager sizes="(min-width: 800px) 768px, 100vw" />
+        </div>
+      )}
       <p className="mt-3 max-w-[65ch] text-lg text-muted">{r.intro}</p>
       <p className="mt-3 flex flex-wrap gap-1.5">{r.tags.map((t) => <span key={t} className="rounded-sm bg-raised px-2 py-1 text-sm">{TAG_LABEL[t]}</span>)}</p>
 

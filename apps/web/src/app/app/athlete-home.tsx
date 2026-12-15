@@ -1,6 +1,6 @@
 'use client';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
-import { Photo } from '@/components/photo';
+import { MEAL_PHOTO, Photo } from '@/components/photo';
 import { AutoAdapt } from '@/components/auto-adapt';
 import { needsParent } from '@/lib/guardian';
 import type { Database } from '@trainbord/db';
@@ -270,7 +270,13 @@ export function AthleteHome() {
 
       {d.meal && (
         <Link href={`/app/nutrition/recipe?id=${d.meal.id}`} aria-label={`Meal of the day: ${tx(d.meal.title)}`}
-          className="group mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-line bg-surface p-5 transition-colors hover:border-muted">
+          className="group mt-4 grid overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-muted sm:grid-cols-[12rem_1fr]">
+          {MEAL_PHOTO[d.meal.meal] && (
+            <span className="block aspect-[2/1] overflow-hidden bg-raised sm:aspect-auto">
+              <Photo name={MEAL_PHOTO[d.meal.meal].name} alt="" position={MEAL_PHOTO[d.meal.meal].position} sizes="(min-width: 640px) 192px, 100vw" />
+            </span>
+          )}
+          <span className="flex flex-wrap items-center gap-x-6 gap-y-3 p-5">
           <span className="rounded-sm bg-volt px-2 py-1 text-sm font-semibold text-volt-ink">{tx('Meal of the day')}</span>
           <span className="min-w-0 flex-1 basis-56">
             <span className="block text-lg font-semibold group-hover:underline group-hover:underline-offset-4">{tx(d.meal.title)}</span>
@@ -281,6 +287,7 @@ export function AthleteHome() {
             <span><span className="figure block text-2xl">{Math.round(d.meal.protein_g)} g</span><span className="text-xs text-muted">{tx('protein')}</span></span>
           </span>
           <span className="text-sm font-semibold underline underline-offset-4">{tx('See the recipe')}</span>
+          </span>
         </Link>
       )}
 

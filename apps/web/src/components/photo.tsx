@@ -5,6 +5,7 @@
 const WIDTHS: Record<string, number[]> = {
   personal: [480, 831], 'duo-box': [480, 622], 'group-circuit': [480, 960, 1050], spinning: [480, 960, 1386], strength: [480, 960, 1386], speed: [480, 758],
   muscle: [480, 960, 1600], running: [480, 960, 1600], hyrox: [480, 960, 1600], 'fat-loss': [480, 960, 1600], core: [480, 960, 1600], 'team-floor': [480, 960, 1600], flexibility: [480, 960, 1600], cycling: [480, 960, 1600], swimming: [480, 960, 1600], 'after-workout': [480, 960, 1600], 'looking-ahead': [480, 960, 1600], rest: [480, 960, 1600], 'coach-talk': [480, 960, 1600], 'swiss-jump': [480, 960, 1346],
+  'meal-breakfast': [480, 960, 1600], 'meal-lunch': [480, 960, 1600], 'meal-dinner': [480, 960, 1600], 'meal-snack': [480, 960, 1600],
 };
 export type PhotoName = keyof typeof WIDTHS;
 const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -43,4 +44,12 @@ export const GOAL_PHOTO: Record<string, { name: PhotoName; alt: string; position
   cycling: { name: 'cycling', alt: 'A cyclist on a time-trial bike on the road', position: 'center 60%' },
   triathlon: { name: 'cycling', alt: 'A cyclist on a time-trial bike on the road', position: 'center 60%' },
   swimming: { name: 'swimming', alt: 'A swimmer doing front crawl in a pool lane' },
+};
+
+/** One photo per meal for the recipes: every recipe of that meal shows it. */
+export const MEAL_PHOTO: Record<string, { name: PhotoName; alt: string; position?: string }> = {
+  breakfast: { name: 'meal-breakfast', alt: 'A bowl of granola with yoghurt, raspberries and blueberries', position: 'center 60%' },
+  lunch: { name: 'meal-lunch', alt: 'A bowl with quinoa, kale, sliced chicken, pumpkin and tomatoes, seen from above' },
+  dinner: { name: 'meal-dinner', alt: 'An oven dish with potatoes and parsley in a deep plate', position: 'center 65%' },
+  snack: { name: 'meal-snack', alt: 'Snacks on a picnic blanket: vegetable sticks, mozzarella skewers, grapes and hummus', position: 'center 45%' },
 };
