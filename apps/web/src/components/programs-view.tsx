@@ -1,4 +1,5 @@
 'use client';
+import { GOAL_PHOTO, Photo } from '@/components/photo';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -95,6 +96,11 @@ export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
           <Chips label="Goal" value={goal} set={setGoal} options={[['', 'Any'], ...GOALS]} />
           <Chips label="Level" value={level} set={setLevel} options={[[0, 'Any'], ...LEVELS]} />
         </div>
+        {goal && GOAL_PHOTO[goal] && (
+          <div className="mt-6 aspect-[2/1] max-h-80 w-full overflow-hidden rounded-lg bg-raised sm:aspect-[3/1]">
+            <Photo name={GOAL_PHOTO[goal].name} alt={GOAL_PHOTO[goal].alt} position={GOAL_PHOTO[goal].position} sizes="(min-width: 1024px) 900px, 100vw" />
+          </div>
+        )}
         <p className="mt-4 text-sm text-muted" aria-live="polite">{shown.length} of {plans.length} programs</p>
         {!shown.length && <p className="mt-4">No program matches. <button className="underline underline-offset-4" onClick={() => { setQ(''); setPer(0); setGoal(''); }}>Clear the filters</button></p>}
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
