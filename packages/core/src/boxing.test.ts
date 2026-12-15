@@ -52,3 +52,24 @@ test('boxing: personal pads have no conditioning block, the others do', () => {
   assert.ok(!boxing({ ...o, type: 'pads' }, 1).blocks.some((b) => b.title === 'Conditie'));
   assert.ok(boxing({ ...o, type: 'bag' }, 1).blocks.some((b) => b.title === 'Conditie'));
 });
+
+test('a boxing block in personal and duo training: pads, exact minutes, the hour still adds up', async () => {
+  const { generate, timeline } = await import('./generator.ts');
+  const fs = await import('node:fs');
+  const data = JSON.parse(fs.readFileSync(new URL('../../../apps/web/public/generator.json', import.meta.url), 'utf8'));
+  for (const mode of ['pt', 'duo', 'group'] as const) for (const minutes of [8, 12, 15]) for (let seed = 1; seed < 6; seed++) {
+    const base = { mode, people: mode === 'pt' ? 1 : mode === 'duo' ? 2 : 8, warmup: 10, core: 42, cooldown: 8, space: 'fitness', level: 'gemengd', mats: {}, injuries: '',
+      blocks: [{ form: 'circuit', goal: 'uithouding', focus: 'full', rounds: 3, count: 5 }], boxing: { minutes } } as unknown as Parameters<typeof generate>[0];
+    const s = generate(base, data, seed);
+    const box = s.blocks.find((b) => b.title === 'Boksen')!;
+    assert.ok(box, `${mode}: has a boxing block`);
+    assert.equal(box.seconds, minutes * 60);
+    assert.equal(box.items.reduce((a, i) => a + (i.est ?? 0), 0), minutes * 60, 'rounds fill the block exactly');
+    const rounds = box.items.filter((i) => i.slot === 'seg');
+    if (mode === 'duo') assert.ok(rounds.every((r, k) => r.dose.includes(k % 2 ? 'B stoot' : 'A stoot')));
+    if (mode === 'pt') assert.ok(rounds.every((r) => r.dose.includes('pads van de coach')));
+    assert.ok(s.materials.some((m) => m.key === 'bokshand'));
+    assert.ok(Math.abs(s.coreSeconds - 42 * 60) < 3 * 60, `${mode} ${minutes}: core ${s.coreSeconds / 60}`);
+    assert.equal(timeline(s, base).reduce((a, x) => a + (x.seconds ?? 0), 0), s.seconds);
+  }
+});

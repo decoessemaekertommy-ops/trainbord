@@ -141,6 +141,7 @@ export function Builder({ mode }: { mode: Mode }) {
             )}
           </div>
           <FinisherField value={o.finisher} set={(f) => set({ finisher: f })} />
+          <BoxingField mode={mode} value={o.boxing?.minutes ?? 0} set={(m) => set({ boxing: m ? { minutes: m } : undefined })} />
           <SubmitButton className="btn btn-primary w-full">Generate</SubmitButton>
         </form>
 
@@ -302,6 +303,24 @@ export function FinisherField({ value, set }: { value?: Finisher; set: (f: Finis
         </div>
       )}
       <p className="text-xs text-muted">{value ? 'A short, hard closer with new exercises. Its minutes come out of the main part.' : 'Add a short, hard closer for one thing at the end.'}</p>
+    </fieldset>
+  );
+}
+
+/** A block of boxing rounds after the main work: on the coach's pads (personal), partner pads (duo) or bags (group). */
+function BoxingField({ mode, value, set }: { mode: Mode; value: number; set: (m: number) => void }) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="mb-1.5 text-sm font-semibold">Boxing block</legend>
+      <div className="flex flex-wrap gap-1.5">
+        {[0, 8, 10, 12, 15].map((m) => (
+          <button key={m} type="button" aria-pressed={value === m} onClick={() => set(m)}
+            className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{m ? `${m} min` : 'None'}</button>
+        ))}
+      </div>
+      <p className="text-xs text-muted">{value
+        ? `Rounds ${mode === 'pt' ? 'on your pads' : mode === 'duo' ? 'on partner pads, swapping every round' : 'on the bags'}, after the main blocks. No sparring. Its minutes come out of the main part.`
+        : 'Add boxing rounds on the pads, with gloves. No sparring.'}</p>
     </fieldset>
   );
 }

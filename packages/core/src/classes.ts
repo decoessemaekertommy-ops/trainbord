@@ -2,6 +2,7 @@
 // with the same tracks and combinations, now as sessions the session view, timer, save and plan already understand.
 
 import { type Block, type Item, type Level, type Session, type Step, rng } from './generator.ts';
+import { DRILLS, type Drill } from './box-rounds.ts';
 
 export type SpinType = 'mix' | 'interval' | 'klim' | 'duur' | 'piramide';
 export type JumpType = 'cardio' | 'mix' | 'low';
@@ -205,21 +206,6 @@ export const BOX_TYPES: Record<BoxType, { n: string; d: string }> = {
   bag: { n: 'Bag circuit', d: 'Group: rounds on the bags with conditioning in between.' },
   shadow: { n: 'Shadowboxing & conditioning', d: 'No gear needed: technique in the air, footwork and conditioning.' },
 };
-type Drill = { n: string; q: string; hold: string; lv: 0 | 1 | 2 };
-const DRILLS: Drill[] = [
-  { n: 'Jab-cross (1-2)', q: 'Handen hoog, kin laag, na elke stoot de hand terug naar het gezicht', hold: 'Pads op schouderhoogte, de jab-pad iets naar voren', lv: 0 },
-  { n: 'Dubbele jab, cross (1-1-2)', q: 'Twee snelle jabs, dan de cross met heupdraai', hold: 'Pads stevig, meegeven met de stoot', lv: 0 },
-  { n: 'Speed: 1-2 op de tel', q: 'Snel en licht, 30 s zo snel mogelijk, dan 30 s rustiger', hold: 'Pads dicht bij elkaar, snel ritme', lv: 0 },
-  { n: 'Jab-cross-hoek (1-2-3)', q: 'Bij de hoek draait de voorste voet mee, elleboog op schouderhoogte', hold: 'Hoek-pad naar binnen gedraaid', lv: 0 },
-  { n: 'Jab naar het lichaam, cross naar het hoofd', q: 'Door de knieën zakken voor de lage jab, niet voorover buigen', hold: 'Eén pad laag voor de buik, één hoog', lv: 1 },
-  { n: 'Uppercuts en cross (5-6-2)', q: 'Kort van onderuit, kracht uit de benen', hold: 'Pads met de palm naar beneden, op borsthoogte', lv: 1 },
-  { n: 'Jab-cross-hoek-cross (1-2-3-2)', q: 'Vloeiend, steeds terug naar je stance', hold: 'Pads op dezelfde plek, rustig tempo aangeven', lv: 1 },
-  { n: 'Dubbele hoek (3-3) en cross', q: 'Eerste hoek laag naar het lichaam, tweede hoog', hold: 'Hoek-pad eerst laag, dan hoog', lv: 1 },
-  { n: 'Power-ronde: 10 s alles, 10 s rustig', q: 'Rechte stoten op volle kracht, dan los en ademen', hold: 'Pads stevig, armen licht gebogen', lv: 1 },
-  { n: '1-2, ontwijken (slip), 2-3', q: 'Kort zijwaarts uit de lijn met het hoofd, meteen terug stoten', hold: 'Zachte zwaai met de pad over het hoofd als signaal om te ontwijken', lv: 2 },
-  { n: '1-2-3, wegduiken (roll), 3-2', q: 'Door de knieën onder de denkbeeldige hoek, ogen naar voren', hold: 'Langzame zwaai met de pad op hoofdhoogte als signaal', lv: 2 },
-  { n: 'Hoek-uppercut-hoek (3-6-3)', q: 'Korte stoten dichtbij, voeten blijven bewegen', hold: 'Pads dicht bij je lichaam', lv: 2 },
-];
 const SHADOW: Drill[] = [
   { n: 'Voetenwerk in de stance', q: 'Kleine pasjes vooruit, achteruit en opzij, voeten nooit kruisen', hold: '', lv: 0 },
   { n: 'Schaduwboksen: 1-2 en bewegen', q: 'Stoten in de lucht, niet volledig strekken (sparen je ellebogen)', hold: '', lv: 0 },

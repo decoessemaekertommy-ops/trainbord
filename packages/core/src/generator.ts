@@ -1,4 +1,5 @@
 // The workout generator: personal, duo and group training from goal, focus, space, material, level, injuries and time.
+import { roundsBlock } from './box-rounds.ts';
 // Pure functions: the exercise data comes in (apps/web/public/generator.json), a seed makes every result reproducible.
 //
 // How it chooses, compared with the first generator:
@@ -37,6 +38,7 @@ export type Options = {
   space: Space; level: Level; mats: Record<string, number>; injuries: string; blocks: BlockOptions[];
   recent?: string[];   // exercise names of recent sessions: they come back less often
   finisher?: Finisher;   // a short closer after the core; its minutes come out of the core
+  boxing?: { minutes: number };   // a block of boxing rounds after the main blocks (pads; bags for a group); its minutes come out of the core
 };
 /** A short, hard closer for one thing, after the main work. */
 export type FinFocus = 'core' | 'armen' | 'benen' | 'conditie' | 'explosief' | 'grip';
@@ -407,7 +409,8 @@ export function generate(o: Options, data: GenData, seed: number): Session {
   // the number of exercises per block: circuits pick their own count from the group size, tabata has one pair per tabata
   const plan = o.blocks.map((b) => ({ ...b, count: b.form === 'circuit' && !b.count ? stations(o.people) : b.form === 'tabata' ? b.rounds * Math.max(1, b.count || 2) : Math.max(1, b.count) }));
   const fin = o.finisher && o.finisher.minutes > 0 ? o.finisher : null;
-  const times = timing(fin ? { ...o, core: Math.max(5, o.core - fin.minutes - 1) } : o, plan);
+  const box = o.boxing && o.boxing.minutes > 0 ? Math.round(o.boxing.minutes) : 0;
+  const times = timing(fin || box ? { ...o, core: Math.max(5, o.core - (fin ? fin.minutes + 1 : 0) - (box ? box + BLOCK_GAP / 60 : 0)) } : o, plan);
   const warnings: string[] = [];
   const blocks: Block[] = plan.map((b, bi) => {
     const left = { ...o.mats };
@@ -438,6 +441,7 @@ export function generate(o: Options, data: GenData, seed: number): Session {
     block.how = how(block, o);
     return block;
   });
+  if (box) blocks.push({ ...roundsBlock(o.mode === 'pt' ? 'pads' : o.mode === 'duo' ? 'partner' : 'bag', o.level, box * 60, rand), gap: BLOCK_GAP });
   if (fin) {
     const f = finisherBlock(o, fin, data, rand, [...used], legsHeavy(o));
     if (f.block) blocks.push(f.block);
@@ -455,8 +459,14 @@ export function generate(o: Options, data: GenData, seed: number): Session {
   return {
     title, warmup: wu, blocks, cooldown: cd, coreSeconds,
     seconds: wu.reduce((a, s) => a + s.seconds, 0) + coreSeconds + cd.reduce((a, s) => a + s.seconds, 0),
-    materials: materials(o, blocks), warnings,
+    materials: materials(o, blocks).concat(box ? boxGear(o) : []), warnings,
   };
+}
+
+/** Gloves for everyone, pads for the one or two who hold them, a bag for every two people in a group. */
+function boxGear(o: Options): { key: string; count: number }[] {
+  const n = o.mode === 'pt' ? 1 : o.mode === 'duo' ? 2 : Math.max(1, o.people);
+  return [{ key: 'bokshand', count: n }, o.mode === 'group' ? { key: 'bokszak', count: Math.ceil(n / 2) } : { key: 'pads', count: 1 }];
 }
 
 /** Seconds of the core: the blocks and the pauses between them. */
@@ -570,6 +580,7 @@ export function materials(o: Options, blocks: Block[]): { key: string; count: nu
 export function swap(s: Session, o: Options, data: GenData, bi: number, ii: number, seed: number): Session {
   useData(data);
   const b = s.blocks[bi], old = b.items[ii];
+  if (b.form === 'segments') return s;   // rounds (boxing) are swapped as a whole: generate again
   const used = new Set(s.blocks.flatMap((x) => x.items.map((i) => i.name)));
   const roots = new Map<string, number>();
   for (const n of used) roots.set(root(n), (roots.get(root(n)) ?? 0) + 1);
