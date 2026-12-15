@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ModeIcon } from '@/components/modes';
 import { loadData, minutes, mmss } from '@/lib/generator';
-import { supabase } from '@/lib/supabase';
+import { supabase, userId } from '@/lib/supabase';
+import { useSearchParams } from 'next/navigation';
 import { SaveDialog } from './builder';
 import { Timer } from './timer';
 import { XIcon } from '@/components/icons';
@@ -17,6 +18,7 @@ const DRAFT = 'trainbord.own';
 const LETTER = (i: number) => String.fromCharCode(65 + i);
 
 export function OwnBuilder() {
+  const openId = useSearchParams().get('own');
   const [o, setO] = useState<Own>(newOwn());
   const [id, setId] = useState<string | null>(null);       // the saved workout being edited
   const [saved, setSaved] = useState<Saved[] | null>(null);
@@ -27,14 +29,25 @@ export function OwnBuilder() {
   const [sure, setSure] = useState<string | null>(null);
 
   async function list() {
-    const { data } = await supabase.from('own_workouts').select('id, title, kind, minutes, updated_at, data').order('updated_at', { ascending: false }).limit(100);
+    const me = await userId();
+    const { data } = await supabase.from('own_workouts').select('id, title, kind, minutes, updated_at, data').eq('owner_id', me).order('updated_at', { ascending: false }).limit(100);
     setSaved(((data ?? []) as unknown as Saved[]).filter((x) => x.data && Array.isArray((x.data as Own).blocks)));
   }
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the draft on this device, read once
     try { const d = JSON.parse(localStorage.getItem(DRAFT) ?? 'null'); if (d?.blocks) setO({ ...newOwn(), ...d }); } catch { /* private mode */ }
     list();
+    // opened from Saved workouts: your own one to edit, or a colleague's as a copy of your own
+    if (openId) (async () => {
+      const me = await userId();
+      const { data } = await supabase.from('own_workouts').select('id, owner_id, title, data').eq('id', openId).maybeSingle();
+      const d = data?.data as Own | undefined;
+      if (!data || !d?.blocks) return;
+      if (data.owner_id === me) { setO({ ...newOwn(), ...d, title: data.title }); setId(data.id); }
+      else { setO({ ...newOwn(), ...d, title: `${data.title} (copy)`.slice(0, 80) }); setId(null); setMsg({ ok: true, t: 'This is a copy of a colleague\'s workout. Save it to keep your own version.' }); }
+    })();
     loadData().then((d) => setNames([...new Set(d.ex.concat(d.stretch).map((e) => e.n))])).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the workout in the link
   }, []);
   useEffect(() => { try { localStorage.setItem(DRAFT, JSON.stringify(o)); } catch { /* private mode */ } }, [o]);
 

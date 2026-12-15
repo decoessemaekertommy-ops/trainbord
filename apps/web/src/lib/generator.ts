@@ -92,10 +92,10 @@ const kindOf = (s: Session): Kind => {
 };
 
 /** Saves the session as a workout in the coach's library: it can be planned from the calendar any time. */
-export async function saveWorkout(s: Session, title: string): Promise<string> {
+export async function saveWorkout(s: Session, title: string, opts: { saved?: boolean; company?: string | null } = {}): Promise<string> {
   const me = await userId();
   const { data: pw, error } = await supabase.from('plan_workouts').insert({
-    owner_id: me, plan_id: null, title: title.slice(0, 120), kind: s.kind ?? kindOf(s), est_minutes: Math.max(1, Math.min(600, Math.round(s.seconds / 60))),
+    owner_id: me, plan_id: null, saved: opts.saved ?? true, company_id: opts.company ?? null, title: title.slice(0, 120), kind: s.kind ?? kindOf(s), est_minutes: Math.max(1, Math.min(600, Math.round(s.seconds / 60))),
     notes: s.blocks.map((b, i) => `${b.title ?? `Blok ${i + 1}`}: ${b.how}`).join('\n').slice(0, 2000),
   }).select('id').single();
   if (error || !pw) throw new Error('The workout could not be saved. Try again.');
@@ -116,7 +116,7 @@ export async function saveWorkout(s: Session, title: string): Promise<string> {
 
 /** Puts the session in the calendar for one or more athletes, as a planned PT, duo or group session. */
 export async function planSession(s: Session, format: string, title: string, athletes: string[], when: Date): Promise<void> {
-  const tpl = await saveWorkout(s, title);
+  const tpl = await saveWorkout(s, title, { saved: false });   // planned, not kept under Saved workouts
   const me = await userId();
   const group = athletes.length > 1 ? crypto.randomUUID() : null;
   const { data: wos, error } = await supabase.from('workouts').insert(athletes.map((id) => ({

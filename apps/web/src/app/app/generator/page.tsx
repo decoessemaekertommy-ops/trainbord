@@ -8,6 +8,7 @@ import { Builder } from './builder';
 import { ClassBuilder } from './class-builder';
 import { HyroxBuilder } from './hyrox-builder';
 import { OwnBuilder } from './own-builder';
+import { SavedWorkouts } from '@/components/saved-workouts';
 
 // The generator: personal, duo, group, Hyrox, spinning, Swiss Jump, and building your own. The exercise finder is the Library.
 
@@ -51,6 +52,7 @@ function Generator() {
         <span className="min-w-0 flex-1"><span className="block font-semibold">{OWN.n}</span><span className="mt-1 block text-sm text-muted">{OWN.d}</span></span>
         <span className="hidden text-sm font-semibold sm:block">Start building</span>
       </Link>
+      <SavedWorkouts />
     </>
   );
 }

@@ -42,7 +42,8 @@ type Unit = { key: string; s: Session; all: Session[]; cls?: Cls };
 /** A program workout the athlete has not planned yet. */
 type Todo = { a: Assignment; pw: PlanWorkout; plan: string; day: string };
 type Mine = { assigns: (Assignment & { plans: { title: string; duration_weeks: number | null } | null })[]; workouts: PlanWorkout[]; linked: (Linked & { assignment_id: string | null })[] };
-type Template = { id: string; plan_id: string; week: number; day: number | null; position: number; title: string; kind: Kind; est_minutes: number | null };
+type Template = { id: string; plan_id: string | null; week: number; day: number | null; position: number; title: string; kind: Kind; est_minutes: number | null; saved?: boolean; owner_id?: string };
+const SAVED = 'saved';   // the "program" choice for saved workouts (generator saves, mine and the team's)
 type PlanRow = { id: string; title: string; duration_weeks: number | null };
 type Assign = { id: string; athlete_id: string; plan_id: string; start_date: string };
 type Link = { athlete_id: string; plan_workout_id: string | null; status: string };
@@ -114,6 +115,7 @@ function Calendar() {
   const [programs, setPrograms] = useState<Programs>({ plans: [], templates: [], assigns: [], links: [] });
   const [error, setError] = useState('');
   const [planAt, setPlanAt] = useState<string | null>(null);   // 'YYYY-MM-DDTHH:MM' when the plan dialog is open
+  const [savedPick, setSavedPick] = useState(() => params.get('saved') ?? '');   // ?saved=<id>: plan that saved workout
   const [open, setOpen] = useState<Unit | null>(null);
   // a planned session being dragged to another moment: mouse (move a few pixels) or finger (hold, then move)
   const drag = useRef<{ u?: Unit; t?: Todo; key: string; len: number; grabPx: number; x: number; y: number; active: boolean; timer: number; touch: boolean } | null>(null);
@@ -208,7 +210,8 @@ function Calendar() {
       const ids = list.map((a) => a.athlete);
       const [plans, tpls, assigns, links] = await Promise.all([
         supabase.from('plans').select('id, title, duration_weeks').eq('owner_id', me).is('archived_at', null).order('title'),
-        supabase.from('plan_workouts').select('id, plan_id, week, day, position, title, kind, est_minutes').eq('owner_id', me),
+        // my program workouts and saved workouts, plus the saved workouts colleagues shared (the database decides which)
+        supabase.from('plan_workouts').select('id, plan_id, week, day, position, title, kind, est_minutes, saved, owner_id').or(`owner_id.eq.${me},and(plan_id.is.null,company_id.not.is.null)`),
         supabase.from('plan_assignments').select('id, athlete_id, plan_id, start_date').eq('status', 'active').in('athlete_id', ids).order('start_date'),
         supabase.from('workouts').select('athlete_id, plan_workout_id, status').in('athlete_id', ids).not('plan_workout_id', 'is', null),
       ]);
@@ -301,6 +304,13 @@ function Calendar() {
     const d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1);
     return isoDay(d) >= monKey && isoDay(d) <= isoDay(last) ? `${isoDay(d)}T${String(d.getHours()).padStart(2, '0')}:00` : `${monKey}T09:00`;
   };
+  // ?saved=<id> (from Saved workouts): open the plan dialog with that workout once the programs are in
+  const savedReady = !!savedPick && programs.templates.some((t) => t.id === savedPick);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- opens the dialog once, for the link
+    if (savedReady && coach && !planAt) setPlanAt(nextSlot());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the saved workout is loaded
+  }, [savedReady, coach]);
 
   // one day of the time grid: an hour per row (tap an empty future hour to plan), the 'now' line, the sessions
   const dayColumn = (d: Date) => {
@@ -586,7 +596,7 @@ function Calendar() {
         </div>
       </div>
 
-      {planAt && <PlanDialog at={planAt} athletes={athletes} programs={programs} onClose={() => setPlanAt(null)} onDone={() => { setPlanAt(null); reload(); }}
+      {planAt && <PlanDialog key={savedPick || 'plan'} at={planAt} athletes={athletes} programs={programs} saved={savedPick} onClose={() => { setPlanAt(null); setSavedPick(''); }} onDone={() => { setPlanAt(null); setSavedPick(''); reload(); }}
         onClass={() => { setClassAt(new Date(planAt)); setPlanAt(null); }} />}
       {open && <SessionDialog u={open} coach={coach} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); reload(); }}
         onManage={(id) => { setOpen(null); setFocusClass(id); setShowClasses(true); }} />}
@@ -597,7 +607,7 @@ function Calendar() {
   );
 }
 
-function PlanDialog({ at, athletes, programs, onClose, onDone, onClass }: { at: string; athletes: AthleteOption[]; programs: Programs; onClose: () => void; onDone: () => void; onClass: () => void }) {
+function PlanDialog({ at, athletes, programs, saved = '', onClose, onDone, onClass }: { at: string; athletes: AthleteOption[]; programs: Programs; saved?: string; onClose: () => void; onDone: () => void; onClass: () => void }) {
   const { plans, templates, assigns, links } = programs;
   const [date, time] = at.split('T');
   const [error, setError] = useState('');
@@ -627,7 +637,8 @@ function PlanDialog({ at, athletes, programs, onClose, onDone, onClass }: { at: 
     return () => { live = false; };
   }, []);
 
-  const tplsOf = (planId: string) => templates.filter((t) => t.plan_id === planId);
+  const tplsOf = (planId: string) => (planId === SAVED ? templates.filter((t) => t.plan_id === null && t.saved !== false) : templates.filter((t) => t.plan_id === planId));
+  const savedList = tplsOf(SAVED);
   const assignsOf = (athleteId: string) => assigns.filter((a) => a.athlete_id === athleteId && plans.some((p) => p.id === a.plan_id));
   const progressOf = (athleteId: string, planId: string) => programProgress(tplsOf(planId), links.filter((l) => l.athlete_id === athleteId));
   // suggestion for one athlete: their (first) active program and the next workout in it
@@ -636,8 +647,8 @@ function PlanDialog({ at, athletes, programs, onClose, onDone, onClass }: { at: 
     return a ? { plan: a.plan_id, tpl: progressOf(athleteId!, a.plan_id).next?.id ?? '' } : { plan: '', tpl: '' };
   };
   const [athlete, setAthlete] = useState(athletes[0]?.athlete ?? '');
-  const [planId, setPlanId] = useState(() => suggest(athletes[0]?.athlete).plan);
-  const [tplId, setTplId] = useState(() => suggest(athletes[0]?.athlete).tpl);
+  const [planId, setPlanId] = useState(() => (saved ? SAVED : suggest(athletes[0]?.athlete).plan));
+  const [tplId, setTplId] = useState(() => (saved ? saved : suggest(athletes[0]?.athlete).tpl));
   const lead = many ? picked[0] : athlete;   // whose progress marks the workout list
   const leadState = lead && planId ? progressOf(lead, planId).state : null;
 
@@ -647,6 +658,7 @@ function PlanDialog({ at, athletes, programs, onClose, onDone, onClass }: { at: 
     if (t?.est_minutes) setMinutes(t.est_minutes);
   }
   function follow(athleteId: string | undefined) {   // move program + workout along with the chosen athlete
+    if (planId === SAVED) return;   // a saved workout was picked on purpose: keep it
     const s = suggest(athleteId);
     setPlanId(s.plan); pickTpl(s.tpl);
   }
@@ -780,13 +792,14 @@ function PlanDialog({ at, athletes, programs, onClose, onDone, onClass }: { at: 
           <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Program</span>
             <select value={planId} onChange={(e) => { setPlanId(e.target.value); const nx = lead && e.target.value ? progressOf(lead, e.target.value).next : null; pickTpl(nx?.id ?? tplsOf(e.target.value)[0]?.id ?? ''); }} className="field">
               <option value="">No program: empty session</option>
+              {savedList.length > 0 && <option value={SAVED}>Saved workouts ({savedList.length})</option>}
               {plans.map((p) => <option key={p.id} value={p.id}>{p.title}{lead && assignsOf(lead).some((a) => a.plan_id === p.id) ? ' (assigned)' : ''}</option>)}
             </select>
           </label>
           {planId && (
-            <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">Workout</span>
+            <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">{planId === SAVED ? 'Saved workout' : 'Workout'}</span>
               <select value={tplId} onChange={(e) => pickTpl(e.target.value)} className="field">
-                {tplsOf(planId).map((t) => <option key={t.id} value={t.id}>{workoutLabel(t)}{mark(t.id)}</option>)}
+                {tplsOf(planId).map((t) => <option key={t.id} value={t.id}>{t.plan_id ? workoutLabel(t) : `${t.title}${t.est_minutes ? ` · ${t.est_minutes} min` : ''}${t.owner_id && t.owner_id !== me ? ' · from a colleague' : ''}`}{t.plan_id ? mark(t.id) : ''}</option>)}
               </select>
             </label>
           )}

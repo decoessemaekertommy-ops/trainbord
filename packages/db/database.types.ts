@@ -1998,6 +1998,7 @@ export type Database = {
       }
       own_workouts: {
         Row: {
+          company_id: string | null
           created_at: string
           data: NonNullable<Json>
           id: string
@@ -2009,6 +2010,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          company_id?: string | null
           created_at?: string
           data: NonNullable<Json>
           id?: string
@@ -2019,6 +2021,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          company_id?: string | null
           created_at?: string
           data?: NonNullable<Json>
           id?: string
@@ -2309,6 +2312,8 @@ export type Database = {
       }
       plan_workouts: {
         Row: {
+          company_id: string | null
+          saved: boolean
           created_at: string
           day: number | null
           est_minutes: number | null
@@ -2324,6 +2329,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          company_id?: string | null
+          saved?: boolean
           created_at?: string
           day?: number | null
           est_minutes?: number | null
@@ -2338,6 +2345,8 @@ export type Database = {
           week?: number | null
         }
         Update: {
+          company_id?: string | null
+          saved?: boolean
           created_at?: string
           day?: number | null
           est_minutes?: number | null
@@ -3644,6 +3653,22 @@ export type Database = {
       }
     }
     Functions: {
+      saved_workouts: {
+        Args: never
+        Returns: {
+          company_id: string | null
+          id: string
+          items: number
+          kind: string
+          mine: boolean
+          minutes: number | null
+          owner_id: string
+          owner_name: string | null
+          source: string
+          title: string
+          updated_at: string
+        }[]
+      }
       accept_client_invite: { Args: { p_token: string }; Returns: Json }
       accept_coach_invite: { Args: { p_token: string }; Returns: string }
       add_diary_item: {

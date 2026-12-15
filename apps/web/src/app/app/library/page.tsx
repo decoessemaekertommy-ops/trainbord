@@ -1,13 +1,15 @@
 'use client';
-// The coach's library: the exercise library and the programs, as two tabs (?tab=programs opens the second).
+// The coach's library: exercises, programs and saved workouts (mine and the team's), as tabs (?tab=programs, ?tab=workouts).
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ExerciseLibrary } from '@/components/exercise-library';
 import { ProgramsView } from '@/components/programs-view';
+import { SavedWorkouts } from '@/components/saved-workouts';
 
-const TABS = [['exercises', 'Exercises'], ['programs', 'Programs']] as const;
+const TABS = [['exercises', 'Exercises'], ['programs', 'Programs'], ['workouts', 'Workouts']] as const;
 
 export default function Page() {
-  const tab = useSearchParams().get('tab') === 'programs' ? 'programs' : 'exercises';
+  const asked = useSearchParams().get('tab');
+  const tab = asked === 'programs' || asked === 'workouts' ? asked : 'exercises';
   const router = useRouter();
   return (
     <>
@@ -20,7 +22,7 @@ export default function Page() {
             className="min-h-10 rounded px-4 text-sm font-medium text-muted aria-selected:bg-raised aria-selected:text-ink">{l}</button>
         ))}
       </div>
-      {tab === 'exercises' ? <ExerciseLibrary /> : <ProgramsView embedded />}
+      {tab === 'exercises' ? <ExerciseLibrary /> : tab === 'programs' ? <ProgramsView embedded /> : <SavedWorkouts heading={false} />}
     </>
   );
 }

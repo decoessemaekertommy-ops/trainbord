@@ -1,4 +1,5 @@
 'use client';
+import { useCompanies } from '@/lib/company';
 import { DateField } from '@/components/date-field';
 import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, generate, swap } from '@trainbord/core/generator';
 import { MATERIAL_GROUPS, MATERIALS, defaultCount, storedCount } from '@trainbord/core/materials';
@@ -369,6 +370,9 @@ export function SaveDialog({ kind, s, mode, format, onClose, onDone }: { kind: '
   const [time, setTime] = useState('18:00');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const { current } = useCompanies();
+  const team = current?.is_coach ? current : null;
+  const [share, setShare] = useState(true);   // the team sees it under Saved workouts; untick to keep it to yourself
   useEffect(() => { if (kind === 'plan') myAthletes().then(setAthletes).catch(() => setAthletes([])); }, [kind]);
   const max = mode === 'pt' ? 1 : mode === 'duo' ? 2 : 60;
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : max === 1 ? [id] : p.length < max ? [...p, id] : p));
@@ -377,7 +381,10 @@ export function SaveDialog({ kind, s, mode, format, onClose, onDone }: { kind: '
   async function go() {
     setBusy(true); setError('');
     try {
-      if (kind === 'save') { await saveWorkout(s, title); onDone('Saved in your workouts. Plan it from the calendar whenever you like.'); }
+      if (kind === 'save') {
+        await saveWorkout(s, title, { company: team && share ? team.company_id : null });
+        onDone(team && share ? 'Saved under Saved workouts, below on this page and in the Library. Your team can use it too.' : 'Saved under Saved workouts, below on this page and in the Library. Plan it from there whenever you like.');
+      }
       else {
         const when = new Date(`${day}T${time}`);
         await planSession(s, format ?? mode, title, picked, when);
@@ -410,7 +417,13 @@ export function SaveDialog({ kind, s, mode, format, onClose, onDone }: { kind: '
           )}
         </>
       )}
-      <p className="mt-4 text-sm text-muted">{kind === 'save' ? 'It goes to your workouts, so you can plan it later from the calendar.' : 'Each athlete gets the session in their calendar, with the exercises to log.'}</p>
+      {kind === 'save' && team && (
+        <label className="mt-4 flex min-h-10 cursor-pointer items-center gap-2.5 text-sm">
+          <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[var(--ember)]" />
+          Share with {team.name || 'your team'}, so colleagues can plan it too
+        </label>
+      )}
+      <p className="mt-4 text-sm text-muted">{kind === 'save' ? 'It goes to Saved workouts, at the bottom of the generator and in the Library under Workouts. Plan it from there.' : 'Each athlete gets the session in their calendar, with the exercises to log.'}</p>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       <button onClick={go} disabled={busy || !valid || !title.trim()} className="btn btn-primary mt-4">{busy ? 'Saving…' : kind === 'save' ? 'Save' : 'Plan'}</button>
     </Modal>
