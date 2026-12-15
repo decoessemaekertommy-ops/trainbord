@@ -737,4 +737,5 @@ export const NL: Record<string, string> = {
   "Run": "Lopen",
   "Athlete": "Sporter",
   "Trainer": "Trainer",
+  "A coach going through a training plan with a client, both sitting on a box in the gym": "Een coach die een trainingsplan overloopt met een klant, allebei zittend op een box in de fitness",
 };

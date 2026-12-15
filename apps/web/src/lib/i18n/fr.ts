@@ -738,4 +738,5 @@ export const FR: Record<string, string> = {
   "Run": "Course",
   "Athlete": "Sportif",
   "Trainer": "Entraîneur",
+  "A coach going through a training plan with a client, both sitting on a box in the gym": "Un coach qui passe en revue un plan d'entraînement avec une cliente, assis tous les deux sur une box à la salle",
 };
