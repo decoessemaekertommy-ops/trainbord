@@ -6,7 +6,7 @@
 const WIDTHS: Record<string, number[]> = {
   personal: [480, 831], 'duo-box': [480, 622], 'group-circuit': [480, 960, 1050], spinning: [480, 960, 1386], strength: [480, 960, 1386], speed: [480, 758],
   muscle: [480, 960, 1600], running: [480, 960, 1600], hyrox: [480, 960, 1600], 'fat-loss': [480, 960, 1600], core: [480, 960, 1600], 'team-floor': [480, 960, 1600], flexibility: [480, 960, 1600], cycling: [480, 960, 1600], swimming: [480, 960, 1600], 'after-workout': [480, 960, 1600], 'looking-ahead': [480, 960, 1600], rest: [480, 960, 1600], 'coach-talk': [480, 960, 1600], 'swiss-jump': [480, 960, 1346],
-  'meal-breakfast-2': [480, 960, 1600], 'meal-lunch-2': [480, 960, 1600], 'meal-dinner-2': [480, 960, 1600], 'meal-snack': [480, 960, 1600],
+  'meal-breakfast-2': [480, 960, 1600], 'meal-lunch-2': [480, 960, 1600], 'meal-dinner-2': [480, 960, 1600], 'meal-snack': [480, 960, 1600], 'team-gym': [480, 960, 1600],
 };
 export type PhotoName = keyof typeof WIDTHS;
 const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -39,7 +39,7 @@ export const GOAL_PHOTO: Record<string, { name: PhotoName; alt: string; position
   hyrox: { name: 'hyrox', alt: 'An athlete throwing a wall ball at a competition', position: 'center 70%' },
   fat_loss: { name: 'fat-loss', alt: 'A coach holding the feet of a client doing sit-ups with a weight plate', position: 'center 50%' },
   core_mobility: { name: 'core', alt: 'A man doing a push-up on a mat outside', position: 'center 75%' },
-  team_sport: { name: 'team-floor', alt: 'Two athletes lying on the gym floor next to a barbell after a hard set', position: 'center 45%' },
+  team_sport: { name: 'team-gym', alt: 'Team players training together in the gym, one doing a dumbbell row on a bench', position: 'center 40%' },
   stretching: { name: 'flexibility', alt: 'A dancer stretching in a side split', position: 'center 70%' },
   speed: { name: 'speed', alt: 'An athlete in mid-air during a jump', position: 'center 22%' },
   cycling: { name: 'cycling', alt: 'A cyclist on a time-trial bike on the road', position: 'center 50%' },
