@@ -15,6 +15,7 @@ import { ClientCoaches } from '@/components/client-coaches';
 import { type Kind, kindBar } from '@/lib/data';
 import { SPORT_COLUMNS, type SportProfile, daysLabel, equipmentLabel, levelLabel, sportsLabel } from '@/lib/sport';
 import { supabase } from '@/lib/supabase';
+import { useT } from '@/lib/i18n';
 
 // One athlete through the coach's eyes: who they are, what they train for, where they are in their
 // program, what is planned and done, their records and their latest check-in.
@@ -38,6 +39,14 @@ function AthleteView() {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [v, setV] = useState(0);
+  const asked = useSearchParams().get('tab');
+  const [tab, setTab] = useState<TabId>(TABS.some(([k]) => k === asked) ? (asked as TabId) : 'overview');
+  // the tab goes into the address, so a link or a reload opens the same tab
+  const pick = (t: TabId) => {
+    setTab(t);
+    const u = new URL(window.location.href); u.searchParams.set('tab', t);
+    window.history.replaceState(window.history.state, '', u);
+  };
 
   useEffect(() => {
     let live = true;
@@ -94,8 +103,16 @@ function AthleteView() {
         </div>
       </header>
 
-      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0 space-y-10">
+      <Tabs tab={tab} onTab={pick} />
+
+      {/* every panel stays mounted, so a half-written note or profile is still there after switching tabs */}
+      <div role="tabpanel" id="p-overview" aria-labelledby="t-overview" hidden={tab !== 'overview'} className="mt-8">
+        <Overview d={d} today={today} first={a.first_name} onTab={pick} />
+      </div>
+
+      <div role="tabpanel" id="p-training" aria-labelledby="t-training" hidden={tab !== 'training'} className="mt-8">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="min-w-0 space-y-10">
           <section aria-labelledby="h-prog">
             <h2 id="h-prog" className="text-[28px]">Program</h2>
             {msg && <p role="status" className="mt-2 text-sm text-turf">{msg}</p>}
@@ -123,7 +140,25 @@ function AthleteView() {
 
           <Sessions title="Coming up" empty="Nothing planned." list={d.upcoming} />
           <Sessions title="Recently" empty="No finished sessions yet." list={d.recent} />
+          </div>
+          <div className="min-w-0 space-y-10">
+          <section aria-labelledby="h-passes">
+            <h2 id="h-passes" className="text-[28px]">Session passes</h2>
+            <div className="mt-4"><CoachPasses athleteId={a.id} name={a.first_name} /></div>
+          </section>
 
+          <section aria-labelledby="h-sug">
+            <h2 id="h-sug" className="text-[28px]">Programs that fit</h2>
+            <p className="mt-1 mb-4 text-sm text-muted">From the catalogue, by sport, goal, level and training days.</p>
+            <ProgramSuggestions profile={a} coach />
+          </section>
+          </div>
+        </div>
+      </div>
+
+      <div role="tabpanel" id="p-progress" aria-labelledby="t-progress" hidden={tab !== 'progress'} className="mt-8">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="min-w-0 space-y-10">
           <section aria-labelledby="h-rec">
             <h2 id="h-rec" className="text-[28px]">Strength records</h2>
             {!d.records.length ? <p className="mt-3 text-muted">Records appear once sets are logged.</p> : (
@@ -138,15 +173,42 @@ function AthleteView() {
               </ul>
             )}
           </section>
-        </div>
-
-        <div className="min-w-0 space-y-10">
-          <IntakeAnswers link={id} athleteId={a.id} name={a.first_name} />
-
+          <Link href={`/app/progress?c=${d.link.id}`} className="btn btn-quiet">Open the full progress page</Link>
+          </div>
+          <div className="min-w-0 space-y-10">
           <Assessments link={id} athleteId={a.id} name={a.first_name} />
+          </div>
+        </div>
+      </div>
 
+      <div role="tabpanel" id="p-checkins" aria-labelledby="t-checkins" hidden={tab !== 'checkins'} className="mt-8 max-w-2xl">
+          <section aria-labelledby="h-ci">
+            <h2 id="h-ci" className="text-[28px]">Latest check-in</h2>
+            {!d.checkin?.submitted_at ? <p className="mt-3 text-muted">No check-in submitted yet.</p> : (
+              <div className="mt-4 rounded-lg border border-line bg-surface p-5">
+                <p className="text-sm text-muted">Week of {fmt(d.checkin.week_start)}</p>
+                <dl className="mt-3 grid grid-cols-5 gap-2 text-center">
+                  {([['Sleep', d.checkin.sleep_quality], ['Energy', d.checkin.energy], ['Stress', d.checkin.stress], ['Sore', d.checkin.soreness], ['Drive', d.checkin.motivation]] as const).map(([k, v]) => (
+                    <div key={k}><dd className="figure text-2xl">{v ?? '–'}</dd><dt className="text-xs text-muted">{k}</dt></div>
+                  ))}
+                </dl>
+                {d.checkin.struggles && <p className="mt-4 text-sm">{d.checkin.struggles}</p>}
+                <Link href="/app/check-ins" className="mt-4 inline-block text-sm underline underline-offset-4">All check-ins</Link>
+              </div>
+            )}
+          </section>
+      </div>
+
+      <div role="tabpanel" id="p-notes" aria-labelledby="t-notes" hidden={tab !== 'notes'} className="mt-8 max-w-2xl">
           <CoachNotes athleteId={a.id} />
+      </div>
 
+      <div role="tabpanel" id="p-intake" aria-labelledby="t-intake" hidden={tab !== 'intake'} className="mt-8">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+          <div className="min-w-0 space-y-10">
+          <IntakeAnswers link={id} athleteId={a.id} name={a.first_name} />
+          </div>
+          <div className="min-w-0 space-y-10">
           <section aria-labelledby="h-sport">
             <h2 id="h-sport" className="text-[28px]">Sport profile</h2>
             <div className="mt-4 rounded-lg border border-line bg-surface p-5">
@@ -168,11 +230,6 @@ function AthleteView() {
             </div>
           </section>
 
-          <section aria-labelledby="h-passes">
-            <h2 id="h-passes" className="text-[28px]">Session passes</h2>
-            <div className="mt-4"><CoachPasses athleteId={a.id} name={a.first_name} /></div>
-          </section>
-
           <section aria-labelledby="h-hs">
             <h2 id="h-hs" className="text-[28px]">Health check</h2>
             <div className="mt-4 rounded-lg border border-line bg-surface p-5">
@@ -181,29 +238,77 @@ function AthleteView() {
               {d.screening?.any_yes && !d.screening.doctor_ok && <p className="mt-3 text-sm">Ask {a.first_name} to talk to their doctor before training harder. A yes is a reason to check, not a diagnosis.</p>}
             </div>
           </section>
-
-          <section aria-labelledby="h-sug">
-            <h2 id="h-sug" className="text-[28px]">Programs that fit</h2>
-            <p className="mt-1 mb-4 text-sm text-muted">From the catalogue, by sport, goal, level and training days.</p>
-            <ProgramSuggestions profile={a} coach />
-          </section>
-
-          <section aria-labelledby="h-ci">
-            <h2 id="h-ci" className="text-[28px]">Latest check-in</h2>
-            {!d.checkin?.submitted_at ? <p className="mt-3 text-muted">No check-in submitted yet.</p> : (
-              <div className="mt-4 rounded-lg border border-line bg-surface p-5">
-                <p className="text-sm text-muted">Week of {fmt(d.checkin.week_start)}</p>
-                <dl className="mt-3 grid grid-cols-5 gap-2 text-center">
-                  {([['Sleep', d.checkin.sleep_quality], ['Energy', d.checkin.energy], ['Stress', d.checkin.stress], ['Sore', d.checkin.soreness], ['Drive', d.checkin.motivation]] as const).map(([k, v]) => (
-                    <div key={k}><dd className="figure text-2xl">{v ?? '–'}</dd><dt className="text-xs text-muted">{k}</dt></div>
-                  ))}
-                </dl>
-                {d.checkin.struggles && <p className="mt-4 text-sm">{d.checkin.struggles}</p>}
-                <Link href="/app/check-ins" className="mt-4 inline-block text-sm underline underline-offset-4">All check-ins</Link>
-              </div>
-            )}
-          </section>
+          </div>
         </div>
+      </div>
+    </>
+  );
+}
+
+const TABS = [['overview', 'Overview'], ['training', 'Training'], ['progress', 'Progress'], ['checkins', 'Check-ins'], ['notes', 'Notes'], ['intake', 'Intake']] as const;
+type TabId = (typeof TABS)[number][0];
+
+function Tabs({ tab, onTab }: { tab: TabId; onTab: (t: TabId) => void }) {
+  const tx = useT();
+  // arrow keys move between tabs, as people expect from a tab list
+  const key = (e: React.KeyboardEvent, i: number) => {
+    const n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : null;
+    if (n == null) return;
+    e.preventDefault();
+    const t = TABS[(n + TABS.length) % TABS.length][0];
+    onTab(t);
+    document.getElementById(`t-${t}`)?.focus();
+  };
+  return (
+    <div role="tablist" aria-label={tx('Client sections')} className="mt-8 -mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
+      {TABS.map(([k, label], i) => (
+        <button key={k} id={`t-${k}`} type="button" role="tab" aria-selected={tab === k} aria-controls={`p-${k}`} tabIndex={tab === k ? 0 : -1}
+          onClick={() => onTab(k)} onKeyDown={(e) => key(e, i)}
+          className={`-mb-px min-h-11 shrink-0 border-b-2 px-3 text-sm font-semibold transition-colors ${tab === k ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'}`}>
+          {tx(label)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Card({ label, to, onTab, children }: { label: string; to: TabId; onTab: (t: TabId) => void; children: React.ReactNode }) {
+  const tx = useT();
+  return (
+    <button type="button" onClick={() => onTab(to)} className="block rounded-lg border border-line bg-surface p-5 text-left transition-colors hover:border-muted">
+      <span className="block text-sm text-muted">{tx(label)}</span>
+      <span className="mt-1 block">{children}</span>
+    </button>
+  );
+}
+
+// The first look: where the client stands, in four short answers, each leading to the tab with the detail.
+function Overview({ d, today, first, onTab }: { d: Data; today: string; first: string; onTab: (t: TabId) => void }) {
+  const tx = useT();
+  const as = d.assigns[0];
+  const pr = as ? programProgress(d.pws.filter((w) => w.plan_id === as.plan_id), d.links) : null;
+  const last = d.recent.find((s) => s.status === 'completed');
+  const pain = d.recent.find((s) => s.status === 'completed' && (s.pain_level ?? 0) > 0);
+  return (
+    <>
+      {pain && <p role="note" className="mb-6 rounded-lg border border-danger/40 bg-surface px-4 py-3 text-sm"><span className="font-semibold text-danger">{tx('{n} reported pain', { n: first })}</span> {tx('after {s} on {d}.', { s: pain.title, d: pain.scheduled_at ? fmt(pain.scheduled_at) : '' })} {tx('Check in before the next session.')}</p>}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Card onTab={onTab} label="Program" to="training">
+          {as && pr ? <><span className="block font-semibold">{as.plans?.title}</span><span className="text-sm text-muted">{tx('{a} of {b} done', { a: pr.done, b: pr.total })}{programWeek(as.start_date, today, as.plans?.duration_weeks ?? null) === 0 ? ` · ${tx('starts {d}', { d: fmt(as.start_date) })}` : ''}</span></>
+            : <span className="font-semibold">{tx('No program yet')}</span>}
+        </Card>
+        <Card onTab={onTab} label="Next session" to="training">
+          {d.upcoming[0] ? <><span className="block truncate font-semibold">{d.upcoming[0].title}</span><span className="text-sm text-muted">{d.upcoming[0].scheduled_at ? fmt(d.upcoming[0].scheduled_at) : ''}</span></>
+            : <span className="font-semibold">{tx('Nothing planned')}</span>}
+        </Card>
+        <Card onTab={onTab} label="Last session" to="training">
+          {last ? <><span className="block truncate font-semibold">{last.title}</span><span className="text-sm text-muted">{last.scheduled_at ? fmt(last.scheduled_at) : ''}</span></>
+            : <span className="font-semibold">{tx('None yet')}</span>}
+        </Card>
+        <Card onTab={onTab} label="Latest check-in" to="checkins">
+          {d.checkin?.submitted_at ? <><span className="block font-semibold">{tx('Week of {d}', { d: fmt(d.checkin.week_start) })}</span><span className="text-sm text-muted">{tx('Energy {e} · Sleep {s}', { e: d.checkin.energy ?? '–', s: d.checkin.sleep_quality ?? '–' })}</span></>
+            : <span className="font-semibold">{tx('None yet')}</span>}
+        </Card>
       </div>
     </>
   );

@@ -3653,6 +3653,10 @@ export type Database = {
       }
     }
     Functions: {
+      duplicate_plan: {
+        Args: { p_plan: string; p_title?: string }
+        Returns: string
+      }
       saved_workouts: {
         Args: never
         Returns: {

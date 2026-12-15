@@ -3,6 +3,8 @@ import { DateField } from '@/components/date-field';
 import { ProgramStretch } from '@/components/program-stretch';
 import type { Database } from '@trainbord/db';
 import Link from 'next/link';
+import { DuplicateProgram } from '@/components/duplicate-program';
+import { useT } from '@/lib/i18n';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { type AthleteOption, GOALS, LEVELS, type Kind, isoDay, kindBorder, kinds, myAthletes } from '@/lib/data';
@@ -22,7 +24,10 @@ export default function Page() {
 }
 
 function Editor() {
-  const id = useSearchParams().get('id') ?? '';
+  const params = useSearchParams();
+  const id = params.get('id') ?? '';
+  const copied = params.get('copied') === '1';
+  const tx = useT();
   const router = useRouter();
   const [plan, setPlan] = useState<Plan | null>(null);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
@@ -93,7 +98,9 @@ function Editor() {
       <title>{`${plan.title} · Trainbord`}</title>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/app/library?tab=programs" className="text-sm text-muted underline underline-offset-4 hover:text-ink">All programs</Link>
+        <DuplicateProgram key={id} planId={id} className="btn btn-quiet min-h-9 px-3 text-sm" />
       </div>
+      {copied && mine && <p role="status" className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">{tx('This is your copy. Change it as you like; the original stays as it was.')}</p>}
       {!mine && <p className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">A colleague shared this program with {sharedIn?.name ?? 'your company'}. You can give it to your clients; only the coach who made it can change it.</p>}
       <fieldset disabled={!mine} className="contents">
       <input aria-label="Program name" defaultValue={plan.title} maxLength={120}

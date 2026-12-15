@@ -10,6 +10,11 @@ import { supabase, userId } from '@/lib/supabase';
 import { AthleteHome } from './athlete-home';
 import { CoachOverview } from './coach-overview';
 import { GettingStarted } from '@/components/getting-started';
+import { ActivityFeed } from '@/components/activity-feed';
+import { Stat, StatRow } from '@/components/stat';
+import { ErrorNote, Loading } from '@/components/states';
+import { type Activity, type CoachFigures, coachActivity } from '@/lib/activity';
+import { useT } from '@/lib/i18n';
 
 type Next = { title: string; scheduled_at: string; athletes: { first_name: string; last_name: string } | null } | null;
 type Counts = { name: string; athletes: number; today: number; next: Next; programs: number; checkIns: number; unread: number };
@@ -23,6 +28,16 @@ export default function Home() {
 
 function CoachHome() {
   const [c, setC] = useState<Counts | null>(() => readCache<Counts>('home-coach'));
+  const [act, setAct] = useState<{ figures: CoachFigures; feed: Activity[] } | null>(() => readCache('home-activity'));
+  const [actError, setActError] = useState(false);
+  const [av, setAv] = useState(0);
+  const tx = useT();
+  useEffect(() => {
+    let live = true;
+    coachActivity().then((r) => { if (!live) return; const x = { figures: r.figures, feed: r.feed }; setAct(x); setActError(false); writeCache('home-activity', x); })
+      .catch(() => { if (live) setActError(true); });
+    return () => { live = false; };
+  }, [av]);
 
   useEffect(() => {
     (async () => {
@@ -86,7 +101,22 @@ function CoachHome() {
         {c && <Link href={c.athletes ? '/app/calendar' : '/app/athletes'} className="btn btn-volt">{c.athletes ? 'Open calendar' : 'Add an athlete'}</Link>}
       </div>
 
+      {/* the week in four numbers */}
+      <StatRow label="This week">
+        <Stat label="Active clients" value={act ? act.figures.active : null} href="/app/athletes" />
+        <Stat label="New clients" value={act ? act.figures.added : null} sub={tx('last 30 days')} href="/app/athletes" />
+        <Stat label="Planned this week" value={act ? act.figures.planned : null} sub={tx('your sessions')} href="/app/calendar" />
+        <Stat label="Done this week" value={act ? act.figures.done : null} sub={tx('by your clients')} />
+      </StatRow>
+
       <CoachOverview />
+
+      <section aria-labelledby="h-activity" className="mt-12">
+        <h2 id="h-activity" className="text-[28px]">{tx('Recent activity')}</h2>
+        <p className="mt-1 text-muted">{tx('What your clients did in the last two weeks.')}</p>
+        {actError ? <ErrorNote message="The activity could not be loaded. Check your connection." retry={() => setAv((x) => x + 1)} />
+          : !act ? <Loading rows={3} /> : <ActivityFeed items={act.feed} />}
+      </section>
 
       <h2 className="mt-12 text-[28px]">Coaching</h2>
       <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">

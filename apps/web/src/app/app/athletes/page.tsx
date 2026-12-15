@@ -6,15 +6,59 @@ import { supabase, userId } from '@/lib/supabase';
 import { InviteDialog } from './invite';
 import { NewAthlete } from '@/components/new-athlete';
 import { useCompanies } from '@/lib/company';
+import { useT } from '@/lib/i18n';
 
 const statusLabel = { active: 'Active', invited: 'Invited', paused: 'Paused', ended: 'Ended' } as const;
-type Row = { id: string; status: keyof typeof statusLabel; started_on: string; athletes: { first_name: string; last_name: string; email: string; phone: string; user_id: string | null; sport: string; level: string; goal: string } | null };
+type Row = { id: string; athlete_id: string; status: keyof typeof statusLabel; started_on: string; athletes: { first_name: string; last_name: string; email: string; phone: string; user_id: string | null; sport: string; level: string; goal: string } | null };
+
+// Why a client may need the coach now; each reason comes from a real record, never a guess.
+type Signals = { program: Set<string>; checkin: Set<string>; unread: Set<string>; pain: Set<string>; idle: Set<string> };
+type Filter = 'all' | 'active' | 'attention' | 'noprogram' | 'new';
+const DAY = 864e5;
+
+async function loadSignals(rows: Row[], me: string): Promise<Signals> {
+  const ids = rows.map((r) => r.athlete_id), links = rows.map((r) => r.id);
+  const since = new Date(Date.now() - 14 * DAY).toISOString();
+  const [plans, checks, msgs, pain, recent] = await Promise.all([
+    supabase.from('plan_assignments').select('athlete_id').in('athlete_id', ids).eq('status', 'active'),
+    supabase.from('check_ins').select('coach_athlete_id').in('coach_athlete_id', links).not('submitted_at', 'is', null).is('reviewed_at', null),
+    supabase.from('messages').select('coach_athlete_id').in('coach_athlete_id', links).neq('sender_id', me).is('read_at', null),
+    supabase.from('workouts').select('athlete_id').in('athlete_id', ids).eq('status', 'completed').gt('pain_level', 0).gte('ended_at', since),
+    supabase.from('workouts').select('athlete_id').in('athlete_id', ids).eq('status', 'completed').gte('ended_at', since),
+  ]);
+  const err = plans.error ?? checks.error ?? msgs.error ?? pain.error ?? recent.error;
+  if (err) throw err;
+  const program = new Set((plans.data ?? []).map((x) => x.athlete_id));
+  const moved = new Set((recent.data ?? []).map((x) => x.athlete_id));
+  return {
+    program,
+    checkin: new Set((checks.data ?? []).map((x) => x.coach_athlete_id)),
+    unread: new Set((msgs.data ?? []).map((x) => x.coach_athlete_id)),
+    pain: new Set((pain.data ?? []).map((x) => x.athlete_id)),
+    // only counts for clients with a program: they were meant to train and have not for two weeks
+    idle: new Set(rows.filter((r) => r.status === 'active' && program.has(r.athlete_id) && !moved.has(r.athlete_id) && Date.now() - Date.parse(r.started_on) > 14 * DAY).map((r) => r.athlete_id)),
+  };
+}
+
+function reasons(r: Row, s: Signals | null): string[] {
+  if (!s) return [];
+  const out: string[] = [];
+  if (s.pain.has(r.athlete_id)) out.push('reported pain');
+  if (s.checkin.has(r.id)) out.push('check-in to review');
+  if (s.unread.has(r.id)) out.push('unread message');
+  if (s.idle.has(r.athlete_id)) out.push('no session in 14 days');
+  return out;
+}
 
 export default function AthletesPage() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState(false);
   const [inviting, setInviting] = useState<Row | null>(null);
   const [q, setQ] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [sig, setSig] = useState<Signals | null>(null);
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+  const tx = useT();
 
   const [v, setV] = useState(0);
   const { list: companies, current } = useCompanies();
@@ -23,19 +67,41 @@ export default function AthletesPage() {
   useEffect(() => {
     let live = true;
     (async () => {
+    const me = await userId();
     let query = supabase
       .from('coach_athletes')
-      .select('id, status, started_on, athletes(first_name, last_name, email, phone, user_id, sport, sports, level, goal)')
-      .eq('coach_id', await userId())
+      .select('id, athlete_id, status, started_on, athletes(first_name, last_name, email, phone, user_id, sport, sports, level, goal)')
+      .eq('coach_id', me)
       .neq('status', 'ended');
     if (only) query = query.eq('company_id', only);
     const { data, error } = await query.order('created_at', { ascending: false });
     if (!live) return;
     setError(!!error);
-    setRows((data as Row[] | null) ?? []);
+    const list = (data as Row[] | null) ?? [];
+    setRows(list);
+    const cut = Date.now() - 30 * DAY;
+    setFresh(new Set(list.filter((r) => Date.parse(r.started_on) >= cut).map((r) => r.id)));
+    // the signals only add to the list; if they fail the list still works, just without the attention filter
+    setSig(null);
+    if (list.length) loadSignals(list, me).then((x) => { if (live) setSig(x); }).catch(() => {});
     })();
     return () => { live = false; };
   }, [v, only]);
+
+  const isNew = (r: Row) => fresh.has(r.id);
+  const pass: Record<Filter, (r: Row) => boolean> = {
+    all: () => true,
+    active: (r) => r.status === 'active',
+    attention: (r) => reasons(r, sig).length > 0,
+    noprogram: (r) => !!sig && !sig.program.has(r.athlete_id),
+    new: isNew,
+  };
+  const t = q.trim().toLowerCase();
+  const shown = (rows ?? []).filter((r) => {
+    const a = r.athletes;
+    return pass[filter](r) && (!t || [a?.first_name, a?.last_name, a?.email, a && sportsLabel(a), a?.goal].some((x) => x?.toLowerCase().includes(t)));
+  });
+  const FILTERS: [Filter, string][] = [['all', 'All'], ['active', 'Active'], ['attention', 'Needs attention'], ['noprogram', 'No program'], ['new', 'New']];
 
   return (
     <>
@@ -56,11 +122,26 @@ export default function AthletesPage() {
         <p className="mt-8 text-muted">No athletes yet. Add your first one above.</p>
       ) : (
         <>
-        <label className="mt-8 block max-w-sm">
-          <span className="sr-only">Search athletes</span>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, sport or goal" className="field" />
-        </label>
-        <div className="mt-4 overflow-x-auto rounded-lg border border-line">
+        <div className="mt-8 flex flex-wrap items-end gap-x-6 gap-y-3">
+          <label className="block w-full max-w-sm">
+            <span className="sr-only">{tx('Search athletes')}</span>
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search by name, sport or goal')} className="field" />
+          </label>
+          <div role="group" aria-label={tx('Show')} className="flex flex-wrap gap-2">
+            {FILTERS.map(([k, label]) => {
+              const n = (rows ?? []).filter(pass[k]).length;
+              const waiting = (k === 'attention' || k === 'noprogram') && !sig;
+              return (
+                <button key={k} type="button" aria-pressed={filter === k} disabled={waiting} onClick={() => setFilter(k)}
+                  className={`min-h-9 rounded-full border px-3 text-sm font-semibold transition-colors disabled:opacity-50 ${filter === k ? 'border-ink bg-ink text-ground' : 'border-line bg-surface hover:border-muted'}`}>
+                  {tx(label)} <span className="tabular-nums opacity-70">{waiting ? '…' : n}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        {!shown.length && <p className="mt-6 text-muted">{tx('No athletes match this search or filter.')}</p>}
+        {!!shown.length && <div className="mt-4 overflow-x-auto rounded-lg border border-line">
           <table className="w-full min-w-[720px] text-left">
             <thead className="border-b border-line bg-surface text-sm text-muted">
               <tr>
@@ -72,15 +153,12 @@ export default function AthletesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {rows.filter((r) => {
-                const t = q.trim().toLowerCase();
-                const a = r.athletes;
-                return !t || [a?.first_name, a?.last_name, a?.email, a && sportsLabel(a), a?.goal].some((x) => x?.toLowerCase().includes(t));
-              }).map((r) => (
+              {shown.map((r) => (
                 <tr key={r.id}>
                   <td className="px-5 py-4">
                     <Link href={`/app/athletes/view?id=${r.id}`} className="block font-semibold underline-offset-4 hover:underline">{r.athletes ? `${r.athletes.first_name} ${r.athletes.last_name}`.trim() : '—'}</Link>
                     {r.athletes?.email && <span className="block text-sm text-muted">{r.athletes.email}</span>}
+                    {reasons(r, sig).length > 0 && <span className="mt-1 block text-sm font-semibold text-danger">{reasons(r, sig).map((x) => tx(x)).join(' · ')}</span>}
                   </td>
                   <td className="max-w-[280px] px-5 py-4 text-sm">
                     {r.athletes?.sport ? <span className="block">{sportsLabel(r.athletes)}{r.athletes.level ? ` · ${levelLabel(r.athletes.level)}` : ''}</span> : <span className="text-muted">No sport profile</span>}
@@ -91,7 +169,11 @@ export default function AthletesPage() {
                       <button onClick={() => setInviting(r)} className="btn btn-quiet min-h-9 px-3 text-sm">Invite</button>
                     )}
                   </td>
-                  <td className="px-5 py-4 text-sm">{statusLabel[r.status]}</td>
+                  <td className="px-5 py-4 text-sm">
+                    {statusLabel[r.status]}
+                    {sig && !sig.program.has(r.athlete_id) && <span className="block text-muted">{tx('No program')}</span>}
+                    {isNew(r) && <span className="block text-muted">{tx('New')}</span>}
+                  </td>
                   <td className="px-5 py-4 text-sm tabular-nums text-muted">
                     {new Date(r.started_on).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </td>
@@ -99,7 +181,7 @@ export default function AthletesPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </div>}
         </>
       )}
       {inviting && (

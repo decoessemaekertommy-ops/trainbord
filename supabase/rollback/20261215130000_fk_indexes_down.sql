@@ -1,0 +1,20 @@
+-- Drops only the indexes this migration added.
+drop index if exists public.class_bookings_workout_id_fk;
+drop index if exists public.client_invites_trainer_id_fk;
+drop index if exists public.client_invites_used_by_fk;
+drop index if exists public.code_redemptions_coach_id_fk;
+drop index if exists public.code_redemptions_company_id_fk;
+drop index if exists public.code_redemptions_invite_id_fk;
+drop index if exists public.companies_created_by_fk;
+drop index if exists public.company_clients_referred_by_fk;
+drop index if exists public.intake_questions_coach_id_fk;
+drop index if exists public.intake_questions_template_id_fk;
+drop index if exists public.intake_responses_answered_by_fk;
+drop index if exists public.intake_responses_question_id_fk;
+drop index if exists public.invite_codes_coach_id_fk;
+drop index if exists public.news_items_source_id_fk;
+drop index if exists public.recipe_ingredients_food_id_fk;
+drop index if exists public.set_logs_client_id_fk;
+drop index if exists public.test_results_company_id_fk;
+drop index if exists public.training_maxes_updated_by_fk;
+drop index if exists public.workout_videos_company_id_fk;
