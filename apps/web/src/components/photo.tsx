@@ -1,11 +1,12 @@
 // Sport photos: one component so every photo loads the same way (lazy, the right width, an alt text) and keeps
 // the same treatment. The files are in public/photos as <name>-<width>.webp; widths per photo below.
+// A replaced photo gets a new name (meal-lunch-2): devices keep photos they saw before.
 // Photos support the design: they sit in cards and side panels, never behind text that has to be read.
 
 const WIDTHS: Record<string, number[]> = {
   personal: [480, 831], 'duo-box': [480, 622], 'group-circuit': [480, 960, 1050], spinning: [480, 960, 1386], strength: [480, 960, 1386], speed: [480, 758],
   muscle: [480, 960, 1600], running: [480, 960, 1600], hyrox: [480, 960, 1600], 'fat-loss': [480, 960, 1600], core: [480, 960, 1600], 'team-floor': [480, 960, 1600], flexibility: [480, 960, 1600], cycling: [480, 960, 1600], swimming: [480, 960, 1600], 'after-workout': [480, 960, 1600], 'looking-ahead': [480, 960, 1600], rest: [480, 960, 1600], 'coach-talk': [480, 960, 1600], 'swiss-jump': [480, 960, 1346],
-  'meal-breakfast': [480, 960, 1600], 'meal-lunch': [480, 960, 1600], 'meal-dinner': [480, 960, 1600], 'meal-snack': [480, 960, 1600],
+  'meal-breakfast-2': [480, 960, 1600], 'meal-lunch-2': [480, 960, 1600], 'meal-dinner-2': [480, 960, 1600], 'meal-snack': [480, 960, 1600],
 };
 export type PhotoName = keyof typeof WIDTHS;
 const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -48,8 +49,8 @@ export const GOAL_PHOTO: Record<string, { name: PhotoName; alt: string; position
 
 /** One photo per meal for the recipes: every recipe of that meal shows it. */
 export const MEAL_PHOTO: Record<string, { name: PhotoName; alt: string; position?: string }> = {
-  breakfast: { name: 'meal-breakfast', alt: 'A breakfast table on a terrace with bread, cheese, olives, vegetables and tea', position: 'center 62%' },
-  lunch: { name: 'meal-lunch', alt: 'Friends sharing a meal with salad, roasted vegetables and bread at a sunny table', position: 'center 55%' },
-  dinner: { name: 'meal-dinner', alt: 'A dinner table with a fresh salad and salmon in warm evening light', position: 'center 60%' },
+  breakfast: { name: 'meal-breakfast-2', alt: 'A breakfast table on a terrace with bread, cheese, olives, vegetables and tea', position: 'center 62%' },
+  lunch: { name: 'meal-lunch-2', alt: 'Friends sharing a meal with salad, roasted vegetables and bread at a sunny table', position: 'center 55%' },
+  dinner: { name: 'meal-dinner-2', alt: 'A dinner table with a fresh salad and salmon in warm evening light', position: 'center 60%' },
   snack: { name: 'meal-snack', alt: 'Snacks on a picnic blanket: vegetable sticks, mozzarella skewers, grapes and hummus', position: 'center 45%' },
 };

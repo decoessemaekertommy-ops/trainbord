@@ -45,6 +45,8 @@ async function networkFirst(req, key) {
 async function cacheFirst(req) {
   const c = await caches.open(FILES);
   const hit = await c.match(req, { ignoreSearch: true });
+  // photos keep their name when replaced: show the copy at once and fetch the new one for next time
+  if (hit && req.url.includes('/photos/')) { fetch(req).then((r) => { if (r.ok) c.put(req, r); }).catch(() => {}); return hit; }
   if (hit) return hit;
   const res = await fetch(req);
   if (res.ok) { await c.put(req, res.clone()); }
