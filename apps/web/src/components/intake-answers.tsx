@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/lib/i18n';
+import { t as tr, useT } from '@/lib/i18n';
 // On a client's page, for the coaches of the company: what the client answered in this company's intake.
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -42,8 +42,8 @@ export function IntakeAnswers({ link, athleteId, name }: { link: string; athlete
     <section aria-labelledby="h-intake-a">
       <h2 id="h-intake-a" className="text-[28px]">{tx('Intake answers')}</h2>
       <p className="mt-1 text-sm text-muted">
-        {answered.length ? `${answered.length} of ${d.qs.filter((q) => q.active).length} answered` : `${name} has not started the intake yet`}
-        {d.left ? ` · ${d.left} needed question${d.left === 1 ? '' : 's'} open` : answered.length ? tx(' · complete') : ''}
+        {answered.length ? tr('{a} of {b} answered', { a: answered.length, b: d.qs.filter((q) => q.active).length }) : tr('{n} has not started the intake yet', { n: name })}
+        {d.left ? ` · ${tr(d.left === 1 ? '{n} needed question open' : '{n} needed questions open', { n: d.left })}` : answered.length ? tx(' · complete') : ''}
         {' · '}<Link href="/app/intake-questions" className="underline underline-offset-4">{tx('Questions')}</Link>
       </p>
       {yes.length > 0 && <p className="mt-2 font-semibold text-danger">{tx('Health check: yes on')}{' '}{yes.length} {tx('question')}{yes.length === 1 ? '' : 's'}{tx('. Ask whether a doctor gave the OK.')}</p>}

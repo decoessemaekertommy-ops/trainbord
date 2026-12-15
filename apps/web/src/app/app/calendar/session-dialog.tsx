@@ -1,5 +1,5 @@
 'use client';
-import { useT, dateLocale } from '@/lib/i18n';
+import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { DateField } from '@/components/date-field';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -36,7 +36,7 @@ export function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: U
   }
   async function remove(only?: Session) {
     if (cls && only) return unbook(only);
-    const what = only ? `${fullName(only.athletes)} from "${tx(s.title)}"` : `"${tx(s.title)}"${group ? ` for all ${u.all.length} participants` : ` for ${fullName(s.athletes)}`}`;
+    const what = only ? tr('{a} from "{w}"', { a: fullName(only.athletes), w: tx(s.title) }) : group ? tr('"{w}" for all {n} participants', { w: tx(s.title), n: u.all.length }) : tr('"{w}" for {a}', { w: tx(s.title), a: fullName(s.athletes) });
     if (!confirm(`Delete ${what}?`)) return;
     const { error } = await supabase.from('workouts').delete().in('id', only ? [only.id] : ids);
     if (error) return setError(tx('The session could not be deleted.'));
@@ -45,7 +45,7 @@ export function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: U
   /** cancel a class booking: the coach for a participant, the athlete for themselves */
   async function unbook(only?: Session) {
     if (!cls) return;
-    if (!confirm(only ? `Remove ${fullName(only.athletes)} from ${classTitle(cls)}? Their place frees up.` : `Cancel your booking for ${classTitle(cls)}?`)) return;
+    if (!confirm(only ? tr('Remove {a} from {c}? Their place frees up.', { a: fullName(only.athletes), c: classTitle(cls) }) : tr('Cancel your booking for {c}?', { c: classTitle(cls) }))) return;
     setBusy(true);
     const { error } = await supabase.rpc('cancel_booking', only ? { p_class: cls.id, p_athlete: only.athlete_id } : { p_class: cls.id });
     setBusy(false);
@@ -79,13 +79,13 @@ export function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: U
   }
   /** athlete: could not do it, so it is marked skipped and leaves the to-do list (the coach sees it) */
   async function skipIt() {
-    if (!confirm(`Mark "${tx(s.title)}" as not done? It leaves your to-do list; your coach sees it was skipped.`)) return;
+    if (!confirm(tr('Mark "{w}" as not done? It leaves your to-do list; your coach sees it was skipped.', { w: tx(s.title) }))) return;
     const { error } = await supabase.from('workouts').update({ status: 'skipped' }).eq('id', s.id);
     if (error) return setError(tx('This could not be saved. Try again.'));
     onChanged();
   }
   async function unplan() {
-    if (!confirm(s.plan_workout_id ? `Take "${tx(s.title)}" out of your calendar? It goes back to your program to plan again later.` : `Delete "${tx(s.title)}"?`)) return;
+    if (!confirm(s.plan_workout_id ? tr('Take "{w}" out of your calendar? It goes back to your program to plan again later.', { w: tx(s.title) }) : tr('Delete "{w}"?', { w: tx(s.title) }))) return;
     const { error } = await supabase.from('workouts').delete().eq('id', s.id);
     if (error) return setError(tx('The session could not be removed.'));
     onChanged();
@@ -99,7 +99,7 @@ export function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: U
     return (
       <Modal title={classTitle(cls)} onClose={onClose}>
         <p className="text-muted">{range}{cls.location ? ` · ${cls.location}` : ''}</p>
-        <p className="mt-3 font-semibold">{cls.booked} {tx('of')}{' '}{cls.capacity} {tx('places taken')}{left > 0 ? ` · ${left} free` : tx(' · full')}</p>
+        <p className="mt-3 font-semibold">{cls.booked} {tx('of')}{' '}{cls.capacity} {tx('places taken')}{left > 0 ? ` · ${tr('{n} free', { n: left })}` : tx(' · full')}</p>
         {cls.info && <p className="mt-3 whitespace-pre-wrap text-muted">{cls.info}</p>}
         {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
         {coach
@@ -123,7 +123,7 @@ export function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: U
       {coach && own && <p className="mt-1 text-sm text-muted">{tx('Planned by the athlete as their own training.')}</p>}
       {s.plan_workouts?.plans && (
         <p className="mt-1 text-sm text-muted">
-          {tx(s.plan_workouts.plans.title)} · {workoutLabel(s.plan_workouts)}{s.plan_workouts.plans.duration_weeks ? ` (of ${s.plan_workouts.plans.duration_weeks} weeks)` : ''}
+          {tx(s.plan_workouts.plans.title)} · {workoutLabel(s.plan_workouts)}{s.plan_workouts.plans.duration_weeks ? ` ${tr('(of {n} weeks)', { n: s.plan_workouts.plans.duration_weeks })}` : ''}
         </p>
       )}
       {coach && group && (

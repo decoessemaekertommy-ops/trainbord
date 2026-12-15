@@ -20,9 +20,9 @@ export function LightenNext({ athleteId, name, className = 'btn btn-quiet', onDo
     const { data, error } = await supabase.rpc('lighten_next', { p_athlete: athleteId, p_note: note.trim() });
     setBusy(false);
     if (error) return setError(/no planned workout/.test(error.message)
-      ? `${name} has no planned workout and no program of yours. Plan a session first.` : 'This could not be saved. Try again.');
+      ? tr('{n} has no planned workout and no program of yours. Plan a session first.', { n: name }) : tr('This could not be saved. Try again.'));
     setOpen(false); setNote('');
-    onDone?.(data === 'workout' ? `The next planned workout of ${name} is lighter now.` : `The next workout ${name} plans from the program will be lighter.`);
+    onDone?.(data === 'workout' ? tr('The next planned workout of {n} is lighter now.', { n: name }) : tr('The next workout {n} plans from the program will be lighter.', { n: name }));
   }
   return (
     <>

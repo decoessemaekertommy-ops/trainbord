@@ -1,4 +1,4 @@
-import { dateLocale } from '@/lib/i18n';
+import { t as tr, dateLocale } from '@/lib/i18n';
 // Types and small helpers the calendar page and its dialogs share.
 import { type Kind, classTitle, formatLabel, formats } from '@/lib/data';
 import { type Assignment, type Linked, type PlanWorkout } from '@/lib/program';
@@ -62,7 +62,7 @@ export const classSession = (c: Cls): Session => ({
 export function who(u: Unit, coach: boolean) {
   if (u.cls) return `${classTitle(u.cls)} · ${u.cls.booked}/${u.cls.capacity}`;
   if (!coach) return u.s.format === 'self' ? u.s.title : formatLabel(u.s.format);
-  if (u.s.format === 'self') return `${u.s.athletes?.first_name ?? 'Athlete'} (own)`;
+  if (u.s.format === 'self') return tr('{a} (own)', { a: u.s.athletes?.first_name ?? tr('Athlete') });
   if (u.s.format === 'pt') return u.s.athletes?.first_name ?? 'Athlete';
   if (u.all.length <= 2) return u.all.map((x) => x.athletes?.first_name ?? 'Athlete').join(' & ');
   return `${formats.find((f) => f.v === u.s.format)?.short ?? 'Group'} · ${u.all.length}`;

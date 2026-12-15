@@ -1,5 +1,5 @@
 'use client';
-import { useT, dateLocale } from '@/lib/i18n';
+import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { DateField } from '@/components/date-field';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -98,7 +98,7 @@ export function PlanDialog({ at, athletes, programs, saved = '', onClose, onDone
     }
     setPending(false);
     if (error) return setError(by !== me ? 'The session could not be planned for this coach. Check that the athlete is a client of your company.' : 'The session could not be planned. Try again.');
-    if (by !== me) toast(`Planned for ${team.find((t) => t.id === by)?.name ?? 'your colleague'}: it is in their calendar.`);
+    if (by !== me) toast(tr('Planned for {n}: it is in their calendar.', { n: team.find((t) => t.id === by)?.name ?? tr('your colleague') }));
     onDone();
   }
 
@@ -111,11 +111,11 @@ export function PlanDialog({ at, athletes, programs, saved = '', onClose, onDone
         {list.map((a) => {
           const p = plans.find((x) => x.id === a.plan_id)!, pr = progressOf(id, a.plan_id), wk = programWeek(a.start_date, day, p.duration_weeks);
           const when = wk === 0 ? 'starts ' + new Date(`${a.start_date}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
-            : p.duration_weeks && wk > p.duration_weeks ? 'past the last week' : `week ${wk}${p.duration_weeks ? ` of ${p.duration_weeks}` : ''}`;
+            : p.duration_weeks && wk > p.duration_weeks ? tr('past the last week') : p.duration_weeks ? tr('week {w} of {n}', { w: wk, n: p.duration_weeks }) : tr('week {w}', { w: wk });
           return (
             <span key={a.id} className="block">
-              <span className="font-semibold">{tx(p.title)}</span> · {when} · {pr.done}/{pr.total} {tx('done')}{pr.planned ? `, ${pr.planned} planned` : ''}
-              {!compact && <span className="block text-muted">{pr.next ? `Next: ${workoutLabel(pr.next)}` : tx('All workouts are done or planned.')}</span>}
+              <span className="font-semibold">{tx(p.title)}</span> · {when} · {pr.done}/{pr.total} {tx('done')}{pr.planned ? `, ${tr('{n} planned', { n: pr.planned })}` : ''}
+              {!compact && <span className="block text-muted">{pr.next ? tr('Next: {w}', { w: workoutLabel(pr.next) }) : tx('All workouts are done or planned.')}</span>}
               {compact && pr.next && <span className="text-muted"> {tx('· next:')}{' '}{workoutLabel(pr.next)}</span>}
             </span>
           );

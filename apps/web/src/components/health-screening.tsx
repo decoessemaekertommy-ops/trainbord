@@ -1,5 +1,5 @@
 'use client';
-import { useT, dateLocale } from '@/lib/i18n';
+import { t as tr, useT, dateLocale } from '@/lib/i18n';
 // The health screening of the intake: yes/no questions; a yes sends the athlete to their doctor first, never a diagnosis.
 // The athlete fills it in, the coach reads it (read-only).
 import { needsParent } from '@/lib/guardian';
@@ -15,7 +15,7 @@ const chip = 'min-h-10 w-16 rounded-full border border-line text-sm hover:border
 export function screeningLine(s: Screening): { text: string; warn: boolean } {
   if (!s) return { text: 'Not filled in yet', warn: false };
   const yes = SCREENING.filter((q) => s.answers[q.k]).length;
-  if (!yes) return { text: `All answers no (${new Date(s.completed_at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })})`, warn: false };
+  if (!yes) return { text: tr('All answers no ({d})', { d: new Date(s.completed_at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) }), warn: false };
   return { text: `${yes} × yes · ${s.doctor_ok ? 'doctor said they may train' : 'no doctor’s OK yet'}`, warn: !s.doctor_ok };
 }
 

@@ -201,7 +201,7 @@ function Calendar() {
   const todoChip = (t: Todo) => (
     <button key={t.pw.id} type="button" onClick={() => { if (!dragged.current) setPlanOwn({ at: `${t.day < today ? today : t.day}T18:00`, todo: t }); }}
       onPointerDown={(ev) => startDrag(ev, { t })} onContextMenu={(ev) => ev.preventDefault()}
-      aria-label={`Not planned yet: ${t.plan}, ${tx(t.pw.title)}. Choose when, or drag it onto an hour.`}
+      aria-label={tr('Not planned yet: {p}, {w}. Choose when, or drag it onto an hour.', { p: t.plan, w: tx(t.pw.title) })}
       className={`block w-full cursor-grab select-none rounded-md border border-dashed border-line px-2 py-1 text-left text-xs [-webkit-touch-callout:none] hover:border-ember ${ghost?.key === `todo-${t.pw.id}` ? 'opacity-40' : ''} ${kindBorder[t.pw.kind]}`}>
       <b className="block truncate">{tx(t.pw.title)}</b><span className="block truncate text-muted">{tx('Week')}{' '}{t.pw.week} {tx('· Plan it')}</span>
     </button>
@@ -344,7 +344,7 @@ function Calendar() {
     const at = new Date(`${day}T00:00`); at.setMinutes(mins);
     if (at.getTime() < now) return toast(tx('A workout cannot be planned in the past.'), 'error');
     try { await planProgramWorkout(t.a, t.pw, at); } catch (e) { return toast(friendly(e, 'This workout could not be planned. Try again.'), 'error'); }
-    toast(`${tx(t.pw.title)} planned on ${longDay(at)} at ${hhmm(at.getTime())}.`);
+    toast(tr('{w} planned on {d} at {t}.', { w: tx(t.pw.title), d: longDay(at), t: hhmm(at.getTime()) }));
     reload();
   }
   async function moveTo(u: Unit, day: string, mins: number) {
@@ -353,7 +353,7 @@ function Calendar() {
     if (at.getTime() === new Date(u.s.scheduled_at).getTime()) return;
     const { error } = await supabase.from('workouts').update({ scheduled_at: at.toISOString() }).in('id', u.all.map((x) => x.id));
     if (error) return toast(tx('This session could not be moved. Open it to change the time.'), 'error');
-    toast(`Moved to ${longDay(at)} at ${hhmm(at.getTime())}.`);
+    toast(tr('Moved to {d} at {t}.', { d: longDay(at), t: hhmm(at.getTime()) }));
     reload();
   }
 
@@ -411,7 +411,7 @@ function Calendar() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[clamp(40px,5vw,56px)]">{coach ? tx('Calendar') : tx('My calendar')}</h1>
-          <p className="mt-1 text-muted">{range} · {nPlan} {tx('planned')}{nDone ? ` · ${nDone} done` : ''}</p>
+          <p className="mt-1 text-muted">{range} · {nPlan} {tx('planned')}{nDone ? ` · ${tr('{n} done', { n: nDone })}` : ''}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button className="btn btn-quiet px-3" onClick={() => go(addDays(mon, -7))} aria-label={tx('Previous week')}>←</button>
@@ -445,7 +445,7 @@ function Calendar() {
                 <li key={a.id}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link href={`/app/program?a=${a.id}`} className="font-semibold underline-offset-4 hover:underline">{a.plans?.title ?? tx('Program')}</Link>
-                    <span className="text-sm text-muted">{p.done} {tx('of')}{' '}{p.total} {tx('done')}{p.planned ? ` · ${p.planned} planned` : ''}{p.skipped ? ` · ${p.skipped} skipped` : ''} · {p.total - p.done - p.planned - p.skipped} {tx('still to plan')}</span>
+                    <span className="text-sm text-muted">{p.done} {tx('of')}{' '}{p.total} {tx('done')}{p.planned ? ` · ${tr('{n} planned', { n: p.planned })}` : ''}{p.skipped ? ` · ${tr('{n} skipped', { n: p.skipped })}` : ''} · {p.total - p.done - p.planned - p.skipped} {tx('still to plan')}</span>
                   </div>
                   <div className="mt-1.5 h-1.5 rounded-full bg-raised" aria-hidden="true"><div className="h-full rounded-full bg-turf" style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} /></div>
                   {late.length > 0 && (

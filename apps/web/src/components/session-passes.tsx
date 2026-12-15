@@ -1,5 +1,5 @@
 'use client';
-import { useT, dateLocale } from '@/lib/i18n';
+import { t as tr, useT, dateLocale } from '@/lib/i18n';
 // Session passes ("beurtenkaarten"). The coach gives one to an athlete; credits go by themselves:
 // a group class when booked (back when cancelled), a PT or duo session when done. By hand for a no-show.
 // Counting only: no payments.
@@ -49,7 +49,7 @@ export function MyPasses({ athleteId }: { athleteId: string }) {
 }
 
 const Bar = ({ used, total }: { used: number; total: number }) => (
-  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-line" role="img" aria-label={`${used} of ${total} used`}>
+  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-line" role="img" aria-label={tr('{a} of {b} used', { a: used, b: total })}>
     <span className="block h-full rounded-full bg-ember" style={{ width: `${(used / total) * 100}%` }} />
   </span>
 );
@@ -105,7 +105,7 @@ export function CoachPasses({ athleteId, name }: { athleteId: string; name: stri
                 <p className={`text-sm ${s.expired || !s.left ? 'text-danger' : 'text-muted'}`}>{s.expired ? tx('Expired') : !s.left ? tx('Used up') : `${s.left} of ${p.total} left`}</p>
               </div>
               <Bar used={p.used} total={p.total} />
-              <p className="mt-1 text-xs text-muted">{tx('Given')}{' '}{fmt(p.created_at)}{p.valid_until ? ` · valid until ${fmt(p.valid_until)}` : ''}{p.note ? ` · ${p.note}` : ''}</p>
+              <p className="mt-1 text-xs text-muted">{tx('Given')}{' '}{fmt(p.created_at)}{p.valid_until ? ` · ${tr('valid until {d}', { d: fmt(p.valid_until) })}` : ''}{p.note ? ` · ${p.note}` : ''}</p>
               <div className="mt-3 flex flex-wrap gap-3 text-sm">
                 {s.active && <button onClick={() => spendOne(p)} className="underline underline-offset-4">{tx('Use one by hand')}</button>}
                 <button onClick={() => setOpen(open === p.id ? null : p.id)} className="underline underline-offset-4" aria-expanded={open === p.id}>{open === p.id ? tx('Hide history') : `History (${mine.length})`}</button>

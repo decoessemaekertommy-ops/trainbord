@@ -173,7 +173,7 @@ function Editor() {
       <h2 className="mt-12 text-[32px]">{tx('Workouts')}</h2>
       {weeks.map((wk) => (
         <div key={wk} className="mt-6">
-          <h3 className="text-xl text-muted">{wk ? `Week ${wk}` : tx('Any week')}</h3>
+          <h3 className="text-xl text-muted">{wk ? tr('Week {w}', { w: wk }) : tx('Any week')}</h3>
           <div className="mt-3 space-y-4">
             {workouts.filter((w) => (w.week ?? 0) === wk).map((w) => <WorkoutCard key={w.id} w={w} onChange={load} onError={fail} />)}
           </div>
@@ -227,7 +227,7 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
               className="field min-h-8 w-16 px-2 text-sm" /> {tx('min')}
           </label>
         </p>
-        <button onClick={async () => { if (confirm(`Delete "${tx(w.title)}"?`)) { onError((await supabase.from('plan_workouts').delete().eq('id', w.id)).error); onChange(); } }}
+        <button onClick={async () => { if (confirm(tr('Delete "{w}"?', { w: tx(w.title) }))) { onError((await supabase.from('plan_workouts').delete().eq('id', w.id)).error); onChange(); } }}
           className="text-sm text-muted hover:text-danger">{tx('Delete')}</button>
       </header>
       <div className="overflow-x-auto px-5 pb-4">

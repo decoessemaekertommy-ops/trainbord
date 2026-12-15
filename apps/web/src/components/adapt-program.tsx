@@ -1,5 +1,5 @@
 'use client';
-import { useT, dateLocale } from '@/lib/i18n';
+import { t as tr, useT, dateLocale } from '@/lib/i18n';
 // In a follow-up review: the proposal to adapt the client's program for the next block, from the answers above.
 // The coach sees why, changes what they want, and applies it. Only this client's planned sessions change; the
 // program stays as it is, and the adjustment can be undone.
@@ -43,7 +43,7 @@ export function AdaptProgram({ athleteId, name, answers, heldOn, nextReview }: {
     setBusy(a.id);
     try {
       const n = await setAdjust(a.id, adj);
-      toast(adj ? `${tx(a.title)} adapted until ${day(adj.until)}: ${n} planned session${n === 1 ? '' : 's'} updated, the rest follow when planned.` : `${tx(a.title)} is back as written.`);
+      toast(adj ? tr(n === 1 ? '{p} adapted until {d}: {n} planned session updated, the rest follow when planned.' : '{p} adapted until {d}: {n} planned sessions updated, the rest follow when planned.', { p: tx(a.title), d: day(adj.until), n }) : tr('{p} is back as written.', { p: tx(a.title) }));
       setEdit((e) => { const x = { ...e }; delete x[a.id]; return x; });
       setV((x) => x + 1);
     } catch (e) { toast(e instanceof Error ? e.message : 'Not saved.', 'error'); }

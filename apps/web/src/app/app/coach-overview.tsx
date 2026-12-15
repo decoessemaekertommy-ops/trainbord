@@ -1,5 +1,5 @@
 'use client';
-import { useT, dateLocale } from '@/lib/i18n';
+import { t as tr, useT, dateLocale } from '@/lib/i18n';
 // The coach's home: who needs attention this week (at most 5: low readiness today, behind on their program,
 // no training for a week, pain reported, very hard sessions in a row, program almost done), with a short summary of all athletes above it. With many athletes the list stays short.
 import Link from 'next/link';
@@ -43,7 +43,7 @@ function lastDays(n: number): string[] {
 function ago(iso: string | null): string {
   if (!iso) return 'No sessions yet';
   const days = Math.floor((new Date(isoDay(new Date())).getTime() - new Date(isoDay(new Date(iso))).getTime()) / 864e5);
-  return `Trained ${days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`}`;
+  return days <= 0 ? tr('Trained today') : days === 1 ? tr('Trained yesterday') : tr('Trained {n} days ago', { n: days });
 }
 
 const tone = (s: number | null) => (s == null ? 'bg-line' : s >= 70 ? 'bg-turf' : s >= LOW ? 'bg-lane' : 'bg-danger');
@@ -145,7 +145,7 @@ export function CoachOverview() {
       </div>
       {rows && (
         <dl className="mt-3 grid grid-cols-3 gap-3">
-          {[[rows.length, rows.length === 1 ? 'athlete' : 'athletes'], [`${rows.filter((r) => r.checkIn).length}/${rows.length}`, 'check-ins in this week'], [lowToday, 'low readiness today']].map(([n, l]) => (
+          {[[rows.length, tr(rows.length === 1 ? 'athlete' : 'athletes')], [`${rows.filter((r) => r.checkIn).length}/${rows.length}`, tr('check-ins in this week')], [lowToday, tr('low readiness today')]].map(([n, l]) => (
             <div key={l as string} className="rounded-lg border border-line bg-surface p-3"><dt className="sr-only">{l}</dt><dd><span className="figure block text-2xl">{n}</span><span className="text-xs text-muted">{l}</span></dd></div>
           ))}
         </dl>
@@ -234,11 +234,11 @@ function flagsOf(r: Row): string[] {
     r.review === 'due' && 'Follow-up review due: plan it',
     r.review === 'none' && 'No intake yet',
     r.food && 'Nutrition check due',
-    r.videos > 0 && `${r.videos} technique video${r.videos === 1 ? '' : 's'} to watch`,
+    r.videos > 0 && tr(r.videos === 1 ? '{n} technique video to watch' : '{n} technique videos to watch', { n: r.videos }),
     r.pass,
     r.fb.pain && `Pain: ${r.fb.pain.area.toLowerCase()} ${r.fb.pain.level}/10`,
-    r.fb.lighterWeek && `Very hard ${r.fb.hardStreak}× in a row: plan a lighter week?`,
-    r.fb.lowFeeling >= 2 && `Felt bad ${r.fb.lowFeeling}× this week`,
+    r.fb.lighterWeek && tr('Very hard {n}× in a row: plan a lighter week?', { n: r.fb.hardStreak }),
+    r.fb.lowFeeling >= 2 && tr('Felt bad {n}× this week', { n: r.fb.lowFeeling }),
     r.program && r.program.left != null && r.program.left >= 0 && r.program.left <= 7 && `Program ends ${r.program.left === 0 ? 'today' : `in ${r.program.left} day${r.program.left === 1 ? '' : 's'}`}: plan what comes next`,
   ].filter(Boolean) as string[];
 }
@@ -262,7 +262,7 @@ function passFlag(list: { kind: string; total: number; used: number; valid_until
     const left = p.total - p.used, label = p.kind === 'group' ? 'class pass' : p.kind === 'pt' ? 'PT pass' : 'pass';
     if (p.valid_until && p.valid_until < today) continue;
     if (left === 0) return `${label[0].toUpperCase()}${label.slice(1)} used up`;
-    if (left === 1) return `1 session left on the ${label}`;
+    if (left === 1) return tr('1 session left on the {p}', { p: label });
     if (p.valid_until && p.valid_until <= soon) return `${label[0].toUpperCase()}${label.slice(1)} ends ${new Date(`${p.valid_until}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })} with ${left} left`;
   }
   return null;

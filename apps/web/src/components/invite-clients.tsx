@@ -1,5 +1,5 @@
 'use client';
-import { useT, dateLocale } from '@/lib/i18n';
+import { t as tr, useT, dateLocale } from '@/lib/i18n';
 // How a coach brings clients in: their own link (always the same, to put in a bio or on a poster), and invite links
 // for one person or a campaign, with an end date and a number of uses. Whoever opens one signs up or signs in and
 // joins the company with this coach as their coach. Codes typed by hand work the same.
@@ -46,7 +46,7 @@ export function InviteClients({ bare = false }: { bare?: boolean } = {}) {
   if (me === null) return <p className="text-sm text-muted">{tx('You are not a coach in a company yet. Add your first athlete and your company is made for you.')}</p>;
 
   async function share(url: string) {   // the toast says whether it was copied
-    await shareLink(url, `Train with me on Trainbord (${me!.company})`);
+    await shareLink(url, tr('Train with me on Trainbord ({c})', { c: me!.company }));
   }
   async function renew() {
     if (!confirm('Make a new code? Your current link and code stop working at once; people who already joined stay.')) return;
@@ -65,7 +65,7 @@ export function InviteClients({ bare = false }: { bare?: boolean } = {}) {
     setForm(false); setMsg(''); setV((x) => x + 1);
   }
   async function withdraw(i: Invite) {
-    if (!confirm(`Withdraw the invite${i.label ? ` "${tx(i.label)}"` : ''}? The link stops working; people who already joined stay.`)) return;
+    if (!confirm(i.label ? tr('Withdraw the invite "{l}"? The link stops working; people who already joined stay.', { l: i.label }) : tr('Withdraw the invite? The link stops working; people who already joined stay.'))) return;
     await supabase.from('invite_codes').update({ revoked_at: new Date().toISOString() }).eq('id', i.id);
     setV((x) => x + 1);
   }

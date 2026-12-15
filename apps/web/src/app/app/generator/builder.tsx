@@ -1,5 +1,5 @@
 'use client';
-import { useT, dateLocale } from '@/lib/i18n';
+import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { useCompanies } from '@/lib/company';
 import { DateField } from '@/components/date-field';
 import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, generate, swap } from '@trainbord/core/generator';
@@ -325,7 +325,7 @@ function BoxingField({ mode, value, set }: { mode: Mode; value: number; set: (m:
         ))}
       </div>
       <p className="text-xs text-muted">{value
-        ? `Rounds ${mode === 'pt' ? tx('on your pads') : mode === 'duo' ? tx('on partner pads, swapping every round') : tx('on the bags')}, after the main blocks. No sparring. Its minutes come out of the main part.`
+        ? tr('Rounds {w}, after the main blocks. No sparring. Its minutes come out of the main part.', { w: mode === 'pt' ? tx('on your pads') : mode === 'duo' ? tx('on partner pads, swapping every round') : tx('on the bags') })
         : tx('Add boxing rounds on the pads, with gloves. No sparring.')}</p>
     </fieldset>
   );
@@ -415,7 +415,7 @@ export function SaveDialog({ kind, s, mode, format, onClose, onDone }: { kind: '
       else {
         const when = new Date(`${day}T${time}`);
         await planSession(s, format ?? mode, title, picked, when);
-        onDone(`Planned for ${picked.length === 1 ? athletes?.find((a) => a.athlete === picked[0])?.name : `${picked.length} athletes`} on ${when.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })} at ${time}.`);
+        onDone(tr('Planned for {w} on {d} at {t}.', { w: picked.length === 1 ? athletes?.find((a) => a.athlete === picked[0])?.name ?? '' : tr('{n} athletes', { n: picked.length }), d: when.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' }), t: time }));
       }
     } catch (e) { setBusy(false); setError(friendly(e)); }
   }

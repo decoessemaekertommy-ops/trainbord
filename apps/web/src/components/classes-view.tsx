@@ -89,8 +89,8 @@ export function ClassesView({ embedded = false, onChange, focus }: { embedded?: 
     reload(); onChange?.();
   }
   async function remove(c: Cls) {
-    const n = c.booked ? ` ${c.booked} booked athlete${c.booked > 1 ? 's lose' : ' loses'} their place.` : '';
-    if (!confirm(`Delete ${classTitle(c)} on ${dayLabel(c.starts_at)}?${n}`)) return;
+    const n = c.booked ? ` ${tr(c.booked > 1 ? '{n} booked athletes lose their place.' : '{n} booked athlete loses their place.', { n: c.booked })}` : '';
+    if (!confirm(`${tr('Delete {c} on {d}?', { c: classTitle(c), d: dayLabel(c.starts_at) })}${n}`)) return;
     const { error } = await supabase.from('group_classes').delete().eq('id', c.id);
     if (error) setError(tx('The class could not be deleted.'));
     reload(); onChange?.();
@@ -192,7 +192,7 @@ export function ClassesView({ embedded = false, onChange, focus }: { embedded?: 
                           <div className="h-2 rounded-full bg-raised" aria-hidden="true">
                             <div className={`h-full rounded-full ${left ? 'bg-ember' : 'bg-muted'}`} style={{ width: `${(c.booked / c.capacity) * 100}%` }} />
                           </div>
-                          <p className="mt-1 text-sm text-muted" aria-live="polite">{c.booked} {tx('of')}{' '}{c.capacity} {tx('places taken ·')}{' '}{left ? `${left} free` : 'full'}{coach && queue.length ? ` · ${queue.length} waiting` : ''}</p>
+                          <p className="mt-1 text-sm text-muted" aria-live="polite">{c.booked} {tx('of')}{' '}{c.capacity} {tx('places taken ·')}{' '}{left ? tr('{n} free', { n: left }) : 'full'}{coach && queue.length ? ` · ${queue.length} waiting` : ''}</p>
                         </div>
                         {c.info && <p className="mt-3 whitespace-pre-wrap text-sm">{c.info}</p>}
 
@@ -204,7 +204,7 @@ export function ClassesView({ embedded = false, onChange, focus }: { embedded?: 
                                 {who.map((b) => (
                                   <li key={b.athlete_id} className="flex min-h-10 items-center justify-between gap-3 px-3 text-sm">
                                     <span>{fullName(b.athletes)}</span>
-                                    <button disabled={!!busy} onClick={() => confirm(`Remove ${fullName(b.athletes)} from this class?`) && rpc(c.id, 'cancel_booking', { p_class: c.id, p_athlete: b.athlete_id })}
+                                    <button disabled={!!busy} onClick={() => confirm(tr('Remove {a} from this class?', { a: fullName(b.athletes) })) && rpc(c.id, 'cancel_booking', { p_class: c.id, p_athlete: b.athlete_id })}
                                       className="text-muted underline underline-offset-4 hover:text-danger">{tx('Remove')}</button>
                                   </li>
                                 ))}
@@ -271,7 +271,7 @@ export function ClassForm({ c, at, onClose, onDone }: { c: Cls | null; at?: Date
     if (!(end > start)) return setError(tx('The end time must be after the start time.'));
     if (!c && start.getTime() <= Date.now()) return setError(tx('Choose a moment in the future.'));
     const capacity = Number(form.get('capacity'));
-    if (c && capacity < c.booked) return setError(`${c.booked} athletes already booked. The number of places cannot be lower.`);
+    if (c && capacity < c.booked) return setError(tr('{n} athletes already booked. The number of places cannot be lower.', { n: c.booked }));
     const row = {
       format, title: String(form.get('title') ?? '').trim(), starts_at: start.toISOString(), ends_at: end.toISOString(),
       location: String(form.get('location') ?? '').trim(), capacity, info: String(form.get('info') ?? '').trim(),

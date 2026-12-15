@@ -93,7 +93,7 @@ function AthleteView() {
         <div>
           <h1 className="text-[clamp(40px,5vw,56px)]">{name}</h1>
           <p className="mt-1 text-muted">
-            {[a.sport && sportsLabel(a), a.level && levelLabel(a.level), age != null && `${age} years`, a.height_cm && `${a.height_cm} cm`].filter(Boolean).join(' · ') || tx('No sport profile yet')}
+            {[a.sport && sportsLabel(a), a.level && levelLabel(a.level), age != null && tr('{n} years', { n: age }), a.height_cm && `${a.height_cm} cm`].filter(Boolean).join(' · ') || tx('No sport profile yet')}
           </p>
           <p className="mt-1 text-sm text-muted">{[a.email, a.phone].filter(Boolean).join(' · ')}{a.user_id ? '' : tx(' · not connected yet')}</p>
           <ClientCoaches link={d.link.id} athleteId={a.id} />
@@ -126,7 +126,7 @@ function AthleteView() {
                 <article key={as.id} className="mt-4 rounded-lg border border-line bg-surface p-5">
                   <p className="text-xl font-semibold">{as.plans?.title}</p>
                   <p className="mt-1 text-sm text-muted">
-                    {wk === 0 ? `Starts ${fmt(as.start_date)}` : `Week ${Math.min(wk, as.plans?.duration_weeks ?? wk)}${as.plans?.duration_weeks ? ` of ${as.plans.duration_weeks}` : ''}`} · {pr.done} {tx('of')}{' '}{pr.total} {tx('done')}{pr.planned ? `, ${pr.planned} planned` : ''}
+                    {wk === 0 ? tr('Starts {d}', { d: fmt(as.start_date) }) : as.plans?.duration_weeks ? tr('Week {w} of {n}', { w: Math.min(wk, as.plans.duration_weeks), n: as.plans.duration_weeks }) : tr('Week {w}', { w: wk })} · {pr.done} {tx('of')}{' '}{pr.total} {tx('done')}{pr.planned ? `, ${pr.planned} planned` : ''}
                   </p>
                   <div className="mt-3 h-1.5 rounded-full bg-raised" aria-hidden="true"><div className="h-full rounded-full bg-turf" style={{ width: `${pct}%` }} /></div>
                   <p className="mt-3 text-sm">{pr.next ? <>{tx('Next:')}{' '}<span className="font-semibold">{workoutLabel(pr.next)}</span></> : tx('All workouts are done or planned.')}</p>
@@ -336,7 +336,7 @@ function Sessions({ title, empty, list }: { title: string; empty: string; list: 
                     </span>
                   )}
                 </span>
-                <span className="text-sm text-muted">{s.status === 'skipped' ? tx('Skipped') : s.status === 'completed' ? tx('Done') : `${s.planned_minutes} min`}</span>
+                <span className="text-sm text-muted">{s.status === 'skipped' ? tx('Skipped') : s.status === 'completed' ? tx('Done') : tr('{n} min', { n: s.planned_minutes })}</span>
               </Link>
             </li>
           ))}

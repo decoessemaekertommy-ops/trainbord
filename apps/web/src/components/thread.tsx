@@ -55,7 +55,7 @@ export function Thread({ link, name, onRead, back, empty = 'No messages yet. Say
   }
 
   return (
-    <section aria-label={`Conversation with ${name}`} className="flex max-h-[70dvh] min-h-[60dvh] flex-col">
+    <section aria-label={tr('Conversation with {n}', { n: name })} className="flex max-h-[70dvh] min-h-[60dvh] flex-col">
       <header className="flex items-center gap-3 border-b border-line px-5 py-3">
         {back && <Link href={back} className="text-sm text-muted md:hidden">{tx('Back')}</Link>}
         <p className="font-semibold">{name}</p>
@@ -79,7 +79,7 @@ export function Thread({ link, name, onRead, back, empty = 'No messages yet. Say
         <div ref={end} />
       </div>
       <form action={send} className="flex gap-2 border-t border-line p-3">
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={4000} aria-label={`Message to ${name}`} placeholder={tx('Write a message')}
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={4000} aria-label={tr('Message to {n}', { n: name })} placeholder={tx('Write a message')}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
           className="field flex-1 resize-none py-2.5" />
         <SubmitButton className="btn btn-primary" disabled={!text.trim()}>{tx('Send')}</SubmitButton>

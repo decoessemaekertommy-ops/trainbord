@@ -1,5 +1,5 @@
 'use client';
-import { useT, dateLocale } from '@/lib/i18n';
+import { t as tr, useT, dateLocale } from '@/lib/i18n';
 // Test results: filled in on the test exercise of a session, or by hand; shown over time with first against latest.
 import { DateField } from '@/components/date-field';
 import { useEffect, useMemo, useState } from 'react';
@@ -27,7 +27,7 @@ export function TestResultField({ t, workoutId, athleteId, day }: { t: TestDef; 
   }, [workoutId, t]);
   async function save() {
     const v = parseResult(t, text);
-    if (v == null) return setState(`Not a valid result. ${tx(t.hint)}.`);
+    if (v == null) return setState(tr('Not a valid result. {h}.', { h: tx(t.hint) }));
     setState('Saving…');
     const q = row
       ? supabase.from('test_results').update({ value: v }).eq('id', row.id).select('id, test, value, measured_on').single()
@@ -113,7 +113,7 @@ function AddResult({ athleteId, onDone }: { athleteId: string; onDone: (test: st
   const t = testByKey(k)!;
   async function save() {
     const v = parseResult(t, text);
-    if (v == null) return setState(`Not a valid result. ${tx(t.hint)}.`);
+    if (v == null) return setState(tr('Not a valid result. {h}.', { h: tx(t.hint) }));
     if (day > isoDay(new Date())) return setState(tx('The date cannot be in the future.'));
     setState('Saving…');
     const { error } = await supabase.from('test_results').insert({ athlete_id: athleteId, test: k, value: v, measured_on: day });

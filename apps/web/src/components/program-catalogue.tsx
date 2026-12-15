@@ -71,7 +71,7 @@ export function ProgramCatalogue() {
                   <span className="min-w-0">
                     <span className="block text-lg font-semibold">{tx(p.title)}</span>
                     <span className="mt-1 block text-sm text-muted">
-                      {[goalLabel(p.goal), levelLabel(p.level), p.sessions_per_week > 0 && `${p.sessions_per_week}× per week`, p.duration_weeks && `${p.duration_weeks} weeks`].filter(Boolean).join(' · ')}
+                      {[goalLabel(p.goal), levelLabel(p.level), p.sessions_per_week > 0 && tr('{n}× per week', { n: p.sessions_per_week }), p.duration_weeks && tr('{n} weeks', { n: p.duration_weeks })].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                 </Link>
