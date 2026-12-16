@@ -184,3 +184,20 @@ test('a personal session gets a short fun moment after the first easy minutes, a
   // a very short warm-up has no room for it
   assert.ok(!generate({ ...base, warmup: 4 }, data, 1).warmup.some((w) => w.game));
 });
+
+test('HIIT: fixed work and rest per level, exercises one after another, the timer follows it', () => {
+  const o: Options = { ...base, level: 'gemengd', blocks: [{ form: 'hiit', goal: 'cardio', focus: 'full', rounds: 3, count: 5 }] };
+  const s = generate(o, data, 3);
+  const b = s.blocks[0];
+  assert.equal(b.items.length, 5);
+  assert.deepEqual([b.work, b.rest], [40, 20]);
+  assert.match(b.items[0].dose, /^40 s alles geven \/ 20 s rust/);
+  assert.match(b.how, /^HIIT: 40 s/);
+  // 3 rounds × (5 × 40 + 4 × 20) + 2 round rests of 60 s
+  assert.equal(b.seconds, 3 * (5 * 40 + 4 * 20) + 2 * 60);
+  const steps = timeline(s, o).filter((x) => x.part === 'Blok 1' && !x.rest);
+  assert.equal(steps.length, 15);
+  assert.ok(steps.every((x) => x.seconds === 40));
+  const beg = generate({ ...o, level: 'beginner' }, data, 3).blocks[0];
+  assert.deepEqual([beg.work, beg.rest], [30, 30]);
+});

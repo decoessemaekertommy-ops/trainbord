@@ -2401,4 +2401,6 @@ export const FR: Record<string, string> = {
   "{n}: {v} kg per kg body weight.": "{n} : {v} kg par kg de poids.",
   "Bench press": "Développé couché",
   "Back squat": "Back squat",
+  "HIIT": "HIIT",
+  "High-intensity intervals: all out on each exercise, then a short rest. 30/30 for beginners, 40/20 mixed, 45/15 advanced; 1 minute between rounds.": "Intervalles à haute intensité : à fond sur chaque exercice, puis une courte pause. 30/30 pour débutants, 40/20 mixte, 45/15 avancé ; 1 minute entre les tours.",
 };

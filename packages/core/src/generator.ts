@@ -30,7 +30,7 @@ export type Space = 'turnzaal' | 'buiten' | 'fitness' | 'klein';
 export type Level = 'beginner' | 'gemengd' | 'gevorderd';
 export type Goal = 'kracht' | 'uithouding' | 'cardio' | 'power' | 'snelheid' | 'mobiliteit' | 'balans' | 'coord';
 export type Focus = 'full' | 'upper' | 'lower' | 'core' | 'push' | 'pull' | 'legs' | 'armen' | 'rug' | 'post';
-export type Form = 'klassikaal' | 'circuit' | 'tabata' | 'emom' | 'amrap' | 'partner' | 'piramide' | 'fortime' | 'segments';   // segments: timed parts in a fixed order (spinning)   // fortime: Hyrox, distances and reps against the clock
+export type Form = 'klassikaal' | 'circuit' | 'tabata' | 'hiit' | 'emom' | 'amrap' | 'partner' | 'piramide' | 'fortime' | 'segments';   // segments: timed parts in a fixed order (spinning)   // fortime: Hyrox, distances and reps against the clock
 export type BlockOptions = { form: Form; goal: Goal; focus: Focus; rounds: number; count: number };
 export type Options = {
   mode: Mode; people: number; warmup: number; core: number; cooldown: number;   // minutes
@@ -160,6 +160,8 @@ const root = (n: string) => n.match(FAMILY)?.[0].toLowerCase().replace(/[^a-z]/g
 const hits = (x: string | undefined, inj: string) => !!x && [...x].some((c) => inj.includes(c));
 export const stations = (people: number) => (people <= 3 ? 5 : Math.min(10, Math.max(4, Math.ceil(people / 2))));
 
+/** HIIT: work and rest per exercise by level (beginner, mixed, advanced), 1 minute between the rounds. */
+export const HIIT_WR: [number, number][] = [[30, 30], [40, 20], [45, 15]];
 /** How many of each material one exercise needs in this form. */
 function need(form: Form, people: number, count: number) {
   if (form === 'circuit') return Math.ceil(people / Math.min(count, people));
@@ -254,6 +256,7 @@ function item(e: GenExercise, use: string[], slot: string, b: BlockOptions, o: O
   const repsForm = b.form === 'emom' || b.form === 'amrap' || (b.form === 'klassikaal' && b.goal === 'kracht');
   if (b.form === 'piramide') dose = LADDER[o.level].join('-') + (cal ? ' cal' : '');
   else if (b.form === 'tabata') dose = '20 s werken / 10 s rust';
+  else if (b.form === 'hiit') { const [w, r] = HIIT_WR[lvIndex(o.level)]; dose = `${w} s alles geven / ${r} s rust${perSide ? ' (wissel halverwege)' : ''}`; }
   else if (repsForm) {
     reps = GOALS[b.goal].reps[lvIndex(o.level)];
     if ((b.goal === 'uithouding' || b.goal === 'cardio') && CARDIO_MOVE.test(e.n) && !cal) reps *= 2;
@@ -288,6 +291,7 @@ function timing(o: Options, blocks: BlockOptions[]) {
   for (const b of blocks) {
     // work + rest = L per exercise, minus the one rest per round that the round rest replaces
     if (flexible(b)) { units += b.rounds * (b.count * (b.form === 'partner' ? 2 : 1) - (1 - GOALS[b.goal].w)); fixed += (b.rounds - 1) * ROUND_REST; }
+    else if (b.form === 'hiit') { const [work, rest] = HIIT_WR[lvIndex(level)]; fixed += blockSeconds({ ...b, work, rest }, level); }
     else fixed += blockSeconds({ ...b, work: 0, rest: STRENGTH_REST[lvIndex(level)] }, level);
   }
   const L = units ? Math.max(30, Math.min(180, (target - fixed) / units)) : 60;
@@ -299,6 +303,7 @@ function timing(o: Options, blocks: BlockOptions[]) {
     rest = Math.max(60, Math.min(180, r5(rest + (target - fixed) / gaps)));
   }
   return blocks.map((b) => {
+    if (b.form === 'hiit') { const [work, r] = HIIT_WR[lvIndex(level)]; return { work, rest: r }; }
     if (!flexible(b)) return { work: b.form === 'tabata' ? 20 : 0, rest: b.form === 'klassikaal' ? rest : b.form === 'tabata' ? 10 : 0 };
     const w = GOALS[b.goal].w, work = Math.max(15, r5(L * w));
     return { work, rest: Math.max(b.form === 'circuit' ? 15 : 10, r5(L - work)) };
@@ -318,6 +323,7 @@ function how(b: Block, o: Options): string {
       return `${n === 1 ? 'Oefeningen na elkaar' : 'Iedereen tegelijk dezelfde oefening'} · ${b.work} s werken / ${b.rest} s rust · ${b.rounds} ${b.rounds === 1 ? 'ronde' : 'rondes'}`;
     case 'partner': return `In duo's: de ene werkt ${b.work} s terwijl de andere rust, dan wisselen · ${b.rounds} ${b.rounds === 1 ? 'ronde' : 'rondes'}`;
     case 'tabata': return `${b.rounds} × tabata: 8 × 20 s werken / 10 s rust, de oefeningen wisselen af${b.rounds > 1 ? ' · 1 min rust tussen de tabata\'s' : ''}`;
+    case 'hiit': return `HIIT: ${b.work} s alles geven / ${b.rest} s rust per oefening, de oefeningen na elkaar · ${b.rounds} ${b.rounds === 1 ? 'ronde' : 'rondes'}${b.rounds > 1 ? ' · 1 min rust tussen de rondes' : ''}`;
     case 'emom': return `Elke minuut start je de volgende oefening; wie klaar is, rust tot de volgende minuut · ${b.rounds} ${b.rounds === 1 ? 'ronde' : 'rondes'}`;
     case 'amrap': return `${b.rounds} min: zoveel mogelijk rondes, iedereen op eigen tempo · tel je rondes`;
     case 'piramide': return `${b.rounds} min: herhalingen lopen op en weer af (${LADDER[o.level].join('-')}), oefeningen na elkaar`;

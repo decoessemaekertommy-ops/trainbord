@@ -14,6 +14,7 @@ export const FORMS: Record<Form, { n: string; rounds: string; count: string; d: 
   klassikaal: { n: 'Together / sets', rounds: 'Rounds', count: 'Exercises', d: 'Everyone does the same exercise at the same time. For strength: sets and reps with rest.' },
   circuit: { n: 'Station circuit', rounds: 'Rounds', count: 'Stations', d: 'Small groups rotate through the stations.' },
   tabata: { n: 'Tabata', rounds: 'Tabatas', count: 'Exercises per tabata', d: '8 × 20 s work, 10 s rest. 4 minutes each.' },
+  hiit: { n: 'HIIT', rounds: 'Rounds', count: 'Exercises', d: 'High-intensity intervals: all out on each exercise, then a short rest. 30/30 for beginners, 40/20 mixed, 45/15 advanced; 1 minute between rounds.' },
   emom: { n: 'EMOM', rounds: 'Rounds', count: 'Exercises', d: 'Every minute on the minute: do the reps, rest for the rest of the minute.' },
   amrap: { n: 'AMRAP', rounds: 'Minutes', count: 'Exercises', d: 'As many rounds as possible in the time.' },
   partner: { n: 'Partner', rounds: 'Rounds', count: 'Exercises', d: 'In pairs: one works, the other rests, then switch.' },
@@ -22,9 +23,9 @@ export const FORMS: Record<Form, { n: string; rounds: string; count: string; d: 
   piramide: { n: 'Pyramid', rounds: 'Minutes', count: 'Exercises', d: 'Reps go up and down again, e.g. 2-4-6-8-6-4-2.' },
 };
 export const MODE_FORMS: Record<Mode, Form[]> = {
-  pt: ['klassikaal', 'circuit', 'emom', 'amrap', 'tabata', 'piramide'],
-  duo: ['partner', 'klassikaal', 'circuit', 'emom', 'amrap', 'tabata', 'piramide'],
-  group: ['circuit', 'klassikaal', 'tabata', 'emom', 'amrap', 'partner', 'piramide'],
+  pt: ['klassikaal', 'circuit', 'hiit', 'emom', 'amrap', 'tabata', 'piramide'],
+  duo: ['partner', 'klassikaal', 'circuit', 'hiit', 'emom', 'amrap', 'tabata', 'piramide'],
+  group: ['circuit', 'klassikaal', 'hiit', 'tabata', 'emom', 'amrap', 'partner', 'piramide'],
 };
 export const GOAL_LABEL: Record<Goal, string> = {
   kracht: 'Strength', uithouding: 'Muscular endurance', cardio: 'Cardio', power: 'Power', snelheid: 'Speed & agility', mobiliteit: 'Mobility', balans: 'Balance', coord: 'Coordination',

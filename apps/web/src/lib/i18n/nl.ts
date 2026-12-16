@@ -2400,4 +2400,6 @@ export const NL: Record<string, string> = {
   "{n}: {v} kg per kg body weight.": "{n}: {v} kg per kg lichaamsgewicht.",
   "Bench press": "Bench press",
   "Back squat": "Back squat",
+  "HIIT": "HIIT",
+  "High-intensity intervals: all out on each exercise, then a short rest. 30/30 for beginners, 40/20 mixed, 45/15 advanced; 1 minute between rounds.": "Hoge-intensiteitsintervallen: alles geven op elke oefening, dan kort rusten. 30/30 voor beginners, 40/20 gemengd, 45/15 gevorderd; 1 minuut rust tussen de rondes.",
 };
