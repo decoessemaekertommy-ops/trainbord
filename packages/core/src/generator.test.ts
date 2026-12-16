@@ -159,3 +159,28 @@ test('similar exercises for a swap during a workout: same movement, the busy mat
   assert.ok(similarTo('Bankdrukken', data as GenData).some((e) => /bench press/i.test(e.n)), 'a Dutch name finds the English list');
   assert.deepEqual(similarTo('Not an exercise', data as GenData), []);
 });
+
+import { lessonSplit, warmShare } from './generator.ts';
+
+test('lesson split: 10–20% warm-up, most of the time for the main part', () => {
+  assert.deepEqual(lessonSplit(60), { warmup: 12, core: 43, cooldown: 5 });
+  assert.deepEqual(lessonSplit(45), { warmup: 9, core: 32, cooldown: 4 });
+  for (const t of [30, 45, 60, 75, 90]) {
+    const x = lessonSplit(t);
+    assert.equal(x.warmup + x.core + x.cooldown, t);
+    assert.ok(warmShare(x).ok, `${t} min: warm-up ${x.warmup}`);
+  }
+  assert.deepEqual(warmShare({ warmup: 5, core: 50, cooldown: 5 }), { pct: 8, ok: false });
+});
+
+test('a personal session gets a short fun moment after the first easy minutes, and the warm-up keeps its time', () => {
+  for (let seed = 1; seed <= 10; seed++) {
+    const s = generate({ ...base, warmup: 12, core: 43, cooldown: 5 }, data, seed);
+    assert.equal(s.warmup.reduce((a, w) => a + w.seconds, 0), 12 * 60);
+    assert.equal(s.warmup[1].game, true);
+    assert.equal(s.warmup[1].seconds, 120);
+    assert.ok(!/burpee/i.test(s.warmup.map((w) => w.name).join(' ')));
+  }
+  // a very short warm-up has no room for it
+  assert.ok(!generate({ ...base, warmup: 4 }, data, 1).warmup.some((w) => w.game));
+});

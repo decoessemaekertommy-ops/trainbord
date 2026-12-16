@@ -1,5 +1,5 @@
 'use client';
-import { useT, dateLocale } from '@/lib/i18n';
+import { t as tr, useT, dateLocale } from '@/lib/i18n';
 // On a client's page: their intake and follow-up reviews, when the next review is, and the buttons to start or plan one.
 import { KIND_LABEL, type Kind, REVIEW_WEEKS, answered, track } from '@trainbord/core/assessment';
 import Link from 'next/link';
@@ -27,6 +27,7 @@ export function Assessments({ link, athleteId, name }: { link: string; athleteId
   const late = next && next < today;
   const food = rows.find((r) => r.kind === 'nutrition');
   const foodNext = food?.next_review ?? null;
+  const screen = rows.find((r) => r.kind === 'screening');
 
   return (
     <section aria-labelledby="h-assess">
@@ -60,11 +61,18 @@ export function Assessments({ link, athleteId, name }: { link: string; athleteId
           <PlanReview athleteId={athleteId} name={name} date={foodNext && foodNext > today ? foodNext : today} kind="nutrition" />
         </div>
       </div>
+      <div className="mt-3 rounded-lg border border-line bg-surface p-4">
+        <p className="font-semibold">{tx('Posture and movement screening')}</p>
+        <p className="mt-1 text-sm text-muted">{screen
+          ? <>{tx('Last screening')}{' '}{day(screen.held_on)}{screen.next_review ? <>{tx('. Retest')}{' '}{screen.next_review < today ? <b className="text-danger">{tx('was due')}{' '}{day(screen.next_review)}</b> : tr('on {d}', { d: day(screen.next_review) })}.</> : '.'}</>
+          : tx('Posture from three sides, overhead and single-leg squat, and mobility tests, with the compensations to tick. About 20 minutes.')}</p>
+        <div className="mt-3"><Link href={`/app/athletes/assess?id=${link}&kind=screening`} className="btn btn-quiet">{screen ? tx('New screening') : tx('Start the screening')}</Link></div>
+      </div>
       {rows.length > 0 && (
         <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
           {rows.map((r) => {
             const a = answered(r.kind, r.answers);
-            const line = String(r.kind === 'intake' ? r.answers.goal ?? '' : r.kind === 'nutrition' ? r.answers.habits ?? r.answers.change ?? '' : r.answers.plan ?? r.answers.went_well ?? '');
+            const line = String(r.kind === 'intake' ? r.answers.goal ?? '' : r.kind === 'nutrition' ? r.answers.habits ?? r.answers.change ?? '' : r.kind === 'screening' ? r.answers.stands_out ?? r.answers.focus ?? '' : r.answers.plan ?? r.answers.went_well ?? '');
             return (
               <li key={r.id}>
                 <Link href={`/app/athletes/assess?id=${link}&a=${r.id}`} className="block px-4 py-3 hover:bg-raised">

@@ -326,6 +326,29 @@ function how(b: Block, o: Options): string {
 }
 
 // ── warm-up and cool-down ───────────────────────────────────────────────────────────────────────────────
+/**
+ * The 1-on-1 lesson structure: a warm-up of 10 to 20% of the time (12 minutes in an hour), a main part of most of
+ * the time, and a short cool-down. For a time the coach picks, split it this way.
+ */
+export function lessonSplit(total: number): { warmup: number; core: number; cooldown: number } {
+  const t = Math.max(20, Math.min(180, Math.round(total)));
+  const warmup = Math.max(Math.ceil(t * 0.1), Math.min(Math.floor(t * 0.2), Math.round(t * 0.2)));
+  const cooldown = Math.max(3, Math.round(t * 0.08));
+  return { warmup, core: t - warmup - cooldown, cooldown };
+}
+/** The share of the session that is warm-up, and whether it sits in the 10–20% of the lesson structure. */
+export const warmShare = (o: { warmup: number; core: number; cooldown: number }) => {
+  const total = o.warmup + o.core + o.cooldown, pct = total ? Math.round((o.warmup / total) * 100) : 0;
+  return { pct, ok: pct >= 10 && pct <= 20 };
+};
+// A short fun moment in the warm-up of a personal or duo session, run by the coach: it breaks the ice and lifts the
+// motivation. Light, playful, and building up the heart rate, never a hard effort like burpees.
+const FUN: { n: string; q: string; duo?: boolean; m?: string }[] = [
+  { n: 'Spiegelspel met de coach', q: 'Doe de bewegingen van de coach zo snel mogelijk na: pasjes, draaien, laag en hoog. Daarna leid jij.' },
+  { n: 'Kegel roepen', q: 'Vier kegels rond je, elk met een kleur of nummer. De coach roept er een: tik hem aan en kom terug.', m: 'kegels' },
+  { n: 'Bal laten vallen en vangen', q: 'De coach laat een tennisbal vallen op schouderhoogte; vang hem na één bots. Elke keer iets verder weg.' },
+  { n: 'Knietikken', q: 'Tegenover elkaar: probeer de knieën van je partner te tikken en bescherm je eigen knieën. Rondes van 20 seconden.', duo: true },
+];
 const ZONES: Record<Focus, string> = { full: 'ulc', upper: 'u', push: 'u', pull: 'u', armen: 'u', rug: 'uc', lower: 'l', legs: 'l', post: 'lc', core: 'c' };
 
 export function warmup(T: number, o: Options, data: GenData, rand: () => number, recent: Set<string>): Step[] {
@@ -350,11 +373,15 @@ export function warmup(T: number, o: Options, data: GenData, rand: () => number,
   const first = take(data.warmup.filter((w) => w.ph === 's' && ok(w)), 1)[0] ?? { n: 'Rustig wandelen en armen zwaaien', q: 'Rustig opbouwen' };
   const steps: Step[] = [{ name: first.n, cue: first.q ?? '', seconds: Math.min(T >= 480 ? 120 : 60, T), phase: WARM_PHASE.s, muscle: 'Heart and whole body' }];
   let rest = T - steps[0].seconds;
-  let game: Step | null = null;
+  let game: Step | null = null, fun: Step | null = null;
   if (sp.lv >= 1 && o.people >= 4 && rest >= 300) {
     const g = data.games.filter((x) => (!x.m || o.mats[x.m]) && !hits(x.x, inj)).map((x) => ({ x, s: rand() - (recent.has(x.n) ? 1 : 0) })).sort((a, b) => b.s - a.s)[0]?.x;
     const len = Math.min(420, Math.max(180, Math.round((T * 0.3) / 60) * 60), rest - 120);
     if (g && len >= 180) { game = { name: g.n, cue: g.q ?? '', seconds: len, game: true }; rest -= len; }
+  } else if (o.people < 4 && rest >= 300) {
+    // personal and duo: a 2-minute fun moment with the coach
+    const f = FUN.filter((x) => (!x.duo || o.people >= 2) && (!x.m || o.mats[x.m])).map((x) => ({ x, s: rand() - (recent.has(x.n) ? 1 : 0) })).sort((a, b) => b.s - a.s)[0]?.x;
+    if (f) { fun = { name: f.n, cue: f.q, seconds: 120, game: true, phase: 'Game' }; rest -= 120; }
   }
   const cnt = Math.floor(rest / 60);
   const nm = Math.max(cnt >= 2 ? 1 : 0, Math.round(cnt * 0.35)), na = Math.max(cnt >= 3 ? 1 : 0, Math.round(cnt * 0.3)), np = Math.max(0, cnt - nm - na);
@@ -365,6 +392,8 @@ export function warmup(T: number, o: Options, data: GenData, rand: () => number,
   }
   rest -= (steps.length - 1) * 60;
   if (game) { game.seconds += rest; game.phase = 'Game'; steps.push(game); } else steps[0].seconds += rest;
+  // the fun moment comes right after the first easy minutes, so the session starts playful
+  if (fun) steps.splice(1, 0, fun);
   for (const st of steps) if (!st.game) st.dose = st.phase === WARM_PHASE.s ? `${Math.round(st.seconds / 60)} min, easy to moderate` : moveDose(st.cue, st.seconds);
   return steps;
 }

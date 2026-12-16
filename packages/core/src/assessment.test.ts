@@ -37,3 +37,15 @@ test('a review with low recovery, energy or sleep counts as tired', () => {
 test('a nutrition talk is followed up after 4 weeks', () => {
   assert.equal(nextReview('nutrition', '2026-12-11'), '2027-01-08');
 });
+
+import { CHECK_SEP, SCREENING, checked, track } from './assessment.ts';
+
+test('the screening has its own schedule and keeps ticked options as one string', () => {
+  assert.equal(track('screening'), 'screening');
+  assert.equal(nextReview('screening', '2026-12-16'), '2027-01-27');
+  assert.deepEqual(checked(['Feet turn out', 'Heels come up'].join(CHECK_SEP)), ['Feet turn out', 'Heels come up']);
+  assert.deepEqual(checked(''), []);
+  const keys = SCREENING.flatMap((s) => s.fields.map((f) => f.key));
+  assert.equal(new Set(keys).size, keys.length);
+  for (const f of SCREENING.flatMap((s) => s.fields)) if (f.type === 'checks') assert.ok(f.options.every((o) => !o.includes(CHECK_SEP)));
+});

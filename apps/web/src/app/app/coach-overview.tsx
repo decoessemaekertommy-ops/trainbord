@@ -112,7 +112,7 @@ export function CoachOverview() {
           },
           days: days.map((d) => ({ day: d, score: watchReadiness(mine.find((m) => m.day === d) ?? null, mine)?.score ?? null })),
           review: (() => {
-            const latest = (assess.data ?? []).find((x) => x.athlete_id === a.athlete && x.kind !== 'nutrition');
+            const latest = (assess.data ?? []).find((x) => x.athlete_id === a.athlete && (x.kind === 'intake' || x.kind === 'review'));
             const planned = (talks.data ?? []).some((x) => x.athlete_id === a.athlete && x.purpose !== 'nutrition');
             if (!latest) return planned ? null : 'none';
             return reviewDue(latest.next_review, todayKey, planned) ? 'due' : null;

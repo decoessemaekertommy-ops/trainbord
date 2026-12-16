@@ -1,11 +1,15 @@
 // The intake and the follow-up reviews a coach fills in about a client: the questions, and when the next review is.
 // Answers are stored as { key: value }; the questions can grow without a database change.
 
-export type Kind = 'intake' | 'review' | 'nutrition';
+export type Kind = 'intake' | 'review' | 'nutrition' | 'screening';
 export type Field =
   | { key: string; label: string; type: 'text'; hint?: string; rows?: number }
   | { key: string; label: string; type: 'choice'; options: string[]; hint?: string }
-  | { key: string; label: string; type: 'scale'; low: string; high: string; hint?: string };
+  | { key: string; label: string; type: 'scale'; low: string; high: string; hint?: string }
+  // several can apply: stored as one string, the picked options joined by CHECK_SEP
+  | { key: string; label: string; type: 'checks'; options: string[]; hint?: string };
+export const CHECK_SEP = '|';
+export const checked = (v: unknown): string[] => (typeof v === 'string' && v ? v.split(CHECK_SEP) : []);
 export type Section = { title: string; intro?: string; fields: Field[] };
 
 export const INTAKE: Section[] = [
@@ -14,15 +18,22 @@ export const INTAKE: Section[] = [
     { key: 'why', label: 'Why now? What makes it important?', type: 'text' },
     { key: 'deadline', label: 'Date or event', type: 'text', rows: 1, hint: 'A race, a holiday, a wedding… or none.' },
     { key: 'measure', label: 'How will we know it worked?', type: 'text', rows: 2, hint: 'Something you can measure or test again.' },
+    { key: 'motivation', label: 'How big is their motivation?', type: 'scale', low: 'Low', high: 'High' },
+    { key: 'effort', label: 'What are they willing to do for it?', type: 'text', rows: 2, hint: 'Sessions a week, on their own, eating, sleep.' },
   ] },
   { title: 'Background', fields: [
     { key: 'history', label: 'Sport history', type: 'text', hint: 'Sports, years, earlier coaches or programs.' },
     { key: 'current', label: 'What do they do now in a normal week?', type: 'text', rows: 2 },
     { key: 'level', label: 'Level', type: 'choice', options: ['Beginner', 'Some experience', 'Experienced', 'Competitive'] },
+    { key: 'job', label: 'Job and daily movement', type: 'text', rows: 2, hint: 'Sitting, standing or physical work; walking or cycling to work; steps a day.' },
+    { key: 'earlier_pt', label: 'Earlier personal trainer or gym', type: 'text', rows: 2, hint: 'And why they stopped: that shows the barriers to look out for.' },
   ] },
   { title: 'Health', intro: 'Write down what they tell you. No diagnoses: pain that does not go away, or a yes on the health check, goes to a doctor or physio.', fields: [
     { key: 'complaints', label: 'Pain or complaints now', type: 'text', hint: 'Where, since when, during which movements.' },
     { key: 'past', label: 'Earlier injuries or operations', type: 'text', rows: 2 },
+    { key: 'rehab', label: 'How were they treated, and did it work?', type: 'text', rows: 2, hint: 'Physio, exercises, rest; still a problem or solved.' },
+    { key: 'conditions', label: 'Medical conditions', type: 'text', rows: 2, hint: 'As they tell it: high or low blood pressure, cholesterol, diabetes, asthma, heart, rheumatism…' },
+    { key: 'family', label: 'In the family', type: 'text', rows: 1, hint: 'Heart disease, diabetes or other conditions in the family.' },
     { key: 'doctor', label: 'Doctor', type: 'choice', options: ['Nothing to check', 'Check with a doctor first', 'Cleared by a doctor'] },
     { key: 'pregnant', label: 'Pregnant, or given birth in the last 6 months', type: 'choice', options: ['No', 'Pregnant', 'Gave birth recently', 'Does not apply'], hint: 'Pregnant or recently given birth: check with their doctor or midwife what is allowed.' },
   ] },
@@ -125,16 +136,58 @@ export const NUTRITION: Section[] = [
   ] },
 ];
 
-export const FORM: Record<Kind, Section[]> = { intake: INTAKE, review: REVIEW, nutrition: NUTRITION };
-export const KIND_LABEL: Record<Kind, string> = { intake: 'Intake', review: 'Follow-up review', nutrition: 'Nutrition talk' };
+
+// The posture and movement screening: what the coach sees, ticked per view, then the mobility tests.
+// Barefoot, from 3 to 5 m, from the feet up along the five checkpoints. Observations, never a diagnosis.
+const SL = ['Knee moves in (valgus)', 'Hip drops or rises', 'Trunk rotates', 'Trunk leans to the side', 'Loses balance'];
+const THOMAS = ['Resting thigh rises (hip flexors)', 'Resting knee straightens (rectus femoris)', 'Resting thigh moves out (TFL / IT band)'];
+const ASLR = ['Above mid-thigh (good)', 'Between mid-thigh and kneecap (acceptable)', 'Below the kneecap (not good)'];
+const SHOULDER = ['Fists less than one hand length apart (good)', 'Less than 1,5 hand lengths (acceptable)', 'More than 1,5 hand lengths (not good)'];
+export const SCREENING: Section[] = [
+  { title: 'Posture from behind', intro: 'Barefoot, standing relaxed, looking ahead, 3 to 5 m away. Look from the feet up: feet and ankles, knees, pelvis and lower back, upper back and shoulders, head and neck. Tick what you see; nothing ticked means nothing stood out.', fields: [
+    { key: 'post_back', label: 'What you see', type: 'checks', options: ['Weight shifted to one side', 'Feet turned out', 'Feet roll in (flat feet)', 'Feet roll out', 'Knees in (X-legs)', 'Knees out (O-legs)', 'One side of the pelvis higher', 'Spine not straight', 'Shoulders at different heights', 'Shoulder blade sticks out (winging)', 'Head tilted to one side'], hint: 'A spine that is not straight is a reason to refer to a doctor or physio.' },
+  ] },
+  { title: 'Posture from the front', fields: [
+    { key: 'post_front', label: 'What you see', type: 'checks', options: ['Feet turned in or out', 'Knees in (X-legs)', 'Knees out (O-legs)', 'One side of the pelvis higher', 'Shoulders at different heights', 'Hands hang at different heights', 'Head tilted to one side'] },
+  ] },
+  { title: 'Posture from the side', intro: 'Follow a plumb line from the foot up: just in front of the ankle and the knee, just behind the hip, through the shoulder and the ear.', fields: [
+    { key: 'post_side', label: 'What you see', type: 'checks', options: ['Knees bent or pushed back', 'Pelvis tilted forward', 'Pelvis tilted back', 'More hollow lower back (lordosis)', 'More rounded upper back (kyphosis)', 'Flat back', 'Hips pushed forward (sway back)', 'Shoulders rounded forward', 'Head forward'] },
+    { key: 'post_type', label: 'Overall posture', type: 'choice', options: ['Close to ideal', 'Pronation distortion', 'More kyphosis', 'More lordosis', 'Kyphosis and lordosis', 'Flat back', 'Sway back'] },
+  ] },
+  { title: 'Overhead squat', intro: 'Barefoot, feet shoulder-width and pointing forward, arms up in line with the trunk. Squat to chair height: 5 reps seen from the front, the side and behind.', fields: [
+    { key: 'ohs', label: 'Compensations', type: 'checks', options: ['Feet flatten', 'Feet turn out', 'Knees move in', 'Knees move out', 'Weight shifts to one side', 'Heels come up', 'Trunk leans far forward', 'Arms fall forward', 'Lower back arches', 'Lower back rounds', 'Not down to chair height'] },
+    { key: 'ohs_note', label: 'Notes', type: 'text', rows: 2, hint: 'Poor control or a muscle imbalance? The mobility tests below help to tell.' },
+  ] },
+  { title: 'Single-leg squat', intro: 'Only for clients who can stand well on one leg. Hands on the hips, 5 reps per leg to a comfortable depth.', fields: [
+    { key: 'sls_r', label: 'Right leg', type: 'checks', options: SL },
+    { key: 'sls_l', label: 'Left leg', type: 'checks', options: SL },
+  ] },
+  { title: 'Mobility', intro: 'Thomas test on a table; active straight leg raise lying down; shoulder mobility with fists behind the back. Three tries per side, keep the best. Pain: stop and refer.', fields: [
+    { key: 'thomas_r', label: 'Thomas test, right leg resting', type: 'checks', options: THOMAS },
+    { key: 'thomas_l', label: 'Thomas test, left leg resting', type: 'checks', options: THOMAS },
+    { key: 'aslr_r', label: 'Active straight leg raise, right', type: 'choice', options: ASLR },
+    { key: 'aslr_l', label: 'Active straight leg raise, left', type: 'choice', options: ASLR },
+    { key: 'shoulder_r', label: 'Shoulder mobility, right hand on top', type: 'choice', options: SHOULDER },
+    { key: 'shoulder_l', label: 'Shoulder mobility, left hand on top', type: 'choice', options: SHOULDER },
+    { key: 'shoulder_flex', label: 'Shoulder flexion against the wall', type: 'checks', options: ['Shoulders rise', 'Lower back arches', 'Head moves forward', 'Thumbs do not reach the wall'] },
+  ] },
+  { title: 'Conclusion', fields: [
+    { key: 'stands_out', label: 'What stands out', type: 'text', rows: 3 },
+    { key: 'focus', label: 'Focus in the training', type: 'text', rows: 2, hint: 'Which mobility, stability or strength work goes into the warm-up and the program.' },
+    { key: 'refer', label: 'Physio or doctor', type: 'choice', options: ['Not needed', 'Advised to go', 'Already followed by one'] },
+  ] },
+];
+
+export const FORM: Record<Kind, Section[]> = { intake: INTAKE, review: REVIEW, nutrition: NUTRITION, screening: SCREENING };
+export const KIND_LABEL: Record<Kind, string> = { intake: 'Intake', review: 'Follow-up review', nutrition: 'Nutrition talk', screening: 'Posture and movement screening' };
 
 /**
  * Weeks to the next talk: 4 after the intake (adjust early, while habits form), then every 6 (one training block).
  * A nutrition talk is followed up after 4 weeks: long enough to try the new habits.
  */
-export const REVIEW_WEEKS: Record<Kind, number> = { intake: 4, review: 6, nutrition: 4 };
-/** The training follow-up (intake, reviews) and the nutrition follow-up run on their own schedules. */
-export const track = (k: Kind): 'training' | 'nutrition' => (k === 'nutrition' ? 'nutrition' : 'training');
+export const REVIEW_WEEKS: Record<Kind, number> = { intake: 4, review: 6, nutrition: 4, screening: 6 };
+/** The training follow-up (intake, reviews), the nutrition follow-up and the screening (retest) run on their own schedules. */
+export const track = (k: Kind): 'training' | 'nutrition' | 'screening' => (k === 'nutrition' ? 'nutrition' : k === 'screening' ? 'screening' : 'training');
 
 export function nextReview(kind: Kind, heldOn: string): string {
   const d = new Date(`${heldOn}T12:00:00Z`);

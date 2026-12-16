@@ -1,5 +1,5 @@
 'use client';
-import { type BlockOptions, type FinFocus, type Focus, type Form, type GenData, type Goal, type Level, type Mode, type Options, type Session, type Space, names } from '@trainbord/core/generator';
+import { type BlockOptions, type FinFocus, type Focus, type Form, type GenData, type Goal, type Level, type Mode, type Options, type Session, type Space, lessonSplit, names } from '@trainbord/core/generator';
 import type { Format, Kind } from './data';
 import { basePath, supabase, userId } from './supabase';
 
@@ -45,7 +45,8 @@ const BLOCKS: Record<Mode, BlockOptions[]> = {
 };
 export function defaults(mode: Mode, mats: Record<string, number>): Options {
   return {
-    mode, people: mode === 'pt' ? 1 : mode === 'duo' ? 2 : 12, warmup: 10, core: 42, cooldown: 8,
+    // personal and duo follow the 1-on-1 lesson structure: 12 min warm-up, 43 min main part, 5 min cool-down
+    mode, people: mode === 'pt' ? 1 : mode === 'duo' ? 2 : 12, ...(mode === 'group' ? { warmup: 10, core: 42, cooldown: 8 } : lessonSplit(60)),
     space: mode === 'group' ? 'turnzaal' : 'fitness', level: 'gemengd', mats, injuries: '', blocks: BLOCKS[mode],
   };
 }

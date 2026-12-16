@@ -2,7 +2,7 @@
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 // The intake or a follow-up review, filled in by the coach about one client, during or after the conversation.
 // Saves as you go; at the end the next review date is set and can be planned in the calendar right away.
-import { FORM, KIND_LABEL, MEASURE_SECTION, type Field, type Kind, answered, nextReview, track } from '@trainbord/core/assessment';
+import { CHECK_SEP, FORM, KIND_LABEL, MEASURE_SECTION, type Field, type Kind, answered, checked, nextReview, track } from '@trainbord/core/assessment';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -51,7 +51,7 @@ function Assess() {
       const workout = q.get('w');
       const open = q.get('a') ? list.find((x) => x.id === q.get('a')) : workout ? list.find((x) => x.workout_id === workout) : undefined;
       const asked = q.get('kind');
-      const kind: Kind = open?.kind ?? (asked === 'nutrition' ? 'nutrition' : asked === 'review' || (asked !== 'intake' && list.some((x) => x.kind === 'intake')) ? 'review' : 'intake');
+      const kind: Kind = open?.kind ?? (asked === 'nutrition' ? 'nutrition' : asked === 'screening' ? 'screening' : asked === 'review' || (asked !== 'intake' && list.some((x) => x.kind === 'intake')) ? 'review' : 'intake');
       const today = isoDay(new Date());
       if (!live) return;
       setD({
@@ -104,7 +104,7 @@ function Assess() {
           <input type="date" value={d.held_on} onChange={(e) => change({ held_on: e.target.value, next_review: nextReview(d.kind, e.target.value) })} className="field" /></label>
         {!d.id && (
           <fieldset className="text-sm"><legend className="mb-1 font-semibold">{tx('Kind')}</legend>
-            <div className="flex flex-wrap gap-2">{(['intake', 'review', 'nutrition'] as Kind[]).map((k) => (
+            <div className="flex flex-wrap gap-2">{(['intake', 'review', 'nutrition', 'screening'] as Kind[]).map((k) => (
               <button key={k} type="button" aria-pressed={d.kind === k} onClick={() => setD({ ...d, kind: k, next_review: nextReview(k, d.held_on) })}
                 className="btn btn-quiet min-h-10 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{tx(KIND_LABEL[k])}</button>
             ))}</div>
@@ -135,7 +135,7 @@ function Assess() {
       {FORM[d.kind].map((sec) => (
         <section key={tx(sec.title)} className="mt-10" aria-labelledby={`h-${tx(sec.title)}`}>
           <h2 id={`h-${tx(sec.title)}`} className="text-[26px]">{tx(sec.title)}</h2>
-          {sec.intro && <p className="mt-1 max-w-[65ch] text-sm text-muted">{sec.intro}</p>}
+          {sec.intro && <p className="mt-1 max-w-[65ch] text-sm text-muted">{tx(sec.intro)}</p>}
           {sec.title === 'Health' && (
             <div className="mt-3 rounded-md border border-line bg-surface p-4 text-sm">
               {d.screening ? <p>{d.screening.any_yes ? <b className="text-danger">{tx('The health check has a yes.')}</b> : tx('Health check: all no.')} <span className="text-muted">{tx('Filled in by them on')}{' '}{short(d.screening.completed_at ?? '')}.</span></p>
@@ -153,12 +153,12 @@ function Assess() {
       {d.kind === 'review' && <AdaptProgram athleteId={d.athlete} name={d.name.split(' ')[0]} answers={d.answers} heldOn={d.held_on} nextReview={d.next_review} />}
 
       <section className="mt-12 rounded-lg bg-ink p-5 text-ground sm:p-7" aria-labelledby="h-next">
-        <h2 id="h-next" className="text-[26px]">{d.kind === 'nutrition' ? tx('Next nutrition check') : tx('Next review')}</h2>
-        <p className="mt-1 text-sm text-ground/75">{d.kind === 'intake' ? tx('The first review comes 4 weeks after the intake: early enough to adjust while habits form.') : d.kind === 'nutrition' ? tx('After 4 weeks: long enough to try the new habits, short enough to adjust.') : tx('Every 6 weeks: one training block, then retest and set the next goals.')} {tx('Change the date if it suits better.')}</p>
+        <h2 id="h-next" className="text-[26px]">{d.kind === 'nutrition' ? tx('Next nutrition check') : d.kind === 'screening' ? tx('Retest') : tx('Next review')}</h2>
+        <p className="mt-1 text-sm text-ground/75">{d.kind === 'screening' ? tx('Screen again after 6 weeks, at the end of a training block, to see what changed.') : d.kind === 'intake' ? tx('The first review comes 4 weeks after the intake: early enough to adjust while habits form.') : d.kind === 'nutrition' ? tx('After 4 weeks: long enough to try the new habits, short enough to adjust.') : tx('Every 6 weeks: one training block, then retest and set the next goals.')} {tx('Change the date if it suits better.')}</p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <label className="text-sm"><span className="mb-1 block font-semibold">{tx('Date')}</span>
             <input type="date" value={d.next_review} onChange={(e) => change({ next_review: e.target.value })} className="field text-ink" /></label>
-          <PlanReview key={d.next_review} athleteId={d.athlete} name={d.name.split(" ")[0]} date={d.next_review} kind={d.kind === 'nutrition' ? 'nutrition' : 'review'} dark hideDay />
+          {d.kind !== 'screening' && <PlanReview key={d.next_review} athleteId={d.athlete} name={d.name.split(" ")[0]} date={d.next_review} kind={d.kind === 'nutrition' ? 'nutrition' : 'review'} dark hideDay />}
         </div>
         <button className="btn btn-volt mt-6" onClick={async () => { window.clearTimeout(timer.current); if (await save(d)) router.push(`/app/athletes/view?id=${link}`); }}>{tx('Done')}</button>
       </section>
@@ -187,15 +187,23 @@ function Question({ f, v, onChange }: { f: Field; v: string | number | undefined
           <legend className="font-semibold">{tx(f.label)}</legend>
           {f.hint && <p className="text-sm text-muted">{tx(f.hint)}</p>}
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            {f.type === 'scale' && <span className="text-sm text-muted">{f.low}</span>}
-            {(f.type === 'choice' ? f.options : ['1', '2', '3', '4', '5']).map((o) => {
+            {f.type === 'scale' && <span className="text-sm text-muted">{tx(f.low)}</span>}
+            {f.type === 'checks' && f.options.map((o) => {
+              const on = checked(v).includes(o);
+              const next = () => { const cur = checked(v); onChange((on ? cur.filter((x) => x !== o) : [...cur, o]).join(CHECK_SEP)); };
+              return (
+                <button key={o} type="button" aria-pressed={on} onClick={next}
+                  className="btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{tx(o)}</button>
+              );
+            })}
+            {f.type !== 'checks' && (f.type === 'choice' ? f.options : ['1', '2', '3', '4', '5']).map((o) => {
               const val = f.type === 'scale' ? Number(o) : o;
               return (
                 <button key={o} type="button" aria-pressed={v === val} onClick={() => onChange(val)}
-                  className={`btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface ${f.type === 'scale' ? 'w-11 px-0' : ''}`}>{o}</button>
+                  className={`btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface ${f.type === 'scale' ? 'w-11 px-0' : ''}`}>{f.type === 'scale' ? o : tx(o)}</button>
               );
             })}
-            {f.type === 'scale' && <span className="text-sm text-muted">{f.high}</span>}
+            {f.type === 'scale' && <span className="text-sm text-muted">{tx(f.high)}</span>}
           </div>
         </fieldset>
       )}

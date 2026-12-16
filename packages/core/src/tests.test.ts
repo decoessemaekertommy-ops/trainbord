@@ -31,3 +31,46 @@ test('better means faster for times and further or higher for jumps', () => {
   assert.ok(compare(lj, [{ value: 200, measured_on: '2026-10-01' }, { value: 215, measured_on: '2026-12-01' }])!.better);
   assert.equal(compare(lj, [{ value: 200, measured_on: '2026-10-01' }]), null);
 });
+
+import { TEST_GROUPS, cooperVo2, hangPercentile, insights, rockportVo2 } from './tests.ts';
+
+test('every test has a group, and the groups hold all tests once', () => {
+  assert.equal(TEST_GROUPS.flatMap((g) => g.tests).length, TESTS.length);
+  assert.ok(TESTS.every((t) => t.group));
+  assert.equal(new Set(TESTS.map((t) => t.k)).size, TESTS.length);
+  assert.ok(TESTS.every((t) => /^[a-z0-9_]{2,40}$/.test(t.k)), 'keys fit the database check');
+});
+
+test('Cooper VO2max follows (m − 505) / 45', () => {
+  assert.equal(cooperVo2(2800), 51);
+  assert.equal(cooperVo2(2300), 39.9);
+});
+
+test('Rockport VO2max needs weight, age and sex, and corrects under 30', () => {
+  assert.equal(rockportVo2(900, 130, {}), null);
+  const v40 = rockportVo2(900, 130, { sex: 'male', age: 40, weightKg: 80 })!;
+  // 132.853 − 0.0769·176.37 − 0.3877·40 + 6.315 − 3.2649·15 − 0.1565·130
+  assert.equal(v40, 40.8);
+  const v25 = rockportVo2(900, 130, { sex: 'female', age: 25, weightKg: 60 })!;
+  assert.ok(v25 > 0 && v25 < 50);
+});
+
+test('flexed arm hang percentiles come from the table', () => {
+  assert.equal(hangPercentile(30, 'male'), 50);
+  assert.equal(hangPercentile(29, 'female'), 90);
+  assert.equal(hangPercentile(10, 'x'), null);
+});
+
+test('insights: side bridge ratio, star excursion difference, relative 1RM', () => {
+  const day = '2026-12-01';
+  const r = (value: number) => [{ value, measured_on: day }];
+  const out = insights({ side_bridge_r: r(60), side_bridge_l: r(50), sebt_ant_r: r(70), sebt_ant_l: r(64), bench_1rm: r(80), cooper: r(2800) }, { weightKg: 80 });
+  const by = Object.fromEntries(out.map((x) => [x.k, x]));
+  assert.equal(by.side_bridge.flag, 'watch');
+  assert.equal(by.side_bridge.vars!.r, '1,2');
+  assert.equal(by.sebt.flag, 'watch');
+  assert.equal(by.bench_1rm.vars!.v, '1');
+  assert.equal(by.cooper.vars!.v, '51');
+  const even = insights({ side_bridge_r: r(50), side_bridge_l: r(50) }, {});
+  assert.equal(even[0].flag, 'ok');
+});

@@ -2,7 +2,7 @@
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { useCompanies } from '@/lib/company';
 import { DateField } from '@/components/date-field';
-import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, generate, swap } from '@trainbord/core/generator';
+import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, generate, lessonSplit, swap, warmShare } from '@trainbord/core/generator';
 import { MATERIAL_GROUPS, MATERIALS, defaultCount, storedCount } from '@trainbord/core/materials';
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState } from 'react';
@@ -89,11 +89,21 @@ export function Builder({ mode }: { mode: Mode }) {
             <legend className="mb-1.5 text-sm font-semibold">{tx('Time')}{' '}<span className="font-normal text-muted">· {total} {tx('min')}</span></legend>
             <div className="grid grid-cols-3 gap-2">
               {([['warmup', 'Warm-up'], ['core', 'Main part'], ['cooldown', 'Cool-down']] as const).map(([k, l]) => (
-                <label key={k}><span className="mb-1 block text-xs text-muted">{l}</span>
+                <label key={k}><span className="mb-1 block text-xs text-muted">{tx(l)}</span>
                   <input type="number" min={k === 'core' ? 5 : 0} max={k === 'core' ? 120 : 30} value={o[k]} onChange={(e) => set({ [k]: Math.max(0, Math.min(120, Number(e.target.value) || 0)) })} className="field" />
                 </label>
               ))}
             </div>
+            {mode !== 'group' && (() => {
+              const w = warmShare(o), fit = lessonSplit(total);
+              const same = fit.warmup === o.warmup && fit.core === o.core && fit.cooldown === o.cooldown;
+              return (
+                <p className="mt-2 text-xs text-muted">
+                  {tx('Warm-up {p} % of the session', { p: w.pct })}{w.ok ? '' : ` · ${tx('the lesson structure advises 10–20 %')}`}
+                  {!same && <>{' · '}<button type="button" onClick={() => set(fit)} className="underline underline-offset-4 hover:text-ink">{tx('Split as {w} / {c} / {d} min', { w: fit.warmup, c: fit.core, d: fit.cooldown })}</button></>}
+                </p>
+              );
+            })()}
           </fieldset>
           <Seg label="Space" value={o.space} set={(v) => set({ space: v })} options={Object.entries(SPACE_LABEL) as [Space, string][]} />
           <Seg label="Level" value={o.level} set={(v) => set({ level: v })} options={Object.entries(LEVEL_LABEL) as [Level, string][]} />
