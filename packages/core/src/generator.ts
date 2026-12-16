@@ -8,6 +8,7 @@ import { roundsBlock } from './box-rounds.ts';
 // - with a score instead of pure chance: hand-picked exercises and compound lifts first, exercises from recent
 //   sessions and near-duplicates last, so sessions vary without strange picks;
 // - doses per goal and level (reps, "per side", calories on cardio machines) and timing that fills the chosen minutes.
+import { AIM_DRILLS, type Aim } from './corrective.ts';
 import { AIM_STRETCH, MUSCLE_LABEL, WARM_PHASE, ZONE_LABEL, holdDose, moveDose, stretchMuscle } from './stretching.ts';
 
 
@@ -31,7 +32,10 @@ export type Level = 'beginner' | 'gemengd' | 'gevorderd';
 export type Goal = 'kracht' | 'uithouding' | 'cardio' | 'power' | 'snelheid' | 'mobiliteit' | 'balans' | 'coord';
 export type Focus = 'full' | 'upper' | 'lower' | 'core' | 'push' | 'pull' | 'legs' | 'armen' | 'rug' | 'post';
 export type Form = 'klassikaal' | 'circuit' | 'tabata' | 'hiit' | 'emom' | 'amrap' | 'partner' | 'piramide' | 'fortime' | 'segments';   // segments: timed parts in a fixed order (spinning)   // fortime: Hyrox, distances and reps against the clock
-export type BlockOptions = { form: Form; goal: Goal; focus: Focus; rounds: number; count: number };
+// goals: more goals for the same block; the exercises take turns between them, the block's form and dose follow `goal`
+export type BlockOptions = { form: Form; goal: Goal; goals?: Goal[]; focus: Focus; rounds: number; count: number };
+/** All goals of a block, the main one first, without doubles. */
+export const goalsOf = (b: Pick<BlockOptions, 'goal' | 'goals'>): Goal[] => [...new Set([b.goal, ...(b.goals ?? [])])];
 export type Options = {
   mode: Mode; people: number; warmup: number; core: number; cooldown: number;   // minutes
   aim?: string;   // e.g. "hyrox": extra stretches for the muscles that kind of training loads (stretching.ts)
@@ -39,6 +43,7 @@ export type Options = {
   recent?: string[];   // exercise names of recent sessions: they come back less often
   finisher?: Finisher;   // a short closer after the core; its minutes come out of the core
   boxing?: { minutes: number };   // a block of boxing rounds after the main blocks (pads; bags for a group); its minutes come out of the core
+  aims?: Aim[];   // from the client's screening: mobility and activation that go first in the warm-up and cool-down
 };
 /** A short, hard closer for one thing, after the main work. */
 export type FinFocus = 'core' | 'armen' | 'benen' | 'conditie' | 'explosief' | 'grip';
@@ -116,6 +121,7 @@ export type Item = {
   name: string; cue: string; easier: string; harder: string;
   dose: string; reps: number | null; perSide: boolean; cal: boolean;
   slot: string; use: string[];   // which slot it fills (for swapping) and the material it uses
+  goal?: Goal;   // in a block with several goals: the goal this exercise was picked for
   est?: number; restAfter?: number;   // fortime: estimated seconds, and a timed rest after it
   round?: number;   // which round it belongs to, when rounds differ (Hyrox)
   meters?: number;   // a run: its distance (Hyrox)
@@ -123,7 +129,7 @@ export type Item = {
   tried?: string[];   // what this place had before, so swapping keeps offering new ones
 };
 export type Block = {
-  form: Form; goal: Goal; focus: Focus; rounds: number; count: number;
+  form: Form; goal: Goal; goals?: Goal[]; focus: Focus; rounds: number; count: number;
   work: number; rest: number;   // seconds per interval (timed forms) or rest between sets (strength)
   items: Item[]; seconds: number; how: string; loose: boolean;   // loose: not everything matched, a nearby exercise was used
   hyrox?: { type: string; meters?: number; share?: number; pattern?: string; rest?: number };   // what a Hyrox block needs to add or remove rounds
@@ -133,7 +139,7 @@ export type Block = {
   finisher?: FinFocus;   // the closer at the end
 };
 /** phase: when in the session and what for (Raise, Dynamic mobility, Static stretch…); muscle and dose: shown like an exercise. */
-export type Step = { name: string; cue: string; seconds: number; game?: boolean; phase?: string; muscle?: string; dose?: string };
+export type Step = { name: string; cue: string; seconds: number; game?: boolean; phase?: string; muscle?: string; dose?: string; aim?: Aim };
 export type Session = {
   title: string; kind?: 'strength' | 'conditioning' | 'hybrid' | 'mobility'; warmup: Step[]; blocks: Block[]; cooldown: Step[];
   seconds: number; coreSeconds: number; materials: { key: string; count: number }[]; warnings: string[];
@@ -391,10 +397,21 @@ export function warmup(T: number, o: Options, data: GenData, rand: () => number,
   }
   const cnt = Math.floor(rest / 60);
   const nm = Math.max(cnt >= 2 ? 1 : 0, Math.round(cnt * 0.35)), na = Math.max(cnt >= 3 ? 1 : 0, Math.round(cnt * 0.3)), np = Math.max(0, cnt - nm - na);
+  // the screening's aims first: one drill per aim, in the phase it belongs to, as long as that phase has room
+  const aimOf = new Map<string, Aim>();
+  const pre: Record<'m' | 'a', GenWarm[]> = { m: [], a: [] };
+  for (const aim of o.aims ?? []) {
+    const d = AIM_DRILLS[aim].warm.map((n) => data.warmup.find((w) => w.n === n)).find((w): w is GenWarm => !!w && ok(w) && !used.has(w.n) && (w.ph === 'm' || w.ph === 'a'));
+    if (!d) continue;
+    const ph = d.ph as 'm' | 'a';
+    if (pre[ph].length >= (ph === 'm' ? nm : na)) continue;
+    pre[ph].push(d); used.add(d.n); aimOf.set(d.n, aim);
+  }
   for (const [ph, k] of [['m', nm], ['a', na], ['p', np]] as const) {
-    let got = take(data.warmup.filter((w) => w.ph === ph && ok(w)), k);
+    const first = ph === 'p' ? [] : pre[ph];
+    let got = first.concat(take(data.warmup.filter((w) => w.ph === ph && ok(w)), k - first.length));
     if (got.length < k) got = got.concat(take(data.warmup.filter((w) => w.ph !== 's' && ok(w)), k - got.length));
-    for (const w of got) steps.push({ name: w.n, cue: w.q ?? '', seconds: 60, phase: WARM_PHASE[w.ph ?? ph] ?? WARM_PHASE[ph], muscle: w.z ? ZONE_LABEL[w.z] : 'Whole body' });
+    for (const w of got) steps.push({ name: w.n, cue: w.q ?? '', seconds: 60, phase: WARM_PHASE[w.ph ?? ph] ?? WARM_PHASE[ph], muscle: w.z ? ZONE_LABEL[w.z] : 'Whole body', aim: aimOf.get(w.n) });
   }
   rest -= (steps.length - 1) * 60;
   if (game) { game.seconds += rest; game.phase = 'Game'; steps.push(game); } else steps[0].seconds += rest;
@@ -417,9 +434,11 @@ export function cooldown(T: number, o: Options, data: GenData, rand: () => numbe
   const cnt = Math.max(0, Math.floor(rest / 45)), own = Math.min(data.cooldown.length, Math.ceil(cnt * 0.6));
   // the coach's own cool-down list: the stretches for the muscles that worked first
   const ownKey = (n: string) => Object.entries(MUSCLE_LABEL).find(([, l]) => l === stretchMuscle(n))?.[0] ?? '';
-  const mine = data.cooldown.map((c) => ({ c, k: rand() + (worked.has(ownKey(c.n)) ? 1 : 0) })).sort((a, b) => b.k - a.k).slice(0, own).map((x) => x.c);
+  // stretches the screening asked for come first
+  const aimStretch = new Map<string, Aim>((o.aims ?? []).flatMap((x) => AIM_DRILLS[x].cool.map((n) => [n, x] as [string, Aim])));
+  const mine = data.cooldown.map((c) => ({ c, k: rand() + (worked.has(ownKey(c.n)) ? 1 : 0) + (aimStretch.has(c.n) ? 3 : 0) })).sort((a, b) => b.k - a.k).slice(0, Math.max(own, Math.min(cnt, aimStretch.size))).map((x) => x.c);
   const hold = (n: string, q: string, mu?: string[]): Step => ({ name: n, cue: q, seconds: 45, phase: 'Static stretch', muscle: stretchMuscle(n, mu) ?? undefined, dose: holdDose(`${n} ${q}`, 45) });
-  for (const c of mine) steps.push(hold(c.n, c.q));
+  for (const c of mine) steps.push({ ...hold(c.n, c.q), aim: aimStretch.get(c.n) });
   // no second stretch for a muscle already stretched (Quadricepsstretch and Quadricepsstretch in zijlig)
   const first = (n: string) => n.toLowerCase().split(/[\s(]/)[0];
   const have = new Set(mine.map((c) => first(c.n)));
@@ -453,17 +472,19 @@ export function generate(o: Options, data: GenData, seed: number): Session {
     const repsForm = b.form === 'emom' || b.form === 'amrap' || b.form === 'piramide' || (b.form === 'klassikaal' && b.goal === 'kracht');
     const total = b.count;
     const rot = GOAL_SLOTS[b.goal] && b.focus === 'full' ? GOAL_SLOTS[b.goal]! : FOCUS[b.focus].slots;
-    const pool = b.goal === 'mobiliteit' ? data.ex.concat(data.stretch) : data.ex;
+    const gs = goalsOf(b);
+    const pool = gs.includes('mobiliteit') ? data.ex.concat(data.stretch) : data.ex;
     const items: Item[] = [];
     let loose = false;
     for (let k = 0; k < total; k++) {
       const slot = rot[(k + bi) % rot.length];
-      const got = pick(ctx, slot, pool, repsForm);
+      const g = gs[k % gs.length];
+      const got = pick(g === b.goal ? ctx : { ...ctx, b: { ...b, goal: g } }, slot, g === 'mobiliteit' ? pool : data.ex, repsForm);
       if (!got) break;
       loose ||= got.loose;
       used.add(got.e.n); roots.set(root(got.e.n), (roots.get(root(got.e.n)) ?? 0) + 1);
       if (b.form === 'circuit') for (const a of got.use) left[a] -= perStation(a, true, need('circuit', o.people, total));
-      items.push(item(got.e, got.use, slot, b, o, times[bi].work));
+      items.push({ ...item(got.e, got.use, slot, b, o, times[bi].work), ...(gs.length > 1 ? { goal: g } : {}) });
     }
     // strength: compound lifts first, then the rest in pattern order
     if (b.form === 'klassikaal' && b.goal === 'kracht') {
@@ -471,7 +492,7 @@ export function generate(o: Options, data: GenData, seed: number): Session {
       items.sort((x, y) => mc(x) - mc(y));
     }
     if (items.length < total) warnings.push(`Blok ${bi + 1}: maar ${items.length} van de ${total} oefeningen passen bij je materiaal, ruimte en blessures.`);
-    const block: Block = { form: b.form, goal: b.goal, focus: b.focus, rounds: b.rounds, count: items.length, work: times[bi].work, rest: times[bi].rest, items, seconds: 0, how: '', loose };
+    const block: Block = { form: b.form, goal: b.goal, ...(gs.length > 1 ? { goals: gs.slice(1) } : {}), focus: b.focus, rounds: b.rounds, count: items.length, work: times[bi].work, rest: times[bi].rest, items, seconds: 0, how: '', loose };
     block.seconds = blockSeconds(block, o.level);
     block.how = how(block, o);
     return block;
@@ -622,9 +643,10 @@ export function swap(s: Session, o: Options, data: GenData, bi: number, ii: numb
   const left = { ...o.mats };
   if (b.form === 'circuit') for (const it of b.items) if (it !== old) for (const a of it.use) left[a] -= perStation(a, true, need('circuit', o.people, b.items.length));
   const opts: BlockOptions = { form: b.form, goal: b.goal, focus: b.focus, rounds: b.rounds, count: b.items.length };
+  const pickOpts: BlockOptions = old.goal ? { ...opts, goal: old.goal } : opts;
   const oo = b.finisher === 'conditie' && legsHeavy(o) && !o.injuries.includes('j') ? { ...o, injuries: o.injuries + 'j' } : o;
   const tried = [...(old.tried ?? []), old.name].slice(-6);
-  const ctx: Ctx = { o: oo, b: opts, rand: rng(seed), used: new Set([...used, ...tried]), roots, recent: new Set([...(o.recent ?? []), ...tried]), left };
+  const ctx: Ctx = { o: oo, b: pickOpts, rand: rng(seed), used: new Set([...used, ...tried]), roots, recent: new Set([...(o.recent ?? []), ...tried]), left };
   const repsForm = b.form === 'emom' || b.form === 'amrap' || b.form === 'piramide' || (b.form === 'klassikaal' && b.goal === 'kracht');
   const pool = b.goal === 'mobiliteit' ? data.ex.concat(data.stretch) : data.ex;
   // first a similar movement (burpees for devil press), else anything that fits the slot
@@ -637,7 +659,7 @@ export function swap(s: Session, o: Options, data: GenData, bi: number, ii: numb
   got ??= pick(ctx, old.slot, pool, repsForm);
   if (!got) return s;
   const items = b.items.slice();
-  items[ii] = { ...(b.finisher ? finItem(item(got.e, got.use, old.slot, opts, o, b.work), opts, o, Math.round(b.seconds / 60), b.items.length) : item(got.e, got.use, old.slot, opts, o, b.work)), tried };
+  items[ii] = { ...(b.finisher ? finItem(item(got.e, got.use, old.slot, opts, o, b.work), opts, o, Math.round(b.seconds / 60), b.items.length) : item(got.e, got.use, old.slot, opts, o, b.work)), tried, ...(old.goal ? { goal: old.goal } : {}) };
   const blocks = s.blocks.slice();
   blocks[bi] = { ...b, items };
   return { ...s, blocks, materials: materials(o, blocks) };

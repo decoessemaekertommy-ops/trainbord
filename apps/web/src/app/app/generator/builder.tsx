@@ -2,7 +2,7 @@
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { useCompanies } from '@/lib/company';
 import { DateField } from '@/components/date-field';
-import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, generate, lessonSplit, swap, warmShare } from '@trainbord/core/generator';
+import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, generate, goalsOf, lessonSplit, swap, warmShare } from '@trainbord/core/generator';
 import { MATERIAL_GROUPS, MATERIALS, defaultCount, storedCount } from '@trainbord/core/materials';
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState } from 'react';
@@ -14,6 +14,8 @@ import {
   myMaterial, planSession, recent, rememberOptions, rememberSession, saveWorkout,
 } from '@/lib/generator';
 import { Timer } from './timer';
+import { ForClient } from './for-client';
+import { AIM_LABEL } from '@trainbord/core/corrective';
 import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
 
@@ -80,6 +82,7 @@ export function Builder({ mode }: { mode: Mode }) {
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
         {/* settings */}
         <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label={tx('Settings')} className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
+          {mode !== 'group' && <ForClient aims={o.aims ?? []} onAims={(aims) => { const next = { ...o, aims }; setO(next); run(next); }} />}
           {mode === 'group' && (
             <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('People')}</span>
               <input type="number" min={3} max={60} value={o.people} onChange={(e) => set({ people: Math.max(3, Math.min(60, Number(e.target.value) || 3)) })} className="field w-28" />
@@ -133,12 +136,12 @@ export function Builder({ mode }: { mode: Mode }) {
                 </div>
                 <Select label="Form" value={b.form} set={(v: Form) => setBlock(i, { form: v, count: v === 'circuit' ? 0 : v === 'tabata' ? 2 : b.count || 4, rounds: v === 'amrap' || v === 'piramide' ? 10 : Math.min(b.rounds, 6) })}
                   options={MODE_FORMS[mode].map((f) => [f, FORMS[f].n])} />
+                <GoalPicker b={b} set={(p) => setBlock(i, p)} />
                 <div className="grid grid-cols-2 gap-2">
-                  <Select label="Goal" value={b.goal} set={(v: Goal) => setBlock(i, { goal: v })} options={Object.entries(GOAL_LABEL) as [Goal, string][]} />
                   <Select label="Focus" value={b.focus} set={(v: Focus) => setBlock(i, { focus: v })} options={Object.entries(FOCUS_LABEL) as [Focus, string][]} />
-                  <label><span className="mb-1 block text-xs text-muted">{b.form === 'klassikaal' && b.goal === 'kracht' ? tx('Sets') : FORMS[b.form].rounds}</span>
+                  <label><span className="mb-1 block text-xs text-muted">{b.form === 'klassikaal' && b.goal === 'kracht' ? tx('Sets') : tx(FORMS[b.form].rounds)}</span>
                     <input type="number" min={1} max={b.form === 'amrap' || b.form === 'piramide' ? 40 : 10} value={b.rounds} onChange={(e) => setBlock(i, { rounds: Math.max(1, Number(e.target.value) || 1) })} className="field" /></label>
-                  <label><span className="mb-1 block text-xs text-muted">{FORMS[b.form].count}</span>
+                  <label><span className="mb-1 block text-xs text-muted">{tx(FORMS[b.form].count)}</span>
                     {b.form === 'circuit'
                       ? <select value={b.count} onChange={(e) => setBlock(i, { count: Number(e.target.value) })} className="field"><option value={0}>{tx('Auto')}</option>{[3, 4, 5, 6, 7, 8, 9, 10, 12].map((n) => <option key={n} value={n}>{n}</option>)}</select>
                       : <input type="number" min={1} max={b.form === 'tabata' ? 4 : 10} value={b.count} onChange={(e) => setBlock(i, { count: Math.max(1, Number(e.target.value) || 1) })} className="field" />}
@@ -222,7 +225,7 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
         <section key={bi} aria-labelledby={`b${bi}`} className="mt-8">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <h3 id={`b${bi}`} className="text-[24px]">{b.title ?? `Block ${bi + 1} · ${FORMS[b.form].n}`}</h3>
-            <span className="text-sm text-muted">{b.title ? '' : `${tx(GOAL_LABEL[b.goal])} · ${tx(FOCUS_LABEL[b.focus])} · `}{minutes(b.seconds)}</span>
+            <span className="text-sm text-muted">{b.title ? '' : `${goalsOf(b).map((g) => tx(GOAL_LABEL[g])).join(' + ')} · ${tx(FOCUS_LABEL[b.focus])} · `}{minutes(b.seconds)}</span>
           </div>
           <p className="mt-1 text-sm text-muted">{b.how}</p>
           {ri && rounds && (
@@ -288,6 +291,7 @@ function Part({ title, steps }: { title: string; steps: Session['warmup'] }) {
               <p className="font-semibold">{w.name}{w.game && <span className="ml-2 rounded-sm bg-gold-soft px-1.5 py-0.5 text-xs font-semibold text-gold-ink">{tx('Game')}</span>}</p>
               {(w.muscle || w.dose) && <p className="text-sm">{[w.muscle, w.dose].filter(Boolean).join(' · ')}</p>}
               {w.cue && <p className="text-sm text-muted">{w.cue}</p>}
+              {w.aim && <p className="mt-0.5 text-xs font-semibold text-turf">{tx('From the screening: {a}', { a: tx(AIM_LABEL[w.aim]) })}</p>}
             </div>
             {w.phase && !w.game && <span className="shrink-0 self-start rounded-sm border border-line px-1.5 py-0.5 text-xs text-muted">{w.phase}</span>}
           </li>
@@ -355,10 +359,37 @@ function Seg<T extends string>({ label, value, set, options }: { label: string; 
   );
 }
 function Select<T extends string>({ label, value, set, options }: { label: string; value: T; set: (v: T) => void; options: [T, string][] }) {
+  const tx = useT();
   return (
-    <label className="block"><span className="mb-1 block text-xs text-muted">{label}</span>
-      <select value={value} onChange={(e) => set(e.target.value as T)} className="field">{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+    <label className="block"><span className="mb-1 block text-xs text-muted">{tx(label)}</span>
+      <select value={value} onChange={(e) => set(e.target.value as T)} className="field">{options.map(([v, l]) => <option key={v} value={v}>{tx(l)}</option>)}</select>
     </label>
+  );
+}
+
+/** One or more goals for a block: the first is the main goal (form and dose), the others share the exercises. */
+function GoalPicker({ b, set }: { b: BlockOptions; set: (p: Partial<BlockOptions>) => void }) {
+  const tx = useT();
+  const all = goalsOf(b);
+  const toggle = (g: Goal) => {
+    if (all.includes(g)) { if (all.length === 1) return; const rest = all.filter((x) => x !== g); set({ goal: rest[0], goals: rest.slice(1) }); }
+    else if (all.length < 3) set({ goals: [...all.slice(1), g] });
+  };
+  return (
+    <fieldset>
+      <legend className="mb-1 text-xs text-muted">{tx('Goal')}{' '}<span>{tx('(up to 3; the first sets the form and dose)')}</span></legend>
+      <div className="flex flex-wrap gap-1.5">
+        {(Object.entries(GOAL_LABEL) as [Goal, string][]).map(([g, l]) => {
+          const at = all.indexOf(g);
+          return (
+            <button key={g} type="button" aria-pressed={at >= 0} onClick={() => toggle(g)} disabled={at < 0 && all.length >= 3}
+              className="min-h-8 rounded-full border border-line bg-surface px-2.5 text-xs font-semibold disabled:opacity-40 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ground">
+              {at === 0 && all.length > 1 ? '1 · ' : ''}{tx(l)}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 

@@ -201,3 +201,17 @@ test('HIIT: fixed work and rest per level, exercises one after another, the time
   const beg = generate({ ...o, level: 'beginner' }, data, 3).blocks[0];
   assert.deepEqual([beg.work, beg.rest], [30, 30]);
 });
+
+test('a block with several goals takes turns between them; form and dose follow the main goal', () => {
+  const o: Options = { ...base, blocks: [{ form: 'circuit', goal: 'kracht', goals: ['cardio', 'balans'], focus: 'full', rounds: 2, count: 6 }] };
+  for (let seed = 1; seed <= 6; seed++) {
+    const b = generate(o, data, seed).blocks[0];
+    assert.deepEqual(b.goals, ['cardio', 'balans']);
+    assert.deepEqual(b.items.map((i) => i.goal), ['kracht', 'cardio', 'balans', 'kracht', 'cardio', 'balans']);
+    assert.ok(b.items.every((i) => /s/.test(i.dose)), 'timed dose of the circuit');
+  }
+  // one goal: nothing changes
+  const one = generate({ ...o, blocks: [{ ...o.blocks[0], goals: [] }] }, data, 1).blocks[0];
+  assert.equal(one.goals, undefined);
+  assert.ok(one.items.every((i) => i.goal === undefined));
+});

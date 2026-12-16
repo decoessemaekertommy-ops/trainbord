@@ -25,6 +25,7 @@
     "./assessment": "./src/assessment.ts",
     "./measurements": "./src/measurements.ts",
     "./body-health": "./src/body-health.ts",
+    "./corrective": "./src/corrective.ts",
     "./stretching": "./src/stretching.ts",
     "./fuel": "./src/fuel.ts",
     "./adapt": "./src/adapt.ts",

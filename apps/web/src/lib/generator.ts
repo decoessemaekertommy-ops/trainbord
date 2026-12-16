@@ -58,7 +58,7 @@ export function lastOptions(mode: Mode): Partial<Options> | null {
   try { return JSON.parse(localStorage.getItem(KEY(mode)) ?? 'null'); } catch { return null; }
 }
 export function rememberOptions(o: Options) {
-  try { localStorage.setItem(KEY(o.mode), JSON.stringify({ ...o, recent: undefined })); } catch { /* private mode */ }
+  try { localStorage.setItem(KEY(o.mode), JSON.stringify({ ...o, recent: undefined, aims: undefined })); } catch { /* private mode */ }
 }
 export function recent(): string[] {
   try { return JSON.parse(localStorage.getItem('trainbord.gen.recent') ?? '[]'); } catch { return []; }
