@@ -2,7 +2,7 @@
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { useCompanies } from '@/lib/company';
 import { DateField } from '@/components/date-field';
-import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, generate, goalsOf, lessonSplit, swap, warmShare } from '@trainbord/core/generator';
+import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, focusesOf, generate, goalsOf, lessonSplit, swap, warmShare } from '@trainbord/core/generator';
 import { MATERIAL_GROUPS, MATERIALS, defaultCount, storedCount } from '@trainbord/core/materials';
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState } from 'react';
@@ -137,8 +137,8 @@ export function Builder({ mode }: { mode: Mode }) {
                 <Select label="Form" value={b.form} set={(v: Form) => setBlock(i, { form: v, count: v === 'circuit' ? 0 : v === 'tabata' ? 2 : b.count || 4, rounds: v === 'amrap' || v === 'piramide' ? 10 : Math.min(b.rounds, 6) })}
                   options={MODE_FORMS[mode].map((f) => [f, FORMS[f].n])} />
                 <GoalPicker b={b} set={(p) => setBlock(i, p)} />
+                <FocusPicker b={b} set={(p) => setBlock(i, p)} />
                 <div className="grid grid-cols-2 gap-2">
-                  <Select label="Focus" value={b.focus} set={(v: Focus) => setBlock(i, { focus: v })} options={Object.entries(FOCUS_LABEL) as [Focus, string][]} />
                   <label><span className="mb-1 block text-xs text-muted">{b.form === 'klassikaal' && b.goal === 'kracht' ? tx('Sets') : tx(FORMS[b.form].rounds)}</span>
                     <input type="number" min={1} max={b.form === 'amrap' || b.form === 'piramide' ? 40 : 10} value={b.rounds} onChange={(e) => setBlock(i, { rounds: Math.max(1, Number(e.target.value) || 1) })} className="field" /></label>
                   <label><span className="mb-1 block text-xs text-muted">{tx(FORMS[b.form].count)}</span>
@@ -225,7 +225,7 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
         <section key={bi} aria-labelledby={`b${bi}`} className="mt-8">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <h3 id={`b${bi}`} className="text-[24px]">{b.title ?? `Block ${bi + 1} · ${FORMS[b.form].n}`}</h3>
-            <span className="text-sm text-muted">{b.title ? '' : `${goalsOf(b).map((g) => tx(GOAL_LABEL[g])).join(' + ')} · ${tx(FOCUS_LABEL[b.focus])} · `}{minutes(b.seconds)}</span>
+            <span className="text-sm text-muted">{b.title ? '' : `${goalsOf(b).map((g) => tx(GOAL_LABEL[g])).join(' + ')} · ${focusesOf(b).map((f) => tx(FOCUS_LABEL[f])).join(' + ')} · `}{minutes(b.seconds)}</span>
           </div>
           <p className="mt-1 text-sm text-muted">{b.how}</p>
           {ri && rounds && (
@@ -364,6 +364,30 @@ function Select<T extends string>({ label, value, set, options }: { label: strin
     <label className="block"><span className="mb-1 block text-xs text-muted">{tx(label)}</span>
       <select value={value} onChange={(e) => set(e.target.value as T)} className="field">{options.map(([v, l]) => <option key={v} value={v}>{tx(l)}</option>)}</select>
     </label>
+  );
+}
+
+/** One or more body areas for a block: the exercises take turns between them. */
+function FocusPicker({ b, set }: { b: BlockOptions; set: (p: Partial<BlockOptions>) => void }) {
+  const tx = useT();
+  const all = focusesOf(b);
+  const toggle = (f: Focus) => {
+    if (all.includes(f)) { if (all.length === 1) return; const rest = all.filter((x) => x !== f); set({ focus: rest[0], focuses: rest.slice(1) }); }
+    else if (all.length < 3) set({ focuses: [...all.slice(1), f] });
+  };
+  return (
+    <fieldset>
+      <legend className="mb-1 text-xs text-muted">{tx('Focus')}{' '}<span>{tx('(up to 3; the exercises take turns)')}</span></legend>
+      <div className="flex flex-wrap gap-1.5">
+        {(Object.entries(FOCUS_LABEL) as [Focus, string][]).map(([f, l]) => {
+          const on = all.includes(f);
+          return (
+            <button key={f} type="button" aria-pressed={on} onClick={() => toggle(f)} disabled={!on && all.length >= 3}
+              className="min-h-8 rounded-full border border-line bg-surface px-2.5 text-xs font-semibold disabled:opacity-40 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ground">{tx(l)}</button>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 

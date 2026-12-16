@@ -215,3 +215,18 @@ test('a block with several goals takes turns between them; form and dose follow 
   assert.equal(one.goals, undefined);
   assert.ok(one.items.every((i) => i.goal === undefined));
 });
+
+test('a block with several focus areas takes turns between them, each exercise from its own area', () => {
+  const o: Options = { ...base, blocks: [{ form: 'klassikaal', goal: 'uithouding', focus: 'upper', focuses: ['lower', 'core'], rounds: 3, count: 6 }] };
+  for (let seed = 1; seed <= 6; seed++) {
+    const b = generate(o, data, seed).blocks[0];
+    assert.deepEqual(b.focuses, ['lower', 'core']);
+    assert.deepEqual(b.items.map((i) => i.focus), ['upper', 'lower', 'core', 'upper', 'lower', 'core']);
+    assert.equal(new Set(b.items.map((i) => i.name)).size, 6, 'no exercise twice');
+    const s = swap(generate(o, data, seed), o, data, 0, 1, seed + 99);
+    assert.equal(s.blocks[0].items[1].focus, 'lower', 'a swap stays in the same area');
+  }
+  const one = generate({ ...o, blocks: [{ ...o.blocks[0], focuses: [] }] }, data, 1).blocks[0];
+  assert.equal(one.focuses, undefined);
+  assert.ok(one.items.every((i) => i.focus === undefined));
+});

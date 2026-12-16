@@ -33,9 +33,11 @@ export type Goal = 'kracht' | 'uithouding' | 'cardio' | 'power' | 'snelheid' | '
 export type Focus = 'full' | 'upper' | 'lower' | 'core' | 'push' | 'pull' | 'legs' | 'armen' | 'rug' | 'post';
 export type Form = 'klassikaal' | 'circuit' | 'tabata' | 'hiit' | 'emom' | 'amrap' | 'partner' | 'piramide' | 'fortime' | 'segments';   // segments: timed parts in a fixed order (spinning)   // fortime: Hyrox, distances and reps against the clock
 // goals: more goals for the same block; the exercises take turns between them, the block's form and dose follow `goal`
-export type BlockOptions = { form: Form; goal: Goal; goals?: Goal[]; focus: Focus; rounds: number; count: number };
+export type BlockOptions = { form: Form; goal: Goal; goals?: Goal[]; focus: Focus; focuses?: Focus[]; rounds: number; count: number };
 /** All goals of a block, the main one first, without doubles. */
 export const goalsOf = (b: Pick<BlockOptions, 'goal' | 'goals'>): Goal[] => [...new Set([b.goal, ...(b.goals ?? [])])];
+/** All focus areas of a block: the main one first, then the extra ones. */
+export const focusesOf = (b: Pick<BlockOptions, 'focus' | 'focuses'>): Focus[] => [...new Set([b.focus, ...(b.focuses ?? [])])];
 export type Options = {
   mode: Mode; people: number; warmup: number; core: number; cooldown: number;   // minutes
   aim?: string;   // e.g. "hyrox": extra stretches for the muscles that kind of training loads (stretching.ts)
@@ -122,6 +124,7 @@ export type Item = {
   dose: string; reps: number | null; perSide: boolean; cal: boolean;
   slot: string; use: string[];   // which slot it fills (for swapping) and the material it uses
   goal?: Goal;   // in a block with several goals: the goal this exercise was picked for
+  focus?: Focus; // in a block with several focus areas: the area this exercise was picked for
   est?: number; restAfter?: number;   // fortime: estimated seconds, and a timed rest after it
   round?: number;   // which round it belongs to, when rounds differ (Hyrox)
   meters?: number;   // a run: its distance (Hyrox)
@@ -129,7 +132,7 @@ export type Item = {
   tried?: string[];   // what this place had before, so swapping keeps offering new ones
 };
 export type Block = {
-  form: Form; goal: Goal; goals?: Goal[]; focus: Focus; rounds: number; count: number;
+  form: Form; goal: Goal; goals?: Goal[]; focus: Focus; focuses?: Focus[]; rounds: number; count: number;
   work: number; rest: number;   // seconds per interval (timed forms) or rest between sets (strength)
   items: Item[]; seconds: number; how: string; loose: boolean;   // loose: not everything matched, a nearby exercise was used
   hyrox?: { type: string; meters?: number; share?: number; pattern?: string; rest?: number };   // what a Hyrox block needs to add or remove rounds
@@ -367,7 +370,7 @@ export function warmup(T: number, o: Options, data: GenData, rand: () => number,
   if (T <= 0) return [];
   const sp = SPACES[o.space], inj = o.injuries;
   const Z: Record<string, number> = { u: 0, l: 0, c: 0 };
-  for (const b of o.blocks) for (const z of ZONES[b.focus]) Z[z]++;
+  for (const b of o.blocks) for (const f of focusesOf(b)) for (const z of ZONES[f]) Z[z]++;
   const zmax = Math.max(1, Z.u, Z.l, Z.c);
   const ok = (w: GenWarm) => !(w.duo && o.people < 2) && !(w.f === 'r' && sp.lv < 2) && !(w.f === 'm' && sp.lv < 1)
     && (!w.m || (o.mats[w.m] ?? 0) >= (w.duo ? Math.ceil(o.people / 2) : o.people)) && !hits(w.x, inj);
@@ -428,7 +431,7 @@ export function cooldown(T: number, o: Options, data: GenData, rand: () => numbe
   const steps: Step[] = [{ name: sp.lv >= 2 ? 'Uitlopen en wandelen' : 'Rustig wandelen ter plaatse', cue: sp.lv >= 2 ? 'Hartslag rustig laten zakken' : 'Diep in- en uitademen', seconds: Math.min(rest, T >= 300 ? 120 : 60), phase: 'Cool down', muscle: 'Heart and breathing' }];
   rest -= steps[0].seconds;
   // stretches for the muscles that worked, from the hand-picked list first
-  const worked = new Set([...o.blocks.flatMap((b) => FOCUS[b.focus].muscles ?? ['quads', 'hamstrings', 'glutes', 'chest', 'back', 'shoulders']), ...(AIM_STRETCH[o.aim ?? ''] ?? [])]);
+  const worked = new Set([...o.blocks.flatMap((b) => focusesOf(b)).flatMap((f) => FOCUS[f].muscles ?? ['quads', 'hamstrings', 'glutes', 'chest', 'back', 'shoulders']), ...(AIM_STRETCH[o.aim ?? ''] ?? [])]);
   const extra = data.stretch.filter((s) => s.m.every((a) => (o.mats[a] ?? 0) >= o.people) && !hits(s.x, o.injuries))
     .map((s) => ({ s, k: rand() + (worked.has(main(s)) ? 1 : 0) })).sort((a, b) => b.k - a.k).map((x) => x.s);
   const cnt = Math.max(0, Math.floor(rest / 45)), own = Math.min(data.cooldown.length, Math.ceil(cnt * 0.6));
@@ -471,20 +474,23 @@ export function generate(o: Options, data: GenData, seed: number): Session {
     const ctx: Ctx = { o, b, rand, used, roots, recent, left };
     const repsForm = b.form === 'emom' || b.form === 'amrap' || b.form === 'piramide' || (b.form === 'klassikaal' && b.goal === 'kracht');
     const total = b.count;
-    const rot = GOAL_SLOTS[b.goal] && b.focus === 'full' ? GOAL_SLOTS[b.goal]! : FOCUS[b.focus].slots;
+    const fs = focusesOf(b);
+    const rotOf = (f: Focus) => (GOAL_SLOTS[b.goal] && f === 'full' ? GOAL_SLOTS[b.goal]! : FOCUS[f].slots);
     const gs = goalsOf(b);
     const pool = gs.includes('mobiliteit') ? data.ex.concat(data.stretch) : data.ex;
     const items: Item[] = [];
     let loose = false;
     for (let k = 0; k < total; k++) {
-      const slot = rot[(k + bi) % rot.length];
+      // several focus areas take turns: upper, lower, core, upper, ... each in its own pattern order
+      const f = fs[k % fs.length], rot = rotOf(f);
+      const slot = rot[(Math.floor(k / fs.length) + bi) % rot.length];
       const g = gs[k % gs.length];
-      const got = pick(g === b.goal ? ctx : { ...ctx, b: { ...b, goal: g } }, slot, g === 'mobiliteit' ? pool : data.ex, repsForm);
+      const got = pick(g === b.goal && f === b.focus ? ctx : { ...ctx, b: { ...b, goal: g, focus: f } }, slot, g === 'mobiliteit' ? pool : data.ex, repsForm);
       if (!got) break;
       loose ||= got.loose;
       used.add(got.e.n); roots.set(root(got.e.n), (roots.get(root(got.e.n)) ?? 0) + 1);
       if (b.form === 'circuit') for (const a of got.use) left[a] -= perStation(a, true, need('circuit', o.people, total));
-      items.push({ ...item(got.e, got.use, slot, b, o, times[bi].work), ...(gs.length > 1 ? { goal: g } : {}) });
+      items.push({ ...item(got.e, got.use, slot, b, o, times[bi].work), ...(gs.length > 1 ? { goal: g } : {}), ...(fs.length > 1 ? { focus: f } : {}) });
     }
     // strength: compound lifts first, then the rest in pattern order
     if (b.form === 'klassikaal' && b.goal === 'kracht') {
@@ -492,7 +498,7 @@ export function generate(o: Options, data: GenData, seed: number): Session {
       items.sort((x, y) => mc(x) - mc(y));
     }
     if (items.length < total) warnings.push(`Blok ${bi + 1}: maar ${items.length} van de ${total} oefeningen passen bij je materiaal, ruimte en blessures.`);
-    const block: Block = { form: b.form, goal: b.goal, ...(gs.length > 1 ? { goals: gs.slice(1) } : {}), focus: b.focus, rounds: b.rounds, count: items.length, work: times[bi].work, rest: times[bi].rest, items, seconds: 0, how: '', loose };
+    const block: Block = { form: b.form, goal: b.goal, ...(gs.length > 1 ? { goals: gs.slice(1) } : {}), focus: b.focus, ...(fs.length > 1 ? { focuses: fs.slice(1) } : {}), rounds: b.rounds, count: items.length, work: times[bi].work, rest: times[bi].rest, items, seconds: 0, how: '', loose };
     block.seconds = blockSeconds(block, o.level);
     block.how = how(block, o);
     return block;
@@ -540,7 +546,7 @@ const FIN: Record<FinFocus, { goal: Goal; focus: Focus; slots: string[]; forms: 
 };
 const FIN_GAP = 60;
 /** Was the main work heavy on the legs? (No blocks: Hyrox, always.) */
-export const legsHeavy = (o: Pick<Options, 'blocks'>) => !o.blocks.length || o.blocks.some((b) => ['lower', 'legs', 'post'].includes(b.focus) || (b.focus === 'full' && b.goal === 'kracht'));
+export const legsHeavy = (o: Pick<Options, 'blocks'>) => !o.blocks.length || o.blocks.some((b) => focusesOf(b).some((f) => ['lower', 'legs', 'post'].includes(f) || (f === 'full' && b.goal === 'kracht')));
 
 /** The closer: a short block for one thing, with exercises not yet in the session.
  *  legs: the session was already heavy on the legs, so a conditioning finisher leaves out the jumps. */
@@ -643,7 +649,7 @@ export function swap(s: Session, o: Options, data: GenData, bi: number, ii: numb
   const left = { ...o.mats };
   if (b.form === 'circuit') for (const it of b.items) if (it !== old) for (const a of it.use) left[a] -= perStation(a, true, need('circuit', o.people, b.items.length));
   const opts: BlockOptions = { form: b.form, goal: b.goal, focus: b.focus, rounds: b.rounds, count: b.items.length };
-  const pickOpts: BlockOptions = old.goal ? { ...opts, goal: old.goal } : opts;
+  const pickOpts: BlockOptions = { ...opts, ...(old.goal ? { goal: old.goal } : {}), ...(old.focus ? { focus: old.focus } : {}) };
   const oo = b.finisher === 'conditie' && legsHeavy(o) && !o.injuries.includes('j') ? { ...o, injuries: o.injuries + 'j' } : o;
   const tried = [...(old.tried ?? []), old.name].slice(-6);
   const ctx: Ctx = { o: oo, b: pickOpts, rand: rng(seed), used: new Set([...used, ...tried]), roots, recent: new Set([...(o.recent ?? []), ...tried]), left };
@@ -659,7 +665,7 @@ export function swap(s: Session, o: Options, data: GenData, bi: number, ii: numb
   got ??= pick(ctx, old.slot, pool, repsForm);
   if (!got) return s;
   const items = b.items.slice();
-  items[ii] = { ...(b.finisher ? finItem(item(got.e, got.use, old.slot, opts, o, b.work), opts, o, Math.round(b.seconds / 60), b.items.length) : item(got.e, got.use, old.slot, opts, o, b.work)), tried, ...(old.goal ? { goal: old.goal } : {}) };
+  items[ii] = { ...(b.finisher ? finItem(item(got.e, got.use, old.slot, opts, o, b.work), opts, o, Math.round(b.seconds / 60), b.items.length) : item(got.e, got.use, old.slot, opts, o, b.work)), tried, ...(old.goal ? { goal: old.goal } : {}), ...(old.focus ? { focus: old.focus } : {}) };
   const blocks = s.blocks.slice();
   blocks[bi] = { ...b, items };
   return { ...s, blocks, materials: materials(o, blocks) };
