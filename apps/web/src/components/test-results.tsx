@@ -9,8 +9,10 @@ import { Line } from '@/components/charts';
 import { isoDay } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
 import { SubmitButton } from '@/components/submit-button';
+import { FirstVsLatest, TestPhotos } from '@/components/test-photos';
 
-type R = { id: string; test: string; value: number; measured_on: string };
+type R = { id: string; test: string; value: number; measured_on: string; photos: string[] };
+const COLS = 'id, test, value, measured_on, photos';
 /** The result without its unit, for an input field or a chart axis. */
 const bare = (t: TestDef, v: number) => formatResult(t, v).replace(/ (s|cm|m|reps|kg|bpm|errors)$/, '');
 
@@ -49,7 +51,7 @@ export function TestResultField({ t, workoutId, athleteId, day }: { t: TestDef; 
   const [state, setState] = useState('');
   useEffect(() => {
     let live = true;
-    supabase.from('test_results').select('id, test, value, measured_on').eq('workout_id', workoutId).eq('test', t.k).maybeSingle()
+    supabase.from('test_results').select(COLS).eq('workout_id', workoutId).eq('test', t.k).maybeSingle()
       .then(({ data }) => { if (!live) return; const r = (data as R | null) ?? null; setRow(r); if (r) setText(bare(t, Number(r.value))); });
     return () => { live = false; };
   }, [workoutId, t]);
@@ -58,8 +60,8 @@ export function TestResultField({ t, workoutId, athleteId, day }: { t: TestDef; 
     if (v == null) return setState(tr('Not a valid result. {h}.', { h: tx(t.hint) }));
     setState('Saving…');
     const q = row
-      ? supabase.from('test_results').update({ value: v }).eq('id', row.id).select('id, test, value, measured_on').single()
-      : supabase.from('test_results').insert({ athlete_id: athleteId, test: t.k, value: v, workout_id: workoutId, measured_on: day }).select('id, test, value, measured_on').single();
+      ? supabase.from('test_results').update({ value: v }).eq('id', row.id).select(COLS).single()
+      : supabase.from('test_results').insert({ athlete_id: athleteId, test: t.k, value: v, workout_id: workoutId, measured_on: day }).select(COLS).single();
     const { data, error } = await q;
     if (error || !data) return setState(tx('Not saved. Try again.'));
     setRow(data as R); setState(tx('Saved. See it on the progress page.'));
@@ -75,6 +77,12 @@ export function TestResultField({ t, workoutId, athleteId, day }: { t: TestDef; 
       <SubmitButton className="btn btn-quiet min-h-10">{row ? tx('Update') : tx('Save')}</SubmitButton>
       <span className="w-full text-sm text-muted" aria-live="polite">{state}</span>
       <div className="w-full"><HowToTest t={t} /></div>
+      {row && (
+        <div className="w-full">
+          <p className="text-sm font-semibold">{tx('Photos')}{' '}<span className="font-normal text-muted">{tx('(optional: how far, how you stand)')}</span></p>
+          <TestPhotos athleteId={athleteId} resultId={row.id} photos={row.photos ?? []} onChange={(photos) => setRow({ ...row, photos })} />
+        </div>
+      )}
     </form>
   );
 }
@@ -89,7 +97,7 @@ export function TestsCard({ athleteId }: { athleteId: string }) {
   const [who, setWho] = useState<Who>({});
   useEffect(() => {
     let live = true;
-    supabase.from('test_results').select('id, test, value, measured_on').eq('athlete_id', athleteId).order('measured_on').limit(1000)
+    supabase.from('test_results').select(COLS).eq('athlete_id', athleteId).order('measured_on').limit(1000)
       .then(({ data }) => { if (live) setRows(((data ?? []) as R[]).map((r) => ({ ...r, value: Number(r.value) }))); });
     // sex, age and the latest weight, for the results that are read per kg or per age group
     Promise.all([
@@ -130,7 +138,7 @@ export function TestsCard({ athleteId }: { athleteId: string }) {
             <p className="mt-4 text-lg">
               {formatResult(t, c.first)} → <span className="font-semibold">{formatResult(t, c.last)}</span>{' '}
               <span className={c.same ? 'text-muted' : c.better ? 'text-turf' : 'text-danger'}>
-                {c.same ? tx('(the same)') : `(${c.pct > 0 ? '+' : ''}${String(c.pct).replace('.', ',')} %, ${c.better ? 'better' : tx('not better yet')})`}
+                {c.same ? tx('(the same)') : `(${c.pct > 0 ? '+' : ''}${String(c.pct).replace('.', ',')} %, ${c.better ? tx('better') : tx('not better yet')})`}
               </span>
             </p>
           )}
@@ -138,6 +146,26 @@ export function TestsCard({ athleteId }: { athleteId: string }) {
             <Line title={tx(t.label)} unit={t.unit === 'time' ? 'min:s' : t.unit} color="var(--ember)" lowerIsBetter={t.lower}
               format={(y) => bare(t, y)} points={mine.map((r) => ({ x: short(r.measured_on), long: long(r.measured_on), y: r.value }))} />
           ) : <p className="mt-2 text-sm text-muted">{tx('One result so far:')}{' '}{formatResult(t, mine[0].value)} {tx('on')}{' '}{long(mine[0].measured_on)}{tx('. Test again to see your progress.')}</p>}
+          {(() => {
+            const shot = mine.filter((r) => r.photos?.length);
+            const f = shot[0], l = shot[shot.length - 1];
+            return f && l && f.id !== l.id ? (
+              <FirstVsLatest first={f.photos[0]} last={l.photos[l.photos.length - 1]}
+                firstLabel={`${long(f.measured_on)} · ${formatResult(t, f.value)}`} lastLabel={`${long(l.measured_on)} · ${formatResult(t, l.value)}`} />
+            ) : null;
+          })()}
+          <details className="mt-4">
+            <summary className="cursor-pointer text-sm font-semibold">{tx('All results and photos ({n})', { n: mine.length })}</summary>
+            <ul className="mt-2 divide-y divide-line">
+              {[...mine].reverse().map((r) => (
+                <li key={r.id} className="py-3">
+                  <p className="text-sm"><span className="font-semibold">{formatResult(t, r.value)}</span>{' '}<span className="text-muted">{long(r.measured_on)}</span></p>
+                  <TestPhotos athleteId={athleteId} resultId={r.id} photos={r.photos ?? []}
+                    onChange={(photos) => setRows((all) => (all ?? []).map((x) => (x.id === r.id ? { ...x, photos } : x)))} />
+                </li>
+              ))}
+            </ul>
+          </details>
         </>
       )}
       {notes.length > 0 && (
@@ -159,16 +187,25 @@ function AddResult({ athleteId, onDone }: { athleteId: string; onDone: (test: st
   const [text, setText] = useState('');
   const [day, setDay] = useState(isoDay(new Date()));
   const [state, setState] = useState('');
+  const [saved, setSaved] = useState<{ id: string; photos: string[] } | null>(null);
   const t = testByKey(k)!;
   async function save() {
     const v = parseResult(t, text);
     if (v == null) return setState(tr('Not a valid result. {h}.', { h: tx(t.hint) }));
     if (day > isoDay(new Date())) return setState(tx('The date cannot be in the future.'));
     setState('Saving…');
-    const { error } = await supabase.from('test_results').insert({ athlete_id: athleteId, test: k, value: v, measured_on: day });
-    if (error) return setState(tx('Not saved. Try again.'));
-    onDone(k);
+    const { data, error } = await supabase.from('test_results').insert({ athlete_id: athleteId, test: k, value: v, measured_on: day }).select('id').single();
+    if (error || !data) return setState(tx('Not saved. Try again.'));
+    setSaved({ id: data.id, photos: [] }); setState('');
   }
+  if (saved) return (
+    <div className="rounded-md border border-line p-4">
+      <p className="font-semibold">{tx('Saved: {r}.', { r: formatResult(t, parseResult(t, text) ?? 0) })}</p>
+      <p className="text-sm text-muted">{tx('Add a photo to see later how far the client reached (optional).')}</p>
+      <TestPhotos athleteId={athleteId} resultId={saved.id} photos={saved.photos} onChange={(photos) => setSaved({ ...saved, photos })} />
+      <button type="button" onClick={() => onDone(k)} className="btn btn-primary mt-3">{tx('Done')}</button>
+    </div>
+  );
   return (
     <form action={save} className="grid gap-3 sm:grid-cols-[1.3fr_1fr_1fr] sm:items-end">
       <label className="block"><span className="mb-1 block text-sm font-semibold">{tx('Test')}</span>

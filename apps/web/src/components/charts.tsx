@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { t as tr } from '@/lib/i18n';
 
 // Small SVG charts drawn at the real width of their box. Marks carry the colour, text stays in text
 // tokens; thin bars with a 4px rounded top, 2px lines, a hairline grid, a tooltip on hover or tap,
@@ -174,7 +175,7 @@ function Legend({ series }: { series: Series[] }) {
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
     <details className="mt-2 text-sm">
-      <summary className="cursor-pointer text-muted underline-offset-4 hover:text-ink hover:underline">Show as table</summary>
+      <summary className="cursor-pointer text-muted underline-offset-4 hover:text-ink hover:underline">{tr('Show as table')}</summary>
       <div className="mt-2 max-h-64 overflow-auto rounded-md border border-line">
         <table className="w-full text-left">
           <thead className="sticky top-0 bg-surface text-muted"><tr>{head.map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>

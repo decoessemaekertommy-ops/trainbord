@@ -3073,6 +3073,7 @@ export type Database = {
           id: string
           measured_on: string
           note: string
+          photos: string[]
           test: string
           value: number
           workout_id: string | null
@@ -3086,6 +3087,7 @@ export type Database = {
           id?: string
           measured_on?: string
           note?: string
+          photos?: string[]
           test: string
           value: number
           workout_id?: string | null
@@ -3098,6 +3100,7 @@ export type Database = {
           id?: string
           measured_on?: string
           note?: string
+          photos?: string[]
           test?: string
           value?: number
           workout_id?: string | null
