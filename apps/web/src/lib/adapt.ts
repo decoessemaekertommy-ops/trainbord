@@ -9,19 +9,21 @@ import { supabase } from './supabase';
 export const ADJUSTED = 'Adjusted: ';   // prefix of the note on an adapted session; notes without it are the coach's own
 
 type Item = { position: number; exercise_name: string; sets: number | null; reps_min: number | null; reps_max: number | null; load_kg: number | null; load_pct_1rm: number | null;
-  rpe: number | null; rest_s: number | null; duration_s: number | null; distance_m: number | null; pace_s_per_km: number | null };
+  rpe: number | null; rest_s: number | null; duration_s: number | null; distance_m: number | null; pace_s_per_km: number | null; tempo?: string | null };
 
 /** The program item's target, without empty fields (as program.ts writes it). */
 export const baseTarget = (it: Item): Target =>
   Object.fromEntries(Object.entries({ sets: it.sets, reps_min: it.reps_min, reps_max: it.reps_max, load_kg: it.load_kg, load_pct_1rm: it.load_pct_1rm, rpe: it.rpe, rest_s: it.rest_s,
     duration_s: it.duration_s, distance_m: it.distance_m, pace_s_per_km: it.pace_s_per_km }).filter(([, x]) => x != null).map(([k, x]) => [k, Number(x)])) as Target;
+// the tempo is text (4/2/1) and stays as it is
+const withTempo = (t: Target, it: Item): Target => (it.tempo ? { ...t, tempo: it.tempo } : t);
 
 const conditioningKind = (kind: string) => ['run', 'conditioning', 'hybrid', 'bike', 'swim'].includes(kind);
 
 /** Target and name of one program item on a given day under an adjustment (or as the program has it). */
 export function adapted(it: Item, kind: string, day: string, a: Adjust | null): { target: Target; name: string } {
   const week = a ? weekOf(a, day) : null;
-  const target = a && week ? adjustTarget(baseTarget(it), week, a.conditioning, conditioningKind(kind)) : baseTarget(it);
+  const target = withTempo(a && week ? adjustTarget(baseTarget(it), week, a.conditioning, conditioningKind(kind)) : baseTarget(it), it);
   const swap = a && week ? a.swaps.find((s) => s.from === it.exercise_name) : undefined;
   return { target, name: swap?.to ?? it.exercise_name };
 }

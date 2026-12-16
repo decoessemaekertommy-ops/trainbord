@@ -8,6 +8,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { isoDay, kindBar } from '@/lib/data';
 import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, sessionFor, startProgramWorkout, suggestedDay } from '@/lib/program';
 import { PlanTimeDialog } from '../plan-time';
+import { PhasePlan } from '@/components/phase-plan';
 import { LockIcon, LockedWeek, type LockedWorkout } from '@/components/locked-week';
 import { readCache, writeCache } from '@/lib/cache';
 import { supabase, userId } from '@/lib/supabase';
@@ -19,9 +20,9 @@ import { CheckIcon } from '@/components/icons';
 
 // An athlete's assigned program: every week and workout, what is done, and a Start button for each workout.
 
-type Item = { id: string; exercise_name: string; notes: string | null; sets: number | null; reps_min: number | null; reps_max: number | null; duration_s: number | null; distance_m: number | null; group_label: string | null };
+type Item = { id: string; exercise_name: string; notes: string | null; sets: number | null; reps_min: number | null; reps_max: number | null; duration_s: number | null; distance_m: number | null; group_label: string | null; tempo: string | null };
 type Plan = { title: string; description: string; duration_weeks: number | null };
-type Data = { today: string; me: string; a: Assignment; plan: Plan; workouts: PlanWorkout[]; linked: Linked[]; locked: LockedWorkout[] };
+type Data = { today: string; me: string; a: Assignment; plan: Plan; workouts: PlanWorkout[]; linked: Linked[]; locked: LockedWorkout[]; phases?: { week: number; phase: number }[] };
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function Page() {
@@ -47,7 +48,7 @@ function Program() {
     if (shownItems === w) return setShownItems(null);
     setShownItems(w);
     if (items[w]) return;
-    const { data, error } = await supabase.from('plan_items').select('id, exercise_name, notes, sets, reps_min, reps_max, duration_s, distance_m, group_label').eq('plan_workout_id', w).order('position');
+    const { data, error } = await supabase.from('plan_items').select('id, exercise_name, notes, sets, reps_min, reps_max, duration_s, distance_m, group_label, tempo').eq('plan_workout_id', w).order('position');
     setItems((x) => ({ ...x, [w]: error ? 'error' : (data ?? []) as Item[] }));
   }
 
@@ -56,15 +57,16 @@ function Program() {
     (async () => {
       const { data: a } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, plans(title, description, duration_weeks)').eq('id', id).maybeSingle();
       if (!a?.plans) { if (live) setError(tr('This program was not found or is no longer assigned to you.')); return; }
-      const [w, l, lk, me] = await Promise.all([
+      const [w, l, lk, me, ph] = await Promise.all([
         supabase.from('plan_workouts').select('id, week, day, position, title, kind, est_minutes, notes').eq('plan_id', a.plan_id),
         supabase.from('workouts').select('id, plan_workout_id, status, scheduled_at').eq('assignment_id', a.id),
         supabase.rpc('locked_preview', { p_plan: a.plan_id }),   // weeks without access: titles only
         userId(),
+        supabase.rpc('plan_phases', { p_plan: a.plan_id }),
       ]);
       if (!live) return;
       const { plans, ...rest } = a;
-      const fresh: Data = { today: isoDay(new Date()), me, locked: (lk.data ?? []) as LockedWorkout[], a: rest as Assignment, plan: plans as Plan, workouts: ((w.data ?? []) as PlanWorkout[]).sort(byProgramOrder), linked: (l.data ?? []) as Linked[] };
+      const fresh: Data = { today: isoDay(new Date()), me, locked: (lk.data ?? []) as LockedWorkout[], a: rest as Assignment, plan: plans as Plan, workouts: ((w.data ?? []) as PlanWorkout[]).sort(byProgramOrder), linked: (l.data ?? []) as Linked[], phases: ph.data ?? [] };
       writeCache(`program:${id}`, fresh);
       setD(fresh);
     })();
@@ -143,6 +145,8 @@ function Program() {
 
       {d.plan.description && <p className="mt-6 max-w-[70ch] whitespace-pre-wrap text-muted">{d.plan.description}</p>}
 
+      <PhasePlan weeks={d.phases ?? []} week={shown} onWeek={setOpen} />
+
       <h2 className="mt-10 text-[28px]">{tx('Weeks')}</h2>
       <p className="mt-1 text-sm text-muted">{tx('Your program is in your')}{' '}<Link href="/app/calendar" className="underline underline-offset-4">{tx('calendar')}</Link>{tx(': choose a day and time for each workout with Plan, or start it right away. Doing them in order works best.')}</p>
       <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label={tx('Week')}>
@@ -201,7 +205,7 @@ function Program() {
 function amount(i: Item) {
   const reps = i.reps_min && i.reps_max && i.reps_max !== i.reps_min ? `${i.reps_min}–${i.reps_max}` : i.reps_min ?? i.reps_max;
   const what = reps ? `${reps} reps` : i.duration_s ? `${i.duration_s >= 60 && i.duration_s % 60 === 0 ? `${i.duration_s / 60} min` : `${i.duration_s} s`}` : i.distance_m ? `${i.distance_m} m` : '';
-  return [i.sets && i.sets > 1 ? `${i.sets} ×` : '', what].filter(Boolean).join(' ');
+  return [i.sets && i.sets > 1 ? `${i.sets} ×` : '', what, i.tempo ? `· tempo ${i.tempo}` : ''].filter(Boolean).join(' ');
 }
 
 /** The exercises of one workout; tap a name for how it is done and which muscles it trains. */

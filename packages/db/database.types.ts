@@ -2245,6 +2245,7 @@ export type Database = {
           load_kg: number | null
           load_pct_1rm: number | null
           notes: string
+          tempo: string | null
           pace_s_per_km: number | null
           plan_workout_id: string
           position: number
@@ -2265,6 +2266,7 @@ export type Database = {
           load_kg?: number | null
           load_pct_1rm?: number | null
           notes?: string
+          tempo?: string | null
           pace_s_per_km?: number | null
           plan_workout_id: string
           position?: number
@@ -2284,6 +2286,7 @@ export type Database = {
           load_kg?: number | null
           load_pct_1rm?: number | null
           notes?: string
+          tempo?: string | null
           pace_s_per_km?: number | null
           plan_workout_id?: string
           position?: number
@@ -2320,6 +2323,7 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["workout_kind"]
           notes: string
+          phase: number | null
           owner_id: string
           plan_id: string | null
           position: number
@@ -2337,6 +2341,7 @@ export type Database = {
           id?: string
           kind?: Database["public"]["Enums"]["workout_kind"]
           notes?: string
+          phase?: number | null
           owner_id?: string
           plan_id?: string | null
           position?: number
@@ -2353,6 +2358,7 @@ export type Database = {
           id?: string
           kind?: Database["public"]["Enums"]["workout_kind"]
           notes?: string
+          phase?: number | null
           owner_id?: string
           plan_id?: string | null
           position?: number
@@ -3845,6 +3851,13 @@ export type Database = {
       lighten_next: {
         Args: { p_athlete: string; p_note?: string }
         Returns: string
+      }
+      plan_phases: {
+        Args: { p_plan: string }
+        Returns: {
+          phase: number
+          week: number
+        }[]
       }
       locked_preview: {
         Args: { p_plan: string }

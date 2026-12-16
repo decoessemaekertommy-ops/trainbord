@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from '@/components/modal';
 
-export type Term = 'rpe' | 'pr' | 'e1rm' | 'zones';
+export type Term = 'rpe' | 'pr' | 'e1rm' | 'zones' | 'tempo';
 
 /** Running and cardio text that talks about zones or paces: these get the zones explanation. */
 export const ZONE_WORDS = /\bzone ?[1-5]\b|\bz[1-5]\b|praattempo|drempel|marathontempo|km-tempo|wedstrijdtempo|halve marathon-tempo|hartslag/i;
@@ -28,7 +28,7 @@ const RPE_ROWS: [string, string, string][] = [
   ['1–5', 'Easy to moderate', 'You could keep going for a long time.'],
 ];
 
-const TITLE: Record<Term, string> = { rpe: 'What is RPE?', pr: 'What is a PR?', e1rm: 'What is the estimated 1RM?', zones: 'Running zones and paces' };
+const TITLE: Record<Term, string> = { rpe: 'What is RPE?', pr: 'What is a PR?', e1rm: 'What is the estimated 1RM?', zones: 'Running zones and paces', tempo: 'What does a tempo like 4/2/1 mean?' };
 
 function Body({ term }: { term: Term }) {
   const tx = useT();
@@ -46,6 +46,18 @@ function Body({ term }: { term: Term }) {
       <p className="mt-4"><b>{tx('Rustig')}</b> {tx('means zone 1 to 2.')}{' '}<b>{tx('Vlot')}</b> {tx('means zone 3 to 4: faster, but you stay in control. A')}{' '}<b>{tx('race pace')}</b> (5 km-, 10 km-, marathontempo) is the speed you could hold in that race today, not the one you hope for.</p>
       <p className="mt-3"><b>{tx('Max heart rate:')}</b> {tx('the formula 220 minus your age is only a rough guess and can be 10 beats off. A better value is the highest heart rate your watch saw at the end of a hard race or test. When in doubt, go by the talk test.')}</p>
       <p className="mt-3">{tx('Easy days really should feel easy. Running them too fast is the most common mistake: it makes the hard sessions worse and slows down your progress.')}</p>
+    </>
+  );
+  if (term === 'tempo') return (
+    <>
+      <p>{tx('A tempo gives the seconds per part of one rep, in this order:')}</p>
+      <ol className="mt-3 list-decimal space-y-1 pl-5">
+        <li>{tx('lowering (down, the muscle lengthens)')}</li>
+        <li>{tx('pause at the bottom')}</li>
+        <li>{tx('lifting (up)')}</li>
+      </ol>
+      <p className="mt-3">{tx('4/2/1 on a squat: 4 seconds down, 2 seconds still at the bottom, 1 second up. X means as fast as you can, with control.')}</p>
+      <p className="mt-3">{tx('A slow tempo is for control and stability (phase 1); X/X/X is for strength and power.')}</p>
     </>
   );
   if (term === 'rpe') return (

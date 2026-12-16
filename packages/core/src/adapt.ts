@@ -14,7 +14,7 @@ export type Adjust = {
   swaps: { from: string; to: string; zone: string }[];
   note: string;
 };
-export type Target = { sets?: number; reps_min?: number; reps_max?: number; load_kg?: number; load_pct_1rm?: number; rpe?: number; rest_s?: number; duration_s?: number; distance_m?: number; pace_s_per_km?: number };
+export type Target = { sets?: number; reps_min?: number; reps_max?: number; load_kg?: number; load_pct_1rm?: number; rpe?: number; rest_s?: number; duration_s?: number; distance_m?: number; pace_s_per_km?: number; tempo?: string };
 
 const r05 = (n: number) => Math.round(n * 2) / 2;
 const shift = (day: string, n: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };

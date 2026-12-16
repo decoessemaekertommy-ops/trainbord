@@ -310,7 +310,7 @@ function Row({ n, e, onInfo, children }: { n: number; e: Ex; onInfo: () => void;
             <div key={tx(f.label)}>
               <dt className="sr-only">{tx(f.label)}</dt>
               <dd className={`figure whitespace-nowrap ${i === 0 ? 'text-3xl text-ember' : 'text-2xl'}`}>{f.value}</dd>
-              <dd className="mt-1 text-xs text-muted"><span aria-hidden>{tx(f.label)}</span>{f.label === 'effort' && <Explain term="rpe" />}</dd>
+              <dd className="mt-1 text-xs text-muted"><span aria-hidden>{tx(f.label)}</span>{f.label === 'effort' && <Explain term="rpe" />}{f.label === 'tempo' && <Explain term="tempo" />}</dd>
             </div>
           ))}
         </dl>

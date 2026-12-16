@@ -4,6 +4,7 @@
 export type Target = {
   sets?: number | null; reps_min?: number | null; reps_max?: number | null; load_kg?: number | null; load_pct_1rm?: number | null;
   rpe?: number | null; rest_s?: number | null; duration_s?: number | null; distance_m?: number | null; pace_s_per_km?: number | null;
+  tempo?: string | null;   // eccentric/pause/concentric in seconds, X = explosive (4/2/1)
 };
 export type Figure = { value: string; label: string };
 
@@ -27,6 +28,7 @@ export function prescription(t: Target): Figure[] {
   if (t.load_pct_1rm) out.push({ value: `${num(t.load_pct_1rm)}%`, label: 'of 1RM' });
   if (t.load_kg) out.push({ value: `${num(t.load_kg)} kg`, label: 'load' });
   if (t.rpe) out.push({ value: `RPE ${num(t.rpe)}`, label: 'effort' });
+  if (t.tempo) out.push({ value: t.tempo, label: 'tempo' });
   if (t.pace_s_per_km) out.push({ value: `${clock(t.pace_s_per_km)} /km`, label: 'pace' });
   if (t.rest_s) out.push({ value: clock(t.rest_s), label: 'rest' });
   return out;

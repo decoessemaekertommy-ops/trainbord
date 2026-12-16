@@ -36,3 +36,7 @@ test('exercises are split into warm-up, main part and cool-down by name', () => 
   ]);
   assert.deepEqual(sections([{ exercise_name: 'Plank', position: 0 }]).map((x) => x.key), ['main']);
 });
+
+test('a tempo is shown with the target', () => {
+  assert.deepEqual(txt({ sets: 2, reps_min: 12, reps_max: 20, tempo: '4/2/1', rest_s: 60 }), ['2 × 12–20 sets × reps', '4/2/1 tempo', '1:00 rest']);
+});

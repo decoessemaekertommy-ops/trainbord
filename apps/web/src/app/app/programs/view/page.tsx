@@ -3,6 +3,7 @@ import { t as tr, useT } from '@/lib/i18n';
 import { DateField } from '@/components/date-field';
 import { byProgramOrder } from '@trainbord/core/progress';
 import { prescription } from '@trainbord/core/workout';
+import { PhasePlan } from '@/components/phase-plan';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -18,11 +19,11 @@ import { friendly } from '@/lib/errors';
 // and a Start button. Starting stops another program the athlete started themselves (programs from a coach stay).
 
 type Item = { position: number; exercise_name: string; notes: string; sets: number | null; reps_min: number | null; reps_max: number | null; load_kg: number | null;
-  load_pct_1rm: number | null; rpe: number | null; rest_s: number | null; duration_s: number | null; distance_m: number | null; pace_s_per_km: number | null };
+  load_pct_1rm: number | null; rpe: number | null; rest_s: number | null; duration_s: number | null; distance_m: number | null; pace_s_per_km: number | null; tempo: string | null };
 type Workout = { id: string; week: number; day: number | null; position: number; title: string; kind: Kind; est_minutes: number | null; notes: string; plan_items: Item[] };
 type Plan = { id: string; title: string; description: string; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null };
 type Mine = { id: string; plan_id: string; assigned_by: string | null; plans: { title: string } | null };
-type Data = { plan: Plan; open: Workout[]; locked: LockedWorkout[]; me: string; athlete: string; mine: Mine[] };
+type Data = { plan: Plan; open: Workout[]; locked: LockedWorkout[]; me: string; athlete: string; mine: Mine[]; phases: { week: number; phase: number }[] };
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function Page() {
@@ -45,15 +46,16 @@ function View() {
     (async () => {
       try {
         const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
-        const [p, w, l, m] = await Promise.all([
+        const [p, w, l, m, ph] = await Promise.all([
           supabase.from('plans').select('id, title, description, goal, level, sessions_per_week, duration_weeks').eq('id', id).maybeSingle(),
-          supabase.from('plan_workouts').select('id, week, day, position, title, kind, est_minutes, notes, plan_items(position, exercise_name, notes, sets, reps_min, reps_max, load_kg, load_pct_1rm, rpe, rest_s, duration_s, distance_m, pace_s_per_km)').eq('plan_id', id),
+          supabase.from('plan_workouts').select('id, week, day, position, title, kind, est_minutes, notes, plan_items(position, exercise_name, notes, sets, reps_min, reps_max, load_kg, load_pct_1rm, rpe, rest_s, duration_s, distance_m, pace_s_per_km, tempo)').eq('plan_id', id),
           supabase.rpc('locked_preview', { p_plan: id }),
           supabase.from('plan_assignments').select('id, plan_id, assigned_by, plans(title)').eq('athlete_id', athlete).eq('status', 'active'),
+          supabase.rpc('plan_phases', { p_plan: id }),
         ]);
         if (!live) return;
         if (!p.data) return setError(tr('This program was not found.'));
-        setD({ plan: p.data as Plan, open: ((w.data ?? []) as Workout[]).sort(byProgramOrder), locked: (l.data ?? []) as LockedWorkout[], me, athlete, mine: (m.data ?? []) as Mine[] });
+        setD({ plan: p.data as Plan, open: ((w.data ?? []) as Workout[]).sort(byProgramOrder), locked: (l.data ?? []) as LockedWorkout[], me, athlete, mine: (m.data ?? []) as Mine[], phases: ph.data ?? [] });
       } catch (e) {
         if (live) setError(friendly(e));
       }
@@ -89,7 +91,7 @@ function View() {
       )}
       <h1 className="mt-4 text-[clamp(32px,4.5vw,52px)]">{tx(d.plan.title)}</h1>
       <p className="mt-1 text-muted">
-        {[goalLabel(d.plan.goal), levelLabel(d.plan.level), d.plan.sessions_per_week > 0 && `${d.plan.sessions_per_week}× per week`, d.plan.duration_weeks && `${d.plan.duration_weeks} weeks`].filter(Boolean).join(' · ')}
+        {[tx(goalLabel(d.plan.goal)), levelLabel(d.plan.level) && tx(levelLabel(d.plan.level)), d.plan.sessions_per_week > 0 && tx('{n}× per week', { n: d.plan.sessions_per_week }), d.plan.duration_weeks && tx('{n} weeks', { n: d.plan.duration_weeks })].filter(Boolean).join(' · ')}
       </p>
 
       <section aria-label={tx('Start')} className="mt-6 rounded-lg bg-ink p-5 text-ground sm:p-6">
@@ -113,6 +115,8 @@ function View() {
       </section>
 
       {d.plan.description && <p className="mt-6 max-w-[70ch] whitespace-pre-wrap text-muted">{d.plan.description}</p>}
+
+      <PhasePlan weeks={d.phases} week={week} onWeek={setWeek} />
 
       <h2 className="mt-10 text-[28px]">{tx('Weeks')}</h2>
       <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label={tx('Week')}>

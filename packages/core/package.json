@@ -29,7 +29,8 @@
     "./stretching": "./src/stretching.ts",
     "./fuel": "./src/fuel.ts",
     "./adapt": "./src/adapt.ts",
-    "./exercise-key": "./src/exercise-key.ts"
+    "./exercise-key": "./src/exercise-key.ts",
+    "./phases": "./src/phases.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

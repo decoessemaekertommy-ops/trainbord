@@ -1,4 +1,5 @@
 'use client';
+import { PHASE_SHORT } from '@trainbord/core/phases';
 import { DateField } from '@/components/date-field';
 import { ProgramStretch } from '@/components/program-stretch';
 import type { Database } from '@trainbord/db';
@@ -173,7 +174,10 @@ function Editor() {
       <h2 className="mt-12 text-[32px]">{tx('Workouts')}</h2>
       {weeks.map((wk) => (
         <div key={wk} className="mt-6">
-          <h3 className="text-xl text-muted">{wk ? tr('Week {w}', { w: wk }) : tx('Any week')}</h3>
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h3 className="text-xl text-muted">{wk ? tr('Week {w}', { w: wk }) : tx('Any week')}</h3>
+            {wk > 0 && <WeekPhase planId={id} week={wk} value={workouts.find((w) => w.week === wk && w.phase)?.phase ?? null} onChange={load} onError={fail} />}
+          </div>
           <div className="mt-3 space-y-4">
             {workouts.filter((w) => (w.week ?? 0) === wk).map((w) => <WorkoutCard key={w.id} w={w} onChange={load} onError={fail} />)}
           </div>
@@ -236,7 +240,7 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
             <tr>
               <th className="pb-2 font-medium">{tx('Exercise')}</th>
               {run ? (<><th className="w-28 pb-2 font-medium">{tx('Distance (km)')}</th><th className="w-28 pb-2 font-medium">{tx('Time (min)')}</th><th className="w-28 pb-2 font-medium">{tx('Pace (s/km)')}</th></>)
-                : (<><th className="w-16 pb-2 font-medium">{tx('Sets')}</th><th className="w-28 pb-2 font-medium">{tx('Reps')}</th><th className="w-24 pb-2 font-medium">{tx('Load (kg)')}</th><th className="w-24 pb-2 font-medium">{tx('Rest (s)')}</th></>)}
+                : (<><th className="w-16 pb-2 font-medium">{tx('Sets')}</th><th className="w-28 pb-2 font-medium">{tx('Reps')}</th><th className="w-24 pb-2 font-medium">{tx('Load (kg)')}</th><th className="w-24 pb-2 font-medium">{tx('Rest (s)')}</th><th className="w-24 pb-2 font-medium">{tx('Tempo')}</th></>)}
               <th className="pb-2 font-medium">{tx('Notes')}</th><th className="w-8" />
             </tr>
           </thead>
@@ -257,6 +261,8 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
                       onBlur={(e) => { const [a, b] = e.target.value.split(/[-–]/).map((x) => num(x)); save(it.id, { reps_min: a ?? null, reps_max: b ?? a ?? null }); }} /></td>
                     <td className="py-2 pr-2"><input aria-label={tx('Load in kg')} className={cell} defaultValue={it.load_kg ?? ''} onBlur={(e) => save(it.id, { load_kg: num(e.target.value) })} /></td>
                     <td className="py-2 pr-2"><input aria-label={tx('Rest in seconds')} className={cell} defaultValue={it.rest_s ?? ''} onBlur={(e) => save(it.id, { rest_s: num(e.target.value) })} /></td>
+                    <td className="py-2 pr-2"><input aria-label={tx('Tempo, e.g. 4/2/1')} placeholder="4/2/1" className={cell} defaultValue={it.tempo ?? ''}
+                      onBlur={(e) => { const t = tempoOf(e.target.value); if (t === undefined) { e.target.value = it.tempo ?? ''; onError(new Error(tr('A tempo is three numbers like 4/2/1, or X for explosive.'))); return; } e.target.value = t ?? ''; if (t !== (it.tempo ?? null)) save(it.id, { tempo: t }); }} /></td>
                   </>
                 )}
                 <td className="py-2 pr-2"><input aria-label={tx('Notes')} className={`${cell} w-full`} defaultValue={it.notes} maxLength={1000} onBlur={(e) => e.target.value !== it.notes && save(it.id, { notes: e.target.value })} /></td>
@@ -284,6 +290,27 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
 }
 
 /** Text input with suggestions from the exercise library; any name is allowed. */
+/** "4-2-1", "4/2/1", "x/x/x" → "4/2/1" or "X/X/X"; empty → null; anything else → undefined (not valid). */
+function tempoOf(v: string): string | null | undefined {
+  const t = v.trim().toUpperCase().replace(/[-–.\s]+/g, '/');
+  if (!t) return null;
+  return /^([0-9]{1,2}|X)\/([0-9]{1,2}|X)\/([0-9]{1,2}|X)(\/([0-9]{1,2}|X))?$/.test(t) ? t : undefined;
+}
+
+/** The training phase of a week (OPT model): set on every workout of that week. */
+function WeekPhase({ planId, week, value, onChange, onError }: { planId: string; week: number; value: number | null; onChange: () => void; onError: (e: unknown) => void }) {
+  const tx = useT();
+  return (
+    <label className="text-sm"><span className="mr-2 text-muted">{tx('Phase')}</span>
+      <select value={value ?? ''} className="field inline-block min-h-9 w-auto py-1"
+        onChange={async (e) => { const phase = e.target.value ? Number(e.target.value) : null; onError((await supabase.from('plan_workouts').update({ phase }).eq('plan_id', planId).eq('week', week)).error); onChange(); }}>
+        <option value="">{tx('No phase')}</option>
+        {([1, 2, 3, 4, 5] as const).map((n) => <option key={n} value={n}>{n} · {tx(PHASE_SHORT[n])}</option>)}
+      </select>
+    </label>
+  );
+}
+
 function ExerciseInput() {
   const tx = useT();
   const [q, setQ] = useState('');
