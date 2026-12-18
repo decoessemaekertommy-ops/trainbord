@@ -24,3 +24,5 @@ update plan_workouts pw set notes = t.n from t
 update plan_workouts pw set notes = 'Lichtere week: een set minder en minder zwaar. Daarna volgen 4 zwaardere weken in dezelfde fase.'
  where pw.phase is not null and pw.notes like 'Lichtere week: een set minder%Daarna start fase%'
    and exists (select 1 from plan_workouts n where n.plan_id = pw.plan_id and n.week = pw.week + 1 and n.phase = pw.phase);
+-- fix (2026-12-18): the phase notes about reps and tempo belong to strength days only
+update plan_workouts set notes = '' where phase is not null and kind <> 'strength' and notes ~ '^Fase [1-5] \((stabilisatie|kracht-uithouding|hypertrofie|maximale kracht|explosieve kracht)\): ';
