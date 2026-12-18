@@ -383,8 +383,7 @@ function Select<T extends string>({ label, value, set, options }: { label: strin
 }
 
 /**
- * Work and rest per exercise, each with a slider: move one and the other follows, so the time per exercise stays
- * the same; minus and plus change that time. The bar above shows how they relate. For strength it is the rest
+ * Work and rest per exercise, typed in seconds; the time per exercise is their sum. For strength it is the rest
  * between sets. "Automatic" gives the timing back to the generator.
  */
 function TimingField({ b, gen, people, set }: { b: BlockOptions; gen?: { work: number; rest: number }; people: number; set: (p: Pick<BlockOptions, 'work' | 'rest'>) => void }) {
@@ -397,57 +396,34 @@ function TimingField({ b, gen, people, set }: { b: BlockOptions; gen?: { work: n
   if (strength) return (
     <div>
       <div className="mb-1 flex items-baseline justify-between gap-2">
-        <label htmlFor={`rest-${b.form}`} className="text-xs text-muted">{tx('Rest between sets')}{own ? '' : ` · ${tx('automatic')}`}</label>{auto}
+        <span className="text-xs text-muted">{tx('Rest between sets')}{own ? '' : ` · ${tx('automatic')}`}</span>{auto}
       </div>
-      <div className="flex items-center gap-3">
-        <input id={`rest-${b.form}`} type="range" min={30} max={240} step={15} value={rest} onChange={(e) => set({ work: 0, rest: Number(e.target.value) })}
-          aria-valuetext={tx('{s} s rest', { s: rest })} className="h-8 w-full accent-[var(--color-ink)]" />
-        <Seconds label={tx('Rest between sets')} value={rest} min={15} max={600} set={(r) => set({ work: 0, rest: r })} />
-      </div>
+      <Seconds label={tx('Rest between sets')} value={rest} min={15} max={600} set={(r) => set({ work: 0, rest: r })} />
     </div>
   );
   const total = work + rest;
   const restLabel = b.form === 'partner' || (b.form === 'circuit' && people <= 2) ? 'switch' : b.form === 'circuit' ? 'to the next station' : 'rest';
   const minRest = b.form === 'circuit' || b.form === 'partner' ? 5 : 0;
-  // a longer or shorter interval keeps about the same share of work
-  const split = (t: number) => { const w = Math.max(5, Math.min(t - minRest, Math.round((t * work) / Math.max(1, total) / 5) * 5)); set({ work: w, rest: t - w }); };
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between gap-2">
         <span className="text-xs text-muted">{tx('Work and rest per exercise')}{own ? '' : ` · ${tx('automatic')}`}</span>{auto}
       </div>
-      <div aria-hidden className="flex h-7 overflow-hidden rounded-md border border-line text-xs font-semibold">
-        <span className="flex items-center justify-center bg-ink text-ground" style={{ width: `${(100 * work) / Math.max(1, total)}%` }}>{work} s</span>
-        <span className="flex flex-1 items-center justify-center bg-surface text-muted">{rest ? `${rest} s` : ''}</span>
-      </div>
-      {/* linked: move one and the other follows, so the time per exercise stays the same */}
       {/* typing one number keeps the other, so the time per exercise becomes their sum */}
-      <TimeSlider label={tx('Work')} value={work} min={5} max={total - minRest} onChange={(w) => set({ work: w, rest: total - w })}
-        typed={{ min: 5, max: 600, set: (w) => set({ work: w, rest }) }} />
-      <TimeSlider label={tx(restLabel.charAt(0).toUpperCase() + restLabel.slice(1))} value={rest} min={minRest} max={total - 5} onChange={(r) => set({ work: total - r, rest: r })}
-        typed={{ min: minRest, max: 600, set: (r) => set({ work, rest: r }) }} />
-      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
-        <span>{tx('Time per exercise')}</span>
-        <span className="flex items-center gap-1">
-          <button type="button" onClick={() => split(Math.max(20, total - 5))} disabled={total <= 20} aria-label={tx('Shorter interval')} className="size-7 rounded-md border border-line font-semibold disabled:opacity-40">−</button>
-          <span className="w-12 text-center font-semibold tabular-nums text-ink">{total} s</span>
-          <button type="button" onClick={() => split(Math.min(240, total + 5))} disabled={total >= 240} aria-label={tx('Longer interval')} className="size-7 rounded-md border border-line font-semibold disabled:opacity-40">+</button>
-        </span>
+      <div className="grid grid-cols-2 gap-2">
+        <TimeField label={tx('Work')} value={work} min={5} set={(w) => set({ work: w, rest })} />
+        <TimeField label={tx(restLabel.charAt(0).toUpperCase() + restLabel.slice(1))} value={rest} min={minRest} set={(r) => set({ work, rest: r })} />
       </div>
+      <p className="mt-1.5 flex justify-between text-xs text-muted"><span>{tx('Time per exercise')}</span><span className="font-semibold tabular-nums text-ink">{total} s</span></p>
     </div>
   );
 }
 
-function TimeSlider({ label, value, min, max, onChange, typed }: {
-  label: string; value: number; min: number; max: number; onChange: (v: number) => void;
-  typed: { min: number; max: number; set: (v: number) => void };
-}) {
+function TimeField({ label, value, min, set }: { label: string; value: number; min: number; set: (v: number) => void }) {
   return (
-    <div className="mt-2 flex items-center gap-3 text-sm">
-      <span className="w-28 shrink-0 text-xs text-muted">{label}</span>
-      <input type="range" min={min} max={Math.max(min, max)} step={5} value={value} onChange={(e) => onChange(Number(e.target.value))}
-        aria-label={label} aria-valuetext={`${value} s`} className="h-7 w-full accent-[var(--color-ink)]" />
-      <Seconds label={label} value={value} min={typed.min} max={typed.max} set={typed.set} />
+    <div className="flex items-center justify-between gap-2 rounded-md border border-line px-2.5 py-1.5">
+      <span className="text-xs text-muted">{label}</span>
+      <Seconds label={label} value={value} min={min} max={600} set={set} />
     </div>
   );
 }
