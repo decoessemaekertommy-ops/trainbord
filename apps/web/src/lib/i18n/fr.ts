@@ -2514,4 +2514,8 @@ export const FR: Record<string, string> = {
   "Timed parts in a fixed order.": "Des parties chronométrées dans un ordre fixe.",
   "Each part ends when it is done. Write down your times.": "Chaque partie se termine quand elle est faite. Notez vos temps.",
   "Reps go up and down again, e.g. 2-4-6-8-6-4-2.": "Les répétitions montent puis redescendent, p. ex. 2-4-6-8-6-4-2.",
+  "Switch": "Changement",
+  "To the next station": "Passage au poste suivant",
+  "{t} s per exercise": "{t} s par exercice",
+  "Time per exercise": "Temps par exercice",
 };

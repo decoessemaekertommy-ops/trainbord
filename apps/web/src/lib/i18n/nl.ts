@@ -2513,4 +2513,8 @@ export const NL: Record<string, string> = {
   "Timed parts in a fixed order.": "Delen op tijd in een vaste volgorde.",
   "Each part ends when it is done. Write down your times.": "Elk deel stopt als het klaar is. Noteer je tijden.",
   "Reps go up and down again, e.g. 2-4-6-8-6-4-2.": "De herhalingen lopen op en weer af, bv. 2-4-6-8-6-4-2.",
+  "Switch": "Wisselen",
+  "To the next station": "Doorschuiven",
+  "{t} s per exercise": "{t} s per oefening",
+  "Time per exercise": "Tijd per oefening",
 };

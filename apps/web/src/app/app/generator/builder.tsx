@@ -383,9 +383,9 @@ function Select<T extends string>({ label, value, set, options }: { label: strin
 }
 
 /**
- * Work and rest per exercise as one bar: slide it and the rest follows, so work + rest stays the same; the minus
- * and plus make the whole interval shorter or longer. For strength it is the rest between sets. "Automatic" gives
- * the timing back to the generator.
+ * Work and rest per exercise, each with a slider: move one and the other follows, so the time per exercise stays
+ * the same; minus and plus change that time. The bar above shows how they relate. For strength it is the rest
+ * between sets. "Automatic" gives the timing back to the generator.
  */
 function TimingField({ b, gen, people, set }: { b: BlockOptions; gen?: { work: number; rest: number }; people: number; set: (p: Pick<BlockOptions, 'work' | 'rest'>) => void }) {
   const tx = useT();
@@ -407,31 +407,42 @@ function TimingField({ b, gen, people, set }: { b: BlockOptions; gen?: { work: n
     </div>
   );
   const total = work + rest;
-  const split = (t: number) => { const w = Math.max(5, Math.min(t - 5, Math.round((t * work) / total / 5) * 5)); set({ work: w, rest: t - w }); };
   const restLabel = b.form === 'partner' || (b.form === 'circuit' && people <= 2) ? 'switch' : b.form === 'circuit' ? 'to the next station' : 'rest';
+  const minRest = b.form === 'circuit' || b.form === 'partner' ? 5 : 0;
+  // a longer or shorter interval keeps about the same share of work
+  const split = (t: number) => { const w = Math.max(5, Math.min(t - minRest, Math.round((t * work) / Math.max(1, total) / 5) * 5)); set({ work: w, rest: t - w }); };
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between gap-2">
         <span className="text-xs text-muted">{tx('Work and rest per exercise')}{own ? '' : ` · ${tx('automatic')}`}</span>{auto}
       </div>
-      <div className="relative rounded-md has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink">
-        <div aria-hidden className="flex h-8 overflow-hidden rounded-md border border-line text-xs font-semibold">
-          <span className="flex items-center justify-center bg-ink text-ground" style={{ width: `${(100 * work) / total}%` }}>{work} s</span>
-          <span className="flex flex-1 items-center justify-center bg-surface text-muted">{rest} s</span>
-        </div>
-        <input type="range" min={5} max={total - 5} step={5} value={work} onChange={(e) => { const w = Number(e.target.value); set({ work: w, rest: total - w }); }}
-          aria-label={tx('Work time')} aria-valuetext={tx('{w} s work, {r} s {x}', { w: work, r: rest, x: tx(restLabel) })}
-          className="absolute inset-0 h-8 w-full cursor-ew-resize opacity-0" />
+      <div aria-hidden className="flex h-7 overflow-hidden rounded-md border border-line text-xs font-semibold">
+        <span className="flex items-center justify-center bg-ink text-ground" style={{ width: `${(100 * work) / Math.max(1, total)}%` }}>{work} s</span>
+        <span className="flex flex-1 items-center justify-center bg-surface text-muted">{rest ? `${rest} s` : ''}</span>
       </div>
-      <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted">
-        <span>{tx('{w} s work · {r} s {x}', { w: work, r: rest, x: tx(restLabel) })}</span>
+      {/* linked: move one and the other follows, so the time per exercise stays the same */}
+      <TimeSlider label={tx('Work')} value={work} min={5} max={total - minRest} onChange={(w) => set({ work: w, rest: total - w })} />
+      <TimeSlider label={tx(restLabel.charAt(0).toUpperCase() + restLabel.slice(1))} value={rest} min={minRest} max={total - 5} onChange={(r) => set({ work: total - r, rest: r })} />
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
+        <span>{tx('Time per exercise')}</span>
         <span className="flex items-center gap-1">
           <button type="button" onClick={() => split(Math.max(20, total - 5))} disabled={total <= 20} aria-label={tx('Shorter interval')} className="size-7 rounded-md border border-line font-semibold disabled:opacity-40">−</button>
-          <span className="w-12 text-center tabular-nums">{total} s</span>
+          <span className="w-12 text-center font-semibold tabular-nums text-ink">{total} s</span>
           <button type="button" onClick={() => split(Math.min(240, total + 5))} disabled={total >= 240} aria-label={tx('Longer interval')} className="size-7 rounded-md border border-line font-semibold disabled:opacity-40">+</button>
         </span>
       </div>
     </div>
+  );
+}
+
+function TimeSlider({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+  return (
+    <label className="mt-2 flex items-center gap-3 text-sm">
+      <span className="w-28 shrink-0 text-xs text-muted">{label}</span>
+      <input type="range" min={min} max={max} step={5} value={value} onChange={(e) => onChange(Number(e.target.value))}
+        aria-valuetext={`${value} s`} className="h-7 w-full accent-[var(--color-ink)]" />
+      <span className="w-12 shrink-0 text-right font-semibold tabular-nums">{value} s</span>
+    </label>
   );
 }
 
