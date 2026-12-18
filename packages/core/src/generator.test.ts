@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { type GenData, type Options, GOALS, generate, names, similarGroup, similarTo, swap, timeline } from './generator.ts';
+import { type GenData, type Options, GOALS, generate, retime, names, similarGroup, similarTo, swap, timeline } from './generator.ts';
 
 const data: GenData = JSON.parse(readFileSync(new URL('../../../apps/web/public/generator.json', import.meta.url), 'utf8'));
 const byName = new Map(data.ex.concat(data.stretch).map((e) => [e.n, e]));
@@ -229,4 +229,47 @@ test('a block with several focus areas takes turns between them, each exercise f
   const one = generate({ ...o, blocks: [{ ...o.blocks[0], focuses: [] }] }, data, 1).blocks[0];
   assert.equal(one.focuses, undefined);
   assert.ok(one.items.every((i) => i.focus === undefined));
+});
+
+test('a block with the coach\'s own work and rest keeps them; the other blocks fill the time', () => {
+  const o: Options = { ...base, core: 40, blocks: [
+    { form: 'circuit', goal: 'uithouding', focus: 'full', rounds: 3, count: 5, work: 40, rest: 20 },
+    { form: 'klassikaal', goal: 'uithouding', focus: 'upper', rounds: 2, count: 4 },
+  ] };
+  const s = generate(o, data, 3);
+  assert.equal(s.blocks[0].work, 40);
+  assert.equal(s.blocks[0].rest, 20);
+  const auto = generate({ ...o, blocks: [{ ...o.blocks[0], work: undefined, rest: undefined }, o.blocks[1]] }, data, 3);
+  assert.notDeepEqual([auto.blocks[0].work, auto.blocks[0].rest], [40, 20], 'without a choice the generator picks its own');
+  const coreSec = (x: typeof s) => x.blocks.reduce((a, b) => a + b.seconds, 0);
+  assert.ok(Math.abs(coreSec(s) - coreSec(auto)) < 240, 'the core keeps about the same length');
+  // strength: the coach sets the rest between sets
+  const k = generate({ ...base, blocks: [{ form: 'klassikaal', goal: 'kracht', focus: 'full', rounds: 3, count: 4, work: 0, rest: 150 }] }, data, 1);
+  assert.equal(k.blocks[0].rest, 150);
+  // hiit: own work and rest instead of the level's
+  const h = generate({ ...base, blocks: [{ form: 'hiit', goal: 'cardio', focus: 'full', rounds: 2, count: 4, work: 35, rest: 25 }] }, data, 1);
+  assert.deepEqual([h.blocks[0].work, h.blocks[0].rest], [35, 25]);
+  // tabata stays 20/10
+  const t = generate({ ...base, blocks: [{ form: 'tabata', goal: 'cardio', focus: 'full', rounds: 1, count: 2, work: 40, rest: 20 }] }, data, 1);
+  assert.deepEqual([t.blocks[0].work, t.blocks[0].rest], [20, 10]);
+});
+
+test('retime changes the timing and keeps every exercise', () => {
+  const o: Options = { ...base, core: 40, blocks: [
+    { form: 'circuit', goal: 'uithouding', focus: 'full', rounds: 3, count: 5 },
+    { form: 'hiit', goal: 'cardio', focus: 'full', rounds: 2, count: 4 },
+  ] };
+  const s = generate(o, data, 7);
+  const o2: Options = { ...o, blocks: [{ ...o.blocks[0], work: 45, rest: 15 }, { ...o.blocks[1], work: 30, rest: 30 }] };
+  const r = retime(s, o2);
+  assert.deepEqual(r.blocks.map((b) => b.items.map((i) => i.name)), s.blocks.map((b) => b.items.map((i) => i.name)), 'same exercises');
+  assert.deepEqual([r.blocks[0].work, r.blocks[0].rest], [45, 15]);
+  assert.ok(r.blocks[0].items.every((i) => i.reps != null || i.dose.startsWith('45 s')), 'doses follow the new work');
+  assert.ok(r.blocks[1].items.every((i) => i.dose.startsWith('30 s alles geven / 30 s rust')));
+  assert.match(r.blocks[0].how, /45 s werken \/ 15 s/);
+  assert.equal(r.coreSeconds, r.blocks.reduce((a, b, i) => a + b.seconds + (i ? b.gap ?? 120 : 0), 0));
+  assert.equal(r.seconds - r.coreSeconds, s.seconds - s.coreSeconds, 'warm-up and cool-down stay');
+  // back to automatic: the generator's own timing again
+  const back = retime(r, o);
+  assert.deepEqual(back.blocks.map((b) => [b.work, b.rest]), s.blocks.map((b) => [b.work, b.rest]));
 });

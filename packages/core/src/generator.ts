@@ -33,7 +33,9 @@ export type Goal = 'kracht' | 'uithouding' | 'cardio' | 'power' | 'snelheid' | '
 export type Focus = 'full' | 'upper' | 'lower' | 'core' | 'push' | 'pull' | 'legs' | 'armen' | 'rug' | 'post';
 export type Form = 'klassikaal' | 'circuit' | 'tabata' | 'hiit' | 'emom' | 'amrap' | 'partner' | 'piramide' | 'fortime' | 'segments';   // segments: timed parts in a fixed order (spinning)   // fortime: Hyrox, distances and reps against the clock
 // goals: more goals for the same block; the exercises take turns between them, the block's form and dose follow `goal`
-export type BlockOptions = { form: Form; goal: Goal; goals?: Goal[]; focus: Focus; focuses?: Focus[]; rounds: number; count: number };
+export type BlockOptions = { form: Form; goal: Goal; goals?: Goal[]; focus: Focus; focuses?: Focus[]; rounds: number; count: number;
+  /** set by the coach: seconds of work and rest per exercise (rest between sets for strength); the block then keeps its own length */
+  work?: number; rest?: number };
 /** All goals of a block, the main one first, without doubles. */
 export const goalsOf = (b: Pick<BlockOptions, 'goal' | 'goals'>): Goal[] => [...new Set([b.goal, ...(b.goals ?? [])])];
 /** All focus areas of a block: the main one first, then the extra ones. */
@@ -258,14 +260,14 @@ function pick(ctx: Ctx, slot: string, pool: GenExercise[], repsForm: boolean): {
 }
 
 // ── doses and timing ────────────────────────────────────────────────────────────────────────────────────
-function item(e: GenExercise, use: string[], slot: string, b: BlockOptions, o: Options, work: number): Item {
+function item(e: GenExercise, use: string[], slot: string, b: BlockOptions, o: Options, work: number, rest?: number): Item {
   const cal = use.some(isCardioMachine);
   const perSide = !cal && (UNI.test(e.n) || (b.goal === 'balans' && /been|leg/i.test(e.n)));
   let reps: number | null = null, dose: string;
   const repsForm = b.form === 'emom' || b.form === 'amrap' || (b.form === 'klassikaal' && b.goal === 'kracht');
   if (b.form === 'piramide') dose = LADDER[o.level].join('-') + (cal ? ' cal' : '');
   else if (b.form === 'tabata') dose = '20 s werken / 10 s rust';
-  else if (b.form === 'hiit') { const [w, r] = HIIT_WR[lvIndex(o.level)]; dose = `${w} s alles geven / ${r} s rust${perSide ? ' (wissel halverwege)' : ''}`; }
+  else if (b.form === 'hiit') { const [w, r] = work && rest != null ? [work, rest] : HIIT_WR[lvIndex(o.level)]; dose = `${w} s alles geven / ${r} s rust${perSide ? ' (wissel halverwege)' : ''}`; }
   else if (repsForm) {
     reps = GOALS[b.goal].reps[lvIndex(o.level)];
     if ((b.goal === 'uithouding' || b.goal === 'cardio') && CARDIO_MOVE.test(e.n) && !cal) reps *= 2;
@@ -291,6 +293,9 @@ export function blockSeconds(b: Pick<Block, 'form' | 'goal' | 'rounds' | 'count'
       return b.rounds * (b.count * b.work + (b.count - 1) * b.rest) + (b.rounds - 1) * rr;
   }
 }
+/** Can the coach set work and rest of this block? Tabata (20/10) and minute forms have their own clock. */
+export const canSetTiming = (b: Pick<BlockOptions, 'form'>) => b.form === 'circuit' || b.form === 'partner' || b.form === 'klassikaal' || b.form === 'hiit';
+const custom = (b: BlockOptions) => canSetTiming(b) && b.work != null && b.rest != null;
 const flexible = (b: BlockOptions) => (b.form === 'circuit' || b.form === 'partner' || b.form === 'klassikaal') && !(b.form === 'klassikaal' && b.goal === 'kracht');
 
 /** Work and rest for the flexible blocks so the core takes the chosen minutes. */
@@ -299,19 +304,21 @@ function timing(o: Options, blocks: BlockOptions[]) {
   let units = 0, fixed = (blocks.length - 1) * BLOCK_GAP;
   for (const b of blocks) {
     // work + rest = L per exercise, minus the one rest per round that the round rest replaces
-    if (flexible(b)) { units += b.rounds * (b.count * (b.form === 'partner' ? 2 : 1) - (1 - GOALS[b.goal].w)); fixed += (b.rounds - 1) * ROUND_REST; }
+    if (custom(b)) fixed += blockSeconds({ ...b, work: b.work!, rest: b.rest! }, level);
+    else if (flexible(b)) { units += b.rounds * (b.count * (b.form === 'partner' ? 2 : 1) - (1 - GOALS[b.goal].w)); fixed += (b.rounds - 1) * ROUND_REST; }
     else if (b.form === 'hiit') { const [work, rest] = HIIT_WR[lvIndex(level)]; fixed += blockSeconds({ ...b, work, rest }, level); }
     else fixed += blockSeconds({ ...b, work: 0, rest: STRENGTH_REST[lvIndex(level)] }, level);
   }
   const L = units ? Math.max(30, Math.min(180, (target - fixed) / units)) : 60;
   // nothing flexible: stretch or shorten the rest between strength sets (60 to 180 s) so the core fits
-  const strength = blocks.filter((b) => b.form === 'klassikaal' && b.goal === 'kracht');
+  const strength = blocks.filter((b) => b.form === 'klassikaal' && b.goal === 'kracht' && !custom(b));
   let rest = STRENGTH_REST[lvIndex(level)];
   if (!units && strength.length) {
     const gaps = strength.reduce((a, b) => a + b.count * b.rounds - 1, 0);
     rest = Math.max(60, Math.min(180, r5(rest + (target - fixed) / gaps)));
   }
   return blocks.map((b) => {
+    if (custom(b)) return { work: b.form === 'klassikaal' && b.goal === 'kracht' ? 0 : b.work!, rest: b.rest! };
     if (b.form === 'hiit') { const [work, r] = HIIT_WR[lvIndex(level)]; return { work, rest: r }; }
     if (!flexible(b)) return { work: b.form === 'tabata' ? 20 : 0, rest: b.form === 'klassikaal' ? rest : b.form === 'tabata' ? 10 : 0 };
     const w = GOALS[b.goal].w, work = Math.max(15, r5(L * w));
@@ -459,15 +466,57 @@ export function cooldown(T: number, o: Options, data: GenData, rand: () => numbe
 // ── the session ─────────────────────────────────────────────────────────────────────────────────────────
 const GOAL_NL: Record<Goal, string> = { kracht: 'kracht', uithouding: 'spieruithouding', cardio: 'conditie', power: 'explosiviteit', snelheid: 'snelheid', mobiliteit: 'mobiliteit', balans: 'balans', coord: 'coördinatie' };
 
+// the number of exercises per block: circuits pick their own count from the group size, tabata has one pair per tabata
+const planOf = (o: Options) => o.blocks.map((b) => ({ ...b, count: b.form === 'circuit' && !b.count ? stations(o.people) : b.form === 'tabata' ? b.rounds * Math.max(1, b.count || 2) : Math.max(1, b.count) }));
+/** The minutes the blocks get: the core minus the finisher and the boxing rounds. */
+function coreOptions(o: Options): Options {
+  const fin = o.finisher && o.finisher.minutes > 0 ? o.finisher.minutes + 1 : 0;
+  const box = o.boxing && o.boxing.minutes > 0 ? Math.round(o.boxing.minutes) + BLOCK_GAP / 60 : 0;
+  return fin || box ? { ...o, core: Math.max(5, o.core - fin - box) } : o;
+}
+const coreWarning = /^De kern duurt /;
+function coreCheck(coreSeconds: number, o: Options): string[] {
+  if (Math.abs(coreSeconds - o.core * 60) < 60) return [];
+  const m = Math.round(coreSeconds / 60);
+  return [`De kern duurt ${m} min in plaats van ${o.core} min. ${coreSeconds > o.core * 60 ? 'Haal een ronde of oefening weg' : 'Voeg een ronde of oefening toe'}, of pas de kern aan.`];
+}
+
+/**
+ * New work and rest for the blocks after the coach changed a block's timing, keeping every exercise as it is
+ * (also the ones they swapped). The blocks the coach did not set fill the rest of the core again.
+ */
+export function retime(s: Session, o: Options): Session {
+  const times = timing(coreOptions(o), planOf(o));
+  const blocks = s.blocks.map((blk, i) => {
+    if (i >= o.blocks.length || blk.finisher || blk.title) return blk;
+    const t = times[i];
+    if (t.work === blk.work && t.rest === blk.rest) return blk;
+    const nb: Block = { ...blk, work: t.work, rest: t.rest };
+    nb.items = blk.items.map((it) => { const d = timedDose(it, nb); return d ? { ...it, dose: d } : it; });
+    nb.seconds = blockSeconds(nb, o.level);
+    nb.how = how(nb, o);
+    return nb;
+  });
+  const coreSeconds = coreOf(blocks);
+  return { ...s, blocks, coreSeconds, seconds: s.seconds - s.coreSeconds + coreSeconds,
+    warnings: s.warnings.filter((w) => !coreWarning.test(w)).concat(coreCheck(coreSeconds, o)) };
+}
+/** The dose of a timed exercise for the block's work and rest; null when it is counted in reps or has its own clock. */
+function timedDose(it: Item, b: Block): string | null {
+  const side = it.perSide ? ' (wissel halverwege)' : '';
+  if (b.form === 'hiit') return `${b.work} s alles geven / ${b.rest} s rust${side}`;
+  if (it.reps != null || !b.work || b.form === 'tabata' || b.form === 'emom' || b.form === 'amrap' || b.form === 'piramide' || b.form === 'fortime' || b.form === 'segments') return null;
+  return `${b.work} s${side}`;
+}
+
 export function generate(o: Options, data: GenData, seed: number): Session {
   useData(data);
   const rand = rng(seed), recent = new Set(o.recent ?? []);
   const used = new Set<string>(), roots = new Map<string, number>();
-  // the number of exercises per block: circuits pick their own count from the group size, tabata has one pair per tabata
-  const plan = o.blocks.map((b) => ({ ...b, count: b.form === 'circuit' && !b.count ? stations(o.people) : b.form === 'tabata' ? b.rounds * Math.max(1, b.count || 2) : Math.max(1, b.count) }));
+  const plan = planOf(o);
   const fin = o.finisher && o.finisher.minutes > 0 ? o.finisher : null;
   const box = o.boxing && o.boxing.minutes > 0 ? Math.round(o.boxing.minutes) : 0;
-  const times = timing(fin || box ? { ...o, core: Math.max(5, o.core - (fin ? fin.minutes + 1 : 0) - (box ? box + BLOCK_GAP / 60 : 0)) } : o, plan);
+  const times = timing(coreOptions(o), plan);
   const warnings: string[] = [];
   const blocks: Block[] = plan.map((b, bi) => {
     const left = { ...o.mats };
@@ -490,7 +539,7 @@ export function generate(o: Options, data: GenData, seed: number): Session {
       loose ||= got.loose;
       used.add(got.e.n); roots.set(root(got.e.n), (roots.get(root(got.e.n)) ?? 0) + 1);
       if (b.form === 'circuit') for (const a of got.use) left[a] -= perStation(a, true, need('circuit', o.people, total));
-      items.push({ ...item(got.e, got.use, slot, b, o, times[bi].work), ...(gs.length > 1 ? { goal: g } : {}), ...(fs.length > 1 ? { focus: f } : {}) });
+      items.push({ ...item(got.e, got.use, slot, b, o, times[bi].work, times[bi].rest), ...(gs.length > 1 ? { goal: g } : {}), ...(fs.length > 1 ? { focus: f } : {}) });
     }
     // strength: compound lifts first, then the rest in pattern order
     if (b.form === 'klassikaal' && b.goal === 'kracht') {
@@ -510,10 +559,7 @@ export function generate(o: Options, data: GenData, seed: number): Session {
     if (f.warning) warnings.push(f.warning);
   }
   const coreSeconds = coreOf(blocks);
-  if (Math.abs(coreSeconds - o.core * 60) >= 60) {
-    const m = Math.round(coreSeconds / 60);
-    warnings.push(`De kern duurt ${m} min in plaats van ${o.core} min. ${coreSeconds > o.core * 60 ? 'Haal een ronde of oefening weg' : 'Voeg een ronde of oefening toe'}, of pas de kern aan.`);
-  }
+  warnings.push(...coreCheck(coreSeconds, o));
   const wu = warmup(o.warmup * 60, o, data, rand, recent), cd = cooldown(o.cooldown * 60, o, data, rand);
   const goals = [...new Set(o.blocks.map((b) => b.goal))];
   const what = goals.length === 1 ? GOAL_NL[goals[0]] : goals.map((g) => GOAL_NL[g]).join(' en ');
@@ -665,7 +711,7 @@ export function swap(s: Session, o: Options, data: GenData, bi: number, ii: numb
   got ??= pick(ctx, old.slot, pool, repsForm);
   if (!got) return s;
   const items = b.items.slice();
-  items[ii] = { ...(b.finisher ? finItem(item(got.e, got.use, old.slot, opts, o, b.work), opts, o, Math.round(b.seconds / 60), b.items.length) : item(got.e, got.use, old.slot, opts, o, b.work)), tried, ...(old.goal ? { goal: old.goal } : {}), ...(old.focus ? { focus: old.focus } : {}) };
+  items[ii] = { ...(b.finisher ? finItem(item(got.e, got.use, old.slot, opts, o, b.work), opts, o, Math.round(b.seconds / 60), b.items.length) : item(got.e, got.use, old.slot, opts, o, b.work, b.rest)), tried, ...(old.goal ? { goal: old.goal } : {}), ...(old.focus ? { focus: old.focus } : {}) };
   const blocks = s.blocks.slice();
   blocks[bi] = { ...b, items };
   return { ...s, blocks, materials: materials(o, blocks) };

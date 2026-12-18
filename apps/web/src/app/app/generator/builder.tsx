@@ -2,7 +2,7 @@
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { useCompanies } from '@/lib/company';
 import { DateField } from '@/components/date-field';
-import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, focusesOf, generate, goalsOf, lessonSplit, swap, warmShare } from '@trainbord/core/generator';
+import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, canSetTiming, focusesOf, generate, goalsOf, lessonSplit, retime, swap, warmShare } from '@trainbord/core/generator';
 import { MATERIAL_GROUPS, MATERIALS, defaultCount, storedCount } from '@trainbord/core/materials';
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState } from 'react';
@@ -64,7 +64,21 @@ export function Builder({ mode }: { mode: Mode }) {
     setS(swap(s, o, await loadData(), bi, ii, newSeed()));
   }
   const set = (patch: Partial<Options>) => setO((x) => (x ? { ...x, ...patch } : x));
-  const setBlock = (i: number, patch: Partial<BlockOptions>) => setO((x) => (x ? { ...x, blocks: x.blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)) } : x));
+  // a new form or a goal that turns strength on or off: the coach's own timing no longer fits
+  const strong = (b: Pick<BlockOptions, 'form' | 'goal'>) => b.form === 'klassikaal' && b.goal === 'kracht';
+  const setBlock = (i: number, patch: Partial<BlockOptions>) => setO((x) => (x ? { ...x, blocks: x.blocks.map((b, j) => {
+    if (j !== i) return b;
+    const n = { ...b, ...patch };
+    return n.form !== b.form || strong(n) !== strong(b) ? { ...n, work: undefined, rest: undefined } : n;
+  }) } : x));
+  /** The coach moves the work/rest bar: the open session follows at once, with the same exercises. */
+  const setTiming = (i: number, patch: Pick<BlockOptions, 'work' | 'rest'>) => {
+    if (!o) return;
+    const next = { ...o, blocks: o.blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)) };
+    setO(next);
+    const g = s?.blocks[i];
+    if (s && g && g.form === next.blocks[i].form && strong(g) === strong(next.blocks[i])) setS(retime(s, next));
+  };
 
   if (error) return <p role="alert" className="text-danger">{error}</p>;
   if (!o) return <p className="text-muted">{tx('Loading the generator…')}</p>;
@@ -134,10 +148,11 @@ export function Builder({ mode }: { mode: Mode }) {
                   <span className="text-sm font-semibold">{tx('Block')}{' '}{i + 1}</span>
                   {o.blocks.length > 1 && <button type="button" onClick={() => set({ blocks: o.blocks.filter((_, j) => j !== i) })} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Remove')}</button>}
                 </div>
-                <Select label="Form" value={b.form} set={(v: Form) => setBlock(i, { form: v, count: v === 'circuit' ? 0 : v === 'tabata' ? 2 : b.count || 4, rounds: v === 'amrap' || v === 'piramide' ? 10 : Math.min(b.rounds, 6) })}
+                <Select label="Training form" value={b.form} set={(v: Form) => setBlock(i, { form: v, count: v === 'circuit' ? 0 : v === 'tabata' ? 2 : b.count || 4, rounds: v === 'amrap' || v === 'piramide' ? 10 : Math.min(b.rounds, 6) })}
                   options={MODE_FORMS[mode].map((f) => [f, FORMS[f].n])} />
                 <GoalPicker b={b} set={(p) => setBlock(i, p)} />
                 <FocusPicker b={b} set={(p) => setBlock(i, p)} />
+                <TimingField b={b} people={o.people} gen={s?.blocks[i]?.form === b.form ? s.blocks[i] : undefined} set={(p) => setTiming(i, p)} />
                 <div className="grid grid-cols-2 gap-2">
                   <label><span className="mb-1 block text-xs text-muted">{b.form === 'klassikaal' && b.goal === 'kracht' ? tx('Sets') : tx(FORMS[b.form].rounds)}</span>
                     <input type="number" min={1} max={b.form === 'amrap' || b.form === 'piramide' ? 40 : 10} value={b.rounds} onChange={(e) => setBlock(i, { rounds: Math.max(1, Number(e.target.value) || 1) })} className="field" /></label>
@@ -147,7 +162,7 @@ export function Builder({ mode }: { mode: Mode }) {
                       : <input type="number" min={1} max={b.form === 'tabata' ? 4 : 10} value={b.count} onChange={(e) => setBlock(i, { count: Math.max(1, Number(e.target.value) || 1) })} className="field" />}
                   </label>
                 </div>
-                <p className="text-xs text-muted">{FORMS[b.form].d}</p>
+                <p className="text-xs text-muted">{tx(FORMS[b.form].d)}</p>
               </fieldset>
             ))}
             {o.blocks.length < 4 && (
@@ -364,6 +379,59 @@ function Select<T extends string>({ label, value, set, options }: { label: strin
     <label className="block"><span className="mb-1 block text-xs text-muted">{tx(label)}</span>
       <select value={value} onChange={(e) => set(e.target.value as T)} className="field">{options.map(([v, l]) => <option key={v} value={v}>{tx(l)}</option>)}</select>
     </label>
+  );
+}
+
+/**
+ * Work and rest per exercise as one bar: slide it and the rest follows, so work + rest stays the same; the minus
+ * and plus make the whole interval shorter or longer. For strength it is the rest between sets. "Automatic" gives
+ * the timing back to the generator.
+ */
+function TimingField({ b, gen, people, set }: { b: BlockOptions; gen?: { work: number; rest: number }; people: number; set: (p: Pick<BlockOptions, 'work' | 'rest'>) => void }) {
+  const tx = useT();
+  if (!canSetTiming(b)) return null;
+  const own = b.work != null && b.rest != null;
+  const strength = b.form === 'klassikaal' && b.goal === 'kracht';
+  const work = own ? b.work! : gen?.work ?? 40, rest = own ? b.rest! : gen?.rest ?? (strength ? 90 : 20);
+  const auto = own && <button type="button" onClick={() => set({ work: undefined, rest: undefined })} className="text-xs underline underline-offset-4">{tx('Automatic')}</button>;
+  if (strength) return (
+    <div>
+      <div className="mb-1 flex items-baseline justify-between gap-2">
+        <label htmlFor={`rest-${b.form}`} className="text-xs text-muted">{tx('Rest between sets')}{own ? '' : ` · ${tx('automatic')}`}</label>{auto}
+      </div>
+      <div className="flex items-center gap-3">
+        <input id={`rest-${b.form}`} type="range" min={30} max={240} step={15} value={rest} onChange={(e) => set({ work: 0, rest: Number(e.target.value) })}
+          aria-valuetext={tx('{s} s rest', { s: rest })} className="h-8 w-full accent-[var(--color-ink)]" />
+        <span className="w-14 text-right text-sm font-semibold tabular-nums">{rest} s</span>
+      </div>
+    </div>
+  );
+  const total = work + rest;
+  const split = (t: number) => { const w = Math.max(5, Math.min(t - 5, Math.round((t * work) / total / 5) * 5)); set({ work: w, rest: t - w }); };
+  const restLabel = b.form === 'partner' || (b.form === 'circuit' && people <= 2) ? 'switch' : b.form === 'circuit' ? 'to the next station' : 'rest';
+  return (
+    <div>
+      <div className="mb-1 flex items-baseline justify-between gap-2">
+        <span className="text-xs text-muted">{tx('Work and rest per exercise')}{own ? '' : ` · ${tx('automatic')}`}</span>{auto}
+      </div>
+      <div className="relative rounded-md has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink">
+        <div aria-hidden className="flex h-8 overflow-hidden rounded-md border border-line text-xs font-semibold">
+          <span className="flex items-center justify-center bg-ink text-ground" style={{ width: `${(100 * work) / total}%` }}>{work} s</span>
+          <span className="flex flex-1 items-center justify-center bg-surface text-muted">{rest} s</span>
+        </div>
+        <input type="range" min={5} max={total - 5} step={5} value={work} onChange={(e) => { const w = Number(e.target.value); set({ work: w, rest: total - w }); }}
+          aria-label={tx('Work time')} aria-valuetext={tx('{w} s work, {r} s {x}', { w: work, r: rest, x: tx(restLabel) })}
+          className="absolute inset-0 h-8 w-full cursor-ew-resize opacity-0" />
+      </div>
+      <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted">
+        <span>{tx('{w} s work · {r} s {x}', { w: work, r: rest, x: tx(restLabel) })}</span>
+        <span className="flex items-center gap-1">
+          <button type="button" onClick={() => split(Math.max(20, total - 5))} disabled={total <= 20} aria-label={tx('Shorter interval')} className="size-7 rounded-md border border-line font-semibold disabled:opacity-40">−</button>
+          <span className="w-12 text-center tabular-nums">{total} s</span>
+          <button type="button" onClick={() => split(Math.min(240, total + 5))} disabled={total >= 240} aria-label={tx('Longer interval')} className="size-7 rounded-md border border-line font-semibold disabled:opacity-40">+</button>
+        </span>
+      </div>
+    </div>
   );
 }
 
