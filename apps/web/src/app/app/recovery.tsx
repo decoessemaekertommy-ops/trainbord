@@ -45,6 +45,9 @@ export function Recovery({ athleteId, done }: { athleteId: string; done: { day: 
   const [routines, setRoutines] = useState(false);
   const [day] = useState(() => isoDay(new Date()));
   const l = load(done, day);
+  // rest days count too: recovery is part of training (a streak of days would push the wrong way)
+  const week = new Set(Array.from({ length: 7 }, (_, i) => { const x = new Date(`${day}T12:00`); x.setDate(x.getDate() - i); return isoDay(x); }));
+  const rest = 7 - new Set(done.map((w) => w.day).filter((x) => week.has(x))).size;
   const { loading, hasWatch, today: watch, r } = useWatchReadiness(athleteId);
   const app = useSyncExternalStore(noop, inApp, () => false);
   const plan = useRecoveryPlan(athleteId, r?.score ?? null);
@@ -70,9 +73,9 @@ export function Recovery({ athleteId, done }: { athleteId: string; done: { day: 
             ))}
           </ul>
           {r.baselineDaysLeft > 0 && (
-            <p className="mt-3 text-sm text-muted">{tx('HRV and resting heart rate count once your watch knows your normal:')}{' '}{r.baselineDaysLeft} {tx('more')}{' '}{r.baselineDaysLeft === 1 ? 'day' : 'days'} {tx('of wearing it at night.')}</p>
+            <p className="mt-3 text-sm text-muted">{tx('HRV and resting heart rate count once your watch knows your normal:')}{' '}{r.baselineDaysLeft} {tx('more')}{' '}{r.baselineDaysLeft === 1 ? tx('day') : tx('days')} {tx('of wearing it at night.')}</p>
           )}
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">{r.advice.tips.map((t) => <li key={t}>{t}</li>)}</ul>
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">{r.advice.tips.map((t) => <li key={t}>{tx(t)}</li>)}</ul>
         </div>
       ) : (
         <div className="mt-4 rounded-lg border border-line bg-surface p-5">
@@ -102,7 +105,7 @@ export function Recovery({ athleteId, done }: { athleteId: string; done: { day: 
       {plan && <FuelCard plan={plan} />}
 
       <dl className="mt-4 grid grid-cols-3 gap-3">
-        {[[String(l.sessions), 'sessions in 7 days'], [`${Math.floor(l.minutes / 60)}:${String(l.minutes % 60).padStart(2, '0')}`, 'hours trained in 7 days'], [String(l.streak), l.streak === 1 ? tx('day in a row') : tx('days in a row')]].map(([v, k]) => (
+        {[[String(l.sessions), tx('sessions in 7 days')], [`${Math.floor(l.minutes / 60)}:${String(l.minutes % 60).padStart(2, '0')}`, tx('hours trained in 7 days')], [String(rest), rest === 1 ? tx('rest day in 7 days') : tx('rest days in 7 days')]].map(([v, k]) => (
           <div key={k} className="rounded-lg border border-line bg-surface p-4">
             <dd className="figure text-3xl">{v}</dd><dt className="text-sm text-muted">{k}</dt>
           </div>

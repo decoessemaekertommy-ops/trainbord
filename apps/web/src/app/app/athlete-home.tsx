@@ -6,7 +6,8 @@ import { needsParent } from '@/lib/guardian';
 import type { Database } from '@trainbord/db';
 import { duration, kg, weekStart } from '@trainbord/core';
 import Link from 'next/link';
-import { byProgramOrder } from '@trainbord/core/progress';
+import { type RecordWithStart, byProgramOrder, mondayOf, programWeek, recordGain, recordsWithStart, weekStreak, weekTarget } from '@trainbord/core/progress';
+import { PHASE_SHORT, type Phase } from '@trainbord/core/phases';
 import { ProgressRing } from '@/components/magic';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -33,23 +34,33 @@ import { friendly } from '@/lib/errors';
 type Coach = { link: string; name: string };
 type Session = { id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number; status: string };
 type Program = { id: string; plan_id: string; start_date: string; assigned_by: string | null; plans: { title: string; description: string; duration_weeks: number | null } | null;
-  workouts: PlanWorkout[]; linked: Linked[] };
-type Record = { exercise_name: string; metric: string; distance_m: number | null; value: number; achieved_at: string };
+  workouts: PlanWorkout[]; linked: Linked[]; phases?: { week: number; phase: number }[] };
+type Record = RecordWithStart;
 type Data = { me: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[];
-  done: { day: string; minutes: number }[]; checkinSent: boolean; meal: Recipe | null };
+  done: { day: string; minutes: number }[]; checkinSent: boolean; meal: Recipe | null;
+  history?: string[];   // days with a completed session, last 12 weeks (for the streak and the count)
+};
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
 const DIST: { [m: number]: string } = { 1000: '1 km', 5000: '5 km', 10000: '10 km', 21097.5: 'Half marathon', 42195: 'Marathon' };
 
-function recordValue(r: Record) {
-  if (r.metric === 'max_reps') return `${r.value} reps`;
+function recordValue(r: Pick<Record, 'metric' | 'value'>) {
+  if (r.metric === 'max_reps') return `${r.value} ${tr('reps')}`;
   if (r.metric === 'fastest_time') return duration(r.value);
   return `${kg(r.value)} kg`;
 }
 function recordLabel(r: Record) {
-  if (r.metric === 'fastest_time') return DIST[r.distance_m ?? 0] ?? `${kg((r.distance_m ?? 0) / 1000)} km`;
-  return `${r.exercise_name}${r.metric === 'e1rm' ? ', estimated 1RM' : r.metric === 'max_reps' ? ', most reps' : ''}`;
+  if (r.metric === 'fastest_time') return tr(DIST[r.distance_m ?? 0] ?? `${kg((r.distance_m ?? 0) / 1000)} km`);
+  return `${tr(r.exercise_name)}${r.metric === 'e1rm' ? tr(', estimated 1RM') : r.metric === 'max_reps' ? tr(', most reps') : ''}`;
+}
+/** "+10 kg since 16 Nov", "1:20 faster since 16 Nov" */
+function gainText(r: Record) {
+  const g = recordGain(r);
+  if (!g || !r.first) return '';
+  const since = new Date(r.first.at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
+  if (r.metric === 'fastest_time') return tr('{t} faster since {d}', { t: duration(g), d: since });
+  return tr('+{v} since {d}', { v: r.metric === 'max_reps' ? `${g} ${tr('reps')}` : `${kg(g)} kg`, d: since });
 }
 
 const cacheHome = (d: Data) => { writeCache('home-athlete', d); return d; };
@@ -76,30 +87,36 @@ export function AthleteHome() {
       try {
         const me = await myAthleteId();
         const today = new Date(); today.setHours(0, 0, 0, 0);
-        const twoWeeks = new Date(today.getTime() - 14 * 864e5);
+        const twoWeeks = new Date(today.getTime() - 14 * 864e5), twelveWeeks = new Date(today.getTime() - 84 * 864e5);
         const [self, links, sessions, programs, records, done, recipes] = await Promise.all([
           supabase.from('athletes').select('first_name, sport').eq('id', me).single(),
           supabase.from('coach_athletes').select('id, coach_id').eq('athlete_id', me).neq('status', 'ended').order('created_at'),
           supabase.from('workouts').select('id, title, format, kind, scheduled_at, planned_minutes, status').eq('athlete_id', me).in('status', ['planned', 'in_progress'])
             .gte('scheduled_at', today.toISOString()).order('scheduled_at').limit(10),
           supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, plans(title, description, duration_weeks)').eq('athlete_id', me).eq('status', 'active').order('start_date', { ascending: false }),
-          supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', me).order('achieved_at', { ascending: false }).limit(60),
-          supabase.from('workouts').select('started_at, ended_at, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'completed').gte('scheduled_at', twoWeeks.toISOString()),
+          supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', me).order('achieved_at', { ascending: false }).limit(300),
+          // 12 weeks: the last two for the load, all of them for the streak of weeks
+          supabase.from('workouts').select('started_at, ended_at, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'completed').gte('scheduled_at', twelveWeeks.toISOString()).limit(500),
           loadRecipes().catch(() => [] as Recipe[]),   // the meal of the day is a bonus: no error if it fails
         ]);
         const assigns = programs.data ?? [];
-        const [pws, linked] = assigns.length ? await Promise.all([
+        const [pws, linked, phases] = assigns.length ? await Promise.all([
           supabase.from('plan_workouts').select('id, plan_id, week, day, position, title, kind, est_minutes, notes').in('plan_id', assigns.map((a) => a.plan_id)),
           supabase.from('workouts').select('id, plan_workout_id, status, scheduled_at, assignment_id').in('assignment_id', assigns.map((a) => a.id)),
-        ]) : [{ data: [] }, { data: [] }];
+          Promise.all(assigns.map((a) => supabase.rpc('plan_phases', { p_plan: a.plan_id }).then((r) => r.data ?? []))),
+        ]) : [{ data: [] }, { data: [] }, [] as { week: number; phase: number }[][]];
         const coachIds = (links.data ?? []).map((l) => l.coach_id);
         const [names, sent] = coachIds.length ? await Promise.all([
           supabase.from('profiles').select('id, first_name, last_name').in('id', coachIds).then((r) => r.data ?? []),
           supabase.from('check_ins').select('id').eq('coach_athlete_id', links.data![0].id).eq('week_start', weekStart(new Date())).not('submitted_at', 'is', null).maybeSingle().then((r) => !!r.data),
         ]) : [[], false];
-        // records are only written when beaten, so the newest per exercise and metric is the current best
-        const seen = new Set<string>();
-        const best = (records.data ?? []).filter((r) => { const k = `${r.exercise_name}|${r.metric}|${r.distance_m}`; return !seen.has(k) && !!seen.add(k); });
+        // records are only written when beaten: the newest per exercise and metric is the best, the oldest the start
+        const best = recordsWithStart(records.data ?? []);
+        const doneRows = (done.data ?? []).map((w) => {
+          const s = new Date(w.started_at ?? w.scheduled_at ?? Date.now());
+          const min = w.started_at && w.ended_at ? Math.round((new Date(w.ended_at).getTime() - s.getTime()) / 60e3) : w.planned_minutes;
+          return { day: isoDay(s), minutes: Math.max(0, Math.min(600, min)), at: s };
+        });
         if (!live) return;
         setD(cacheHome({
           me, first: self.data?.first_name ?? '', noProfile: !self.data?.sport,
@@ -108,14 +125,11 @@ export function AthleteHome() {
             return { link: l.id, name: p ? `${p.first_name} ${p.last_name}`.trim() || 'Your coach' : 'Your coach' };
           }),
           sessions: (sessions.data ?? []) as Session[], records: best.slice(0, 4),
-          programs: assigns.map((a) => ({ ...a, workouts: ((pws.data ?? []) as (PlanWorkout & { plan_id: string })[]).filter((w) => w.plan_id === a.plan_id).sort(byProgramOrder),
+          programs: assigns.map((a, i) => ({ ...a, phases: phases[i] ?? [], workouts: ((pws.data ?? []) as (PlanWorkout & { plan_id: string })[]).filter((w) => w.plan_id === a.plan_id).sort(byProgramOrder),
             linked: ((linked.data ?? []) as (Linked & { assignment_id: string })[]).filter((l) => l.assignment_id === a.id) })) as Program[],
           checkinSent: sent, meal: recipeOfDay(recipes),
-          done: (done.data ?? []).map((w) => {
-            const s = new Date(w.started_at ?? w.scheduled_at ?? Date.now());
-            const min = w.started_at && w.ended_at ? Math.round((new Date(w.ended_at).getTime() - s.getTime()) / 60e3) : w.planned_minutes;
-            return { day: isoDay(s), minutes: Math.max(0, Math.min(600, min)) };
-          }),
+          done: doneRows.filter((w) => w.at >= twoWeeks).map(({ day: dd, minutes }) => ({ day: dd, minutes })),
+          history: doneRows.map((w) => w.day),
         }));
       } catch (e) {
         if (live) setError(friendly(e, 'Your home screen could not be loaded.'));
@@ -183,7 +197,7 @@ export function AthleteHome() {
   const todos: Todo[] = [
     ...today.map((s) => ({
       key: s.id, when: time(s.scheduled_at), title: s.title, meta: `${formatLabel(s.format)} · ${s.planned_minutes} min`, bar: kindBar[s.kind],
-      action: <span className="flex gap-2">
+      action: <span className="flex flex-wrap gap-2">
         {s.format === 'self' && s.status === 'planned' && (
           <button onClick={() => setTiming({ title: s.title, sub: 'Your own training', initial: new Date(s.scheduled_at), save: async (when) => {
             const { error } = await supabase.from('workouts').update({ scheduled_at: when.toISOString() }).eq('id', s.id);
@@ -195,10 +209,10 @@ export function AthleteHome() {
       </span>,
     })),
     ...(!today.length && firstProg?.next ? [{
-      key: 'prog', when: 'Any time', title: firstProg.next.title, bar: kindBar[firstProg.next.kind],
-      meta: `${firstProg.p.plans?.title ?? 'Program'} · week ${firstProg.next.week}${firstProg.next.est_minutes ? ` · ${firstProg.next.est_minutes} min` : ''}`,
-      action: <span className="flex gap-2">
-        <button onClick={() => start(firstProg.p, firstProg.next!, firstProg.by)} disabled={!!busy} className="btn btn-volt">{busy ? 'Starting…' : tx('Start')}</button>
+      key: 'prog', when: tx('Flexible'), title: firstProg.next.title, bar: kindBar[firstProg.next.kind],
+      meta: `${tx(firstProg.p.plans?.title ?? 'Program')} · ${tx('week {n}', { n: firstProg.next.week })}${firstProg.next.est_minutes ? ` · ${firstProg.next.est_minutes} min` : ''}`,
+      action: <span className="flex flex-wrap gap-2">
+        <button onClick={() => start(firstProg.p, firstProg.next!, firstProg.by)} disabled={!!busy} className="btn btn-volt">{busy ? tx('Starting…') : tx('Start')}</button>
         <button onClick={() => {
           const fp = firstProg, w = fp.next!, at = new Date(); at.setHours(Math.max(at.getHours() + 1, 18), 0, 0, 0);
           setTiming({ title: w.title, sub: `${fp.p.plans?.title ?? 'Program'} · week ${w.week}`, initial: at,
@@ -208,7 +222,7 @@ export function AthleteHome() {
       </span>,
     }] : []),
     ...(coach && !d.checkinSent ? [{
-      key: 'checkin', when: 'This week', title: 'Weekly check-in', meta: `${d.coaches[0].name} reads it to adjust your training`, bar: 'bg-ember',
+      key: 'checkin', when: tx('This week'), title: 'Weekly check-in', meta: tx('{name} reads it to adjust your training', { name: d.coaches[0].name }), bar: 'bg-ember',
       action: <button onClick={() => { setCheckin(true); setTimeout(() => document.getElementById('checkin')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
         className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('Fill in')}</button>,
     }] : []),
@@ -219,7 +233,8 @@ export function AthleteHome() {
       <title>{tx('Trainbord')}</title>
       <p className="text-muted">{new Date().toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <h1 className="mt-1 text-[clamp(40px,5.5vw,64px)]">{tx('Hi')}{d.first ? `, ${d.first}` : ''}</h1>
-      <GettingStarted role="athlete" athleteId={d.me} fallback={<IntakeCard athleteId={d.me} />} />
+      {/* the first steps belong to the first weeks: after 5 sessions the home is about progress */}
+      {(d.history?.length ?? 0) >= 5 ? <IntakeCard athleteId={d.me} /> : <GettingStarted role="athlete" athleteId={d.me} fallback={<IntakeCard athleteId={d.me} />} />}
 
       {/* today: everything to do, in one place */}
       <section aria-labelledby="h-today" className="mt-6 rounded-lg bg-ink p-5 text-ground sm:p-7">
@@ -249,9 +264,11 @@ export function AthleteHome() {
             <button className="font-semibold text-volt underline underline-offset-4" onClick={async () => { await skipped.undo(); setSkipped(null); setV((x) => x + 1); }}>{tx('Undo')}</button>
           </p>
         )}
-        {!today.length && upcoming[0] && <p className="mt-2 text-sm text-ground/70">{tx('Next up:')}{' '}{upcoming[0].title}, {upcoming[0].at ? `${day(upcoming[0].at)} at ${time(upcoming[0].at)}` : dayOnly(upcoming[0].day)}</p>}
+        {!today.length && upcoming[0] && <p className="mt-2 text-sm text-ground/70">{tx('Next up:')}{' '}{tx(upcoming[0].title)}, {upcoming[0].at ? tx('{d} at {t}', { d: day(upcoming[0].at), t: time(upcoming[0].at) }) : dayOnly(upcoming[0].day)}</p>}
         {!coach && !prog.length && <p className="mt-2 text-sm text-ground/70">{tx('No program yet.')}{' '}<Link href="/app/programs" className="font-semibold text-volt underline underline-offset-4">{tx('Choose a program')}</Link> {tx('to train on your own, or open the invite link from your coach.')}</p>}
       </section>
+
+      <YourProgress d={d} prog={prog} today={todayKey} />
 
       {!d.coaches.length && <AutoAdapt athleteId={d.me} />}
       {!coach && !prog.length && (
@@ -358,7 +375,8 @@ export function AthleteHome() {
             )}
           </section>
 
-          {prog.length > 0 && (
+          {/* one program: its tile in Your progress is enough */}
+          {(prog.length > 1 || (prog.length === 1 && programWeek(prog[0].p.start_date, todayKey, prog[0].p.plans?.duration_weeks ?? null) < 1)) && (
             <section aria-labelledby="h-program">
               <h2 id="h-program" className="text-[28px]">{tx('Program')}</h2>
               {prog.map(({ p, by, next }) => {
@@ -371,7 +389,8 @@ export function AthleteHome() {
                     <ProgressRing value={done} max={p.workouts.length} label={tx("Workouts done")} size={64} />
                     <div className="min-w-0 flex-1">
                       <p className="text-lg font-semibold">{p.plans?.title ?? tx('Program')}</p>
-                      <p className="text-sm text-muted">{done} {tx('of')}{' '}{p.workouts.length} {tx('done')}{next ? ` · next: ${tx(next.title)} (week ${next.week})` : locked ? tx(' · week 1 done') : tx(' · finished, well done!')}</p>
+                      <p className="text-sm text-muted">{done} {tx('of')}{' '}{p.workouts.length} {tx('done')}{next ? ` · ${tx('next: {w} (week {n})', { w: tx(next.title), n: next.week })}` : locked ? tx(' · week 1 done') : tx(' · finished, well done!')}</p>
+                      {phaseNow(p, todayKey) && <p className="text-sm">{phaseNow(p, todayKey)}</p>}
                       {locked && <p className="text-sm text-muted">{tx('Week 1 is free. Weeks 2 to')}{' '}{p.plans!.duration_weeks} {tx('come with Trainbord Premium, coming soon.')}</p>}
                     </div>
                     <Link href={`/app/program?a=${p.id}`} className="btn btn-quiet">{tx('All weeks')}</Link>
@@ -400,6 +419,32 @@ export function AthleteHome() {
           {home && <OwnWorkoutsDialog title={tx('Workouts at home')} list={HOME_WORKOUTS} athleteId={d.me} onClose={() => setHome(false)}
             intro={tx("No gym needed. Start one and log it like any session.")} />}
 
+        </div>
+
+        <div className="min-w-0 space-y-10">
+          {coach ? (
+            <>
+              {/* not sent yet: the reminder is in Today; the form shows here once opened (or to see what was sent) */}
+              {(checkin || d.checkinSent) && (
+                <section aria-labelledby="h-checkin" id="checkin" className="scroll-mt-6">
+                  <h2 id="h-checkin" className="scroll-mt-6 text-[28px]">{tx('Weekly check-in')}</h2>
+                  <CheckIn key={coach.link} link={coach.link} athlete={d.me} coach={coach.name} open={checkin} onOpen={() => setCheckin(true)} />
+                </section>
+              )}
+              <section aria-labelledby="h-messages">
+                <h2 id="h-messages" className="text-[28px]">{tx('Messages')}</h2>
+                <div className="mt-4 overflow-hidden rounded-lg border border-line">
+                  <Thread key={coach.link} link={coach.link} name={coach.name} empty={tx('No messages yet. Ask {name} anything here.', { name: coach.name.split(' ')[0] })} />
+                </div>
+              </section>
+            </>
+          ) : (
+            <section className="rounded-lg border border-line bg-surface p-5">
+              <h2 className="text-[28px]">{tx('Your coach')}</h2>
+              <p className="mt-2 text-muted">{tx('Training with a coach? Open the invite link they sent you, or enter their code: check-ins and messages then appear here, and every week of your program opens.')}</p>
+              <Link href="/app/settings#gyms" className="btn btn-quiet mt-4">{tx('Enter a code from your coach')}</Link>
+            </section>
+          )}
           {d.records.length > 0 && (
             <section aria-labelledby="h-records">
               <div className="flex items-baseline justify-between gap-4">
@@ -411,38 +456,110 @@ export function AthleteHome() {
                   <li key={`${r.exercise_name}${r.metric}${r.distance_m}`} className="rounded-lg border border-line bg-surface p-4">
                     <p className="figure text-3xl">{recordValue(r)}</p>
                     <p className="mt-1 text-sm font-semibold">{recordLabel(r)}</p>
-                    <p className="text-xs text-muted">{day(r.achieved_at)}</p>
+                    {gainText(r) ? <p className="text-xs font-semibold text-turf">{gainText(r)}</p> : <p className="text-xs text-muted">{day(r.achieved_at)}</p>}
                   </li>
                 ))}
               </ul>
             </section>
           )}
         </div>
-
-        <div className="min-w-0 space-y-10">
-          {coach ? (
-            <>
-              <section aria-labelledby="h-checkin" id="checkin" className="scroll-mt-6">
-                <h2 id="h-checkin" className="scroll-mt-6 text-[28px]">{tx('Weekly check-in')}</h2>
-                <CheckIn key={coach.link} link={coach.link} athlete={d.me} coach={coach.name} open={checkin} onOpen={() => setCheckin(true)} />
-              </section>
-              <section aria-labelledby="h-messages">
-                <h2 id="h-messages" className="text-[28px]">{tx('Messages')}</h2>
-                <div className="mt-4 overflow-hidden rounded-lg border border-line">
-                  <Thread key={coach.link} link={coach.link} name={coach.name} empty={`No messages yet. Ask ${coach.name.split(' ')[0]} anything here.`} />
-                </div>
-              </section>
-            </>
-          ) : (
-            <section className="rounded-lg border border-line bg-surface p-5">
-              <h2 className="text-[28px]">{tx('Your coach')}</h2>
-              <p className="mt-2 text-muted">{tx('Training with a coach? Open the invite link they sent you, or enter their code: check-ins and messages then appear here, and every week of your program opens.')}</p>
-              <Link href="/app/settings#gyms" className="btn btn-quiet mt-4">{tx('Enter a code from your coach')}</Link>
-            </section>
-          )}
-        </div>
       </div>
     </>
+  );
+}
+
+/** "Phase 2 · Strength endurance", and what changes next week. */
+function phaseNow(p: Program, today: string): string | null {
+  const week = programWeek(p.start_date, today, p.plans?.duration_weeks ?? null);
+  const now = p.phases?.find((x) => x.week === week), next = p.phases?.find((x) => x.week === week + 1);
+  if (!now) return null;
+  const label = (n: number) => `${tr('Phase {n}', { n })} · ${tr(PHASE_SHORT[n as Phase])}`;
+  return next && next.phase !== now.phase ? `${label(now.phase)} · ${tr('next week: {p}', { p: label(next.phase).toLowerCase() })}` : label(now.phase);
+}
+
+const fourWeeksAgo = (today: string) => { const x = new Date(`${today}T12:00`); x.setDate(x.getDate() - 28); return isoDay(x); };
+
+type Prog = { p: Program; by: Map<string, Linked>; next: PlanWorkout | undefined };
+
+/**
+ * How far they came, at a glance: the program week and phase, this week's trainings, weeks in a row and the
+ * record that grew the most. Only once there is something to show.
+ */
+function YourProgress({ d, prog, today }: { d: Data; prog: Prog[]; today: string }) {
+  const tx = useT();
+  const history = d.history ?? [];
+  const main = prog[0];
+  const week = main ? programWeek(main.p.start_date, today, main.p.plans?.duration_weeks ?? null) : 0;
+  const weeks = main?.p.plans?.duration_weeks ?? Math.max(0, ...(main?.p.workouts.map((w) => w.week) ?? [0]));
+  const thisWeek = main && week >= 1 ? main.p.workouts.filter((w) => w.week === week) : [];
+  const state = (w: PlanWorkout) => main!.by.get(w.id)?.status ?? '';
+  const doneWeek = main ? thisWeek.filter((w) => state(w) === 'completed').length : history.filter((x) => mondayOf(x) === mondayOf(today)).length;
+  const target = weekTarget(thisWeek.length || 1);
+  const streak = weekStreak(history, target, today);
+  const best = [...d.records].filter((r) => recordGain(r)).sort((a, b) => (recordGain(b)! / Math.max(1, b.first!.value)) - (recordGain(a)! / Math.max(1, a.first!.value)))[0];
+  if (!main && history.length < 2 && !best) return null;
+  const allDone = main ? main.p.workouts.filter((w) => state(w) === 'completed').length : 0;
+  const since = main ? new Date(`${main.p.start_date}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' }) : '';
+  const tile = 'rounded-lg border border-line bg-surface p-4 sm:p-5';
+  return (
+    <section aria-labelledby="h-progress" className="mt-8">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id="h-progress" className="text-[28px]">{tx('Your progress')}</h2>
+        <Link href="/app/progress" className="text-sm font-semibold underline underline-offset-4">{tx('All progress')}</Link>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {main && week >= 1 && (
+          <Link href={`/app/program?a=${main.p.id}`} className={`${tile} col-span-2 flex items-center gap-4 transition-colors hover:border-muted`}>
+            <ProgressRing value={Math.min(week, weeks)} max={Math.max(1, weeks)} label={tx('Weeks of your program')} size={64} />
+            <div className="min-w-0">
+              <p className="figure whitespace-nowrap text-2xl">{tx('Week {n}', { n: Math.min(week, weeks) })} <span className="text-base text-muted">{tx('of {n}', { n: weeks })}</span></p>
+              <p className="truncate text-sm font-semibold">{tx(main.p.plans?.title ?? 'Program')}</p>
+              {phaseNow(main.p, today) && <p className="text-xs text-muted">{phaseNow(main.p, today)}</p>}
+              <p className="mt-1 text-xs font-semibold underline underline-offset-4">{tx('All weeks')}</p>
+            </div>
+          </Link>
+        )}
+        <div className={tile}>
+          <p className="figure text-3xl">{doneWeek}{thisWeek.length ? <span className="text-lg text-muted"> / {thisWeek.length}</span> : null}</p>
+          <p className="text-sm font-semibold">{tx('trainings this week')}</p>
+          {thisWeek.length > 0 && (
+            <ul className="mt-2 flex gap-1.5" aria-label={tx('This week')}>
+              {thisWeek.map((w) => {
+                const st = state(w);
+                return <li key={w.id} title={tx(w.title)} className={`size-3 rounded-full border ${st === 'completed' ? 'border-turf bg-turf' : st === 'skipped' ? 'border-muted bg-raised' : 'border-ink/40'}`}><span className="sr-only">{tx(w.title)}: {st === 'completed' ? tx('done') : st === 'skipped' ? tx('not done') : tx('to do')}</span></li>;
+              })}
+            </ul>
+          )}
+        </div>
+        <div className={tile}>
+          {streak >= 1 ? (
+            <>
+              <p className="figure text-3xl">{streak}</p>
+              <p className="text-sm font-semibold">{streak === 1 ? tx('week on track') : tx('weeks in a row on track')}</p>
+              <p className="text-xs text-muted">{tx('at least {n} trainings a week', { n: target })}</p>
+            </>
+          ) : (
+            <>
+              <p className="figure text-3xl">{main ? allDone : history.length}</p>
+              <p className="text-sm font-semibold">{tx('trainings done')}</p>
+              {since && <p className="text-xs text-muted">{tx('since {d}', { d: since })}</p>}
+            </>
+          )}
+        </div>
+        {best ? (
+          <div className={`${tile} col-span-2 lg:col-span-1`}>
+            <p className="figure text-3xl text-turf">{best.metric === 'fastest_time' ? `−${duration(recordGain(best)!)}` : `+${best.metric === 'max_reps' ? recordGain(best) : kg(recordGain(best)!)}`}<span className="text-lg">{best.metric === 'max_reps' ? ` ${tx('reps')}` : best.metric === 'fastest_time' ? '' : ' kg'}</span></p>
+            <p className="truncate text-sm font-semibold">{recordLabel(best)}</p>
+            <p className="text-xs text-muted">{recordValue({ metric: best.metric, value: best.first!.value })} → {recordValue(best)}</p>
+          </div>
+        ) : (
+          <div className={`${tile} col-span-2 lg:col-span-1`}>
+            <p className="figure text-3xl">{history.filter((x) => x >= fourWeeksAgo(today)).length}</p>
+            <p className="text-sm font-semibold">{tx('trainings in 4 weeks')}</p>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
