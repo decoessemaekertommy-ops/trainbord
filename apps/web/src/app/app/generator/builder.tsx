@@ -402,7 +402,7 @@ function TimingField({ b, gen, people, set }: { b: BlockOptions; gen?: { work: n
       <div className="flex items-center gap-3">
         <input id={`rest-${b.form}`} type="range" min={30} max={240} step={15} value={rest} onChange={(e) => set({ work: 0, rest: Number(e.target.value) })}
           aria-valuetext={tx('{s} s rest', { s: rest })} className="h-8 w-full accent-[var(--color-ink)]" />
-        <span className="w-14 text-right text-sm font-semibold tabular-nums">{rest} s</span>
+        <Seconds label={tx('Rest between sets')} value={rest} min={15} max={600} set={(r) => set({ work: 0, rest: r })} />
       </div>
     </div>
   );
@@ -421,8 +421,11 @@ function TimingField({ b, gen, people, set }: { b: BlockOptions; gen?: { work: n
         <span className="flex flex-1 items-center justify-center bg-surface text-muted">{rest ? `${rest} s` : ''}</span>
       </div>
       {/* linked: move one and the other follows, so the time per exercise stays the same */}
-      <TimeSlider label={tx('Work')} value={work} min={5} max={total - minRest} onChange={(w) => set({ work: w, rest: total - w })} />
-      <TimeSlider label={tx(restLabel.charAt(0).toUpperCase() + restLabel.slice(1))} value={rest} min={minRest} max={total - 5} onChange={(r) => set({ work: total - r, rest: r })} />
+      {/* typing one number keeps the other, so the time per exercise becomes their sum */}
+      <TimeSlider label={tx('Work')} value={work} min={5} max={total - minRest} onChange={(w) => set({ work: w, rest: total - w })}
+        typed={{ min: 5, max: 600, set: (w) => set({ work: w, rest }) }} />
+      <TimeSlider label={tx(restLabel.charAt(0).toUpperCase() + restLabel.slice(1))} value={rest} min={minRest} max={total - 5} onChange={(r) => set({ work: total - r, rest: r })}
+        typed={{ min: minRest, max: 600, set: (r) => set({ work, rest: r }) }} />
       <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
         <span>{tx('Time per exercise')}</span>
         <span className="flex items-center gap-1">
@@ -435,14 +438,38 @@ function TimingField({ b, gen, people, set }: { b: BlockOptions; gen?: { work: n
   );
 }
 
-function TimeSlider({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+function TimeSlider({ label, value, min, max, onChange, typed }: {
+  label: string; value: number; min: number; max: number; onChange: (v: number) => void;
+  typed: { min: number; max: number; set: (v: number) => void };
+}) {
   return (
-    <label className="mt-2 flex items-center gap-3 text-sm">
+    <div className="mt-2 flex items-center gap-3 text-sm">
       <span className="w-28 shrink-0 text-xs text-muted">{label}</span>
-      <input type="range" min={min} max={max} step={5} value={value} onChange={(e) => onChange(Number(e.target.value))}
-        aria-valuetext={`${value} s`} className="h-7 w-full accent-[var(--color-ink)]" />
-      <span className="w-12 shrink-0 text-right font-semibold tabular-nums">{value} s</span>
-    </label>
+      <input type="range" min={min} max={Math.max(min, max)} step={5} value={value} onChange={(e) => onChange(Number(e.target.value))}
+        aria-label={label} aria-valuetext={`${value} s`} className="h-7 w-full accent-[var(--color-ink)]" />
+      <Seconds label={label} value={value} min={typed.min} max={typed.max} set={typed.set} />
+    </div>
+  );
+}
+
+/** A number of seconds to type; it counts when you leave the field or press Enter. */
+function Seconds({ label, value, min, max, set }: { label: string; value: number; min: number; max: number; set: (v: number) => void }) {
+  const tx = useT();
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft == null) return;
+    const n = Math.round(Number(draft.replace(',', '.')));
+    setDraft(null);
+    if (Number.isFinite(n) && draft.trim() !== '') set(Math.max(min, Math.min(max, n)));
+  };
+  return (
+    <span className="flex shrink-0 items-center gap-1">
+      <input inputMode="numeric" aria-label={tx('{x} in seconds', { x: label })} value={draft ?? String(value)}
+        onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, ''))} onBlur={commit}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }}
+        className="h-8 w-14 rounded-md border border-line bg-ground px-2 text-right font-semibold tabular-nums" />
+      <span className="text-xs text-muted">s</span>
+    </span>
   );
 }
 

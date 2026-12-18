@@ -2518,4 +2518,5 @@ export const FR: Record<string, string> = {
   "To the next station": "Passage au poste suivant",
   "{t} s per exercise": "{t} s par exercice",
   "Time per exercise": "Temps par exercice",
+  "{x} in seconds": "{x} en secondes",
 };

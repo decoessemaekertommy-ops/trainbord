@@ -2517,4 +2517,5 @@ export const NL: Record<string, string> = {
   "To the next station": "Doorschuiven",
   "{t} s per exercise": "{t} s per oefening",
   "Time per exercise": "Tijd per oefening",
+  "{x} in seconds": "{x} in seconden",
 };
