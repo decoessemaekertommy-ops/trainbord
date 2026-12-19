@@ -2618,4 +2618,5 @@ export const NL: Record<string, string> = {
   "Use for sure": "Zeker gebruiken",
   "{n} for sure": "{n} zeker",
   "★ used for sure": "★ wordt zeker gebruikt",
+  "Material you want to use for sure? Mark it with a ★.": "Materiaal dat je zeker wilt gebruiken? Duid het aan met een ★.",
 };

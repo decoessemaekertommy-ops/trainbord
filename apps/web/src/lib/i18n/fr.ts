@@ -2619,4 +2619,5 @@ export const FR: Record<string, string> = {
   "Use for sure": "Utiliser à coup sûr",
   "{n} for sure": "{n} à coup sûr",
   "★ used for sure": "★ utilisé à coup sûr",
+  "Material you want to use for sure? Mark it with a ★.": "Du matériel à utiliser à coup sûr ? Marque-le d’une ★.",
 };
