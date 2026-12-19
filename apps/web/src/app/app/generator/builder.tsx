@@ -127,11 +127,10 @@ export function Builder({ mode }: { mode: Mode }) {
           <div>
             <p className="mb-1.5 text-sm font-semibold">{tx('Material')}</p>
             <p className="text-sm text-muted">{Object.keys(o.mats).length ? Object.keys(o.mats).map((k) => MAT_NAME[k]?.n && `${tx(MAT_NAME[k].n)}${o.must?.includes(k) ? ' ★' : ''}`).filter(Boolean).join(', ') : tx('No material: bodyweight only')}</p>
-            {o.must?.length ? <p className="mt-0.5 text-xs text-muted">{tx('★ used for sure')}</p> : (
-              <button type="button" onClick={() => setOpenMats(true)} className="mt-1 text-left text-xs text-muted underline underline-offset-4 hover:text-ink">
-                {tx('Material you want to use for sure? Mark it with a ★.')}
-              </button>
-            )}
+            {!!o.must?.length && <p className="mt-0.5 text-xs text-muted">{tx('★ used for sure')}</p>}
+            <button type="button" onClick={() => setOpenMats(true)} className="mt-1 text-left text-xs text-muted underline underline-offset-4 hover:text-ink">
+              {tx('Material you want to use for sure? Mark it with a ★.')}
+            </button>
             <button type="button" onClick={() => setOpenMats(true)} className="btn btn-quiet mt-2 min-h-9 px-3 text-sm">{tx('Change material')}</button>
           </div>
           <fieldset>
