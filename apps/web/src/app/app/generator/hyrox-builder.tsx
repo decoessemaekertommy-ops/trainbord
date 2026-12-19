@@ -96,7 +96,8 @@ export function HyroxBuilder() {
           <Seg label="Level" value={o.level} options={Object.entries(LEVEL_LABEL) as [Level, string][]} set={(v) => set({ level: v })} />
           <div>
             <p className="mb-1.5 text-sm font-semibold">{tx('Material')}</p>
-            <p className="text-sm text-muted">{Object.keys(o.mats).length ? Object.keys(o.mats).map((k) => MAT_NAME[k]).filter(Boolean).join(', ') : tx('No material: bodyweight only')}</p>
+            <p className="text-sm text-muted">{Object.keys(o.mats).length ? Object.keys(o.mats).map((k) => MAT_NAME[k] && `${tx(MAT_NAME[k])}${o.must?.includes(k) ? ' ★' : ''}`).filter(Boolean).join(', ') : tx('No material: bodyweight only')}</p>
+            {!!o.must?.length && <p className="mt-0.5 text-xs text-muted">{tx('★ used for sure')}</p>}
             <p className="mt-1 text-xs text-muted">{tx('Missing a SkiErg, sled or rower? The station gets a substitute.')}</p>
             <button type="button" onClick={() => setOpenMats(true)} className="btn btn-quiet mt-2 min-h-9 px-3 text-sm">{tx('Change material')}</button>
           </div>
@@ -122,7 +123,7 @@ export function HyroxBuilder() {
         </section>
       </div>
 
-      {openMats && <MaterialDialog mats={o.mats} onClose={() => setOpenMats(false)} onSave={(m) => { set({ mats: m }); setOpenMats(false); }} />}
+      {openMats && <MaterialDialog mats={o.mats} must={o.must} onClose={() => setOpenMats(false)} onSave={(m, must) => { set({ mats: m, must }); setOpenMats(false); }} />}
       {timer && s && <Timer s={s} o={opts} onClose={() => setTimer(false)} />}
       {dialog && s && <SaveDialog kind={dialog} s={s} mode={o.mode} onClose={() => setDialog(null)} onDone={(t) => { setDialog(null); setNote(t); }} />}
     </>

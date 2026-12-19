@@ -116,7 +116,9 @@ const MACHINES = new Set(['ski', 'roei', 'fiets', 'slee', 'rope', 'trx', 'kast']
 /** The options of a station that can be done here, best first. Injuries skip to the gentler options. */
 function options(st: Station, o: HyroxOptions): Alt[] {
   return st.alts.filter((a) => a.need.every((m) => (o.mats[m] ?? 0) >= need(o, MACHINES.has(m))))
-    .filter((a, i, all) => !(st.k === 'bbj' && o.injuries.includes('j') && (a.n === 'Burpee broad jumps' || a.n === 'Burpees') && all.length > 1));
+    .filter((a, i, all) => !(st.k === 'bbj' && o.injuries.includes('j') && (a.n === 'Burpee broad jumps' || a.n === 'Burpees') && all.length > 1))
+    // material the coach wants used for sure first; the order stays otherwise (a stable sort)
+    .map((a, i) => ({ a, i, w: o.must?.length && a.need.some((m) => o.must!.includes(m)) ? 0 : 1 })).sort((x, y) => x.w - y.w || x.i - y.i).map((x) => x.a);
 }
 
 /** How many people run at the same moment: everyone, except in a station circuit, where one small group is at the run station. */

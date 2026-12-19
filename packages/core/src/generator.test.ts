@@ -273,3 +273,19 @@ test('retime changes the timing and keeps every exercise', () => {
   const back = retime(r, o);
   assert.deepEqual(back.blocks.map((b) => [b.work, b.rest]), s.blocks.map((b) => [b.work, b.rest]));
 });
+
+test('material the coach wants used gets an exercise in the core', () => {
+  const mats = { db: 4, kb: 2, mb: 2, bank: 2, battle: 1, miniband: 4 };
+  for (let seed = 1; seed <= 8; seed++) {
+    const o: Options = { ...base, mats, must: ['battle', 'mb'], blocks: [
+      { form: 'circuit', goal: 'uithouding', focus: 'full', rounds: 3, count: 6 },
+    ] };
+    const s = generate(o, data, seed);
+    const used = new Set(s.blocks.flatMap((b) => b.items.flatMap((i) => i.use)));
+    assert.ok(used.has('mb'), `seed ${seed}: medicine ball used`);
+    assert.ok(used.has('battle') || s.warnings.some((w) => /past niet in deze kern/.test(w)), `seed ${seed}: battle rope used or a warning`);
+  }
+  // material that is not there is not asked for
+  const none = generate({ ...base, mats: { db: 2 }, must: ['kb'], blocks: [{ form: 'circuit', goal: 'uithouding', focus: 'full', rounds: 2, count: 4 }] }, data, 1);
+  assert.ok(!none.warnings.some((w) => /past niet/.test(w)));
+});

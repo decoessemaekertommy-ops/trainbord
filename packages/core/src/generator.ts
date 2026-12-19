@@ -1,5 +1,6 @@
 // The workout generator: personal, duo and group training from goal, focus, space, material, level, injuries and time.
 import { roundsBlock } from './box-rounds.ts';
+import { MATERIALS } from './materials.ts';
 // Pure functions: the exercise data comes in (apps/web/public/generator.json), a seed makes every result reproducible.
 //
 // How it chooses, compared with the first generator:
@@ -48,6 +49,7 @@ export type Options = {
   finisher?: Finisher;   // a short closer after the core; its minutes come out of the core
   boxing?: { minutes: number };   // a block of boxing rounds after the main blocks (pads; bags for a group); its minutes come out of the core
   aims?: Aim[];   // from the client's screening: mobility and activation that go first in the warm-up and cool-down
+  must?: string[];   // material the coach wants used for sure: at least one exercise with it in the core
 };
 /** A short, hard closer for one thing, after the main work. */
 export type FinFocus = 'core' | 'armen' | 'benen' | 'conditie' | 'explosief' | 'grip';
@@ -202,7 +204,8 @@ function usable(e: GenExercise, o: Options, left: Record<string, number>, n: num
 }
 
 // ── choosing exercises ──────────────────────────────────────────────────────────────────────────────────
-type Ctx = { o: Options; b: BlockOptions; rand: () => number; used: Set<string>; roots: Map<string, number>; recent: Set<string>; left: Record<string, number> };
+type Ctx = { o: Options; b: BlockOptions; rand: () => number; used: Set<string>; roots: Map<string, number>; recent: Set<string>; left: Record<string, number>;
+  need?: Set<string> };   // material the coach wants used that has no exercise yet (shared by the blocks)
 
 function candidates(ctx: Ctx, pool: GenExercise[], repsForm: boolean) {
   const { o, b } = ctx, inj = o.injuries;
@@ -226,6 +229,7 @@ function score(ctx: Ctx, e: GenExercise, use: string[]) {
   if (e.mc && b.goal === 'kracht') s += 0.6;             // compound lifts for strength
   if ((e.g ?? '').includes(GOALS[b.goal].t)) s += 0.8;
   if (use.length) s += 0.4;                              // use the material that is there
+  if (o.must?.length && use.some((u) => o.must!.includes(u))) s += 0.5;   // and a bit more of what the coach wants used
   if (e.lvl === 'intermediate' && o.level === 'beginner') s -= 0.8;
   if (/\(|\bsmith\b|leverage|machine|board|decline|brede greep|smalle greep|reverse grip|zittend.*toestel/i.test(e.n)) s -= 0.6;   // odd variants last
   if (e.n.length > 32) s -= 0.4;
@@ -255,7 +259,21 @@ function pick(ctx: Ctx, slot: string, pool: GenExercise[], repsForm: boolean): {
     all,
   ];
   const t = tiers.findIndex((x) => x.length);
-  const best = tiers[t].map((c) => ({ ...c, s: score(ctx, c.e, c.use) })).sort((x, y) => y.s - x.s)[0];
+  const rank = (list: typeof all) => list.map((c) => ({ ...c, s: score(ctx, c.e, c.use) })).sort((x, y) => y.s - x.s)[0];
+  // material the coach wants used and that has no exercise yet goes first, as long as the exercise still fits
+  // the focus of the block (the first four tiers)
+  const want = ctx.need;
+  if (want?.size) {
+    for (let k = t; k <= 4; k++) {
+      const withIt = tiers[k].filter((c) => c.use.some((u) => want.has(u)));
+      if (!withIt.length) continue;
+      const got = rank(withIt);
+      for (const u of got.use) want.delete(u);
+      return { e: got.e, use: got.use, loose: k >= 3 };
+    }
+  }
+  const best = rank(tiers[t]);
+  if (want) for (const u of best.use) want.delete(u);
   return { e: best.e, use: best.use, loose: t >= 3 };
 }
 
@@ -381,7 +399,7 @@ export function warmup(T: number, o: Options, data: GenData, rand: () => number,
   const zmax = Math.max(1, Z.u, Z.l, Z.c);
   const ok = (w: GenWarm) => !(w.duo && o.people < 2) && !(w.f === 'r' && sp.lv < 2) && !(w.f === 'm' && sp.lv < 1)
     && (!w.m || (o.mats[w.m] ?? 0) >= (w.duo ? Math.ceil(o.people / 2) : o.people)) && !hits(w.x, inj);
-  const sc = (w: GenWarm) => rand() + (w.z ? 1.5 * (Z[w.z] ?? 0) / zmax : 0.6) + (w.m ? 0.4 : 0) - (recent.has(w.n) ? 0.9 : 0);
+  const sc = (w: GenWarm) => rand() + (w.z ? 1.5 * (Z[w.z] ?? 0) / zmax : 0.6) + (w.m ? 0.4 : 0) + (w.m && o.must?.includes(w.m) ? 1.2 : 0) - (recent.has(w.n) ? 0.9 : 0);
   const used = new Set<string>();
   const take = (list: GenWarm[], k: number) => {
     const out: GenWarm[] = [];
@@ -440,7 +458,7 @@ export function cooldown(T: number, o: Options, data: GenData, rand: () => numbe
   // stretches for the muscles that worked, from the hand-picked list first
   const worked = new Set([...o.blocks.flatMap((b) => focusesOf(b)).flatMap((f) => FOCUS[f].muscles ?? ['quads', 'hamstrings', 'glutes', 'chest', 'back', 'shoulders']), ...(AIM_STRETCH[o.aim ?? ''] ?? [])]);
   const extra = data.stretch.filter((s) => s.m.every((a) => (o.mats[a] ?? 0) >= o.people) && !hits(s.x, o.injuries))
-    .map((s) => ({ s, k: rand() + (worked.has(main(s)) ? 1 : 0) })).sort((a, b) => b.k - a.k).map((x) => x.s);
+    .map((s) => ({ s, k: rand() + (worked.has(main(s)) ? 1 : 0) + (s.m.some((a) => o.must?.includes(a)) ? 0.8 : 0) })).sort((a, b) => b.k - a.k).map((x) => x.s);
   const cnt = Math.max(0, Math.floor(rest / 45)), own = Math.min(data.cooldown.length, Math.ceil(cnt * 0.6));
   // the coach's own cool-down list: the stretches for the muscles that worked first
   const ownKey = (n: string) => Object.entries(MUSCLE_LABEL).find(([, l]) => l === stretchMuscle(n))?.[0] ?? '';
@@ -518,9 +536,11 @@ export function generate(o: Options, data: GenData, seed: number): Session {
   const box = o.boxing && o.boxing.minutes > 0 ? Math.round(o.boxing.minutes) : 0;
   const times = timing(coreOptions(o), plan);
   const warnings: string[] = [];
+  // material the coach wants used for sure (and has): every piece gets an exercise in the core
+  const wanted = new Set((o.must ?? []).filter((k) => (o.mats[k] ?? 0) > 0));
   const blocks: Block[] = plan.map((b, bi) => {
     const left = { ...o.mats };
-    const ctx: Ctx = { o, b, rand, used, roots, recent, left };
+    const ctx: Ctx = { o, b, rand, used, roots, recent, left, need: wanted };
     const repsForm = b.form === 'emom' || b.form === 'amrap' || b.form === 'piramide' || (b.form === 'klassikaal' && b.goal === 'kracht');
     const total = b.count;
     const fs = focusesOf(b);
@@ -557,6 +577,10 @@ export function generate(o: Options, data: GenData, seed: number): Session {
     const f = finisherBlock(o, fin, data, rand, [...used], legsHeavy(o));
     if (f.block) blocks.push(f.block);
     if (f.warning) warnings.push(f.warning);
+  }
+  if (wanted.size) {
+    const names = [...wanted].map((k) => MATERIALS.find((m) => m.k === k)?.n ?? k);
+    warnings.push(`${names.join(', ')} ${names.length === 1 ? 'past' : 'passen'} niet in deze kern: geen oefening die bij het doel en de focus van een blok past. Kies een andere focus, een ander doel of een extra blok.`);
   }
   const coreSeconds = coreOf(blocks);
   warnings.push(...coreCheck(coreSeconds, o));

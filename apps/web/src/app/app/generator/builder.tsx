@@ -126,7 +126,8 @@ export function Builder({ mode }: { mode: Mode }) {
           <Seg label="Level" value={o.level} set={(v) => set({ level: v })} options={Object.entries(LEVEL_LABEL) as [Level, string][]} />
           <div>
             <p className="mb-1.5 text-sm font-semibold">{tx('Material')}</p>
-            <p className="text-sm text-muted">{Object.keys(o.mats).length ? Object.keys(o.mats).map((k) => MAT_NAME[k]?.n).filter(Boolean).join(', ') : tx('No material: bodyweight only')}</p>
+            <p className="text-sm text-muted">{Object.keys(o.mats).length ? Object.keys(o.mats).map((k) => MAT_NAME[k]?.n && `${tx(MAT_NAME[k].n)}${o.must?.includes(k) ? ' ★' : ''}`).filter(Boolean).join(', ') : tx('No material: bodyweight only')}</p>
+            {!!o.must?.length && <p className="mt-0.5 text-xs text-muted">{tx('★ used for sure')}</p>}
             <button type="button" onClick={() => setOpenMats(true)} className="btn btn-quiet mt-2 min-h-9 px-3 text-sm">{tx('Change material')}</button>
           </div>
           <fieldset>
@@ -183,7 +184,7 @@ export function Builder({ mode }: { mode: Mode }) {
         </section>
       </div>
 
-      {openMats && <MaterialDialog mats={o.mats} onClose={() => setOpenMats(false)} onSave={(m) => { set({ mats: m }); setOpenMats(false); }} />}
+      {openMats && <MaterialDialog mats={o.mats} must={o.must} onClose={() => setOpenMats(false)} onSave={(m, must) => { set({ mats: m, must }); setOpenMats(false); }} />}
       {timer && s && <Timer s={s} o={o} onClose={() => setTimer(false)} />}
       {dialog && s && <SaveDialog kind={dialog} s={s} mode={mode} onClose={() => setDialog(null)} onDone={(t) => { setDialog(null); setNote(t); }} />}
     </>
@@ -499,12 +500,15 @@ function GoalPicker({ b, set }: { b: BlockOptions; set: (p: Partial<BlockOptions
   );
 }
 
-export function MaterialDialog({ mats, onClose, onSave }: { mats: Record<string, number>; onClose: () => void; onSave: (m: Record<string, number>) => void }) {
+/** The material for this training; the star marks material that must be used (at least one exercise with it). */
+export function MaterialDialog({ mats, must = [], onClose, onSave }: { mats: Record<string, number>; must?: string[]; onClose: () => void; onSave: (m: Record<string, number>, must: string[]) => void }) {
   const tx = useT();
   const [m, setM] = useState(mats);
+  const [want, setWant] = useState<string[]>(must.filter((k) => mats[k]));
   return (
     <Modal title={tx('Material for this training')} onClose={onClose}>
       <p className="text-sm text-muted">{tx('Only for this training. Your usual material is in')}{' '}<Link href="/app/settings#material" className="underline underline-offset-4">{tx('Settings')}</Link>.</p>
+      <p className="mt-1 text-sm text-muted">{tx('Tap the star for material you want to use for sure: the training then gets at least one exercise with it.')}</p>
       <div className="mt-4 space-y-5">
         {MATERIAL_GROUPS.map((g) => (
           <fieldset key={g.k}>
@@ -516,8 +520,15 @@ export function MaterialDialog({ mats, onClose, onSave }: { mats: Record<string,
                   <li key={x.k} className={`flex min-h-10 items-center gap-2 rounded-md border px-3 ${on ? 'border-ink bg-raised' : 'border-line'}`}>
                     <label className="flex flex-1 cursor-pointer items-center gap-2.5 text-sm">
                       <input type="checkbox" checked={on} className="size-4 accent-[var(--ember)]"
-                        onChange={() => setM((y) => { const n = { ...y }; if (n[x.k]) delete n[x.k]; else n[x.k] = storedCount(x, defaultCount(x)); return n; })} />{x.n}
+                        onChange={() => { setM((y) => { const n = { ...y }; if (n[x.k]) delete n[x.k]; else n[x.k] = storedCount(x, defaultCount(x)); return n; }); if (on) setWant((w) => w.filter((k) => k !== x.k)); }} />{tx(x.n)}
                     </label>
+                    {on && !x.loc && (
+                      <button type="button" aria-pressed={want.includes(x.k)} onClick={() => setWant((w) => (w.includes(x.k) ? w.filter((k) => k !== x.k) : [...w, x.k]))}
+                        aria-label={tx('Use {m} for sure', { m: tx(x.n) })} title={tx('Use for sure')}
+                        className={`grid size-8 place-items-center rounded-md text-lg leading-none ${want.includes(x.k) ? 'text-ember' : 'text-muted hover:text-ink'}`}>
+                        <span aria-hidden>{want.includes(x.k) ? '★' : '☆'}</span>
+                      </button>
+                    )}
                     {on && !x.loc && <input type="number" min={1} max={99} value={m[x.k]} aria-label={`How many ${x.n}`}
                       onChange={(e) => setM((y) => ({ ...y, [x.k]: storedCount(x, Number(e.target.value)) }))} className="field min-h-8 w-14 px-1 text-center text-sm" />}
                   </li>
@@ -528,8 +539,9 @@ export function MaterialDialog({ mats, onClose, onSave }: { mats: Record<string,
         ))}
       </div>
       <div className="sticky bottom-0 -mx-5 -mb-5 mt-5 flex gap-2 border-t border-line bg-surface px-5 py-3">
-        <button onClick={() => onSave(m)} className="btn btn-primary">{tx('Use this material')}</button>
-        <button onClick={() => setM({})} className="btn btn-quiet">{tx('None')}</button>
+        <button onClick={() => onSave(m, want.filter((k) => m[k]))} className="btn btn-primary">{tx('Use this material')}</button>
+        <button onClick={() => { setM({}); setWant([]); }} className="btn btn-quiet">{tx('None')}</button>
+        {want.length > 0 && <span className="self-center text-sm text-muted">{tx('{n} for sure', { n: want.length })}</span>}
       </div>
     </Modal>
   );

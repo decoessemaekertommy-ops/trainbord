@@ -2614,4 +2614,9 @@ export const FR: Record<string, string> = {
   "Shoes or a bike": "Chaussures ou un vélo",
   "Flexible": "Libre",
   "day": "jour",
+  "Tap the star for material you want to use for sure: the training then gets at least one exercise with it.": "Touche l’étoile pour le matériel à utiliser à coup sûr : l’entraînement aura au moins un exercice avec.",
+  "Use {m} for sure": "Utiliser {m} à coup sûr",
+  "Use for sure": "Utiliser à coup sûr",
+  "{n} for sure": "{n} à coup sûr",
+  "★ used for sure": "★ utilisé à coup sûr",
 };

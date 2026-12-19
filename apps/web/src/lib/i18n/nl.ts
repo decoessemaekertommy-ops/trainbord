@@ -2613,4 +2613,9 @@ export const NL: Record<string, string> = {
   "Shoes or a bike": "Schoenen of een fiets",
   "Flexible": "Flexibel",
   "day": "dag",
+  "Tap the star for material you want to use for sure: the training then gets at least one exercise with it.": "Tik op de ster bij materiaal dat je zeker wilt gebruiken: de training krijgt dan minstens één oefening ermee.",
+  "Use {m} for sure": "{m} zeker gebruiken",
+  "Use for sure": "Zeker gebruiken",
+  "{n} for sure": "{n} zeker",
+  "★ used for sure": "★ wordt zeker gebruikt",
 };
