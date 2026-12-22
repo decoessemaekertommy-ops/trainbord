@@ -497,6 +497,7 @@ export type Database = {
           id: string
           kind: string
           next_review: string | null
+          photos: string[]
           updated_at: string
           workout_id: string | null
         }
@@ -511,6 +512,7 @@ export type Database = {
           id?: string
           kind: string
           next_review?: string | null
+          photos?: string[]
           updated_at?: string
           workout_id?: string | null
         }
@@ -524,6 +526,7 @@ export type Database = {
           id?: string
           kind?: string
           next_review?: string | null
+          photos?: string[]
           updated_at?: string
           workout_id?: string | null
         }

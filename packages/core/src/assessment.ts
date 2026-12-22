@@ -178,6 +178,34 @@ export const SCREENING: Section[] = [
   ] },
 ];
 
+/**
+ * Photos with the screening, per section: one or two per view, so a later screening can be held next to the first.
+ * The view is the start of the file name (<view>-<file>.jpg), which the database checks.
+ */
+export type PhotoView = { key: string; label: string; hint: string };
+export const PHOTO_VIEWS: Record<string, PhotoView[]> = {
+  'Posture from behind': [{ key: 'back', label: 'From behind', hint: 'Whole body, feet to head, camera at hip height and level.' }],
+  'Posture from the front': [{ key: 'front', label: 'From the front', hint: 'Whole body, feet to head, camera at hip height and level.' }],
+  'Posture from the side': [{ key: 'side', label: 'From the side', hint: 'The right side, camera level with the hip, so the plumb line can be drawn.' }],
+  'Overhead squat': [
+    { key: 'ohs_front', label: 'Squat, front', hint: 'At the lowest point.' },
+    { key: 'ohs_side', label: 'Squat, side', hint: 'At the lowest point.' },
+    { key: 'ohs_back', label: 'Squat, behind', hint: 'At the lowest point.' },
+  ],
+  'Single-leg squat': [
+    { key: 'sls_r', label: 'Right leg', hint: 'At the lowest point, from the front.' },
+    { key: 'sls_l', label: 'Left leg', hint: 'At the lowest point, from the front.' },
+  ],
+};
+export const PHOTOS_PER_VIEW = 2;
+/** The view a photo was taken from, read from its path; '' when the name has none. */
+export function photoView(path: string): string {
+  const m = /\/([a-z_]{2,12})-[^/]+$/.exec(path);
+  return m ? m[1] : '';
+}
+/** The photos of one view, in the order they were added. */
+export const photosOf = (photos: readonly string[], view: string) => photos.filter((p) => photoView(p) === view);
+
 export const FORM: Record<Kind, Section[]> = { intake: INTAKE, review: REVIEW, nutrition: NUTRITION, screening: SCREENING };
 export const KIND_LABEL: Record<Kind, string> = { intake: 'Intake', review: 'Follow-up review', nutrition: 'Nutrition talk', screening: 'Posture and movement screening' };
 

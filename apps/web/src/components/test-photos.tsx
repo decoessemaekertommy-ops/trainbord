@@ -29,7 +29,8 @@ export function useSigned(paths: string[]) {
   return urls;
 }
 
-async function shrink(file: File): Promise<Blob> {
+/** A photo made smaller (longest side 1600 px) and without the camera data a phone puts in it. */
+export async function shrink(file: File): Promise<Blob> {
   const img = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const k = Math.min(1, SIDE / Math.max(img.width, img.height));
   const c = document.createElement('canvas');
