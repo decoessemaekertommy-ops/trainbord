@@ -2821,4 +2821,9 @@ export const NL: Record<string, string> = {
   "Ask before you take photos. They are kept privately in Trainbord, only you and the client see them; blur the face before you use one elsewhere (for school, for example).": "Vraag het voor je foto's neemt. Ze worden privé bewaard in Trainbord, alleen jij en de klant zien ze; blur het gezicht voor je een foto ergens anders gebruikt (bijvoorbeeld voor school).",
   "The client did not agree to photos at the intake. Change it in the intake if they agree now.": "De klant ging bij de intake niet akkoord met foto's. Pas het aan in de intake als de klant nu wel akkoord gaat.",
   "Ask the client first whether you may take photos, and note it in the intake under Practical.": "Vraag de klant eerst of je foto's mag nemen, en noteer het in de intake onder Praktisch.",
+  "Your intake": "Jouw intake",
+  "Goal, background, health check, eating and drinking, life around training and what you agree: you fill it in together with {n}. It saves as you type.": "Doel, achtergrond, gezondheidscheck, eten en drinken, leven rond de training en wat jullie afspreken: je vult het samen met {n} in. Het wordt bewaard terwijl je typt.",
+  "Open the intake": "Intake openen",
+  "Fill in the questions together with {n}. Every answer saves as you give it; {n} can change them later in the app.": "Vul de vragen samen met {n} in. Elk antwoord wordt meteen bewaard; {n} kan ze later in de app aanpassen.",
+  "Fill in together": "Samen invullen",
 };

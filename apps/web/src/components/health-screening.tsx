@@ -108,3 +108,30 @@ export function coachAdvice(yes: boolean, doctorOk: boolean): string {
   if (doctorOk) return 'Their doctor said they may train. Note what the doctor advised and keep it in mind in the program.';
   return 'Ask the client to see their doctor before they start or train harder. Start gently or wait for the doctor\u2019s OK.';
 }
+
+/**
+ * The health check (PAR-Q topics) in the intake: filled in together with the client when they have not done it
+ * themselves in the app; once done, a summary that can be opened to change it.
+ */
+export function CoachHealthCheck({ athleteId, screening, onSaved }: { athleteId: string; screening: Screening; onSaved: (s: Screening) => void }) {
+  const tx = useT();
+  const [open, setOpen] = useState(!screening);
+  return (
+    <div className="mt-3 rounded-md border border-line bg-surface p-4 text-sm">
+      <p className="font-semibold">{tx('Health check (PAR-Q)')}</p>
+      {screening && !open && (
+        <>
+          <div className="mt-2"><ScreeningSummary s={screening} /></div>
+          <p className="mt-1 text-xs text-muted">{screening.entered_by === 'coach' ? tx('Filled in with you on') : tx('Filled in by them on')}{' '}{new Date(screening.completed_at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}.</p>
+          <button type="button" onClick={() => setOpen(true)} className="btn btn-quiet mt-3 min-h-10">{tx('Change together')}</button>
+        </>
+      )}
+      {open && (
+        <div className="mt-3">
+          {!screening && <p className="mb-3 text-muted">{tx('Not filled in yet. Do it together now, or ask them to do it in the app under Get started.')}</p>}
+          <HealthScreening athleteId={athleteId} initial={screening} coach onSaved={(s) => { onSaved(s); setOpen(false); }} />
+        </div>
+      )}
+    </div>
+  );
+}

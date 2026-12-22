@@ -6,7 +6,7 @@ import { CHECK_SEP, FORM, KIND_LABEL, MEASURE_SECTION, PHOTO_VIEWS, photosAgreed
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { HealthScreening, SCREENING_COLUMNS, type Screening, ScreeningSummary } from '@/components/health-screening';
+import { CoachHealthCheck, SCREENING_COLUMNS, type Screening } from '@/components/health-screening';
 import { AdaptProgram } from '@/components/adapt-program';
 import { BodyMeasure } from '@/components/body-measure';
 import { PlanReview } from '@/components/plan-review';
@@ -139,7 +139,7 @@ function Assess() {
           <h2 id={`h-${tx(sec.title)}`} className="text-[26px]">{tx(sec.title)}</h2>
           {sec.intro && <p className="mt-1 max-w-[65ch] text-sm text-muted">{tx(sec.intro)}</p>}
           {sec.title === 'Health' && (
-            <HealthCheck athleteId={d.athlete} screening={d.screening} onSaved={(screening) => setD((cur) => (cur ? { ...cur, screening } : cur))} />
+            <CoachHealthCheck athleteId={d.athlete} screening={d.screening} onSaved={(screening) => setD((cur) => (cur ? { ...cur, screening } : cur))} />
           )}
           {MEASURE_SECTION[d.kind] === sec.title && (
             <BodyMeasure athleteId={d.athlete} heldOn={d.held_on} bmId={typeof d.answers.bm_id === 'string' ? d.answers.bm_id : null}
@@ -174,33 +174,6 @@ function Assess() {
         <button className="btn btn-volt mt-6" onClick={async () => { window.clearTimeout(timer.current); if (await save(d)) router.push(`/app/athletes/view?id=${link}`); }}>{tx('Done')}</button>
       </section>
     </article>
-  );
-}
-
-/**
- * The health check (PAR-Q topics) in the intake: filled in together with the client when they have not done it
- * themselves in the app; once done, a summary that can be opened to change it.
- */
-function HealthCheck({ athleteId, screening, onSaved }: { athleteId: string; screening: Screening; onSaved: (s: Screening) => void }) {
-  const tx = useT();
-  const [open, setOpen] = useState(!screening);
-  return (
-    <div className="mt-3 rounded-md border border-line bg-surface p-4 text-sm">
-      <p className="font-semibold">{tx('Health check (PAR-Q)')}</p>
-      {screening && !open && (
-        <>
-          <div className="mt-2"><ScreeningSummary s={screening} /></div>
-          <p className="mt-1 text-xs text-muted">{screening.entered_by === 'coach' ? tx('Filled in with you on') : tx('Filled in by them on')}{' '}{short(screening.completed_at ?? '')}.</p>
-          <button type="button" onClick={() => setOpen(true)} className="btn btn-quiet mt-3 min-h-10">{tx('Change together')}</button>
-        </>
-      )}
-      {open && (
-        <div className="mt-3">
-          {!screening && <p className="mb-3 text-muted">{tx('Not filled in yet. Do it together now, or ask them to do it in the app under Get started.')}</p>}
-          <HealthScreening athleteId={athleteId} initial={screening} coach onSaved={(s) => { onSaved(s); setOpen(false); }} />
-        </div>
-      )}
-    </div>
   );
 }
 

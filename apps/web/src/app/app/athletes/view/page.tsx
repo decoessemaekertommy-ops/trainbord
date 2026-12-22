@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { SportProfileForm } from '@/components/sport-profile';
-import { SCREENING_COLUMNS, type Screening, ScreeningSummary } from '@/components/health-screening';
+import { CoachHealthCheck, SCREENING_COLUMNS, type Screening } from '@/components/health-screening';
 import { ProgramSuggestions } from '@/components/program-suggestions';
 import { CoachPasses } from '@/components/session-passes';
 import { CoachNotes, LightenNext, ShiftProgram } from '@/components/coach-actions';
@@ -206,7 +206,8 @@ function AthleteView() {
       </div>
 
       <div role="tabpanel" id="p-intake" aria-labelledby="t-intake" hidden={tab !== 'intake'} className="mt-8">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+        <CoachIntakeLink link={id} athleteId={a.id} name={a.first_name} />
+        <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-2">
           <div className="min-w-0 space-y-10">
           <IntakeAnswers link={id} athleteId={a.id} name={a.first_name} />
           </div>
@@ -234,11 +235,8 @@ function AthleteView() {
 
           <section aria-labelledby="h-hs">
             <h2 id="h-hs" className="text-[28px]">{tx('Health check')}</h2>
-            <div className="mt-4 rounded-lg border border-line bg-surface p-5">
-              <ScreeningSummary s={d.screening} />
-              {!d.screening && a.user_id && <p className="mt-2 text-sm text-muted">{a.first_name} {tx('fills it in under Get started on their home screen.')}</p>}
-              {d.screening?.any_yes && !d.screening.doctor_ok && <p className="mt-3 text-sm">{tx('Ask')}{' '}{a.first_name} {tx('to talk to their doctor before training harder. A yes is a reason to check, not a diagnosis.')}</p>}
-            </div>
+            <CoachHealthCheck athleteId={a.id} screening={d.screening} onSaved={(screening) => setD((cur) => (cur ? { ...cur, screening } : cur))} />
+            {d.screening?.any_yes && !d.screening.doctor_ok && <p className="mt-3 text-sm">{tx('Ask')}{' '}{a.first_name} {tx('to talk to their doctor before training harder. A yes is a reason to check, not a diagnosis.')}</p>}
           </section>
           </div>
         </div>
@@ -350,3 +348,28 @@ const Item = ({ k, v }: { k: string; v: string }) => (
   <div><dt className="text-muted">{k}</dt><dd className="mt-0.5">{v || <span className="text-muted">{tr('Not filled in')}</span>}</dd></div>
 );
 const fmt = (d: string) => new Date(d.length === 10 ? `${d}T12:00` : d).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
+
+/** On the Intake tab: the coach's own intake (goal, background, health, what you agree), done or still to do. */
+function CoachIntakeLink({ link, athleteId, name }: { link: string; athleteId: string; name: string }) {
+  const tx = useT();
+  const [done, setDone] = useState<{ id: string; held_on: string } | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    supabase.from('coach_assessments').select('id, held_on').eq('athlete_id', athleteId).eq('kind', 'intake').order('held_on', { ascending: false }).limit(1).maybeSingle()
+      .then(({ data }) => { if (live) setDone(data ?? null); });
+    return () => { live = false; };
+  }, [athleteId]);
+  if (done === undefined) return null;
+  return (
+    <section aria-labelledby="h-coach-intake" className="rounded-lg border border-line bg-surface p-5">
+      <h2 id="h-coach-intake" className="text-[28px]">{tx('Your intake')}</h2>
+      <p className="mt-1 max-w-[65ch] text-sm text-muted">{tx('Goal, background, health check, eating and drinking, life around training and what you agree: you fill it in together with {n}. It saves as you type.', { n: name })}</p>
+      <div className="mt-3">
+        {done
+          ? <Link href={`/app/athletes/assess?id=${link}&a=${done.id}`} className="btn btn-primary">{tx('Open the intake')}</Link>
+          : <Link href={`/app/athletes/assess?id=${link}&kind=intake`} className="btn btn-primary">{tx('Fill in the intake')}</Link>}
+      </div>
+    </section>
+  );
+}
+

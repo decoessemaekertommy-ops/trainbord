@@ -4,6 +4,7 @@ import { t as tr, useT } from '@/lib/i18n';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { CompanyIntake } from '@/components/company-intake';
 
 type Q = { id: string; section: string; label: string; kind: string; options: string[]; required: boolean; sensitive: boolean; position: number; active: boolean; coach_id: string | null };
 
@@ -14,6 +15,8 @@ export function IntakeAnswers({ link, athleteId, name }: { link: string; athlete
   const tx = useT();
   const [d, setD] = useState<{ company: string; qs: Q[]; a: Record<string, unknown>; left: number } | null>(null);
   const [open, setOpen] = useState(false);
+  const [filling, setFilling] = useState(false);
+  const [v, setV] = useState(0);   // reload after filling in
   useEffect(() => {
     let live = true;
     (async () => {
@@ -32,7 +35,7 @@ export function IntakeAnswers({ link, athleteId, name }: { link: string; athlete
       setD({ company, qs, a, left: Number((st.data as { required_left?: number } | null)?.required_left ?? 0) });
     })();
     return () => { live = false; };
-  }, [link, athleteId]);
+  }, [link, athleteId, v]);
   if (!d) return null;
   const answered = d.qs.filter((q) => q.id in d.a);
   const yes = d.qs.filter((q) => q.kind === 'yesno' && q.sensitive && d.a[q.id] === true);
@@ -47,7 +50,18 @@ export function IntakeAnswers({ link, athleteId, name }: { link: string; athlete
         {' · '}<Link href="/app/intake-questions" className="underline underline-offset-4">{tx('Questions')}</Link>
       </p>
       {yes.length > 0 && <p className="mt-2 font-semibold text-danger">{tx('Health check: yes on')}{' '}{yes.length} {tx('question')}{yes.length === 1 ? '' : 's'}{tx('. Ask whether a doctor gave the OK.')}</p>}
-      {answered.length > 0 && (
+      <div className="mt-3">
+        {filling ? (
+          <div className="rounded-lg border border-line bg-surface p-4">
+            <p className="mb-3 text-sm text-muted">{tx('Fill in the questions together with {n}. Every answer saves as you give it; {n} can change them later in the app.', { n: name })}</p>
+            <CompanyIntake companyId={d.company} athleteId={athleteId} />
+            <button type="button" onClick={() => { setFilling(false); setV((x) => x + 1); }} className="btn btn-primary mt-4">{tx('Done')}</button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setFilling(true)} className="btn btn-quiet min-h-10">{answered.length ? tx('Change together') : tx('Fill in together')}</button>
+        )}
+      </div>
+      {answered.length > 0 && !filling && (
         <>
           <button onClick={() => setOpen((x) => !x)} aria-expanded={open} className="mt-2 text-sm underline underline-offset-4">{open ? tx('Hide answers') : tx('Show answers')}</button>
           {open && sections.map((s) => (

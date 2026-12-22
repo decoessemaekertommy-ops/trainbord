@@ -2822,4 +2822,9 @@ export const FR: Record<string, string> = {
   "Ask before you take photos. They are kept privately in Trainbord, only you and the client see them; blur the face before you use one elsewhere (for school, for example).": "Demande avant de prendre des photos. Elles sont conservées en privé dans Trainbord, seuls toi et le client les voient ; floute le visage avant de l’utiliser ailleurs (pour l’école, par exemple).",
   "The client did not agree to photos at the intake. Change it in the intake if they agree now.": "Le client n’a pas accepté les photos à l’intake. Modifie-le dans l’intake s’il est d’accord maintenant.",
   "Ask the client first whether you may take photos, and note it in the intake under Practical.": "Demande d’abord au client si tu peux prendre des photos, et note-le dans l’intake sous Pratique.",
+  "Your intake": "Ton intake",
+  "Goal, background, health check, eating and drinking, life around training and what you agree: you fill it in together with {n}. It saves as you type.": "Objectif, parcours, bilan santé, alimentation, vie autour de l’entraînement et ce que vous convenez : tu le remplis avec {n}. C’est enregistré pendant que tu tapes.",
+  "Open the intake": "Ouvrir l’intake",
+  "Fill in the questions together with {n}. Every answer saves as you give it; {n} can change them later in the app.": "Remplis les questions avec {n}. Chaque réponse est enregistrée tout de suite ; {n} peut les modifier plus tard dans l’app.",
+  "Fill in together": "Remplir ensemble",
 };
