@@ -5,13 +5,18 @@
 // or next to the first photo of that view. Same private bucket and folder rules as the test photos.
 import { CHECK_SEP, PHOTOS_PER_VIEW, type PhotoView, checked, photosOf } from '@trainbord/core/assessment';
 import { type Analysis, BONES, type View, VIEW_FIELD, analyze } from '@trainbord/core/posture';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { dateLocale, useT } from '@/lib/i18n';
 import { type Found, findPose } from '@/lib/pose';
 import { supabase } from '@/lib/supabase';
 import { shrink, useSigned } from './test-photos';
 
 const BUCKET = 'test-photos';
+/** A phone or tablet (a finger, no mouse): there a separate button opens the camera straight away. */
+const COARSE = '(pointer: coarse)';
+const useOnPhone = () => useSyncExternalStore(
+  (cb) => { const m = window.matchMedia(COARSE); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); },
+  () => window.matchMedia(COARSE).matches, () => false);
 export type Earlier = { id: string; held_on: string; photos: string[] };
 type Open = { path: string; mine: boolean; label: string; view: string } | null;
 type Answers = Record<string, string | number>;
@@ -37,6 +42,7 @@ export function ScreeningPhotos({ views, athleteId, photos, heldOn, earlier, ens
   const past = earlier.filter((e) => views.some((v) => photosOf(e.photos, v.key).length)).sort((a, b) => a.held_on.localeCompare(b.held_on));
   const urls = useSigned([...photos, ...past.flatMap((e) => e.photos)].filter((p) => views.some((v) => photosOf([p], v.key).length)));
   const [state, setState] = useState('');
+  const phone = useOnPhone();
   const [open, setOpen] = useState<Open>(null);
   const [compare, setCompare] = useState<{ first: string; firstLabel: string; now: string; view: string } | null>(null);
 
@@ -104,6 +110,13 @@ export function ScreeningPhotos({ views, athleteId, photos, heldOn, earlier, ens
                     <figcaption className="mt-1 text-[11px] font-semibold">{tx('Now')}</figcaption>
                   </figure>
                 ))}
+                {mine.length < PHOTOS_PER_VIEW && phone && (
+                  <label className="flex h-28 w-20 cursor-pointer flex-col items-center justify-center rounded-md border border-ink bg-ink text-center text-[11px] font-semibold leading-tight text-surface">
+                    <span aria-hidden className="text-lg leading-none">◉</span>{tx('Camera')}
+                    <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label={`${tx('Take a photo')}: ${tx(v.label)}`}
+                      onChange={(e) => { add(v.key, e.target.files); e.target.value = ''; }} />
+                  </label>
+                )}
                 {mine.length < PHOTOS_PER_VIEW && (
                   <label className="flex h-28 w-20 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-line text-center text-[11px] font-semibold leading-tight text-muted hover:border-ink hover:text-ink">
                     <span aria-hidden className="text-lg leading-none">+</span>{tx('Photo')}

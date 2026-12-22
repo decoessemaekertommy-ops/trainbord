@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { TESTS, compare, formatResult, guessFocus, inTestOrder, parseResult, suggestTests, testByKey, testFor, unsuitable } from './tests.ts';
+import { TESTS, compare, plankBand, formatResult, guessFocus, inTestOrder, parseResult, suggestTests, testByKey, testFor, unsuitable } from './tests.ts';
 
 test('the test exercises in the programs are recognised', () => {
   for (const [name, k] of [['Test: sprint 10 m', 'sprint_10m'], ['Test: sprint 30 m', 'sprint_30m'], ['Test: verspringen uit stand', 'long_jump'],
@@ -105,4 +105,23 @@ test('a reason when a test does not fit', () => {
 
 test('tests are taken in a safe order: balance and core first, cardio last', () => {
   assert.deepEqual(inTestOrder(['cooper', 'push_ups', 'plank', 'bess', 'push_ups']), ['bess', 'plank', 'push_ups', 'cooper']);
+});
+
+test('prone bridge: the percentile band from the reference table', () => {
+  assert.deepEqual(plankBand(76, 'male', false), { lo: 20, hi: 30 });   // the example in the syllabus portfolio
+  assert.deepEqual(plankBand(50, 'male', false), { lo: 10, hi: 20 });
+  assert.deepEqual(plankBand(40, 'male', false), { lo: null, hi: 10 });
+  assert.deepEqual(plankBand(240, 'male', true), { lo: 90, hi: null });
+  assert.deepEqual(plankBand(76, 'female', true), { lo: 40, hi: 50 });
+  assert.equal(plankBand(76, null, false), null);
+  const n = insights({ plank: [{ value: 76, measured_on: '2026-12-22' }] }, { sex: 'male', sporter: false });
+  assert.equal(n[0].text, 'Prone bridge {s} s: between percentile {lo} and {hi} for {g}.');
+  assert.equal(n[0].vars?.g, 'men who are not athletes');
+  assert.equal(n[0].flag, 'watch');
+});
+
+test('side bridge: which side is weaker', () => {
+  const n = insights({ side_bridge_r: [{ value: 36.37, measured_on: '2026-12-22' }], side_bridge_l: [{ value: 55.21, measured_on: '2026-12-22' }] }, {});
+  assert.match(n[0].text, /right side is weaker/);
+  assert.equal(n[0].vars?.r, '0,66');
 });

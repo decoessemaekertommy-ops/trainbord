@@ -9,6 +9,8 @@ export type Field =
   // several can apply: stored as one string, the picked options joined by CHECK_SEP
   | { key: string; label: string; type: 'checks'; options: string[]; hint?: string };
 export const CHECK_SEP = '|';
+/** Is the client an athlete, from the intake answer; null when not answered. */
+export const isSporter = (v: unknown): boolean | null => (typeof v === 'string' && v ? v.startsWith('Yes') : null);
 export const checked = (v: unknown): string[] => (typeof v === 'string' && v ? v.split(CHECK_SEP) : []);
 export type Section = { title: string; intro?: string; fields: Field[] };
 
@@ -25,6 +27,8 @@ export const INTAKE: Section[] = [
     { key: 'history', label: 'Sport history', type: 'text', hint: 'Sports, years, earlier coaches or programs.' },
     { key: 'current', label: 'What do they do now in a normal week?', type: 'text', rows: 2 },
     { key: 'level', label: 'Level', type: 'choice', options: ['Beginner', 'Some experience', 'Experienced', 'Competitive'] },
+    // which reference table the tests are compared with (prone bridge: athletes or not, syllabus 3.9.2.1)
+    { key: 'sporter', label: 'Is the client an athlete?', type: 'choice', options: ['No: no sport or recreational', 'Yes: trains and competes in a sport'], hint: 'Used to compare test results with the right reference table: athletes or non-athletes.' },
     { key: 'job', label: 'Job and daily movement', type: 'text', rows: 2, hint: 'Sitting, standing or physical work; walking or cycling to work; steps a day.' },
     { key: 'earlier_pt', label: 'Earlier personal trainer or gym', type: 'text', rows: 2, hint: 'And why they stopped: that shows the barriers to look out for.' },
   ] },

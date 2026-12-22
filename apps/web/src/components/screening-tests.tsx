@@ -2,9 +2,9 @@
 // The performance tests in the screening: the coach picks the tests that fit this client (focus, level, health check),
 // Trainbord suggests a set and leaves out what does not fit, and the results are filled in right here. They are
 // ordinary test results, so they also show on the progress page; at the retest the same tests come back.
-import { CHECK_SEP, checked } from '@trainbord/core/assessment';
+import { CHECK_SEP, checked, isSporter } from '@trainbord/core/assessment';
 import { ageOn } from '@trainbord/core/body-health';
-import { FOCUS_LABEL, type Focus, TEST_GROUPS, type TestDef, formatResult, guessFocus, inTestOrder, parseResult, suggestTests, testByKey, unsuitable } from '@trainbord/core/tests';
+import { FOCUS_LABEL, type Focus, TEST_GROUPS, type TestDef, formatResult, guessFocus, inTestOrder, insights, parseResult, suggestTests, testByKey, unsuitable } from '@trainbord/core/tests';
 import { useEffect, useMemo, useState } from 'react';
 import type { Screening } from '@/components/health-screening';
 import { HowToTest } from '@/components/test-results';
@@ -16,25 +16,28 @@ type Result = { id: string; test: string; value: number; measured_on: string };
 const FOCI = Object.keys(FOCUS_LABEL) as Focus[];
 const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
-export function ScreeningTests({ athleteId, heldOn, answers, onAnswers, earlier, health, goal }: {
+export function ScreeningTests({ athleteId, heldOn, answers, onAnswers, earlier, health, goal, sporter }: {
   athleteId: string; heldOn: string; answers: Answers; onAnswers: (patch: Record<string, string>) => void;
   /** earlier screenings, newest first: their tests come back at the retest */
   earlier: { held_on: string; answers: Answers }[];
   health: Screening; goal: string;
+  /** the intake answer to 'Is the client an athlete?' */
+  sporter: unknown;
 }) {
   const tx = useT();
-  const [who, setWho] = useState<{ sport: string; level: string; age: number | null } | null>(null);
+  const [who, setWho] = useState<{ sport: string; level: string; age: number | null; sex: string | null; weightKg: number | null } | null>(null);
   const [results, setResults] = useState<Result[]>([]);
   const [picking, setPicking] = useState(false);
 
   useEffect(() => {
     let live = true;
     Promise.all([
-      supabase.from('athletes').select('sport, level, birth_date').eq('id', athleteId).maybeSingle(),
+      supabase.from('athletes').select('sport, level, birth_date, sex').eq('id', athleteId).maybeSingle(),
+      supabase.from('body_metrics').select('weight_kg').eq('athlete_id', athleteId).lte('measured_on', heldOn).not('weight_kg', 'is', null).order('measured_on', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('test_results').select('id, test, value, measured_on').eq('athlete_id', athleteId).order('measured_on').limit(1000),
-    ]).then(([a, r]) => {
+    ]).then(([a, w, r]) => {
       if (!live) return;
-      setWho({ sport: a.data?.sport ?? '', level: a.data?.level ?? '', age: ageOn(a.data?.birth_date ?? null, heldOn) });
+      setWho({ sport: a.data?.sport ?? '', level: a.data?.level ?? '', age: ageOn(a.data?.birth_date ?? null, heldOn), sex: a.data?.sex ?? null, weightKg: w.data?.weight_kg != null ? Number(w.data.weight_kg) : null });
       setResults(((r.data ?? []) as Result[]).map((x) => ({ ...x, value: Number(x.value) })));
     });
     return () => { live = false; };
@@ -49,6 +52,11 @@ export function ScreeningTests({ athleteId, heldOn, answers, onAnswers, earlier,
   const source = saved ? '' : last ? tx('The tests of the screening of {d}: test again to compare.', { d: day(last.held_on) }) : tx('Suggested for this focus. Change it, then fill in the results.');
   const keep = (list: string[]) => onAnswers({ tests: inTestOrder(list).join(CHECK_SEP) });
   const toggle = (k: string) => keep(chosen.includes(k) ? chosen.filter((x) => x !== k) : [...chosen, k]);
+
+  // what the results of this screening mean: percentile, right/left balance, VO2max…
+  const by: Record<string, { value: number; measured_on: string }[]> = {};
+  for (const r of results) if (r.measured_on === heldOn && chosen.includes(r.test)) (by[r.test] ??= []).push(r);
+  const notes = insights(by, { sex: who?.sex, age: who?.age, weightKg: who?.weightKg, sporter: isSporter(sporter) });
 
   if (!who) return <p className="mt-3 text-sm text-muted">{tx('Loading…')}</p>;
   return (
@@ -76,6 +84,15 @@ export function ScreeningTests({ athleteId, heldOn, answers, onAnswers, earlier,
         })}
       </ol>
       {!chosen.length && <p className="text-sm text-muted">{tx('No tests picked yet.')}</p>}
+      {notes.length > 0 && (
+        <div className="rounded-md border border-line bg-surface p-3 text-sm">
+          <p className="font-semibold">{tx('What the results say')}</p>
+          <ul className="mt-1 space-y-1">
+            {notes.map((n) => <li key={n.k} className={n.flag === 'watch' ? 'font-semibold' : ''}>{tx(n.text, n.vars && Object.fromEntries(Object.entries(n.vars).map(([k, x]) => [k, k === 'n' || k === 'g' ? tx(String(x)) : x])))}</li>)}
+          </ul>
+          {isSporter(sporter) == null && chosen.includes('plank') && <p className="mt-1 text-xs text-muted">{tx('Fill in at the intake whether the client is an athlete, to compare with the right table.')}</p>}
+        </div>
+      )}
 
       <div>
         <button type="button" onClick={() => setPicking(!picking)} aria-expanded={picking} className="btn btn-quiet min-h-10">{picking ? tx('Close the list') : tx('Add or remove tests')}</button>

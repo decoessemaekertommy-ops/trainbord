@@ -5,6 +5,7 @@ import { DateField } from '@/components/date-field';
 import { useEffect, useMemo, useState } from 'react';
 import { TESTS, TEST_GROUPS, type TestDef, type Who, compare, formatResult, insights, parseResult, testByKey } from '@trainbord/core/tests';
 import { ageOn } from '@trainbord/core/body-health';
+import { isSporter } from '@trainbord/core/assessment';
 import { Line } from '@/components/charts';
 import { isoDay } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
@@ -103,10 +104,12 @@ export function TestsCard({ athleteId }: { athleteId: string }) {
     Promise.all([
       supabase.from('athletes').select('sex, birth_date').eq('id', athleteId).maybeSingle(),
       supabase.from('body_metrics').select('weight_kg').eq('athlete_id', athleteId).not('weight_kg', 'is', null).order('measured_on', { ascending: false }).limit(1).maybeSingle(),
-    ]).then(([a, w]) => {
+      // athlete or not, from the coach's intake (only the coach reads it; for the client it stays unknown)
+      supabase.from('coach_assessments').select('answers').eq('athlete_id', athleteId).eq('kind', 'intake').order('held_on', { ascending: false }).limit(1).maybeSingle(),
+    ]).then(([a, w, i]) => {
       if (!live) return;
       const day = new Date().toISOString().slice(0, 10);
-      setWho({ sex: a.data?.sex ?? null, age: ageOn(a.data?.birth_date ?? null, day), weightKg: w.data?.weight_kg != null ? Number(w.data.weight_kg) : null });
+      setWho({ sex: a.data?.sex ?? null, age: ageOn(a.data?.birth_date ?? null, day), weightKg: w.data?.weight_kg != null ? Number(w.data.weight_kg) : null, sporter: isSporter((i.data?.answers as Record<string, unknown> | null)?.sporter) });
     });
     return () => { live = false; };
   }, [athleteId, v]);
@@ -170,7 +173,7 @@ export function TestsCard({ athleteId }: { athleteId: string }) {
       )}
       {notes.length > 0 && (
         <ul className="mt-4 space-y-1 text-sm">
-          {notes.map((n) => <li key={n.k} className={n.flag === 'watch' ? 'font-semibold' : ''}>{tx(n.text, n.vars && Object.fromEntries(Object.entries(n.vars).map(([k, x]) => [k, k === 'n' ? tx(String(x)) : x])))}</li>)}
+          {notes.map((n) => <li key={n.k} className={n.flag === 'watch' ? 'font-semibold' : ''}>{tx(n.text, n.vars && Object.fromEntries(Object.entries(n.vars).map(([k, x]) => [k, k === 'n' || k === 'g' ? tx(String(x)) : x])))}</li>)}
         </ul>
       )}
       <div className="mt-5">

@@ -104,7 +104,8 @@ export function compare(t: TestDef, results: { value: number; measured_on: strin
 
 // ── what a result means: only what the test itself or a fixed formula says, never a diagnosis ─────────────────────────
 
-export type Who = { sex?: string | null; age?: number | null; weightKg?: number | null };
+/** `sporter`: does the client train and compete in a sport (intake); null = not known, compared with non-athletes. */
+export type Who = { sex?: string | null; age?: number | null; weightKg?: number | null; sporter?: boolean | null };
 export type Insight = { k: string; text: string; vars?: Record<string, string | number>; flag?: 'ok' | 'watch' };
 const latest = (rows: { value: number; measured_on: string }[]) => [...rows].sort((a, b) => b.measured_on.localeCompare(a.measured_on))[0] ?? null;
 
@@ -134,6 +135,25 @@ export function hangPercentile(seconds: number, sex?: string | null): number | n
   return Math.min(100, p);
 }
 
+/**
+ * Prone bridge: percentiles of the time to fatigue (s) for non-athletes and athletes (rowers), from
+ * "Norms for an isometric muscle endurance test" (Journal of Human Kinetics), as in the syllabus. P10 … P90.
+ */
+const PLANK: Record<'male' | 'female', Record<'sport' | 'none', number[]>> = {
+  female: { none: [34, 47, 56, 62, 70, 79, 91, 103, 130], sport: [45, 59, 63, 74, 87, 97, 110, 162, 194] },
+  male: { none: [49, 72, 83, 95, 103, 115, 125, 142, 189], sport: [74, 84, 94, 117, 125, 140, 157, 183, 228] },
+};
+/** Where a prone bridge time falls: below P10, between two percentiles, or above P90; null without a sex. */
+export function plankBand(seconds: number, sex?: string | null, sporter?: boolean | null): { lo: number | null; hi: number | null } | null {
+  if (sex !== 'male' && sex !== 'female') return null;
+  const t = PLANK[sex][sporter ? 'sport' : 'none'];
+  let i = 0;
+  while (i < t.length && seconds >= t[i]) i++;
+  return { lo: i === 0 ? null : i * 10, hi: i === t.length ? null : (i + 1) * 10 };
+}
+const GROUP_NAME = (sex: string, sporter?: boolean | null) =>
+  `${sex === 'male' ? 'men' : 'women'} ${sporter ? 'who are athletes' : sporter === false ? 'who are not athletes' : 'who are not athletes (athlete or not is not filled in at the intake)'}`;
+
 export function insights(byTest: Record<string, { value: number; measured_on: string }[]>, who: Who): Insight[] {
   const out: Insight[] = [];
   const last = (k: string) => latest(byTest[k] ?? []);
@@ -146,10 +166,21 @@ export function insights(byTest: Record<string, { value: number; measured_on: st
       ? { k: 'rockport', text: 'Rockport walk test: estimated VO2max {v} ml/kg/min.', vars: { v: String(v).replace('.', ',') } }
       : { k: 'rockport', text: 'Rockport walk test: add weight, birth date and sex to the profile to estimate the VO2max.' });
   }
+  const plank = last('plank');
+  if (plank) {
+    const b = plankBand(plank.value, who.sex, who.sporter);
+    if (!b) out.push({ k: 'plank', text: 'Prone bridge: add the sex to the profile to compare with the reference table.' });
+    else {
+      const vars = { s: Math.round(plank.value), g: GROUP_NAME(who.sex!, who.sporter), lo: b.lo ?? 0, hi: b.hi ?? 0 };
+      out.push(b.lo == null ? { k: 'plank', text: 'Prone bridge {s} s: below percentile 10 for {g}. A clear point to work on.', vars, flag: 'watch' }
+        : b.hi == null ? { k: 'plank', text: 'Prone bridge {s} s: above percentile 90 for {g}.', vars, flag: 'ok' }
+        : { k: 'plank', text: 'Prone bridge {s} s: between percentile {lo} and {hi} for {g}.', vars, flag: b.lo < 50 ? 'watch' : 'ok' });
+    }
+  }
   const r = last('side_bridge_r'), l = last('side_bridge_l');
   if (r && l && l.value > 0) {
     const ratio = Math.round((r.value / l.value) * 100) / 100, ok = ratio >= 0.96 && ratio <= 1.04;
-    out.push({ k: 'side_bridge', text: ok ? 'Side bridge right/left {r}: balanced (0,96–1,04).' : 'Side bridge right/left {r}: not balanced (balanced is 0,96–1,04). Train the weaker side a little more.', vars: { r: String(ratio).replace('.', ',') }, flag: ok ? 'ok' : 'watch' });
+    out.push({ k: 'side_bridge', text: ok ? 'Side bridge right/left {r}: balanced (0,96–1,04).' : ratio < 0.96 ? 'Side bridge right/left {r}: not balanced, the right side is weaker (balanced is 0,96–1,04). Train it a little more.' : 'Side bridge right/left {r}: not balanced, the left side is weaker (balanced is 0,96–1,04). Train it a little more.', vars: { r: String(ratio).replace('.', ',') }, flag: ok ? 'ok' : 'watch' });
   }
   const sr = last('sebt_ant_r'), sl = last('sebt_ant_l');
   if (sr && sl) {

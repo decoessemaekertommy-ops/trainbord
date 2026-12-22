@@ -155,7 +155,7 @@ function Assess() {
           {d.kind === 'screening' && sec.title === 'Performance tests' && (
             <ScreeningTests athleteId={d.athlete} heldOn={d.held_on} answers={d.answers} onAnswers={(patch) => change({ answers: { ...d.answers, ...patch } })} health={d.screening}
               earlier={d.prev.filter((x) => x.kind === 'screening' && x.held_on < d.held_on)}
-              goal={String(d.prev.find((x) => x.kind === 'intake')?.answers.goal ?? '')} />
+              goal={String(d.prev.find((x) => x.kind === 'intake')?.answers.goal ?? '')} sporter={d.prev.find((x) => x.kind === 'intake')?.answers.sporter} />
           )}
           <div className="mt-4 space-y-5">{sec.fields.map((f) => <Question key={f.key} f={f} v={d.answers[f.key]} onChange={(v) => set(f.key, v)} />)}</div>
         </section>
