@@ -148,7 +148,8 @@ function Assess() {
             <ScreeningPhotos views={PHOTO_VIEWS[sec.title]} athleteId={d.athlete} photos={d.photos} heldOn={d.held_on}
               earlier={d.prev.filter((x) => x.kind === 'screening' && x.held_on <= d.held_on)}
               ensureId={async () => { if (d.id) return d.id; window.clearTimeout(timer.current); return save(d); }}
-              onChange={(photos) => setD((cur) => (cur ? { ...cur, photos } : cur))} />
+              onChange={(photos) => setD((cur) => (cur ? { ...cur, photos } : cur))}
+              answers={d.answers} onAnswer={set} />
           )}
           <div className="mt-4 space-y-5">{sec.fields.map((f) => <Question key={f.key} f={f} v={d.answers[f.key]} onChange={(v) => set(f.key, v)} />)}</div>
         </section>

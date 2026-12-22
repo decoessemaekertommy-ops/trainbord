@@ -148,7 +148,7 @@ export const SCREENING: Section[] = [
     { key: 'post_back', label: 'What you see', type: 'checks', options: ['Weight shifted to one side', 'Feet turned out', 'Feet roll in (flat feet)', 'Feet roll out', 'Knees in (X-legs)', 'Knees out (O-legs)', 'One side of the pelvis higher', 'Spine not straight', 'Shoulders at different heights', 'Shoulder blade sticks out (winging)', 'Head tilted to one side'], hint: 'A spine that is not straight is a reason to refer to a doctor or physio.' },
   ] },
   { title: 'Posture from the front', fields: [
-    { key: 'post_front', label: 'What you see', type: 'checks', options: ['Feet turned in or out', 'Knees in (X-legs)', 'Knees out (O-legs)', 'One side of the pelvis higher', 'Shoulders at different heights', 'Hands hang at different heights', 'Head tilted to one side'] },
+    { key: 'post_front', label: 'What you see', type: 'checks', options: ['Weight shifted to one side', 'Feet turned in or out', 'Knees in (X-legs)', 'Knees out (O-legs)', 'One side of the pelvis higher', 'Shoulders at different heights', 'Hands hang at different heights', 'Head tilted to one side'] },
   ] },
   { title: 'Posture from the side', intro: 'Follow a plumb line from the foot up: just in front of the ankle and the knee, just behind the hip, through the shoulder and the ear.', fields: [
     { key: 'post_side', label: 'What you see', type: 'checks', options: ['Knees bent or pushed back', 'Pelvis tilted forward', 'Pelvis tilted back', 'More hollow lower back (lordosis)', 'More rounded upper back (kyphosis)', 'Flat back', 'Hips pushed forward (sway back)', 'Shoulders rounded forward', 'Head forward'] },
