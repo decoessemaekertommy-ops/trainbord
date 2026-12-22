@@ -2,7 +2,7 @@
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 // The intake or a follow-up review, filled in by the coach about one client, during or after the conversation.
 // Saves as you go; at the end the next review date is set and can be planned in the calendar right away.
-import { CHECK_SEP, FORM, KIND_LABEL, MEASURE_SECTION, PHOTO_VIEWS, type Field, type Kind, answered, checked, nextReview, track } from '@trainbord/core/assessment';
+import { CHECK_SEP, FORM, KIND_LABEL, MEASURE_SECTION, PHOTO_VIEWS, photosAgreed, type Field, type Kind, answered, checked, nextReview, track } from '@trainbord/core/assessment';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -150,7 +150,7 @@ function Assess() {
               earlier={d.prev.filter((x) => x.kind === 'screening' && x.held_on <= d.held_on)}
               ensureId={async () => { if (d.id) return d.id; window.clearTimeout(timer.current); return save(d); }}
               onChange={(photos) => setD((cur) => (cur ? { ...cur, photos } : cur))}
-              answers={d.answers} onAnswer={set} />
+              answers={d.answers} onAnswer={set} consent={photosAgreed(d.prev.find((x) => x.kind === 'intake')?.answers.photo_consent)} />
           )}
           {d.kind === 'screening' && sec.title === 'Performance tests' && (
             <ScreeningTests athleteId={d.athlete} heldOn={d.held_on} answers={d.answers} onAnswers={(patch) => change({ answers: { ...d.answers, ...patch } })} health={d.screening}

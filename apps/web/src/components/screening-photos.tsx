@@ -32,10 +32,12 @@ const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00`).toLocaleDateS
  * The photos of one section of the screening. `ensureId` saves the screening first when it has no row yet,
  * because a photo is kept in the folder of its screening.
  */
-export function ScreeningPhotos({ views, athleteId, photos, heldOn, earlier, ensureId, onChange, answers, onAnswer }: {
+export function ScreeningPhotos({ views, athleteId, photos, heldOn, earlier, ensureId, onChange, answers, onAnswer, consent }: {
   views: PhotoView[]; athleteId: string; photos: string[]; heldOn: string; earlier: Earlier[];
   ensureId: () => Promise<string | null>; onChange: (p: string[]) => void;
   answers: Answers; onAnswer: (key: string, v: string) => void;
+  /** the client's answer at the intake: true agreed, false not agreed (no new photos), null not asked */
+  consent: boolean | null;
 }) {
   const tx = useT();
   // earlier screenings with a photo of one of these views, oldest first
@@ -84,6 +86,8 @@ export function ScreeningPhotos({ views, athleteId, photos, heldOn, earlier, ens
     <div className="mt-4 rounded-lg border border-line bg-surface p-4">
       <p className="text-sm font-semibold">{tx('Photos')}</p>
       <p className="text-sm text-muted">{tx('Barefoot, in tight-fitting clothes, 3 to 5 m away. Blur the face before you use a photo outside Trainbord.')}</p>
+      {consent === false && <p className="mt-2 font-semibold text-danger">{tx('The client did not agree to photos at the intake. Change it in the intake if they agree now.')}</p>}
+      {consent === null && <p className="mt-2 text-sm">{tx('Ask the client first whether you may take photos, and note it in the intake under Practical.')}</p>}
       <div className="mt-3 space-y-5">
         {views.map((v) => {
           const mine = photosOf(photos, v.key);
@@ -110,14 +114,14 @@ export function ScreeningPhotos({ views, athleteId, photos, heldOn, earlier, ens
                     <figcaption className="mt-1 text-[11px] font-semibold">{tx('Now')}</figcaption>
                   </figure>
                 ))}
-                {mine.length < PHOTOS_PER_VIEW && phone && (
+                {mine.length < PHOTOS_PER_VIEW && consent !== false && phone && (
                   <label className="flex h-28 w-20 cursor-pointer flex-col items-center justify-center rounded-md border border-ink bg-ink text-center text-[11px] font-semibold leading-tight text-surface">
                     <span aria-hidden className="text-lg leading-none">◉</span>{tx('Camera')}
                     <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label={`${tx('Take a photo')}: ${tx(v.label)}`}
                       onChange={(e) => { add(v.key, e.target.files); e.target.value = ''; }} />
                   </label>
                 )}
-                {mine.length < PHOTOS_PER_VIEW && (
+                {mine.length < PHOTOS_PER_VIEW && consent !== false && (
                   <label className="flex h-28 w-20 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-line text-center text-[11px] font-semibold leading-tight text-muted hover:border-ink hover:text-ink">
                     <span aria-hidden className="text-lg leading-none">+</span>{tx('Photo')}
                     <input type="file" accept="image/*" multiple className="sr-only" aria-label={`${tx('Add a photo')}: ${tx(v.label)}`}

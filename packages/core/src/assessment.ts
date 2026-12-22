@@ -10,6 +10,8 @@ export type Field =
   | { key: string; label: string; type: 'checks'; options: string[]; hint?: string };
 export const CHECK_SEP = '|';
 /** Is the client an athlete, from the intake answer; null when not answered. */
+/** The client's answer on photos for the screening, from the intake: true, false, or null when not asked. */
+export const photosAgreed = (v: unknown): boolean | null => (v === 'Agreed' ? true : v === 'Not agreed' ? false : null);
 export const isSporter = (v: unknown): boolean | null => (typeof v === 'string' && v ? v.startsWith('Yes') : null);
 export const checked = (v: unknown): string[] => (typeof v === 'string' && v ? v.split(CHECK_SEP) : []);
 export type Section = { title: string; intro?: string; fields: Field[] };
@@ -37,6 +39,7 @@ export const INTAKE: Section[] = [
     { key: 'past', label: 'Earlier injuries or operations', type: 'text', rows: 2 },
     { key: 'rehab', label: 'How were they treated, and did it work?', type: 'text', rows: 2, hint: 'Physio, exercises, rest; still a problem or solved.' },
     { key: 'conditions', label: 'Medical conditions', type: 'text', rows: 2, hint: 'As they tell it: high or low blood pressure, cholesterol, diabetes, asthma, heart, rheumatism…' },
+    { key: 'medication', label: 'Which medication?', type: 'text', rows: 2, hint: 'Name and what it is for, as they tell it. Some medicines change the heart rate or blood pressure (for example beta-blockers): then heart-rate tests such as the YMCA step test do not give a true picture.' },
     { key: 'family', label: 'In the family', type: 'text', rows: 1, hint: 'Heart disease, diabetes or other conditions in the family.' },
     { key: 'doctor', label: 'Doctor', type: 'choice', options: ['Nothing to check', 'Check with a doctor first', 'Cleared by a doctor'] },
     { key: 'pregnant', label: 'Pregnant, or given birth in the last 6 months', type: 'choice', options: ['No', 'Pregnant', 'Gave birth recently', 'Does not apply'], hint: 'Pregnant or recently given birth: check with their doctor or midwife what is allowed.' },
@@ -45,9 +48,21 @@ export const INTAKE: Section[] = [
     { key: 'work', label: 'Work and schedule', type: 'text', rows: 2, hint: 'Shifts, travel, kids, busy periods.' },
     { key: 'sleep', label: 'Sleep', type: 'scale', low: 'Bad', high: 'Good' },
     { key: 'stress', label: 'Stress', type: 'scale', low: 'Low', high: 'High' },
-    { key: 'food', label: 'Eating and drinking', type: 'text', rows: 2 },
     { key: 'smoking', label: 'Smoking or vaping', type: 'choice', options: ['No', 'Sometimes', 'Every day', 'Stopped'] },
+    { key: 'smoking_quit', label: 'Willing to cut down or stop smoking?', type: 'choice', options: ['Yes', 'Maybe later', 'No', 'Does not apply'] },
+  ] },
+  { title: 'Eating and drinking', intro: 'A picture of their habits, as they tell it. As a coach you give general advice; for a personal meal plan, or when eating is a problem, refer to a dietitian.', fields: [
+    { key: 'meals', label: 'Meals a day', type: 'choice', options: ['1–2', '3', '4–5', '6 or more'] },
+    { key: 'breakfast', label: 'Breakfast', type: 'choice', options: ['Every day', 'Sometimes', 'Never'] },
+    { key: 'snacks', label: 'Snacks: when and what', type: 'text', rows: 2, hint: 'In the afternoon, in the evening on the couch, at work…' },
+    { key: 'veg', label: 'Vegetables and fruit', type: 'choice', options: ['Hardly', 'Some days', 'Every day', 'With every meal'] },
+    { key: 'protein', label: 'Protein sources', type: 'text', rows: 1, hint: 'Meat, fish, eggs, dairy, legumes, a shake…' },
+    { key: 'water', label: 'Water a day', type: 'choice', options: ['Less than 1 L', '1–1,5 L', '1,5–2 L', 'More than 2 L'] },
+    { key: 'sugary', label: 'Soft drinks, juice or energy drinks', type: 'choice', options: ['Hardly', 'A few a week', 'Every day'] },
     { key: 'alcohol', label: 'Alcoholic drinks a week', type: 'choice', options: ['None', '1–7', '8–14', '15 or more'] },
+    { key: 'eating_out', label: 'Takeaway or eating out a week', type: 'choice', options: ['Hardly', '1–2 times', '3 times or more'] },
+    { key: 'diets', label: 'Diets tried before', type: 'text', rows: 1, hint: 'What, how long, and how it went.' },
+    { key: 'food', label: 'Other notes on eating and drinking', type: 'text', rows: 2, hint: 'Allergies, intolerances, vegetarian…' },
   ] },
   { title: 'Practical', fields: [
     { key: 'days', label: 'Days and times that work', type: 'text', rows: 1 },
@@ -55,6 +70,7 @@ export const INTAKE: Section[] = [
     { key: 'length', label: 'Time per session', type: 'choice', options: ['30 min', '45 min', '60 min', '90 min'] },
     { key: 'place', label: 'Where and with what', type: 'text', rows: 1, hint: 'Gym, at home with dumbbells, outside…' },
     { key: 'package', label: 'Package or agreement', type: 'text', rows: 1 },
+    { key: 'photo_consent', label: 'Photos for the posture screening', type: 'choice', options: ['Agreed', 'Not agreed', 'Not asked yet'], hint: 'Ask before you take photos. They are kept privately in Trainbord, only you and the client see them; blur the face before you use one elsewhere (for school, for example).' },
   ] },
   { title: 'Start values', intro: 'Measurements and tests to compare with at the review. Log the tests in their progress, and note anything else here.', fields: [
     { key: 'start', label: 'Start values and first impressions', type: 'text', hint: 'Weight, waist, push-ups, plank, squat, 5 km… and how they move.' },
