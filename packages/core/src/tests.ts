@@ -4,37 +4,38 @@
 export type Unit = 'time' | 's' | 'cm' | 'm' | 'reps' | 'kg' | 'bpm' | 'errors';
 export type Group = 'cardio' | 'stability' | 'strength' | 'balance' | 'agility' | 'jump' | 'speed' | 'hyrox' | 'run';
 /** `how`: the protocol in a few lines, so a coach can run the test the same way every time. */
-export type TestDef = { k: string; label: string; unit: Unit; lower: boolean; match?: RegExp; hint: string; group?: Group; how?: string };
+/** `max`: a maximal effort (only with a clean health check); `advanced`: only for clients with training experience. */
+export type TestDef = { k: string; label: string; unit: Unit; lower: boolean; match?: RegExp; hint: string; group?: Group; how?: string; max?: boolean; advanced?: boolean };
 export const GROUP_LABEL: Record<Group, string> = {
   cardio: 'Cardio', stability: 'Core stability', strength: 'Strength', balance: 'Balance', agility: 'Agility and control',
   jump: 'Jumping power', speed: 'Speed', hyrox: 'Hyrox', run: 'Running',
 };
 
 export const TESTS: TestDef[] = [
-  { k: 'sprint_10m', label: 'Sprint 10 m', unit: 's', lower: true, group: 'speed', match: /^test: sprint 10 m/i, hint: 'Best time in seconds, e.g. 2,05' },
-  { k: 'sprint_30m', label: 'Sprint 30 m', unit: 's', lower: true, group: 'speed', match: /^test: sprint 30 m/i, hint: 'Best time in seconds, e.g. 4,6' },
-  { k: 'long_jump', label: 'Standing long jump', unit: 'cm', lower: false, group: 'jump', match: /verspringen uit stand/i, hint: 'Best jump in cm',
+  { k: 'sprint_10m', max: true, label: 'Sprint 10 m', unit: 's', lower: true, group: 'speed', match: /^test: sprint 10 m/i, hint: 'Best time in seconds, e.g. 2,05' },
+  { k: 'sprint_30m', max: true, label: 'Sprint 30 m', unit: 's', lower: true, group: 'speed', match: /^test: sprint 30 m/i, hint: 'Best time in seconds, e.g. 4,6' },
+  { k: 'long_jump', max: true, label: 'Standing long jump', unit: 'cm', lower: false, group: 'jump', match: /verspringen uit stand/i, hint: 'Best jump in cm',
     how: 'Both feet behind the line, swing the arms back and jump as far forward as possible. Measure from the line to the nearest landing contact. Three tries, keep the best.' },
-  { k: 'vertical_jump', label: 'Vertical jump', unit: 'cm', lower: false, group: 'jump', match: /verticale sprong/i, hint: 'Height above your reach, in cm',
+  { k: 'vertical_jump', max: true, label: 'Vertical jump', unit: 'cm', lower: false, group: 'jump', match: /verticale sprong/i, hint: 'Height above your reach, in cm',
     how: 'Side to the wall, feet flat: touch as high as possible (standing reach). Then jump with an arm swing and touch as high as possible. Score = jump height minus standing reach. Three tries, keep the best.' },
-  { k: 'approach_jump', label: 'Approach jump', unit: 'cm', lower: false, group: 'jump', match: /aanloopsprong/i, hint: 'Height above your reach, in cm' },
-  { k: 'shuttle_5105', label: '5-10-5 shuttle', unit: 's', lower: true, group: 'agility', match: /5-10-5/i, hint: 'Best time in seconds' },
-  { k: 't_test', label: 'T-test', unit: 's', lower: true, group: 'agility', match: /^test: t-test/i, hint: 'Best time in seconds',
+  { k: 'approach_jump', max: true, label: 'Approach jump', unit: 'cm', lower: false, group: 'jump', match: /aanloopsprong/i, hint: 'Height above your reach, in cm' },
+  { k: 'shuttle_5105', max: true, label: '5-10-5 shuttle', unit: 's', lower: true, group: 'agility', match: /5-10-5/i, hint: 'Best time in seconds' },
+  { k: 't_test', max: true, label: 'T-test', unit: 's', lower: true, group: 'agility', match: /^test: t-test/i, hint: 'Best time in seconds',
     how: 'Cones in a T: 9,1 m forward, 4,6 m to each side. Sprint forward and touch the middle cone, shuffle left and touch, shuffle right and touch, shuffle back to the middle, run backwards over the start. Two tries with 1–2 min rest, best time to 0,1 s. Invalid when a cone is not touched, the feet cross or the athlete turns.' },
-  { k: 'hexagon', label: 'Hexagon test', unit: 's', lower: true, group: 'agility', hint: 'Best time in seconds',
+  { k: 'hexagon', max: true, label: 'Hexagon test', unit: 's', lower: true, group: 'agility', hint: 'Best time in seconds',
     how: 'Tape a hexagon with sides of 0,6 m. Facing forward the whole time, jump with both feet over the front line and back to the middle, then clockwise over the other five lines. Three rounds without stopping. Three tries with 1–2 min rest, keep the best.' },
-  { k: 'left_test', label: 'LEFT test', unit: 's', lower: true, group: 'agility', hint: 'Time in seconds',
+  { k: 'left_test', max: true, label: 'LEFT test', unit: 's', lower: true, group: 'agility', hint: 'Time in seconds',
     how: 'Two cones 9,14 m (10 yards) apart. From cone 1: sprint to cone 2, backpedal back, side shuffle there and back, carioca there and back, and finish with a sprint to cone 2.' },
-  { k: 'zigzag', label: 'Zigzag run', unit: 's', lower: true, group: 'agility', hint: 'Time in seconds, e.g. 7,4',
+  { k: 'zigzag', max: true, label: 'Zigzag run', unit: 's', lower: true, group: 'agility', hint: 'Time in seconds, e.g. 7,4',
     how: 'Five cones in a zigzag course of 3 m long and 4,85 m wide. Run it as fast as possible; a missed cone means a new try after rest. Time to 0,1 s.' },
   { k: 'shark_skill', label: 'Shark skill test', unit: 's', lower: true, group: 'agility', hint: 'Best time in seconds, with penalties',
     how: 'One leg in the middle of a 3 × 3 grid of 30 × 30 cm, hands on the hips. Hop to each square and back to the middle every time. Practise first, then twice per leg. Add 0,10 s for each fault: the other foot touches down, hands leave the hips, a wrong square, not back to the middle.' },
-  { k: 'hyrox_half_1', label: 'Half Hyrox, stations 1-4', unit: 'time', lower: true, group: 'hyrox', match: /4× 1 km lopen \+ station 1 tot 4/i, hint: 'Total time, e.g. 32:15' },
-  { k: 'hyrox_half_2', label: 'Half Hyrox, stations 5-8', unit: 'time', lower: true, group: 'hyrox', match: /4× 1 km lopen \+ station 5 tot 8/i, hint: 'Total time, e.g. 35:40' },
-  { k: 'hyrox_full', label: 'Hyrox simulation', unit: 'time', lower: true, group: 'hyrox', match: /8× 1 km lopen \+ alle 8 stations/i, hint: 'Total time, e.g. 1:12:30' },
-  { k: 'run_5k', label: '5 km run', unit: 'time', lower: true, group: 'run', hint: 'Time, e.g. 27:30' },
-  { k: 'run_10k', label: '10 km run', unit: 'time', lower: true, group: 'run', hint: 'Time, e.g. 55:10' },
-  { k: 'cooper', label: 'Cooper test (12 min)', unit: 'm', lower: false, group: 'cardio', hint: 'Metres in 12 minutes',
+  { k: 'hyrox_half_1', max: true, label: 'Half Hyrox, stations 1-4', unit: 'time', lower: true, group: 'hyrox', match: /4× 1 km lopen \+ station 1 tot 4/i, hint: 'Total time, e.g. 32:15' },
+  { k: 'hyrox_half_2', max: true, label: 'Half Hyrox, stations 5-8', unit: 'time', lower: true, group: 'hyrox', match: /4× 1 km lopen \+ station 5 tot 8/i, hint: 'Total time, e.g. 35:40' },
+  { k: 'hyrox_full', max: true, label: 'Hyrox simulation', unit: 'time', lower: true, group: 'hyrox', match: /8× 1 km lopen \+ alle 8 stations/i, hint: 'Total time, e.g. 1:12:30' },
+  { k: 'run_5k', max: true, label: '5 km run', unit: 'time', lower: true, group: 'run', hint: 'Time, e.g. 27:30' },
+  { k: 'run_10k', max: true, label: '10 km run', unit: 'time', lower: true, group: 'run', hint: 'Time, e.g. 55:10' },
+  { k: 'cooper', max: true, label: 'Cooper test (12 min)', unit: 'm', lower: false, group: 'cardio', hint: 'Metres in 12 minutes',
     how: 'After a good warm-up: run as far as possible in 12 minutes on a 400 m track or a treadmill, pacing well. Note the distance in metres.' },
   { k: 'ymca_hr', label: 'YMCA step test', unit: 'bpm', lower: true, group: 'cardio', hint: 'Heart rate 1 minute after, e.g. 112',
     how: 'Step on and off a 30 cm step for 3 minutes at 96 beats a minute on a metronome. Stop, stand still, and measure the heart rate exactly 1 minute after the end. A lower heart rate means a better recovery.' },
@@ -50,9 +51,9 @@ export const TESTS: TestDef[] = [
     how: 'Two pieces of tape 77 cm (36 inches) apart. Push-up position with a hand on each tape. Touch the other hand and put the hand back, alternating, as fast as possible for 15 seconds. Count the touches of both hands. Three tries, note the best.' },
   { k: 'push_ups', label: 'Push-ups (max)', unit: 'reps', lower: false, group: 'strength', hint: 'Good reps in one go',
     how: 'Push-up position, shoulders above the middle of the hands, body in one line, elbows at about 60° to the trunk. Lower until the chin or nose touches the floor (or the upper arm is below parallel), then stretch the arms fully. Count only correct reps in 1 minute, or until they stop.' },
-  { k: 'bench_1rm', label: 'Bench press, 1RM', unit: 'kg', lower: false, group: 'strength', hint: 'Estimated 1RM in kg, e.g. 62,5',
+  { k: 'bench_1rm', max: true, advanced: true, label: 'Bench press, 1RM', unit: 'kg', lower: false, group: 'strength', hint: 'Estimated 1RM in kg, e.g. 62,5',
     how: 'Advanced test. Warm up light for 8–10 reps, rest 1 minute. Add 5–10% and do 3–5 reps, rest 2 minutes. Repeat until failure falls between 2 and 10 reps (ideally 3–5), then estimate the 1RM from that set. Trainbord also shows it per kg body weight.' },
-  { k: 'squat_1rm', label: 'Back squat, 1RM', unit: 'kg', lower: false, group: 'strength', hint: 'Estimated 1RM in kg, e.g. 90',
+  { k: 'squat_1rm', max: true, advanced: true, label: 'Back squat, 1RM', unit: 'kg', lower: false, group: 'strength', hint: 'Estimated 1RM in kg, e.g. 90',
     how: 'Advanced test. Warm up light for 8–10 reps, rest 1 minute. Add 5–10% and do 3–5 reps, rest 2 minutes. Repeat until failure falls between 2 and 10 reps (ideally 3–5), then estimate the 1RM from that set. Trainbord also shows it per kg body weight.' },
   { k: 'arm_hang', label: 'Flexed arm hang', unit: 'time', lower: false, group: 'strength', hint: 'Time held, e.g. 0:35',
     how: 'Bar higher than standing height, overhand grip, chin above the bar without touching it, chest close to the bar. Help them into the position if needed. Time until the chin drops below the bar.' },
@@ -167,4 +168,68 @@ export function insights(byTest: Record<string, { value: number; measured_on: st
   const zz = last('zigzag');
   if (zz) out.push({ k: 'zigzag', text: 'Zigzag run: reference average {pro} s for professional and {am} s for amateur athletes.', vars: { pro: '6,86', am: '7,67' } });
   return out;
+}
+
+// ── choosing the tests for one client ─────────────────────────────────────────────────────────────────────────────────
+// Not every client does every test: the coach picks the tests that fit their goal and situation (syllabus 3.2:
+// relevant, specific to the goal, practical, safe). Trainbord suggests a set; the coach changes it.
+
+export type Focus = 'health' | 'strength' | 'endurance' | 'hyrox' | 'speed' | 'core' | 'fitness';
+export const FOCUS_LABEL: Record<Focus, string> = {
+  health: 'Fat loss and health', strength: 'Strength and muscle', endurance: 'Running and endurance', hyrox: 'Hyrox',
+  speed: 'Team sport, speed and jumping', core: 'Core, mobility and balance', fitness: 'General fitness',
+};
+const SUGGEST: Record<Focus, string[]> = {
+  health: ['plank', 'side_bridge_r', 'side_bridge_l', 'push_ups', 'ymca_hr'],
+  strength: ['plank', 'side_bridge_r', 'side_bridge_l', 'push_ups', 'arm_hang', 'bench_1rm', 'squat_1rm'],
+  endurance: ['sebt_ant_r', 'sebt_ant_l', 'plank', 'side_bridge_r', 'side_bridge_l', 'cooper'],
+  hyrox: ['plank', 'push_ups', 'long_jump', 'cooper'],
+  speed: ['sebt_ant_r', 'sebt_ant_l', 'plank', 'long_jump', 'vertical_jump', 't_test', 'sprint_10m'],
+  core: ['bess', 'sebt_ant_r', 'sebt_ant_l', 'plank', 'side_bridge_r', 'side_bridge_l', 'davies'],
+  fitness: ['plank', 'side_bridge_r', 'side_bridge_l', 'push_ups', 'ymca_hr'],
+};
+/** Instead of a maximal test, its safer counterpart. */
+const SAFER: Record<string, string> = { cooper: 'ymca_hr', run_5k: 'ymca_hr', run_10k: 'ymca_hr', bench_1rm: 'push_ups', squat_1rm: '', sprint_10m: '', t_test: '', long_jump: '', vertical_jump: '' };
+
+/** A first guess of the focus, from the sport in the profile and the goal in the coach's or client's own words. */
+export function guessFocus(sport: string, goal: string): Focus {
+  const g = goal.toLowerCase();
+  if (/afval|afslank|gewicht|kilo|\bkg\b|lose|weight|fat|vet|maigr|poids|gezond|health|santé/.test(g)) return 'health';
+  if (sport === 'hyrox' || /hyrox/.test(g)) return 'hyrox';
+  if (['running', 'cycling', 'swimming', 'triathlon'].includes(sport) || /lop|run|marathon|km|fiets|cycl|zwem|swim|uithoud|endur/.test(g)) return 'endurance';
+  if (sport === 'team_sport' || /sprint|snel|speed|spring|jump|voetbal|basket|volley|hockey/.test(g)) return 'speed';
+  if (sport === 'strength' || /kracht|spier|strong|strength|muscle|force|muscl/.test(g)) return 'strength';
+  if (/core|rug|back|mobil|stabil|evenwicht|balans|balance/.test(g)) return 'core';
+  return 'fitness';
+}
+
+export type Situation = { level?: string | null; healthYes?: boolean; doctorOk?: boolean; age?: number | null };
+/** Why a test does not fit this client now, or null. */
+export function unsuitable(t: TestDef, who: Situation): string | null {
+  if (t.max && who.healthYes && !who.doctorOk) return 'A maximal test: wait for the doctor\u2019s OK after a yes in the health check.';
+  if (t.advanced && (!who.level || who.level === 'beginner')) return 'For clients with training experience: a beginner does a submaximal test.';
+  if (t.max && (who.age ?? 0) >= 65) return 'A maximal test: from 65 a submaximal test is safer.';
+  return null;
+}
+
+/** The suggested tests for a focus and situation, in the order to take them. */
+export function suggestTests(focus: Focus, who: Situation): string[] {
+  const out: string[] = [];
+  for (const k of SUGGEST[focus]) {
+    const t = testByKey(k);
+    if (!t) continue;
+    const pick = unsuitable(t, who) ? SAFER[k] : k;
+    if (pick && !out.includes(pick) && !unsuitable(testByKey(pick)!, who)) out.push(pick);
+  }
+  return inTestOrder(out);
+}
+
+/**
+ * The order to take them (syllabus 3.2): low intensity and skill first, strength before endurance, cardio last.
+ * Balance, core stability, strength, agility, jumps, speed, then the long efforts.
+ */
+const ORDER: Group[] = ['balance', 'stability', 'strength', 'agility', 'jump', 'speed', 'cardio', 'run', 'hyrox'];
+export function inTestOrder(keys: string[]): string[] {
+  const rank = (k: string) => { const t = testByKey(k); return t?.group ? ORDER.indexOf(t.group) * 1000 + TESTS.indexOf(t) : 99999; };
+  return [...new Set(keys)].sort((a, b) => rank(a) - rank(b));
 }

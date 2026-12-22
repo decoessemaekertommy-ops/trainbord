@@ -171,6 +171,8 @@ export const SCREENING: Section[] = [
     { key: 'shoulder_l', label: 'Shoulder mobility, left hand on top', type: 'choice', options: SHOULDER },
     { key: 'shoulder_flex', label: 'Shoulder flexion against the wall', type: 'checks', options: ['Shoulders rise', 'Lower back arches', 'Head moves forward', 'Thumbs do not reach the wall'] },
   ] },
+  // the performance tests that fit this client: chosen and filled in by the coach (screening-tests in the web app)
+  { title: 'Performance tests', intro: 'Pick the tests that fit this client: their goal, level and health check. Not every client does every test. Warm up first and take them in this order: low intensity and skill first, strength before endurance, cardio last.', fields: [] },
   { title: 'Conclusion', fields: [
     { key: 'stands_out', label: 'What stands out', type: 'text', rows: 3 },
     { key: 'focus', label: 'Focus in the training', type: 'text', rows: 2, hint: 'Which mobility, stability or strength work goes into the warm-up and the program.' },

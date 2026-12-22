@@ -12,6 +12,7 @@ import { BodyMeasure } from '@/components/body-measure';
 import { PlanReview } from '@/components/plan-review';
 import { ReviewWins } from '@/components/review-wins';
 import { ScreeningPhotos } from '@/components/screening-photos';
+import { ScreeningTests } from '@/components/screening-tests';
 import { isoDay } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
 
@@ -150,6 +151,11 @@ function Assess() {
               ensureId={async () => { if (d.id) return d.id; window.clearTimeout(timer.current); return save(d); }}
               onChange={(photos) => setD((cur) => (cur ? { ...cur, photos } : cur))}
               answers={d.answers} onAnswer={set} />
+          )}
+          {d.kind === 'screening' && sec.title === 'Performance tests' && (
+            <ScreeningTests athleteId={d.athlete} heldOn={d.held_on} answers={d.answers} onAnswers={(patch) => change({ answers: { ...d.answers, ...patch } })} health={d.screening}
+              earlier={d.prev.filter((x) => x.kind === 'screening' && x.held_on < d.held_on)}
+              goal={String(d.prev.find((x) => x.kind === 'intake')?.answers.goal ?? '')} />
           )}
           <div className="mt-4 space-y-5">{sec.fields.map((f) => <Question key={f.key} f={f} v={d.answers[f.key]} onChange={(v) => set(f.key, v)} />)}</div>
         </section>
