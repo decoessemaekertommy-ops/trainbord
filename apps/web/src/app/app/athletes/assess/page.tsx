@@ -6,7 +6,7 @@ import { CHECK_SEP, FORM, KIND_LABEL, MEASURE_SECTION, PHOTO_VIEWS, type Field, 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import type { Screening } from '@/components/health-screening';
+import { HealthScreening, SCREENING_COLUMNS, type Screening, ScreeningSummary } from '@/components/health-screening';
 import { AdaptProgram } from '@/components/adapt-program';
 import { BodyMeasure } from '@/components/body-measure';
 import { PlanReview } from '@/components/plan-review';
@@ -46,7 +46,7 @@ function Assess() {
       const p = l.athletes as unknown as { first_name: string; last_name: string };
       const [all, hs] = await Promise.all([
         supabase.from('coach_assessments').select('id, kind, held_on, next_review, answers, workout_id, photos').eq('athlete_id', athlete).order('held_on', { ascending: false }),
-        supabase.from('health_screenings').select('answers, any_yes, doctor_ok, note, completed_at').eq('athlete_id', athlete).maybeSingle(),
+        supabase.from('health_screenings').select(SCREENING_COLUMNS).eq('athlete_id', athlete).maybeSingle(),
       ]);
       const list = (all.data ?? []) as { id: string; kind: Kind; held_on: string; next_review: string | null; answers: A; workout_id: string | null; photos: string[] | null }[];
       const workout = q.get('w');
@@ -138,10 +138,7 @@ function Assess() {
           <h2 id={`h-${tx(sec.title)}`} className="text-[26px]">{tx(sec.title)}</h2>
           {sec.intro && <p className="mt-1 max-w-[65ch] text-sm text-muted">{tx(sec.intro)}</p>}
           {sec.title === 'Health' && (
-            <div className="mt-3 rounded-md border border-line bg-surface p-4 text-sm">
-              {d.screening ? <p>{d.screening.any_yes ? <b className="text-danger">{tx('The health check has a yes.')}</b> : tx('Health check: all no.')} <span className="text-muted">{tx('Filled in by them on')}{' '}{short(d.screening.completed_at ?? '')}.</span></p>
-                : <p className="text-muted">{tx('They have not filled in the health check yet. Ask them to do it in the app under Get started (2 minutes, 8 yes/no questions), or before the first training.')}</p>}
-            </div>
+            <HealthCheck athleteId={d.athlete} screening={d.screening} onSaved={(screening) => setD((cur) => (cur ? { ...cur, screening } : cur))} />
           )}
           {MEASURE_SECTION[d.kind] === sec.title && (
             <BodyMeasure athleteId={d.athlete} heldOn={d.held_on} bmId={typeof d.answers.bm_id === 'string' ? d.answers.bm_id : null}
@@ -170,6 +167,33 @@ function Assess() {
         <button className="btn btn-volt mt-6" onClick={async () => { window.clearTimeout(timer.current); if (await save(d)) router.push(`/app/athletes/view?id=${link}`); }}>{tx('Done')}</button>
       </section>
     </article>
+  );
+}
+
+/**
+ * The health check (PAR-Q topics) in the intake: filled in together with the client when they have not done it
+ * themselves in the app; once done, a summary that can be opened to change it.
+ */
+function HealthCheck({ athleteId, screening, onSaved }: { athleteId: string; screening: Screening; onSaved: (s: Screening) => void }) {
+  const tx = useT();
+  const [open, setOpen] = useState(!screening);
+  return (
+    <div className="mt-3 rounded-md border border-line bg-surface p-4 text-sm">
+      <p className="font-semibold">{tx('Health check (PAR-Q)')}</p>
+      {screening && !open && (
+        <>
+          <div className="mt-2"><ScreeningSummary s={screening} /></div>
+          <p className="mt-1 text-xs text-muted">{screening.entered_by === 'coach' ? tx('Filled in with you on') : tx('Filled in by them on')}{' '}{short(screening.completed_at ?? '')}.</p>
+          <button type="button" onClick={() => setOpen(true)} className="btn btn-quiet mt-3 min-h-10">{tx('Change together')}</button>
+        </>
+      )}
+      {open && (
+        <div className="mt-3">
+          {!screening && <p className="mb-3 text-muted">{tx('Not filled in yet. Do it together now, or ask them to do it in the app under Get started.')}</p>}
+          <HealthScreening athleteId={athleteId} initial={screening} coach onSaved={(s) => { onSaved(s); setOpen(false); }} />
+        </div>
+      )}
+    </div>
   );
 }
 

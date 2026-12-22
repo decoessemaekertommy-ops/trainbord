@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { SportProfileForm } from '@/components/sport-profile';
-import { type Screening, ScreeningSummary } from '@/components/health-screening';
+import { SCREENING_COLUMNS, type Screening, ScreeningSummary } from '@/components/health-screening';
 import { ProgramSuggestions } from '@/components/program-suggestions';
 import { CoachPasses } from '@/components/session-passes';
 import { CoachNotes, LightenNext, ShiftProgram } from '@/components/coach-actions';
@@ -67,7 +67,7 @@ function AthleteView() {
         supabase.from('check_ins').select('week_start, submitted_at, sleep_quality, energy, stress, soreness, motivation, struggles').eq('coach_athlete_id', id).order('week_start', { ascending: false }).limit(1).maybeSingle(),
         supabase.from('personal_records').select('exercise_name, metric, value, achieved_at').eq('athlete_id', a).eq('metric', 'e1rm').order('achieved_at', { ascending: false }).limit(40),
         supabase.from('workouts').select('plan_workout_id, status').eq('athlete_id', a).not('plan_workout_id', 'is', null),
-        supabase.from('health_screenings').select('answers, any_yes, doctor_ok, note, completed_at').eq('athlete_id', a).maybeSingle(),
+        supabase.from('health_screenings').select(SCREENING_COLUMNS).eq('athlete_id', a).maybeSingle(),
       ]);
       const assigns = (as.data ?? []) as unknown as Assign[];
       const pws = assigns.length ? ((await supabase.from('plan_workouts').select('id, plan_id, week, day, position, title').in('plan_id', assigns.map((x) => x.plan_id))).data ?? []) as PW[] : [];
