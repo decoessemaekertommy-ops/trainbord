@@ -109,3 +109,14 @@ test('one treadmill is one runner: a group shares it out and swaps every round',
   const s = generateHyrox({ ...fit, type: 'compromised' }, data, 5);
   assert.match(addRound(s, { ...fit, type: 'compromised' }, 0).blocks[0].items.at(-2)!.name, /^Loopband of high knees/);
 });
+
+test('material the coach wants used: its station comes in, or the warning says where it belongs', () => {
+  const mats = { ...gym.mats, rope: 1, trx: 1, vest: 1 };
+  for (const type of ['compromised', 'complex', 'stations', 'engine'] as const) for (let seed = 1; seed <= 10; seed++) {
+    const s = generateHyrox({ ...gym, type, mats, must: ['rope'], core: 25 }, data, seed);
+    assert.ok(s.blocks[0].items.some((i) => i.use.includes('rope')), `${type} ${seed}: battle ropes`);
+  }
+  const s = generateHyrox({ ...gym, type: 'intervals', mats, must: ['rope', 'matten'] }, data, 1);
+  assert.ok(s.warnings.some((w) => /Battle ropes zit niet .*SkiErg/.test(w)));
+  assert.ok(s.warnings.some((w) => /geen enkel Hyrox-station/.test(w)));
+});

@@ -63,8 +63,17 @@ export function rememberOptions(o: Options) {
 export function recent(): string[] {
   try { return JSON.parse(localStorage.getItem('trainbord.gen.recent') ?? '[]'); } catch { return []; }
 }
+/** How often each exercise had a turn in the generator on this device: the ones with fewer turns go first. */
+export function seen(): Record<string, number> {
+  try { return JSON.parse(localStorage.getItem('trainbord.gen.seen') ?? '{}') ?? {}; } catch { return {}; }
+}
 export function rememberSession(s: Session) {
-  try { localStorage.setItem('trainbord.gen.recent', JSON.stringify(names(s).concat(recent()).slice(0, 60))); } catch { /* private mode */ }
+  try {
+    localStorage.setItem('trainbord.gen.recent', JSON.stringify(names(s).concat(recent()).slice(0, 60)));
+    const n = seen();
+    for (const b of s.blocks) for (const i of b.items) n[i.name] = (n[i.name] ?? 0) + 1;
+    localStorage.setItem('trainbord.gen.seen', JSON.stringify(n));
+  } catch { /* private mode */ }
 }
 
 let cache: Promise<GenData> | null = null;

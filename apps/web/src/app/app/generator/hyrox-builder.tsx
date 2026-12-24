@@ -1,7 +1,7 @@
 'use client';
 import { useT } from '@/lib/i18n';
 import { type Level, type Mode, type Session, type Space } from '@trainbord/core/generator';
-import { HYROX_TYPES, type HyroxOptions, type HyroxType, addRound, generateHyrox, removeRound, roundsOf, swapHyrox } from '@trainbord/core/hyrox';
+import { HYROX_TYPES, type HyroxOptions, type HyroxType, addRound, generateHyrox, hyroxStations, removeRound, roundsOf, swapHyrox } from '@trainbord/core/hyrox';
 import { MATERIALS } from '@trainbord/core/materials';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -126,7 +126,7 @@ export function HyroxBuilder() {
         </section>
       </div>
 
-      {openMats && <MaterialDialog mats={o.mats} must={o.must} onClose={() => setOpenMats(false)} onSave={(m, must) => { set({ mats: m, must }); setOpenMats(false); }} />}
+      {openMats && <MaterialDialog mats={o.mats} must={o.must} fitOf={(k) => { const at = hyroxStations(k); return at.length ? { ok: true, text: tx('Used at: {s}', { s: at.join(', ') }) } : { ok: false, text: tx('No Hyrox station uses this') }; }} onClose={() => setOpenMats(false)} onSave={(m, must) => { set({ mats: m, must }); setOpenMats(false); }} />}
       {timer && s && <Timer s={s} o={opts} onClose={() => setTimer(false)} />}
       {dialog && s && <SaveDialog kind={dialog} s={s} mode={o.mode} onClose={() => setDialog(null)} onDone={(t) => { setDialog(null); setNote(t); }} />}
     </>

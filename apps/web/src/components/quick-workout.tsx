@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { generate, type Session } from '@trainbord/core/generator';
 import { FOCUS_LABEL, GOAL_LABEL, PLACE_LABEL, type Place, type Quick, type QuickGoal, quickOptions, quickRows } from '@trainbord/core/quick';
 import { Modal } from '@/components/modal';
-import { loadData } from '@/lib/generator';
+import { loadData, recent, rememberSession } from '@/lib/generator';
 import { supabase } from '@/lib/supabase';
 
 const KIND = (s: Session, goal: QuickGoal) => (goal === 'kracht' ? 'strength' : 'conditioning') as 'strength' | 'conditioning';
@@ -38,7 +38,8 @@ export function QuickWorkout({ athleteId, onClose }: { athleteId: string; onClos
 
   async function make() {
     setBusy(true); setError('');
-    try { setS(generate(quickOptions(q), await loadData(), Math.floor(Math.random() * 1e9))); }
+    // different from last time; only the hand-picked exercises with a cue go first, as there is no coach next to them
+    try { const out = generate({ ...quickOptions(q), recent: recent() }, await loadData(), Math.floor(Math.random() * 1e9)); setS(out); rememberSession(out); }
     catch { setError(tx('The workout could not be made. Check your connection and try again.')); }
     setBusy(false);
   }

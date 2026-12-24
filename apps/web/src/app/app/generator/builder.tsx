@@ -2,7 +2,7 @@
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { useCompanies } from '@/lib/company';
 import { DateField } from '@/components/date-field';
-import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type Space, canSetTiming, focusesOf, generate, goalsOf, lessonSplit, retime, swap, warmShare } from '@trainbord/core/generator';
+import { type Block, type BlockOptions, type FinFocus, type Finisher, type Form, type Goal, type Focus, type Level, type Mode, type Options, type Session, type GenData, type Space, canSetTiming, focusesOf, generate, goalsOf, lessonSplit, materialFit, retime, swap, warmShare } from '@trainbord/core/generator';
 import { MATERIAL_GROUPS, MATERIALS, defaultCount, storedCount } from '@trainbord/core/materials';
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState } from 'react';
@@ -11,7 +11,7 @@ import { ModeIcon } from '@/components/modes';
 import { type AthleteOption, isoDay, myAthletes } from '@/lib/data';
 import {
   FINISHER_LABEL, FINISHER_MINUTES, FOCUS_LABEL, FORMS, GOAL_LABEL, INJURIES, LEVEL_LABEL, MODES, MODE_FORMS, SPACE_LABEL, defaults, lastOptions, loadData, minutes, mmss,
-  myMaterial, planSession, recent, rememberOptions, rememberSession, saveWorkout,
+  myMaterial, planSession, recent, rememberOptions, rememberSession, saveWorkout, seen,
 } from '@/lib/generator';
 import { Timer } from './timer';
 import { ForClient } from './for-client';
@@ -42,7 +42,7 @@ export function Builder({ mode }: { mode: Mode }) {
         if (!live) return;
         const start = { ...defaults(mode, mats), ...(lastOptions(mode) ?? {}), mode };
         setO(start);
-        const first = generate({ ...start, recent: recent() }, data, newSeed());
+        const first = generate({ ...start, recent: recent(), seen: seen() }, data, newSeed());
         setS(first); rememberSession(first);
       } catch (e) { if (live) setError(friendly(e)); }
     })();
@@ -54,14 +54,14 @@ export function Builder({ mode }: { mode: Mode }) {
     setNote('');
     try {
       const data = await loadData();
-      const out = generate({ ...next, recent: recent() }, data, newSeed());
+      const out = generate({ ...next, recent: recent(), seen: seen() }, data, newSeed());
       setS(out); rememberSession(out); rememberOptions(next);
       if (window.innerWidth < 1024) document.getElementById('session')?.scrollIntoView({ behavior: 'smooth' });
     } catch (e) { setError(friendly(e)); }
   }
   async function swapOne(bi: number, ii: number) {
     if (!o || !s) return;
-    setS(swap(s, o, await loadData(), bi, ii, newSeed()));
+    setS(swap(s, { ...o, recent: recent(), seen: seen() }, await loadData(), bi, ii, newSeed()));
   }
   const set = (patch: Partial<Options>) => setO((x) => (x ? { ...x, ...patch } : x));
   // a new form or a goal that turns strength on or off: the coach's own timing no longer fits
@@ -187,7 +187,7 @@ export function Builder({ mode }: { mode: Mode }) {
         </section>
       </div>
 
-      {openMats && <MaterialDialog mats={o.mats} must={o.must} onClose={() => setOpenMats(false)} onSave={(m, must) => { set({ mats: m, must }); setOpenMats(false); }} />}
+      {openMats && <MaterialDialog mats={o.mats} must={o.must} fitOf={(k, m, data) => fitText(materialFit(k, { ...o, mats: m }, data))} onClose={() => setOpenMats(false)} onSave={(m, must) => { set({ mats: m, must }); setOpenMats(false); }} />}
       {timer && s && <Timer s={s} o={o} onClose={() => setTimer(false)} />}
       {dialog && s && <SaveDialog kind={dialog} s={s} mode={mode} onClose={() => setDialog(null)} onDone={(t) => { setDialog(null); setNote(t); }} />}
     </>
@@ -503,11 +503,28 @@ function GoalPicker({ b, set }: { b: BlockOptions; set: (p: Partial<BlockOptions
   );
 }
 
+/** What a star will do, in one line: it fits, or where it does fit. */
+export type FitText = { ok: boolean; text: string };
+function fitText(f: ReturnType<typeof materialFit>): FitText {
+  const list = [f.focuses.length ? `${tr('Focus').toLowerCase()} ${f.focuses.map((x) => tr(FOCUS_LABEL[x])).join(', ')}` : '', f.goals.length ? `${tr('Goal').toLowerCase()} ${f.goals.map((x) => tr(GOAL_LABEL[x])).join(', ')}` : ''].filter(Boolean).join(' · ');
+  switch (f.status) {
+    case 'ok': return { ok: true, text: tr('Fits this training') };
+    case 'few': return { ok: false, text: tr('You need at least {n} for this group and form', { n: f.needed ?? 1 }) };
+    case 'none': return { ok: false, text: tr('No exercise in the main part uses this') };
+    case 'space': return { ok: false, text: tr('Does not fit this space, level or these injuries') };
+    case 'goal': return { ok: false, text: f.needed ? tr('Is used, but fits your goal only from {n} pieces', { n: f.needed })
+      : `${tr('Fits the goal less well. Better with')} ${tr('Goal').toLowerCase()} ${f.goals.map((x) => tr(GOAL_LABEL[x])).join(', ')}` };
+    default: return { ok: false, text: list ? `${tr('Does not fit your blocks. It does with')} ${list}` : tr('Does not fit your blocks. Choose another focus or goal.') };
+  }
+}
+
 /** The material for this training; the star marks material that must be used (at least one exercise with it). */
-export function MaterialDialog({ mats, must = [], onClose, onSave }: { mats: Record<string, number>; must?: string[]; onClose: () => void; onSave: (m: Record<string, number>, must: string[]) => void }) {
+export function MaterialDialog({ mats, must = [], fitOf, onClose, onSave }: { mats: Record<string, number>; must?: string[]; fitOf: (k: string, mats: Record<string, number>, data: GenData) => FitText; onClose: () => void; onSave: (m: Record<string, number>, must: string[]) => void }) {
   const tx = useT();
   const [m, setM] = useState(mats);
   const [want, setWant] = useState<string[]>(must.filter((k) => mats[k]));
+  const [data, setData] = useState<GenData | null>(null);
+  useEffect(() => { let live = true; loadData().then((d) => { if (live) setData(d); }).catch(() => { /* the hints are extra */ }); return () => { live = false; }; }, []);
   return (
     <Modal title={tx('Material for this training')} onClose={onClose}>
       <p className="text-sm text-muted">{tx('Only for this training. Your usual material is in')}{' '}<Link href="/app/settings#material" className="underline underline-offset-4">{tx('Settings')}</Link>.</p>
@@ -515,12 +532,12 @@ export function MaterialDialog({ mats, must = [], onClose, onSave }: { mats: Rec
       <div className="mt-4 space-y-5">
         {MATERIAL_GROUPS.map((g) => (
           <fieldset key={g.k}>
-            <legend className="text-sm font-semibold text-muted">{g.n}</legend>
+            <legend className="text-sm font-semibold text-muted">{tx(g.n)}</legend>
             <ul className="mt-2 grid gap-2 sm:grid-cols-2">
               {MATERIALS.filter((x) => x.g === g.k).map((x) => {
-                const on = !!m[x.k];
+                const on = !!m[x.k], fit = on && data && want.includes(x.k) ? fitOf(x.k, m, data) : null;
                 return (
-                  <li key={x.k} className={`flex min-h-10 items-center gap-2 rounded-md border px-3 ${on ? 'border-ink bg-raised' : 'border-line'}`}>
+                  <li key={x.k} className={`flex min-h-10 flex-wrap items-center gap-x-2 rounded-md border px-3 ${on ? 'border-ink bg-raised' : 'border-line'}`}>
                     <label className="flex flex-1 cursor-pointer items-center gap-2.5 text-sm">
                       <input type="checkbox" checked={on} className="size-4 accent-[var(--ember)]"
                         onChange={() => { setM((y) => { const n = { ...y }; if (n[x.k]) delete n[x.k]; else n[x.k] = storedCount(x, defaultCount(x)); return n; }); if (on) setWant((w) => w.filter((k) => k !== x.k)); }} />{tx(x.n)}
@@ -532,8 +549,9 @@ export function MaterialDialog({ mats, must = [], onClose, onSave }: { mats: Rec
                         <span aria-hidden>{want.includes(x.k) ? '★' : '☆'}</span>
                       </button>
                     )}
-                    {on && !x.loc && <input type="number" min={1} max={99} value={m[x.k]} aria-label={`How many ${x.n}`}
+                    {on && !x.loc && <input type="number" min={1} max={99} value={m[x.k]} aria-label={tx('How many {m}', { m: tx(x.n) })}
                       onChange={(e) => setM((y) => ({ ...y, [x.k]: storedCount(x, Number(e.target.value)) }))} className="field min-h-8 w-14 px-1 text-center text-sm" />}
+                    {fit && <p className={`w-full pb-2 text-xs ${fit.ok ? 'text-turf' : 'text-ink'}`}>{fit.text}</p>}
                   </li>
                 );
               })}
@@ -541,10 +559,10 @@ export function MaterialDialog({ mats, must = [], onClose, onSave }: { mats: Rec
           </fieldset>
         ))}
       </div>
-      <div className="sticky bottom-0 -mx-5 -mb-5 mt-5 flex gap-2 border-t border-line bg-surface px-5 py-3">
+      <div className="sticky bottom-0 -mx-5 -mb-5 mt-5 flex flex-wrap gap-2 border-t border-line bg-surface px-5 py-3">
         <button onClick={() => onSave(m, want.filter((k) => m[k]))} className="btn btn-primary">{tx('Use this material')}</button>
         <button onClick={() => { setM({}); setWant([]); }} className="btn btn-quiet">{tx('None')}</button>
-        {want.length > 0 && <span className="self-center text-sm text-muted">{tx('{n} for sure', { n: want.length })}</span>}
+        {want.length > 0 && <span className="self-center whitespace-nowrap text-sm text-muted">{tx('{n} for sure', { n: want.length })}</span>}
       </div>
     </Modal>
   );

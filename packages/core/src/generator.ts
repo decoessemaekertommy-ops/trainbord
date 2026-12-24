@@ -46,6 +46,7 @@ export type Options = {
   aim?: string;   // e.g. "hyrox": extra stretches for the muscles that kind of training loads (stretching.ts)
   space: Space; level: Level; mats: Record<string, number>; injuries: string; blocks: BlockOptions[];
   recent?: string[];   // exercise names of recent sessions: they come back less often
+  seen?: Record<string, number>;   // how often each exercise was given before: the ones that had fewer turns go first
   finisher?: Finisher;   // a short closer after the core; its minutes come out of the core
   boxing?: { minutes: number };   // a block of boxing rounds after the main blocks (pads; bags for a group); its minutes come out of the core
   aims?: Aim[];   // from the client's screening: mobility and activation that go first in the warm-up and cool-down
@@ -114,6 +115,9 @@ export const FOCUS: Record<Focus, { slots: string[]; muscles?: string[] }> = {
 /** The staples a coach would expect, in Dutch and English names; and technical lifts that need coaching first. */
 const STAPLE = /^(back |front |goblet |box )?squat|^squats?\b|goblet|deadlift|roemeense|romanian|rdl|hip thrust|glute bridge|kettlebell swing|^swings?\b|bench press|dumbbell press|push-?ups?|opdrukken|rows?\b|roeien|inverted row|pull-?ups?|chin-?ups?|optrekken|lat pulldown|shoulder press|overhead press|military press|schouderdrukken|lunges?\b|uitvalspas|split squat|bulgarian|step-?ups?|dips?\b|plank|dead bug|farmer|face pull|biceps curl|hammer curl|triceps|calf raise|kuitheffen/i;
 const TECHNICAL = /gironda|sternum|snatch|clean|jerk|bradford|zercher|jefferson|guillotine|pin press|board press|been over|omgekeerde band|muscle.?up|kipping|turkish|windmill|sots|overhead squat|good morning/i;
+/** Only for the advanced level: these load a joint at its limit or need years of strength. Most have no level in the data. */
+const ADVANCED = /(press|pull-?ups?|pulldown)\b.*achter (de nek|het hoofd)|nek-press|één hand|archer|pistol|(dip|push-?up) met één arm|dips? aan (de ringen|een rechte)|klap-|(pull|chin|push)-?ups?.*gewicht|dips?\b.*gewicht|deficit|handstand push|(depth|drop) jump|power partials|landen op één been|jump squat.*langhalter|zijwaartse deadlift/i;
+const NOT_BEGINNER = /plyo push|jump squat.*gewicht|plyo squat met|cossack.*gewicht/i;
 const HANG = /pull-?up|chin-?up|optrekken|muscle-?up|hanging|hangend|dead hang|toes to bar/i;
 const MAIN_SLOTS = new Set(['squat', 'hpush', 'hinge', 'pull', 'vpush', 'lunge']);
 const GOAL_SLOTS: Partial<Record<Goal, string[]>> = {
@@ -198,14 +202,17 @@ function usable(e: GenExercise, o: Options, left: Record<string, number>, n: num
   for (const grp of m) {
     const alts = grp.split('|').filter((a) => (left[a] ?? 0) >= perStation(a, circuit, n));
     if (!alts.length) return null;
-    use.push(alts.sort((a, b) => (left[b] ?? 0) - (left[a] ?? 0))[0]);
+    // what the coach wants used goes first, then what there is most of
+    const must = (a: string) => (o.must?.includes(a) ? 1 : 0);
+    use.push(alts.sort((a, b) => must(b) - must(a) || (left[b] ?? 0) - (left[a] ?? 0))[0]);
   }
   return use;
 }
 
 // ── choosing exercises ──────────────────────────────────────────────────────────────────────────────────
 type Ctx = { o: Options; b: BlockOptions; rand: () => number; used: Set<string>; roots: Map<string, number>; recent: Set<string>; left: Record<string, number>;
-  need?: Set<string> };   // material the coach wants used that has no exercise yet (shared by the blocks)
+  need?: Set<string>;   // material the coach wants used that has no exercise yet and belongs in this block
+  needLoose?: boolean };   // it fits the focus but no goal of any block: then the focus is enough
 
 function candidates(ctx: Ctx, pool: GenExercise[], repsForm: boolean) {
   const { o, b } = ctx, inj = o.injuries;
@@ -213,7 +220,8 @@ function candidates(ctx: Ctx, pool: GenExercise[], repsForm: boolean) {
   const out: { e: GenExercise; use: string[] }[] = [];
   for (const e of pool) {
     if (ctx.used.has(e.n) || hits(e.x, inj)) continue;
-    if (e.lvl === 'expert' && o.level !== 'gevorderd') continue;
+    if (o.level !== 'gevorderd' && (e.lvl === 'expert' || ADVANCED.test(e.n))) continue;
+    if (o.level === 'beginner' && NOT_BEGINNER.test(e.n)) continue;
     if (repsForm && (STATIC.test(e.n) || e.fo === 'static' || (e.f ?? '').includes('r'))) continue;
     if (b.goal !== 'mobiliteit' && (e.g ?? '') === 'm') continue;   // pure mobility only in a mobility block
     const use = usable(e, o, ctx.left, n, b.form === 'circuit');
@@ -230,25 +238,28 @@ function score(ctx: Ctx, e: GenExercise, use: string[]) {
   if ((e.g ?? '').includes(GOALS[b.goal].t)) s += 0.8;
   if (use.length) s += 0.4;                              // use the material that is there
   if (o.must?.length && use.some((u) => o.must!.includes(u))) s += 0.5;   // and a bit more of what the coach wants used
-  if (e.lvl === 'intermediate' && o.level === 'beginner') s -= 0.8;
+  if (e.lvl === 'intermediate' && o.level === 'beginner') s -= 4;
   if (/\(|\bsmith\b|leverage|machine|board|decline|brede greep|smalle greep|reverse grip|zittend.*toestel/i.test(e.n)) s -= 0.6;   // odd variants last
   if (e.n.length > 32) s -= 0.4;
   if (STAPLE.test(e.n)) s += 1.2;
-  if (TECHNICAL.test(e.n) && !(o.level === 'gevorderd' && b.goal === 'power')) s -= 1.8;                         // the long names are the niche variants
+  if (TECHNICAL.test(e.n) && !(o.level === 'gevorderd' && b.goal === 'power')) s -= o.level === 'gevorderd' ? 1.8 : 6;   // needs coaching first: not reached by taking turns
   if (b.goal === 'kracht' && /[cp]/.test(e.g ?? '') && !(e.g ?? '').includes('k')) s -= 0.8;
   if (ctx.recent.has(e.n)) s -= 1.6;
+  if (o.seen) s -= 1.1 * Math.log2(1 + (o.seen[e.n] ?? 0));   // taking turns: every doubling weighs the same, so well-known ones still come a bit more
   s -= 1.2 * (ctx.roots.get(root(e.n)) ?? 0);            // no three kinds of push-up in one session
   return s;
 }
+/** Does an exercise serve a goal? Strength without weights: bodyweight strength counts, jumping and cardio do not. */
+const servesGoal = (e: GenExercise, g: Goal) => (e.g ?? '').includes(GOALS[g].t) || (g === 'kracht' && (e.g ?? '').includes('u') && !/[cp]/.test(e.g ?? ''));
+const servesFocus = (e: GenExercise, f: Focus) => !FOCUS[f].muscles || FOCUS[f].muscles!.includes(main(e)) || (f === 'post' && HINGE.test(e.n));
 function pick(ctx: Ctx, slot: string, pool: GenExercise[], repsForm: boolean): { e: GenExercise; use: string[]; loose: boolean } | null {
   const all = candidates(ctx, pool, repsForm);
   if (!all.length) return null;
-  const { b } = ctx, gt = GOALS[b.goal].t, foc = FOCUS[b.focus];
-  // strength without weights: bodyweight strength counts, jumping and cardio do not
-  const goalOk = (e: GenExercise) => (e.g ?? '').includes(gt) || (b.goal === 'kracht' && (e.g ?? '').includes('u') && !/[cp]/.test(e.g ?? ''));
+  const { b } = ctx;
+  const goalOk = (e: GenExercise) => servesGoal(e, b.goal);
   // the big patterns of a strength block want a compound lift (a press, not a fly)
   const compound = (e: GenExercise) => b.goal !== 'kracht' || !MAIN_SLOTS.has(slot) || !!e.mc;
-  const inFocus = (e: GenExercise) => !foc.muscles || foc.muscles.includes(main(e)) || (b.focus === 'post' && HINGE.test(e.n));
+  const inFocus = (e: GenExercise) => servesFocus(e, b.focus);
   const fits = SLOT[slot] ?? (() => true);
   const tiers = [
     all.filter((c) => fits(c.e) && inFocus(c.e) && goalOk(c.e) && compound(c.e)),
@@ -261,20 +272,82 @@ function pick(ctx: Ctx, slot: string, pool: GenExercise[], repsForm: boolean): {
   const t = tiers.findIndex((x) => x.length);
   const rank = (list: typeof all) => list.map((c) => ({ ...c, s: score(ctx, c.e, c.use) })).sort((x, y) => y.s - x.s)[0];
   // material the coach wants used and that has no exercise yet goes first, as long as the exercise still fits
-  // the focus of the block (the first four tiers)
+  // the focus and the goal of the block (only the focus when no block has a goal for it)
   const want = ctx.need;
   if (want?.size) {
-    for (let k = t; k <= 4; k++) {
+    for (const k of ctx.needLoose ? [0, 1, 3, 2, 4] : [0, 1, 3]) {
       const withIt = tiers[k].filter((c) => c.use.some((u) => want.has(u)));
       if (!withIt.length) continue;
       const got = rank(withIt);
       for (const u of got.use) want.delete(u);
-      return { e: got.e, use: got.use, loose: k >= 3 };
+      return { e: got.e, use: got.use, loose: k === 2 || k === 4 };
     }
   }
   const best = rank(tiers[t]);
   if (want) for (const u of best.use) want.delete(u);
   return { e: best.e, use: best.use, loose: t >= 3 };
+}
+
+// ── material the coach wants used ───────────────────────────────────────────────────────────────────────
+const FOCUS_NL: Record<Focus, string> = { full: 'Full body', upper: 'Bovenlichaam', lower: 'Onderlichaam', core: 'Core', push: 'Duwen', pull: 'Trekken', legs: 'Benen en billen', armen: 'Armen', rug: 'Rug en houding', post: 'Achterkant' };
+const repsFormOf = (b: Pick<BlockOptions, 'form' | 'goal'>) => b.form === 'emom' || b.form === 'amrap' || b.form === 'piramide' || (b.form === 'klassikaal' && b.goal === 'kracht');
+/** The goal and focus pairs a block really uses: its exercises take turns through both lists. */
+function pairsOf(b: BlockOptions): { goal: Goal; focus: Focus }[] {
+  const gs = goalsOf(b), fs = focusesOf(b);
+  return Array.from({ length: Math.min(b.count, gs.length * fs.length) }, (_, k) => ({ goal: gs[k % gs.length], focus: fs[k % fs.length] }));
+}
+export type MaterialFit = {
+  /** ok: gets an exercise. goal: fits the focus, not the goal. focus: fits no block. few: not enough of it for this group and form.
+   *  space: not in this space, level or with these injuries. none: no exercise in the main part uses it. */
+  status: 'ok' | 'goal' | 'focus' | 'few' | 'space' | 'none';
+  blocks: number[];   // per block: 2 fits goal and focus, 1 only the focus, 0 not
+  focuses: Focus[]; goals: Goal[];   // where it does fit: focus areas (with the goals chosen now) and goals (with the focus chosen now)
+  needed?: number;    // few: how many are needed; goal: how many would make it fit a block's goal too
+};
+/** Where one material fits in a session with these options, and if it does not, why. */
+export function materialFit(k: string, o: Options, data: GenData): MaterialFit {
+  useData(data);
+  const withK = (pool: GenExercise[]) => pool.filter((e) => e.m.some((g) => g.split('|').includes(k)));
+  const ex = withK(data.ex), stretch = withK(data.stretch), plan = planOf(o);
+  const found = (b: BlockOptions, goal: Goal, focus: Focus, count: number) => {
+    const oo = { ...o, must: [k], mats: { ...o.mats, [k]: count } };
+    const ctx: Ctx = { o: oo, b: { ...b, goal, focus }, rand: () => 0, used: new Set(), roots: new Map(), recent: new Set(), left: { ...oo.mats } };
+    const c = candidates(ctx, goal === 'mobiliteit' ? ex.concat(stretch) : ex, repsFormOf(b)).filter((x) => x.use.includes(k) && servesFocus(x.e, focus));
+    return c.some((x) => servesGoal(x.e, goal)) ? 2 : c.length ? 1 : 0;
+  };
+  const rate = (count: number) => plan.map((b) => Math.max(0, ...pairsOf(b).map((p) => found(b, p.goal, p.focus, count))));
+  const have = o.mats[k] ?? 0, blocks = rate(have), best = Math.max(0, ...blocks);
+  const fit = (status: MaterialFit['status'], needed?: number): MaterialFit => {
+    const count = Math.max(have, 999);
+    return {
+      status, blocks, ...(needed ? { needed } : {}),
+      focuses: status === 'none' ? [] : (Object.keys(FOCUS) as Focus[]).filter((f) => plan.some((b) => goalsOf(b).some((g) => found(b, g, f, count) === 2))),
+      goals: status === 'none' ? [] : (Object.keys(GOALS) as Goal[]).filter((g) => plan.some((b) => focusesOf(b).some((f) => found(b, g, f, count) === 2))),
+    };
+  };
+  if (best === 2) return fit('ok');
+  if (!ex.length && !stretch.length) return fit('none');
+  // would more of it fit better? then that is the advice, not another focus
+  if (Math.max(0, ...rate(999)) > best) {
+    let n = have + 1;
+    while (n < 99 && Math.max(0, ...rate(n)) <= best) n++;
+    return fit(best ? 'goal' : 'few', n);
+  }
+  if (best === 1) return fit('goal');
+  const any = plan.some((b) => (Object.keys(GOALS) as Goal[]).some((g) => found(b, g, 'full', 999)));
+  return fit(any ? 'focus' : 'space');
+}
+/** Why a material the coach asked for got no exercise, and what to change. */
+function mustWarning(k: string, o: Options, data: GenData): string {
+  const n = MATERIALS.find((m) => m.k === k)?.n ?? k, f = materialFit(k, o, data);
+  const where = [f.focuses.length ? `focus ${f.focuses.map((x) => FOCUS_NL[x]).join(', ')}` : '', f.goals.length ? `doel ${f.goals.map((g) => GOAL_NL[g]).join(', ')}` : ''].filter(Boolean).join(' of ');
+  switch (f.status) {
+    case 'none': return `${n}: geen oefening in de kern gebruikt dit materiaal.`;
+    case 'few': return `${n}: je hebt er ${o.mats[k] ?? 0}, voor deze vorm en groep zijn er minstens ${f.needed} nodig. In een circuit heb je er minder nodig.`;
+    case 'space': return `${n}: geen oefening past bij deze ruimte, dit niveau en deze blessures.`;
+    case 'ok': case 'goal': return `${n}: geen plaats meer in de kern. Voeg een oefening of een blok toe.`;
+    default: return `${n} past niet bij de focus van je blokken.${where ? ` Wel bij ${where}.` : ' Kies een andere focus of een extra blok.'}`;
+  }
 }
 
 // ── doses and timing ────────────────────────────────────────────────────────────────────────────────────
@@ -538,10 +611,13 @@ export function generate(o: Options, data: GenData, seed: number): Session {
   const warnings: string[] = [];
   // material the coach wants used for sure (and has): every piece gets an exercise in the core
   const wanted = new Set((o.must ?? []).filter((k) => (o.mats[k] ?? 0) > 0));
+  const fits = new Map([...wanted].map((k) => [k, materialFit(k, o, data).blocks]));
   const blocks: Block[] = plan.map((b, bi) => {
     const left = { ...o.mats };
-    const ctx: Ctx = { o, b, rand, used, roots, recent, left, need: wanted };
-    const repsForm = b.form === 'emom' || b.form === 'amrap' || b.form === 'piramide' || (b.form === 'klassikaal' && b.goal === 'kracht');
+    // a piece of material waits for the block it fits best: battle ropes go to the cardio block, not the strength block
+    const here = new Set([...wanted].filter((k) => { const f = fits.get(k)!; return f[bi] > 0 && f[bi] >= Math.max(...f.slice(bi)); }));
+    const ctx: Ctx = { o, b, rand, used, roots, recent, left, need: here, needLoose: [...here].some((k) => fits.get(k)![bi] === 1) };
+    const repsForm = repsFormOf(b);
     const total = b.count;
     const fs = focusesOf(b);
     const rotOf = (f: Focus) => (GOAL_SLOTS[b.goal] && f === 'full' ? GOAL_SLOTS[b.goal]! : FOCUS[f].slots);
@@ -557,6 +633,7 @@ export function generate(o: Options, data: GenData, seed: number): Session {
       const got = pick(g === b.goal && f === b.focus ? ctx : { ...ctx, b: { ...b, goal: g, focus: f } }, slot, g === 'mobiliteit' ? pool : data.ex, repsForm);
       if (!got) break;
       loose ||= got.loose;
+      for (const a of got.use) wanted.delete(a);
       used.add(got.e.n); roots.set(root(got.e.n), (roots.get(root(got.e.n)) ?? 0) + 1);
       if (b.form === 'circuit') for (const a of got.use) left[a] -= perStation(a, true, need('circuit', o.people, total));
       items.push({ ...item(got.e, got.use, slot, b, o, times[bi].work, times[bi].rest), ...(gs.length > 1 ? { goal: g } : {}), ...(fs.length > 1 ? { focus: f } : {}) });
@@ -575,13 +652,11 @@ export function generate(o: Options, data: GenData, seed: number): Session {
   if (box) blocks.push({ ...roundsBlock(o.mode === 'pt' ? 'pads' : o.mode === 'duo' ? 'partner' : 'bag', o.level, box * 60, rand), gap: BLOCK_GAP });
   if (fin) {
     const f = finisherBlock(o, fin, data, rand, [...used], legsHeavy(o));
-    if (f.block) blocks.push(f.block);
+    if (f.block) { blocks.push(f.block); for (const it of f.block.items) for (const a of it.use) wanted.delete(a); }
     if (f.warning) warnings.push(f.warning);
   }
-  if (wanted.size) {
-    const names = [...wanted].map((k) => MATERIALS.find((m) => m.k === k)?.n ?? k);
-    warnings.push(`${names.join(', ')} ${names.length === 1 ? 'past' : 'passen'} niet in deze kern: geen oefening die bij het doel en de focus van een blok past. Kies een andere focus, een ander doel of een extra blok.`);
-  }
+  if (box) for (const g of boxGear(o)) wanted.delete(g.key);
+  for (const k of wanted) warnings.push(mustWarning(k, o, data));
   const coreSeconds = coreOf(blocks);
   warnings.push(...coreCheck(coreSeconds, o));
   const wu = warmup(o.warmup * 60, o, data, rand, recent), cd = cooldown(o.cooldown * 60, o, data, rand);
@@ -723,7 +798,7 @@ export function swap(s: Session, o: Options, data: GenData, bi: number, ii: numb
   const oo = b.finisher === 'conditie' && legsHeavy(o) && !o.injuries.includes('j') ? { ...o, injuries: o.injuries + 'j' } : o;
   const tried = [...(old.tried ?? []), old.name].slice(-6);
   const ctx: Ctx = { o: oo, b: pickOpts, rand: rng(seed), used: new Set([...used, ...tried]), roots, recent: new Set([...(o.recent ?? []), ...tried]), left };
-  const repsForm = b.form === 'emom' || b.form === 'amrap' || b.form === 'piramide' || (b.form === 'klassikaal' && b.goal === 'kracht');
+  const repsForm = repsFormOf(b);
   const pool = b.goal === 'mobiliteit' ? data.ex.concat(data.stretch) : data.ex;
   // first a similar movement (burpees for devil press), else anything that fits the slot
   const me = pool.find((e) => e.n === old.name), g = me ? similarGroup(me) : -1;

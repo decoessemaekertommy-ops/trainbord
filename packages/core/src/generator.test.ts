@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { type GenData, type Options, GOALS, generate, retime, names, similarGroup, similarTo, swap, timeline } from './generator.ts';
+import { type GenData, type Options, GOALS, generate, materialFit, retime, names, similarGroup, similarTo, swap, timeline } from './generator.ts';
 
 const data: GenData = JSON.parse(readFileSync(new URL('../../../apps/web/public/generator.json', import.meta.url), 'utf8'));
 const byName = new Map(data.ex.concat(data.stretch).map((e) => [e.n, e]));
@@ -274,18 +274,64 @@ test('retime changes the timing and keeps every exercise', () => {
   assert.deepEqual(back.blocks.map((b) => [b.work, b.rest]), s.blocks.map((b) => [b.work, b.rest]));
 });
 
-test('material the coach wants used gets an exercise in the core', () => {
-  const mats = { db: 4, kb: 2, mb: 2, bank: 2, battle: 1, miniband: 4 };
-  for (let seed = 1; seed <= 8; seed++) {
-    const o: Options = { ...base, mats, must: ['battle', 'mb'], blocks: [
-      { form: 'circuit', goal: 'uithouding', focus: 'full', rounds: 3, count: 6 },
-    ] };
-    const s = generate(o, data, seed);
-    const used = new Set(s.blocks.flatMap((b) => b.items.flatMap((i) => i.use)));
-    assert.ok(used.has('mb'), `seed ${seed}: medicine ball used`);
-    assert.ok(used.has('battle') || s.warnings.some((w) => /past niet in deze kern/.test(w)), `seed ${seed}: battle rope used or a warning`);
+test('material the coach wants used goes to the block it fits', () => {
+  const mats = { ...base.mats, mb: 1, rope: 1 };
+  for (let seed = 1; seed <= 25; seed++) {
+    const s = generate({ ...base, mats, must: ['rope', 'mb'] }, data, seed);
+    const at = (k: string) => s.blocks.map((b) => b.items.some((i) => i.use.includes(k)));
+    assert.deepEqual(at('rope'), [false, true], `seed ${seed}: ropes in the endurance block, not in strength`);
+    assert.ok(at('mb').some(Boolean), `seed ${seed}: medicine ball used`);
   }
   // material that is not there is not asked for
-  const none = generate({ ...base, mats: { db: 2 }, must: ['kb'], blocks: [{ form: 'circuit', goal: 'uithouding', focus: 'full', rounds: 2, count: 4 }] }, data, 1);
-  assert.ok(!none.warnings.some((w) => /past niet/.test(w)));
+  assert.ok(!generate({ ...base, mats: { db: 2 }, must: ['kb'] }, data, 1).warnings.some((w) => /Kettlebells/.test(w)));
+});
+
+test('an exercise that can be done with two materials takes the one the coach asked for', () => {
+  const mats = { matten: 1, db: 20, kb: 1, bank: 1 };
+  for (let seed = 1; seed <= 25; seed++) {
+    const s = generate({ ...base, mats, must: ['kb'] }, data, seed);
+    for (const it of all(s)) if (byName.get(it.name)!.m.some((g) => g.split('|').includes('kb') && g.split('|').includes('db'))) assert.ok(it.use.includes('kb'), it.name);
+  }
+});
+
+test('when wanted material does not fit, the warning gives the real reason', () => {
+  const one = (o: Partial<Options>) => generate({ ...base, ...o }, data, 3).warnings.join(' ');
+  const lower: Options['blocks'] = [{ form: 'circuit', goal: 'cardio', focus: 'lower', rounds: 3, count: 4 }];
+  assert.match(one({ mats: { ...base.mats, rope: 1 }, must: ['rope'], blocks: lower }), /past niet bij de focus.*Wel bij focus Full body, Bovenlichaam/);
+  assert.equal(materialFit('rope', { ...base, mats: { rope: 1 }, blocks: lower }, data).status, 'focus');
+  const tabata: Partial<Options> = { mode: 'group', people: 12, space: 'turnzaal', mats: { rope: 2 }, must: ['rope'], blocks: [{ form: 'tabata', goal: 'cardio', focus: 'full', rounds: 2, count: 2 }] };
+  assert.match(one(tabata), /je hebt er 2, .* minstens 12 nodig/);
+  assert.equal(materialFit('rope', { ...base, ...tabata }, data).needed, 12);
+  assert.equal(materialFit('hesjes', { ...base, mats: { hesjes: 5 } }, data).status, 'none');
+  assert.equal(materialFit('rope', { ...base, mats: { rope: 1 } }, data).status, 'ok');
+});
+
+test('exercises take turns: more variety, and no technical lifts for a mixed level', () => {
+  const run = (fair: boolean) => {
+    const seen: Record<string, number> = {}; let recent: string[] = [];
+    for (let i = 0; i < 60; i++) {
+      const s = generate({ ...base, mats: { ...base.mats, lh: 1, plates: 4, rack: 1, hbank: 1, kabel: 1 }, recent, ...(fair ? { seen } : {}) }, data, 500 + i);
+      for (const it of all(s)) { seen[it.name] = (seen[it.name] ?? 0) + 1; assert.ok(!/snatch|jerk|zercher|muscle.?up|turkish/i.test(it.name), it.name); }
+      assert.ok(s.blocks.every((b) => !b.loose), 'everything still fits goal and focus');
+      recent = names(s).concat(recent).slice(0, 60);
+    }
+    return { kinds: Object.keys(seen).length, top: Math.max(...Object.values(seen)) };
+  };
+  const old = run(false), fair = run(true);
+  assert.ok(fair.kinds > old.kinds * 1.5, `${fair.kinds} kinds against ${old.kinds}`);
+  assert.ok(fair.top < old.top, `most used ${fair.top} against ${old.top}`);
+});
+
+test('beginners and mixed groups never get advanced moves, also after many sessions', () => {
+  for (const level of ['beginner', 'gemengd'] as const) {
+    const seen: Record<string, number> = {};
+    for (let i = 0; i < 80; i++) {
+      const focus = (['full', 'upper', 'lower', 'pull', 'push'] as const)[i % 5];
+      const s = generate({ ...base, level, seen, mats: { ...base.mats, lh: 1, plates: 4, rack: 1, rekstok: 1, ringen: 1, box: 1 }, blocks: base.blocks.map((b) => ({ ...b, focus })) }, data, i);
+      for (const it of all(s)) {
+        seen[it.name] = (seen[it.name] ?? 0) + 1;
+        assert.ok(!/pistol|archer|achter de nek|klap-|één hand|push-up met één arm/i.test(it.name), `${level}: ${it.name}`);
+      }
+    }
+  }
 });
