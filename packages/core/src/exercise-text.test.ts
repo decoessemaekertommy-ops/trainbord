@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { BOX_TYPES, JUMP_TYPES, SPIN_TYPES, boxing, spinning, swissjump } from './classes.ts';
-import { type ExerciseTexts, exerciseName, exerciseText, stretchText } from './exercise-text.ts';
+import { type ExerciseTexts, exerciseName, exerciseText, stretchText, translateSteps } from './exercise-text.ts';
 import { type GenData, type Options, type Session, generate, rng, timeline } from './generator.ts';
 import { HYROX_TYPES, type HyroxType, generateHyrox } from './hyrox.ts';
 import { MATERIALS } from './materials.ts';
@@ -68,4 +68,13 @@ test('names in the programs: amounts, running, swimming and choices', () => {
   assert.deepEqual(both('4× 5 min op drempeltempo, 2 min joggen'), ['4× 5 min at threshold pace, 2 min jog', '4× 5 min à l’allure seuil, 2 min de trot']);
   assert.deepEqual(both('Duivenhouding 60 s'), ['Pigeon pose 60 s', 'Posture du pigeon 60 s']);
   assert.deepEqual(both('Back squat of goblet squat'), ['Back squat or goblet squat', 'Back squat ou goblet squat']);
+});
+
+test('full steps: every sentence of the library, and never half translated', () => {
+  const list = JSON.parse(readFileSync(new URL('../../../scripts/generator/i18n/step_list.json', import.meta.url), 'utf8')) as string[];
+  const en = read('steps-en.json') as Record<string, string>, fr = read('steps-fr.json') as Record<string, string>;
+  assert.ok(list.length > 3500);
+  assert.deepEqual(list.filter((x) => !en[x] || !fr[x]), []);
+  assert.deepEqual(translateSteps(['Adem uit. Wissel na je herhalingen van been.'], en), ['Breathe out. Switch legs after your reps.']);
+  assert.equal(translateSteps(['Adem uit.', 'Een eigen stap van de coach.'], en), null);
 });

@@ -252,3 +252,14 @@ function rule(s: string, lang: L, t: (s: string) => string, find: (s: string) =>
   if (y[0] && y[1]) return `${y[0]} ${lang === 'en' ? 'or' : 'ou'} ${y[1].charAt(0).toLowerCase()}${y[1].slice(1)}`;
   return undefined;
 }
+
+/** The full steps of an exercise, sentence by sentence. Null when a sentence has no translation: then the steps stay as they are. */
+export function translateSteps(steps: string[], d: Record<string, string>): string[] | null {
+  const out: string[] = [];
+  for (const step of steps) {
+    const parts = sentences(step).map((x) => { const end = x.endsWith('.') ? '.' : '', t = d[end ? x.slice(0, -1) : x]; return t === undefined ? null : /[?!]$/.test(t) ? t : t + end; });
+    if (parts.includes(null)) return null;
+    out.push(parts.join(' '));
+  }
+  return out;
+}

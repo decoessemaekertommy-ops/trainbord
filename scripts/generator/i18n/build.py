@@ -29,5 +29,15 @@ for l in open(os.path.join(HERE, 'session.txt')):   # Hyrox, boxing, classes, wa
     nl, *r = l.rstrip('\n').split('=')
     for i, x in enumerate(('en', 'fr')): out[x]['s'][nl.rstrip('.')] = r[i]
 if miss: sys.exit(f'{len(miss)} without a translation: {miss[:40]}')
+# the full steps of the library (step_list.json: their Dutch sentences), a file of their own because it only loads when somebody opens an exercise
+P = json.load(open(os.path.join(HERE, 'steps.json'))); steps = {'en': {}, 'fr': {}}
+for s in json.load(open(os.path.join(HERE, 'step_list.json'))):
+    r = P.get(s) or T.get(s) or compose(s)[0]
+    if not r: miss.append(s); continue
+    for i, l in enumerate(('en', 'fr')): steps[l][s] = r[i].rstrip('.')
+for d in (steps['fr'], out['fr']['s']):   # feminine in French
+    for k in d: d[k] = re.sub(r'\b([Uu])n kettlebell\b', r'\1ne kettlebell', d[k])
+if miss: sys.exit(f'{len(miss)} steps without a translation: {miss[:40]}')
+for l in ('en', 'fr'): json.dump(steps[l], open(os.path.join(PUB, f'steps-{l}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 for l in ('en', 'fr'): json.dump(out[l], open(os.path.join(PUB, f'exercises-{l}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print({l: (len(out[l]['n']), len(out[l]['s'])) for l in out})

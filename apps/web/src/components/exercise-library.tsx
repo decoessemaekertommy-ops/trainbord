@@ -1,5 +1,5 @@
 'use client';
-import { exName, exSearch, exText } from '@/lib/i18n/exercises';
+import { exSteps, exName, exSearch, exText } from '@/lib/i18n/exercises';
 import { type Lang, t as tr, useLang, useT } from '@/lib/i18n';
 // The exercise library: all exercises, searchable by name and filtered by body part, muscle and equipment.
 // The list (names and tags) loads once; the instructions of one exercise load when you open it.
@@ -25,6 +25,8 @@ export const muscle = (m: string) => tr(MUSCLES[m] ?? m);
 export function stepsIn(i: Record<string, string[]> | null | undefined, lang: Lang): { steps: string[]; dutch: boolean } {
   const own = i?.[lang];
   if (own?.length) return { steps: own, dutch: false };
+  const mine = lang !== 'nl' && i?.nl?.length ? exSteps(i.nl) : null;
+  if (mine) return { steps: mine, dutch: false };
   const steps = i?.nl ?? i?.en ?? Object.values(i ?? {})[0] ?? [];
   return { steps, dutch: steps.length > 0 && lang !== 'nl' && !!i?.nl };
 }

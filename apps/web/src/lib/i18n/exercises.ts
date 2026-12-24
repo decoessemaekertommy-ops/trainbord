@@ -2,7 +2,7 @@
 // Exercise names and explanations in the chosen language. The data itself stays Dutch (names are the keys of the
 // generator and the database); only what is shown is translated. The English and French lists load when needed, and
 // every component that uses useT() shows them as soon as they are there.
-import { type ExerciseTexts, exerciseName, exerciseText, stretchText } from '@trainbord/core/exercise-text';
+import { type ExerciseTexts, exerciseName, exerciseText, stretchText, translateSteps } from '@trainbord/core/exercise-text';
 import { basePath } from '../supabase';
 import { getLang, known, textsLoaded } from './index';
 
@@ -43,4 +43,18 @@ export function exFind(q: string, max: number): string[] {
   const words = flat(q).split(/\s+/).filter(Boolean);
   if (!d || !words.length) return [];
   return Object.entries(d.n).filter(([, v]) => { const h = flat(v); return words.every((w) => h.includes(w)); }).sort((a, b) => a[1].length - b[1].length).slice(0, max).map(([k]) => k);
+}
+
+const steps: Partial<Record<L, Record<string, string>>> = {};
+const stepsAsked: Partial<Record<L, number>> = {};
+/** The steps of an exercise in the chosen language; null while the list loads or when they have no translation. */
+export function exSteps(list: string[]): string[] | null {
+  const l = getLang();
+  if (l === 'nl') return list;
+  if (!steps[l] && typeof window !== 'undefined' && Date.now() - (stepsAsked[l] ?? 0) > 10_000) {
+    stepsAsked[l] = Date.now();
+    fetch(`${basePath}/steps-${l}.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d: Record<string, string>) => { steps[l] = d; textsLoaded(); }).catch(() => { /* Dutch until it loads */ });
+  }
+  return steps[l] ? translateSteps(list, steps[l]) : null;
 }
