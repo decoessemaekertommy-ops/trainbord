@@ -60,3 +60,12 @@ test('texts with numbers and names inside', () => {
   assert.equal(exerciseName('Mijn eigen oefening', D.fr), 'Mijn eigen oefening');   // a coach's own name stays
   assert.equal(exerciseText('Let op je linkerschouder', 'fr', D.fr), 'Let op je linkerschouder');   // and so does a coach's own note
 });
+
+test('names in the programs: amounts, running, swimming and choices', () => {
+  const both = (n: string) => [exerciseText(n, 'en', D.en), exerciseText(n, 'fr', D.fr)];
+  assert.deepEqual(both('40 min rustig lopen'), ['40 min easy run', '40 min de course tranquille']);
+  assert.deepEqual(both('8× 50 m borstcrawl'), ['8× 50 m front crawl', '8× 50 m crawl']);
+  assert.deepEqual(both('4× 5 min op drempeltempo, 2 min joggen'), ['4× 5 min at threshold pace, 2 min jog', '4× 5 min à l’allure seuil, 2 min de trot']);
+  assert.deepEqual(both('Duivenhouding 60 s'), ['Pigeon pose 60 s', 'Posture du pigeon 60 s']);
+  assert.deepEqual(both('Back squat of goblet squat'), ['Back squat or goblet squat', 'Back squat ou goblet squat']);
+});

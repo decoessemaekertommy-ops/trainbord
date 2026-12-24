@@ -22,7 +22,8 @@ function texts(l: L): ExerciseTexts | null {
 export function exName(name: string): string {
   const l = getLang();
   if (l === 'nl') return name;
-  return /^(Opwarming|Cooldown|Lopen|Ronde) [\d.]+/.test(name) ? exText(name) : exerciseName(name, texts(l));
+  const d = texts(l), hit = exerciseName(name, d);
+  return d && hit === name ? exText(name) : hit;   // "Plank 40 s", "30 min rustig lopen"
 }
 /** Any text of a training: cue, dose, tip, title, warning. */
 export function exText(text: string | null | undefined): string {

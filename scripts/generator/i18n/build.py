@@ -24,6 +24,7 @@ for k in ('ex', 'stretch', 'warmup', 'games', 'cooldown'):
 for n, v in N.items():
     for l in ('en', 'fr'):
         if v[l] != n: out[l]['n'][n] = v[l]
+        else: out[l].setdefault('same', []).append(n)
 for l in open(os.path.join(HERE, 'session.txt')):   # Hyrox, boxing, classes, warnings, materials
     nl, *r = l.rstrip('\n').split('=')
     for i, x in enumerate(('en', 'fr')): out[x]['s'][nl.rstrip('.')] = r[i]

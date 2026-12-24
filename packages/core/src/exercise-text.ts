@@ -1,7 +1,8 @@
 // The generator and the exercise library work with Dutch names and texts (they are also the keys in the database).
 // This turns them into English or French when they are shown: names and explanations from exercises-<lang>.json,
 // and the sentences the generator makes itself ("3 sets per oefening") from the rules below.
-export type ExerciseTexts = { n: Record<string, string>; s: Record<string, string> };
+/** n: names that differ from the Dutch one; same: names that are the same; s: sentences. */
+export type ExerciseTexts = { same?: string[]; n: Record<string, string>; s: Record<string, string> };
 type L = 'en' | 'fr';
 
 export const sentences = (t: string) => t.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+(?=[A-ZÉ‘0-9])/).map((x) => x.trim()).filter(Boolean);
@@ -13,15 +14,21 @@ function byName(name: string, d: ExerciseTexts): string | undefined {
   if (lower?.from !== d) lower = { from: d, n: new Map(Object.entries(d.n).map(([k, v]) => [k.toLowerCase(), v])) };
   return lower.n.get(name.trim().toLowerCase());
 }
+let kept: { from: ExerciseTexts; s: Set<string> } | null = null;
+function same(name: string, d: ExerciseTexts): string | undefined {
+  if (kept?.from !== d) kept = { from: d, s: new Set((d.same ?? []).map((x) => x.toLowerCase())) };
+  return kept.s.has(name.trim().toLowerCase()) ? name.trim() : undefined;
+}
 /** The name of an exercise in the chosen language; a name of the coach's own stays as it is. */
 export const exerciseName = (name: string, d: ExerciseTexts | null) => (d && (byName(name, d) ?? d.s[name])) || name;
 
 /** A text of an exercise or a session. `ui` looks a text up in the app's own dictionary (undefined when it is not there). */
 export function exerciseText(text: string, lang: L, d: ExerciseTexts, ui: (s: string) => string | undefined = () => undefined, onMiss?: (s: string) => void): string {
+  const find = (s: string): string | undefined => { const c = s.trim().charAt(0).toUpperCase() + s.trim().slice(1); return d.s[s.trim()] ?? d.s[c] ?? byName(s, d) ?? same(s, d); };
   const one = (s: string): string => {
     const x = s.trim(), end = /[.]$/.test(x) ? '.' : '', b = end ? x.slice(0, -1) : x;
     if (!b) return s;
-    const hit = d.s[b] ?? byName(b, d) ?? ui(x) ?? ui(b) ?? rule(b, lang, one);
+    const hit = d.s[b] ?? byName(b, d) ?? ui(x) ?? ui(b) ?? same(b, d) ?? rule(b, lang, one, find);
     if (hit === undefined && !/^[\d\s:.×–-]*( ?(s|m|km|min|cal|rpm|kg))?$|^(RPE|Tabata|AMRAP|Sprint) [\d/–]+( min)?$/.test(b)) onMiss?.(b);
     return (hit ?? b) + end;
   };
@@ -36,7 +43,7 @@ export function exerciseText(text: string, lang: L, d: ExerciseTexts, ui: (s: st
   return text.split('\n').map(line).join('\n');
 }
 
-type Rule = [RegExp, (m: string[], t: (s: string) => string) => [string, string]];
+type Rule = [RegExp, (m: string[], t: (s: string) => string) => [string, string] | undefined];
 const round = (n: string) => (n === '1' ? ['round', 'tour'] : ['rounds', 'tours']);
 /** The texts the generator puts together itself. Each gives [english, french]. */
 const RULES: Rule[] = [
@@ -106,6 +113,26 @@ const RULES: Rule[] = [
   [/^Piramide (\d+) min$/, ([, n]) => [`Pyramid ${n} min`, `Pyramide ${n} min`]],
   [/^Versnelling (\d+) s$/, ([, n]) => [`Acceleration ${n} s`, `Accélération ${n} s`]],
   [/^Staand snel (\d+\/\d+)$/, ([, n]) => [`Standing fast ${n}`, `Debout rapide ${n}`]],
+  // running, cycling and swimming in the programs
+  [/^(Meteen )?([\d.,]+ (?:min|km|m)) (.+)$/, ([, now, d, w]) => { const x = ENDURO[w]; return x && [`${now ? 'Straight into ' : ''}${dot(d)} ${x[0]}`, `${now ? 'Enchaîne : ' : ''}${d} ${x[1]}`]; }],
+  [/^(\d+ km), de laatste (\d+ km) op (?:marathontempo|(HM-tempo))$/, ([, a, b, h]) => [`${a}, last ${b} at ${h ? 'half-marathon' : 'marathon'} pace`, `${a}, les derniers ${b} à l’allure ${h ? 'semi-marathon' : 'marathon'}`]],
+  [/^([\d.]+ m) (borstcrawl )?aan één stuk$/, ([, d, c]) => [`${d}${c ? ' front crawl' : ''} non-stop`, `${d}${c ? ' de crawl' : ''} sans arrêt`]],
+  [/^([\d.]+ m) borstcrawl, zo weinig mogelijk stoppen$/, ([, d]) => [`${d} front crawl, stopping as little as possible`, `${d} de crawl, en t’arrêtant le moins possible`]],
+  [/^(\d+× [\d.,:]+ (?:m|km|min|s)) ([^,+]+?)(?:(?:, | \+ )((?:[\d:]+ (?:s|min|m)) )?(joggen|wandelen|rust|rustig|rustig terug))?$/, ([, d, w, r = '', k]) => {
+    const a = REPEAT[w], b = k ? BETWEEN[k] : null;
+    return a && [`${dot(d)} ${a[0]}${b ? `, ${r}${b[0]}` : ''}`, `${d} ${a[1]}${b ? `, ${r}${b[1]}` : ''}`]; }],
+  [/^((?:\d+× |Piramide )[\d.,-]+ (?:m|km)), (\d+ (?:s|min)) (joggen|wandelen|rust)$/, ([, d, r, k]) => [`${dot(d).replace('Piramide', 'Pyramid')}, ${r} ${BETWEEN[k][0]}`, `${d.replace('Piramide', 'Pyramide')}, ${r} ${BETWEEN[k][1]}`]],
+  [/^(Piramide|Ladder): ([\d:-]+) min lopen, telkens ([\d:]+) min wandelen$/, ([, w, l, r]) => [`${w === 'Ladder' ? w : 'Pyramid'}: run ${l} min, walk ${r} min each time`, `${w === 'Ladder' ? 'Échelle' : 'Pyramide'} : ${l} min de course, ${r} min de marche entre chaque`]],
+  [/^Intervallen (15-15): (\d+ min)$/, ([, a, b]) => [`Intervals ${a}: ${b}`, `Intervalles ${a} : ${b}`]],
+  [/^Intervallen (\d+ min): ([\d,]+ \S+) (snel|hard), (\d+ \S+) (joggen|rustig)$/, ([, t, a, , b, k]) => [`Intervals ${t}: ${a} hard, ${b} ${BETWEEN[k][0]}`, `Intervalles ${t} : ${a} rapide, ${b} ${BETWEEN[k][1]}`]],
+  [/^Intervallen (\d+ min) hard, (\d+ min) rustig: (\d+ min)$/, ([, a, b, t]) => [`Intervals ${a} hard, ${b} easy: ${t}`, `Intervalles ${a} rapide, ${b} tranquille : ${t}`]],
+  [/^(\d+) min, laatste (\d+) min vlot$/, ([, a, b]) => [`${a} min, last ${b} min brisk`, `${a} min, les ${b} dernières min à bon rythme`]],
+  [/^(\d+) rondes: ([\d,]+ k?m) lopen \+ (?:1 )?station$/, ([, n, d]) => [`${n} rounds: run ${dot(d)} + 1 station`, `${n} tours : ${d} de course + 1 atelier`]],
+  [/^Full-body circuit, (\d+) rondes?$/, ([, n]) => [`Full-body circuit, ${n} ${round(n)[0]}`, `Circuit corps entier, ${n} ${round(n)[1]}`]],
+  [/^(?:EMOM|AMRAP|Duurloop:|Herstelloop:|Interval:|Tempo-interval:|Run-walk:|LSD:|\d+ rondes(?: for time)?:|\d+ min rust tussen de rondes).*$/, ([l]) => [words(l, 0), words(l, 1)]],
+  [/^Test: (.+)$/, ([, w], t) => [`Test: ${t(w)}`, `Test : ${t(w)}`]],
+  [/^(.+): (top set|back-off|1RM-test)$/, ([, a, b], t) => [`${t(a)}: ${t(b)}`, `${t(a)} : ${t(b)}`]],
+  [/^(Cooldown): (rustig ademen) (\d+ min)$/, ([, a, b, c], t) => [`${t(a)}: ${t(b)} ${c}`, `${t(a)} : ${t(b)} ${c}`]],
   // titles
   [/^(Hyrox: .+?) voor (\d+)$/, ([, h, n], t) => [`${t(h)} for ${n}`, `${t(h)} pour ${n}`]],
   [/^(Hyrox|Spinning|Swiss Jump|Boxing): (.+?)( \(duo\))?$/, ([, k, w, d = '']) => [`${k}: ${w}${d}`, `${k === 'Boxing' ? 'Boxe' : k} : ${KIND_FR[w] ?? w}${d}`]],
@@ -136,6 +163,32 @@ const RULES: Rule[] = [
   [/^Finisher: (.+)$/, ([, w]) => { const f = FINISH[w] ?? [w, w]; return [`Finisher: ${f[0]}`, `Finisher : ${f[1]}`]; }],
   [/^Blok (\d+): maar (\d+) van de (\d+) oefeningen passen bij je materiaal, ruimte en blessures$/, ([, a, b, c]) => [`Block ${a}: only ${b} of the ${c} exercises fit your material, space and injuries`, `Bloc ${a} : seulement ${b} exercices sur ${c} conviennent à ton matériel, ton espace et tes blessures`]],
 ];
+const ENDURO: Record<string, [string, string]> = {
+  'rustig lopen': ['easy run', 'de course tranquille'], 'heel rustig lopen': ['very easy run', 'de course très tranquille'], lopen: ['run', 'de course'], rustig: ['easy', 'tranquille'], 'rustig doorlopen': ['steady easy run', 'de course tranquille sans arrêt'],
+  'op drempeltempo': ['at threshold pace', 'à l’allure seuil'], tempo: ['tempo', 'au tempo'], 'op marathontempo': ['at marathon pace', 'à l’allure marathon'], 'lopen in zone 2': ['run in zone 2', 'de course en zone 2'],
+  'op onverhard terrein': ['off-road', 'sur chemin'], 'rustige duurloop': ['easy long run', 'de footing tranquille'], tijdrit: ['time trial', 'contre-la-montre'], herstelrit: ['recovery ride', 'de vélo de récupération'],
+  'op halvemarathontempo': ['at half-marathon pace', 'à l’allure semi-marathon'], wedstrijd: ['race', 'de course officielle'], 'wedstrijd of test': ['race or test', 'de course officielle ou de test'], 'lopen zonder stoppen': ['run without stopping', 'de course sans arrêt'],
+  fietsen: ['ride', 'de vélo'], 'rustig fietsen': ['easy ride', 'de vélo tranquille'],
+};
+const REPEAT: Record<string, [string, string]> = {
+  lopen: ['run', 'de course'], 'op marathontempo': ['at marathon pace', 'à l’allure marathon'], 'op HM-tempo': ['at half-marathon pace', 'à l’allure semi-marathon'], 'op 10 km-tempo': ['at 10 km pace', 'à l’allure 10 km'],
+  'op 5 km-tempo': ['at 5 km pace', 'à l’allure 5 km'], 'op Hyrox-looptempo': ['at Hyrox running pace', 'à l’allure de course Hyrox'],
+  borstcrawl: ['front crawl', 'crawl'], wisselslag: ['medley', '4 nages'], 'rug of schoolslag': ['backstroke or breaststroke', 'dos ou brasse'], 'snel heuvel op': ['fast uphill', 'rapide en côte'], snel: ['fast', 'rapide'], sprint: ['sprint', 'sprint'],
+  'heuvel op': ['uphill', 'en côte'], drempeltempo: ['threshold pace', 'allure seuil'], 'op drempeltempo': ['at threshold pace', 'à l’allure seuil'], 'op vlot': ['brisk', 'à bon rythme'], tempo: ['tempo', 'tempo'], hard: ['hard', 'rapide'], versnellingen: ['accelerations', 'd’accélérations'],
+};
+const BETWEEN: Record<string, [string, string]> = { joggen: ['jog', 'de trot'], wandelen: ['walk', 'de marche'], rust: ['rest', 'de repos'], rustig: ['easy', 'tranquille'], 'rustig terug': ['easy back down', 'retour tranquille'] };
+/** A line with a whole session in it ("EMOM 20 min: roeien 12 cal / 12 wall balls"): word by word, longest first. */
+const WORDS: [string, string, string][] = [
+  ['min rust tussen de rondes', 'min rest between rounds', 'min de repos entre les tours'], ['op wedstrijdtempo', 'at race pace', 'à l’allure de course'], ['scherp maar kort', 'sharp but short', 'vif mais court'], ['heel rustig', 'very easy', 'très tranquille'],
+  ['iets sneller', 'slightly faster', 'un peu plus vite'], ['rondes', 'rounds', 'tours'], ['continu', 'continuous', 'en continu'], ['wandelen', 'walk', 'de marche'], ['joggen', 'jog', 'de trot'], ['lopen', 'run', 'de course'], ['roeien', 'rowing', 'rameur'],
+  ['rustig', 'easy', 'tranquille'], ['vlot', 'brisk', 'à bon rythme'], ['licht', 'light', 'léger'], ['Duurloop', 'Endurance run', 'Footing d’endurance'], ['Herstelloop', 'Recovery run', 'Footing de récupération'],
+  ['Tempo-interval', 'Tempo interval', 'Intervalles au tempo'], ['Interval', 'Interval', 'Intervalles'], ['Run-walk', 'Run-walk', 'Course-marche'], ['push-ups', 'push-ups', 'pompes'], ['deadlifts', 'deadlifts', 'soulevés de terre'], ['lunges', 'lunges', 'fentes'],
+];
+const words = (l: string, i: 0 | 1) => {
+  let x = l;
+  for (const w of WORDS) x = x.replace(new RegExp(`(?<![\\p{L}-])${w[0]}(?![\\p{L}-])`, 'giu'), w[i + 1]);
+  return i === 0 ? dot(x) : x.replace(/: /g, ' : ').replace(/\s+:/g, ' :');
+};
 const dot = (s: string) => s.replace(/(\d),(\d)/g, '$1.$2');
 const PATTERN: Record<string, [string, string]> = {
   'elke ronde langer': ['longer every round', 'plus long à chaque tour'], 'elke ronde korter': ['shorter every round', 'plus court à chaque tour'],
@@ -188,9 +241,14 @@ export function stretchText(s: string, lang: 'nl' | 'fr', ui: (s: string) => str
   for (const [re, f] of FROM_EN) { const m = re.exec(s); if (m) return f(m as unknown as string[])[i]; }
   return s;
 }
-function rule(s: string, lang: L, t: (s: string) => string): string | undefined {
+function rule(s: string, lang: L, t: (s: string) => string, find: (s: string) => string | undefined): string | undefined {
   const amount = /^((?:\d+ × )?\d+(?: s| m| cal)?|[\d-]{5,}(?: cal)?)( per kant)? ([A-ZÉ].+)$/.exec(s);   // "10 per kant Lunges"
   if (amount) return `${amount[1]}${amount[2] ? (lang === 'en' ? ' per side' : ' par côté') : ''} ${t(amount[3])}`;
-  for (const [re, f] of RULES) { const m = re.exec(s); if (m) return upper(f(m as unknown as string[], t)[lang === 'en' ? 0 : 1], s); }
+  for (const [re, f] of RULES) { const m = re.exec(s); const x = m && f(m as unknown as string[], t); if (x) return upper(x[lang === 'en' ? 0 : 1], s); }
+  // an exercise with an amount ("Plank 40 s"), or two to choose from ("Back squat of goblet squat"); only for exercises we know
+  const q = /^(.+?) ((?:\d+× )?[\d,]+ (?:s|m|min|passen|stappen))( zwaar)?$/.exec(s), b = q && (find(q[1]) ?? rule(q[1], lang, t, find));
+  if (q && b) return `${b} ${q[2].replace(/passen|stappen/, lang === 'en' ? 'steps' : 'pas')}${q[3] ? (lang === 'en' ? ' heavy' : ' lourd') : ''}`;
+  const o = s.split(' of '), y = o.length === 2 ? o.map(find) : [];
+  if (y[0] && y[1]) return `${y[0]} ${lang === 'en' ? 'or' : 'ou'} ${y[1].charAt(0).toLowerCase()}${y[1].slice(1)}`;
   return undefined;
 }

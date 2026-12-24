@@ -36,7 +36,7 @@
 "fr": "Rollout à la barre à genoux"
 },
 "Ab wheel rollout": {
-"en": "Ab roller",
+"en": "Ab wheel rollout",
 "fr": "Rollout à la roue abdominale"
 },
 "Ab wheel rollout met hulpband": {
@@ -200,7 +200,7 @@
 "fr": "Poussée sur une jambe"
 },
 "Air bike (Assault / Echo bike)": {
-"en": "Air bike (assault / echo bike)",
+"en": "Air bike (Assault / Echo bike)",
 "fr": "Air bike (Assault / Echo bike)"
 },
 "Anti-gravity press": {
@@ -212,11 +212,11 @@
 "fr": "Développé anti-gravité à la barre EZ"
 },
 "Archer pull-up": {
-"en": "Archer pull up",
+"en": "Archer pull-up",
 "fr": "Traction archer"
 },
 "Archer push-up": {
-"en": "Archer push up",
+"en": "Archer push-up",
 "fr": "Pompe archer"
 },
 "Armcirkel met gewicht": {
@@ -236,7 +236,7 @@
 "fr": "Croiser et ouvrir les bras"
 },
 "Arnold press": {
-"en": "Arnold dumbbell press",
+"en": "Arnold press",
 "fr": "Développé Arnold"
 },
 "Arnold press met kettlebell": {
@@ -256,7 +256,7 @@
 "fr": "Atlas stones"
 },
 "Back extensions": {
-"en": "Hyperextensions (back extensions)",
+"en": "Back extensions",
 "fr": "Extensions lombaires"
 },
 "Back flyes met weerstandsband": {
@@ -264,7 +264,7 @@
 "fr": "Écartés arrière avec élastique"
 },
 "Back squat": {
-"en": "Barbell squat",
+"en": "Back squat",
 "fr": "Back squat"
 },
 "Bal omarmen (rugstretch)": {
@@ -336,7 +336,7 @@
 "fr": "Good morning à la barre"
 },
 "Barbell row": {
-"en": "Bent over barbell row",
+"en": "Barbell row",
 "fr": "Rowing à la barre"
 },
 "Barbell shoulder press": {
@@ -348,11 +348,11 @@
 "fr": "Shrug à la barre"
 },
 "Barbell step-ups": {
-"en": "Barbell step ups",
+"en": "Barbell step-ups",
 "fr": "Step-ups à la barre"
 },
 "Barbell walking lunges": {
-"en": "Barbell walking lunge",
+"en": "Barbell walking lunges",
 "fr": "Fentes marchées à la barre"
 },
 "Battle rope alternerende golven": {
@@ -452,15 +452,15 @@
 "fr": "Bascule du bassin vers le pont"
 },
 "Bench dips": {
-"en": "Triceps dip (between benches)",
+"en": "Bench dips",
 "fr": "Dips sur banc"
 },
 "Bench press": {
-"en": "Barbell bench press",
+"en": "Bench press",
 "fr": "Développé couché"
 },
 "Bench press (powerlifting)": {
-"en": "Bench press - powerlifting",
+"en": "Bench press (powerlifting)",
 "fr": "Développé couché (powerlifting)"
 },
 "Bench press aan de kabel": {
@@ -572,7 +572,7 @@
 "fr": "Curl biceps sur le côté au poids du corps"
 },
 "Biceps curl machine": {
-"en": "Machine bicep curl",
+"en": "Biceps curl machine",
 "fr": "Machine à biceps"
 },
 "Biceps curl met dumbbells in V-zit op bosu": {
@@ -808,7 +808,7 @@
 "fr": "Box jump avant"
 },
 "Box jumps": {
-"en": "Box jump",
+"en": "Box jumps",
 "fr": "Box jumps"
 },
 "Box skip": {
@@ -868,7 +868,7 @@
 "fr": "Split squat bulgare"
 },
 "Burpee broad jumps": {
-"en": "Burpee broad jump",
+"en": "Burpee broad jumps",
 "fr": "Burpee broad jumps"
 },
 "Burpee met dumbbells": {
@@ -896,7 +896,7 @@
 "fr": "Croisé à la poulie depuis le bas"
 },
 "Cable crunch": {
-"en": "Cable kneeling crunch",
+"en": "Cable crunch",
 "fr": "Crunch à la poulie"
 },
 "Cable curl": {
@@ -904,7 +904,7 @@
 "fr": "Curl à la poulie"
 },
 "Cable fly": {
-"en": "Cable middle fly",
+"en": "Cable fly",
 "fr": "Écarté à la poulie"
 },
 "Cable lateral raise": {
@@ -928,7 +928,7 @@
 "fr": "Développé avec chaînes"
 },
 "Chest dips": {
-"en": "Dips - chest version",
+"en": "Chest dips",
 "fr": "Dips poitrine"
 },
 "Chest press aan de kabel": {
@@ -940,7 +940,7 @@
 "fr": "Développé poitrine à la poulie sur banc incliné"
 },
 "Chest press machine": {
-"en": "Machine bench press",
+"en": "Chest press machine",
 "fr": "Machine à développé poitrine"
 },
 "Chest press op het toestel (leverage)": {
@@ -980,7 +980,7 @@
 "fr": "Traction supination à un bras"
 },
 "Chin-ups": {
-"en": "Chin-up",
+"en": "Chin-ups",
 "fr": "Tractions supination"
 },
 "Chin-ups met smalle parallelle greep": {
@@ -1056,11 +1056,11 @@
 "fr": "Épaulé depuis des blocs"
 },
 "Close-grip bench press": {
-"en": "Close-grip barbell bench press",
+"en": "Close-grip bench press",
 "fr": "Développé couché prise serrée"
 },
 "Close-grip lat pulldown": {
-"en": "Close-grip front lat pulldown",
+"en": "Close-grip lat pulldown",
 "fr": "Tirage vertical prise serrée"
 },
 "Conan's wheel": {
@@ -1244,7 +1244,7 @@
 "fr": "Dead clean au kettlebell"
 },
 "Deadlift": {
-"en": "Barbell deadlift",
+"en": "Deadlift",
 "fr": "Soulevé de terre"
 },
 "Deadlift aan de kabel": {
@@ -1296,7 +1296,7 @@
 "fr": "Soulevé de terre sur une jambe à la barre"
 },
 "Decline bench press": {
-"en": "Decline barbell bench press",
+"en": "Decline bench press",
 "fr": "Développé couché décliné"
 },
 "Decline bench press in de Smith machine": {
@@ -1528,7 +1528,7 @@
 "fr": "Dip entre trois bancs"
 },
 "Dips": {
-"en": "Parallel bar dip",
+"en": "Dips",
 "fr": "Dips"
 },
 "Dips aan de ringen": {
@@ -1604,7 +1604,7 @@
 "fr": "Porté au-dessus de la tête à un haltère"
 },
 "Drop jump squat": {
-"en": "Bodyweight drop jump squat",
+"en": "Drop jump squat",
 "fr": "Drop jump squat"
 },
 "Drop push": {
@@ -1612,7 +1612,7 @@
 "fr": "Drop push"
 },
 "Drop push-up": {
-"en": "Drop push up",
+"en": "Drop push-up",
 "fr": "Drop push-up"
 },
 "Drop push-up met gewicht": {
@@ -1628,7 +1628,7 @@
 "fr": "Soulevé de terre aux haltères"
 },
 "Dumbbell fly": {
-"en": "Dumbbell flyes",
+"en": "Dumbbell fly",
 "fr": "Écarté aux haltères"
 },
 "Dumbbell lunges": {
@@ -1652,7 +1652,7 @@
 "fr": "Rowings aux haltères"
 },
 "Dumbbell shoulder press": {
-"en": "Dumbbell seated shoulder press",
+"en": "Dumbbell shoulder press",
 "fr": "Développé épaules aux haltères"
 },
 "Dumbbell shrug": {
@@ -1664,7 +1664,7 @@
 "fr": "Arraché à l’haltère"
 },
 "Dumbbell split squat": {
-"en": "Split squat with dumbbells",
+"en": "Dumbbell split squat",
 "fr": "Split squat aux haltères"
 },
 "Dumbbell squat": {
@@ -1696,7 +1696,7 @@
 "fr": "Étirement dynamique du dos"
 },
 "EZ-bar curl": {
-"en": "Ez-bar curl",
+"en": "EZ-bar curl",
 "fr": "Curl à la barre EZ"
 },
 "Eenbenige RDL": {
@@ -1924,11 +1924,11 @@
 "fr": "French press à un haltère sur swiss ball"
 },
 "Front raise": {
-"en": "Front dumbbell raise",
+"en": "Front raise",
 "fr": "Élévation frontale"
 },
 "Front squat": {
-"en": "Front barbell squat",
+"en": "Front squat",
 "fr": "Front squat"
 },
 "Front squat (cleangreep)": {
@@ -2016,7 +2016,7 @@
 "fr": "Kickback fessier"
 },
 "Glute-ham raise": {
-"en": "Glute ham raise",
+"en": "Glute-ham raise",
 "fr": "Glute-ham raise"
 },
 "Glute-ham raise op de grond": {
@@ -2140,7 +2140,7 @@
 "fr": "Demi-squat sauté"
 },
 "Hammer curl": {
-"en": "Dumbbell hammer curl",
+"en": "Hammer curl",
 "fr": "Curl marteau"
 },
 "Hammer curl aan de kabel met touw": {
@@ -2296,11 +2296,11 @@
 "fr": "Pike suspendu"
 },
 "Hanging knee raises": {
-"en": "Hanging knee raise",
+"en": "Hanging knee raises",
 "fr": "Relevés de genoux suspendu"
 },
 "Hanging leg raises": {
-"en": "Hanging leg raise",
+"en": "Hanging leg raises",
 "fr": "Relevés de jambes suspendu"
 },
 "Heaving snatch balance": {
@@ -2428,7 +2428,7 @@
 "fr": "Sauts sur une jambe"
 },
 "Hip thrust": {
-"en": "Barbell hip thrust",
+"en": "Hip thrust",
 "fr": "Hip thrust"
 },
 "Hip thrust op een bank": {
@@ -2528,7 +2528,7 @@
 "fr": "Inchworms"
 },
 "Incline bench press": {
-"en": "Barbell incline bench press",
+"en": "Incline bench press",
 "fr": "Développé couché incliné"
 },
 "Incline bench press aan de kabel": {
@@ -2588,7 +2588,7 @@
 "fr": "Curl incliné aux haltères, vers l’intérieur"
 },
 "Incline dumbbell press": {
-"en": "Dumbbell incline bench press",
+"en": "Incline dumbbell press",
 "fr": "Développé haltères incliné"
 },
 "Incline fly aan de kabel": {
@@ -2716,7 +2716,7 @@
 "fr": "Pompes inclinées"
 },
 "Incline scapula push-up": {
-"en": "Incline scapula push up",
+"en": "Incline scapula push-up",
 "fr": "Pompe scapulaire inclinée"
 },
 "Incline triceps extension in de Smith machine": {
@@ -2768,7 +2768,7 @@
 "fr": "Croix de fer"
 },
 "Iron cross (stretch)": {
-"en": "Iron crosses (stretch)",
+"en": "Iron cross (stretch)",
 "fr": "Croix de fer (étirement)"
 },
 "Iron cross aan de kabel": {
@@ -2892,7 +2892,7 @@
 "fr": "Squats sautés"
 },
 "Jumping jack burpee": {
-"en": "Jack burpee",
+"en": "Jumping jack burpee",
 "fr": "Burpee avec jumping jack"
 },
 "Jumping jack met kruis": {
@@ -2952,7 +2952,7 @@
 "fr": "Halo au kettlebell"
 },
 "Kettlebell swings": {
-"en": "Kettlebell swing",
+"en": "Kettlebell swings",
 "fr": "Swings au kettlebell"
 },
 "Kettlebell tussen de benen doorgeven": {
@@ -3196,7 +3196,7 @@
 "fr": "Linear jammer à la landmine"
 },
 "Lat pulldown": {
-"en": "Wide-grip lat pulldown",
+"en": "Lat pulldown",
 "fr": "Tirage vertical"
 },
 "Lat pulldown aan de cross-over": {
@@ -3236,15 +3236,15 @@
 "fr": "Tirage vertical amplitude complète"
 },
 "Lateral lunges": {
-"en": "Lateral lunge",
+"en": "Lateral lunges",
 "fr": "Fentes latérales"
 },
 "Lateral raise": {
-"en": "Dumbbell lateral raise",
+"en": "Lateral raise",
 "fr": "Élévation latérale"
 },
 "Lateral raise machine": {
-"en": "Lever lateral raise",
+"en": "Lateral raise machine",
 "fr": "Machine à élévations latérales"
 },
 "Latstretch boven het hoofd": {
@@ -3276,7 +3276,7 @@
 "fr": "Leg curl sur swiss ball"
 },
 "Leg extension": {
-"en": "Leg extensions",
+"en": "Leg extension",
 "fr": "Leg extension"
 },
 "Leg extension met weerstandsband": {
@@ -3320,7 +3320,7 @@
 "fr": "Étirement de l’aine sur le côté"
 },
 "Lift (elevator)": {
-"en": "Elevator",
+"en": "Lift (elevator)",
 "fr": "Ascenseur (elevator)"
 },
 "Ligfiets": {
@@ -3700,7 +3700,7 @@
 "fr": "Fentes avec gilet lesté"
 },
 "Lying leg curl": {
-"en": "Lying leg curls",
+"en": "Lying leg curl",
 "fr": "Leg curl allongé"
 },
 "Man makers": {
@@ -3792,7 +3792,7 @@
 "fr": "Mountain climber en pont, croisé"
 },
 "Mountain climbers": {
-"en": "Mountain climber",
+"en": "Mountain climbers",
 "fr": "Mountain climbers"
 },
 "Mountain climbers rustig": {
@@ -3836,7 +3836,7 @@
 "fr": "Résistance de la nuque au disque sur le dos"
 },
 "Nordic hamstring curls": {
-"en": "Nordic hamstring curl",
+"en": "Nordic hamstring curls",
 "fr": "Nordic hamstring curls"
 },
 "Nummerkoers": {
@@ -3936,7 +3936,7 @@
 "fr": "Otis-up"
 },
 "Overhead press": {
-"en": "Standing military press",
+"en": "Overhead press",
 "fr": "Développé militaire"
 },
 "Overhead squat": {
@@ -3952,7 +3952,7 @@
 "fr": "Overhead squats à un kettlebell"
 },
 "Overhead triceps extension": {
-"en": "Triceps overhead extension with rope",
+"en": "Overhead triceps extension",
 "fr": "Extension triceps au-dessus de la tête"
 },
 "Overhead triceps extension aan de kabel met touw": {
@@ -4344,7 +4344,7 @@
 "fr": "Traction pour les biceps"
 },
 "Pull-ups": {
-"en": "Pullups",
+"en": "Pull-ups",
 "fr": "Tractions"
 },
 "Pull-ups aan de bank": {
@@ -4680,7 +4680,7 @@
 "fr": "Départ au signal"
 },
 "Rear delt fly": {
-"en": "Dumbbell rear fly",
+"en": "Rear delt fly",
 "fr": "Oiseau"
 },
 "Rear delt raise met dumbbells": {
@@ -4800,7 +4800,7 @@
 "fr": "Oiseau à la poulie sur le dos"
 },
 "Reverse fly machine": {
-"en": "Reverse machine flyes",
+"en": "Reverse fly machine",
 "fr": "Machine à oiseau (reverse fly)"
 },
 "Reverse fly met band": {
@@ -4856,7 +4856,7 @@
 "fr": "Fente arrière surélevé"
 },
 "Reverse lunges": {
-"en": "Dumbbell rear lunge",
+"en": "Reverse lunges",
 "fr": "Fentes arrière"
 },
 "Reverse polscurl aan de kabel": {
@@ -4940,7 +4940,7 @@
 "fr": "Tenue en appui aux anneaux"
 },
 "Rocky pull-ups / pulldowns": {
-"en": "Rocky pull-ups/pulldowns",
+"en": "Rocky pull-ups / pulldowns",
 "fr": "Tractions / tirages Rocky"
 },
 "Roeien": {
@@ -5080,7 +5080,7 @@
 "fr": "Pullover circulaire à l’haltère"
 },
 "Rope triceps pushdown": {
-"en": "Triceps pushdown - rope attachment",
+"en": "Rope triceps pushdown",
 "fr": "Extension triceps à la corde"
 },
 "Rotatie van het onderlichaam op een fitbal, één been": {
@@ -5128,7 +5128,7 @@
 "fr": "Auto-massage des rhomboïdes"
 },
 "Russian twist": {
-"en": "Weighted Russian twist",
+"en": "Russian twist",
 "fr": "Russian twist"
 },
 "Russian twist aan de kabel": {
@@ -5176,7 +5176,7 @@
 "fr": "Dips scapulaires (omoplates)"
 },
 "Scapula pull-up": {
-"en": "Scapular pull-up",
+"en": "Scapula pull-up",
 "fr": "Traction scapulaire"
 },
 "Scapula push-up (schouderbladen)": {
@@ -5288,7 +5288,7 @@
 "fr": "Seal jacks"
 },
 "Seated cable row": {
-"en": "Seated cable rows",
+"en": "Seated cable row",
 "fr": "Tirage horizontal à la poulie"
 },
 "Seated calf raise": {
@@ -5300,7 +5300,7 @@
 "fr": "Leg curl assis"
 },
 "Seated row machine": {
-"en": "Lever seated row",
+"en": "Seated row machine",
 "fr": "Machine à rowing assis"
 },
 "Sfinx": {
@@ -5324,7 +5324,7 @@
 "fr": "Développé épaules à la Smith machine"
 },
 "Shoulder press machine": {
-"en": "Machine shoulder (military) press",
+"en": "Shoulder press machine",
 "fr": "Machine à développé épaules"
 },
 "Shoulder press met weerstandsbanden": {
@@ -5436,7 +5436,7 @@
 "fr": "Petits sauts du patineur"
 },
 "Skater jumps": {
-"en": "Skater jump",
+"en": "Skater jumps",
 "fr": "Sauts du patineur"
 },
 "SkiErg": {
@@ -5684,7 +5684,7 @@
 "fr": "Arraché en fente à un kettlebell"
 },
 "Split squat": {
-"en": "Split squats",
+"en": "Split squat",
 "fr": "Split squat"
 },
 "Split squat aan de TRX": {
@@ -5768,7 +5768,7 @@
 "fr": "Jeté en squat"
 },
 "Squat jumps": {
-"en": "Jump squat",
+"en": "Squat jumps",
 "fr": "Squats sautés"
 },
 "Squat jumps licht": {
@@ -6324,7 +6324,7 @@
 "fr": "Jeu des queues"
 },
 "Standing calf raise machine": {
-"en": "Lever standing calf raise",
+"en": "Standing calf raise machine",
 "fr": "Machine à mollets debout"
 },
 "Standing twist punches": {
@@ -6368,7 +6368,7 @@
 "fr": "Step-up puis split squat aux haltères"
 },
 "Step-ups": {
-"en": "Dumbbell step-up",
+"en": "Step-ups",
 "fr": "Step-ups"
 },
 "Stepper": {
@@ -6468,11 +6468,11 @@
 "fr": "Rowing T-bar à la machine, prise inversée"
 },
 "T-bar row": {
-"en": "T-bar row with handle",
+"en": "T-bar row",
 "fr": "Rowing T-bar"
 },
 "T-bar row machine": {
-"en": "Lever t bar row",
+"en": "T-bar row machine",
 "fr": "Machine à rowing T-bar"
 },
 "T-raise met dumbbells op een schuine bank": {
@@ -6540,7 +6540,7 @@
 "fr": "Thrusters"
 },
 "Tibialis raises": {
-"en": "Tibialis raise",
+"en": "Tibialis raises",
 "fr": "Tibialis raises"
 },
 "Tikkertje met twee tikkers": {
@@ -6592,7 +6592,7 @@
 "fr": "Sauts d’escalier"
 },
 "Triceps dips": {
-"en": "Dips - triceps version",
+"en": "Triceps dips",
 "fr": "Dips triceps"
 },
 "Triceps extension aan de kabel met touw op een schuine bank": {
@@ -6688,7 +6688,7 @@
 "fr": "Extension triceps à la machine"
 },
 "Triceps kickback": {
-"en": "Tricep dumbbell kickback",
+"en": "Triceps kickback",
 "fr": "Kickback triceps"
 },
 "Triceps kickback aan de kabel, twee armen": {
@@ -6768,7 +6768,7 @@
 "fr": "Crunch groupé"
 },
 "Tuck jump": {
-"en": "Knee tuck jump",
+"en": "Tuck jump",
 "fr": "Saut groupé"
 },
 "Turkish get-up": {
@@ -6792,7 +6792,7 @@
 "fr": "Combinaison uppercut (5-6-2)"
 },
 "Upright row": {
-"en": "Upright barbell row",
+"en": "Upright row",
 "fr": "Rowing menton"
 },
 "Upright row aan de kabel": {
@@ -7028,7 +7028,7 @@
 "fr": "W-press aux haltères"
 },
 "Walking lunges": {
-"en": "Walking lunge",
+"en": "Walking lunges",
 "fr": "Fentes marchées"
 },
 "Wall balls": {
@@ -7076,7 +7076,7 @@
 "fr": "Étirement de la colonne"
 },
 "Wide-grip bench press": {
-"en": "Wide-grip barbell bench press",
+"en": "Wide-grip bench press",
 "fr": "Développé couché prise large"
 },
 "Windsprints": {

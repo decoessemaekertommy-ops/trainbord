@@ -21,7 +21,7 @@ export default function Page() {
         {TABS.map(([k, l]) => (
           <button key={k} role="tab" type="button" aria-selected={tab === k}
             onClick={() => router.replace(k === 'exercises' ? '/app/library' : `/app/library?tab=${k}`, { scroll: false })}
-            className="min-h-10 rounded px-4 text-sm font-medium text-muted aria-selected:bg-raised aria-selected:text-ink">{l}</button>
+            className="min-h-10 rounded px-4 text-sm font-medium text-muted aria-selected:bg-raised aria-selected:text-ink">{tx(l)}</button>
         ))}
       </div>
       {tab === 'exercises' ? <ExerciseLibrary /> : tab === 'programs' ? <ProgramsView embedded /> : <SavedWorkouts heading={false} />}

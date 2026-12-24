@@ -399,3 +399,331 @@ Uitlopen en wandelen=Easy jog and walk=Footing léger et marche
 Uitrijden=Easy ride-out=Retour au calme à vélo
 Weerstand opbouwen=Build up resistance=Augmente la résistance
 Zijwaartse rek=Side stretch=Étirement latéral
+Beenpers 45° (achteraanzicht)=45° leg press (back view)=Presse à cuisses 45° (vue arrière)
+Reverse polscurl met langhalter (variant)=Barbell reverse wrist curl (variation)=Curl inversé des poignets à la barre (variante)
+Upright row met dumbbells (achteraanzicht)=Dumbbell upright row (back view)=Rowing vertical aux haltères (vue arrière)
+Incline bench press met dumbbells, handpalmen naar binnen (variant)=Dumbbell incline bench press, palms in (variation)=Développé incliné aux haltères, paumes vers l’intérieur (variante)
+Inlopen=Easy jog warm-up=Footing d’échauffement
+Uitlopen=Easy jog cool-down=Footing de retour au calme
+Inzwemmen=Warm-up swim=Échauffement en nage
+Uitzwemmen=Cool-down swim=Retour au calme en nage
+Uitfietsen=Easy cool-down ride=Retour au calme à vélo
+Opwarmen=Warm-up=Échauffement
+Uitwandelen=Cool-down walk=Marche de retour au calme
+Techniek=Technique=Technique
+Dynamische opwarming=Dynamic warm-up=Échauffement dynamique
+rustig ademen=easy breathing=respiration calme
+versnellingen=accelerations=accélérations
+Uitlopen en stretchen=Easy jog and stretching=Footing léger et étirements
+Calf raise=Calf raise=Extension des mollets
+Single-leg calf raise=Single-leg calf raise=Extension des mollets sur une jambe
+Lateral raises=Lateral raises=Élévations latérales
+Figuur 4 liggend=Lying figure 4=Figure 4 allongé
+Heupbuigerstretch in halfknielend=Half-kneeling hip flexor stretch=Étirement des fléchisseurs de hanche, un genou au sol
+Vlinderstretch zittend=Seated butterfly stretch=Étirement papillon assis
+Kuitstretch tegen de muur=Wall calf stretch=Étirement des mollets au mur
+Walking lunges met sandbag of dumbbells=Walking lunges with sandbag or dumbbells=Fentes marchées avec sac de sable ou haltères
+Walking lunges met sandbag=Walking lunges with sandbag=Fentes marchées avec sac de sable
+Diepe uitvalspas met heup naar voren=Deep lunge, hips forward=Fente profonde, hanche vers l’avant
+Halve spagaat (half split)=Half split=Demi grand écart
+Vooroverbuigen zittend (seated forward fold)=Seated forward fold=Flexion avant assise
+Loopscholing: A-skips, B-skips, high knees=Running drills: A-skips, B-skips, high knees=Éducatifs : A-skips, B-skips, montées de genoux
+Hamstringstretch met voet op verhoging=Hamstring stretch, foot raised=Étirement des ischio-jambiers, pied surélevé
+Quadricepsstretch staand=Standing quad stretch=Étirement du quadriceps debout
+Staande quadricepsstretch=Standing quad stretch=Étirement du quadriceps debout
+Ladderdrills=Ladder drills=Exercices à l’échelle de rythme
+Tibialis raises tegen de muur=Wall tibialis raises=Relevés de pointes de pied au mur
+Duifhouding (pigeon)=Pigeon pose=Posture du pigeon
+Duivenhouding=Pigeon pose=Posture du pigeon
+Spreidzit met vooroverbuigen=Straddle forward fold=Écart assis, flexion avant
+Cooling-down: wandelen en stretchen=Cool-down: walking and stretching=Retour au calme : marche et étirements
+Opwarming: stevig wandelen=Warm-up: brisk walking=Échauffement : marche rapide
+Opwarming: 5 min stevig wandelen=Warm-up: 5 min brisk walking=Échauffement : 5 min de marche rapide
+Techniek 6× 50 m (25 m drill, 25 m crawl)=Technique 6× 50 m (25 m drill, 25 m crawl)=Technique 6× 50 m (25 m éducatif, 25 m crawl)
+Cooling-down en stretching=Cool-down and stretching=Retour au calme et étirements
+Pause squat (2 s onderaan)=Pause squat (2 s at the bottom)=Squat avec pause (2 s en bas)
+Roemeense deadlift op één been=Single-leg Romanian deadlift=Soulevé de terre roumain sur une jambe
+Liggende twist=Lying twist=Torsion allongée
+Liggende draai=Lying twist=Torsion allongée
+Herhaalde sprints=Repeated sprints=Sprints répétés
+Kikkerstretch=Frog stretch=Étirement de la grenouille
+Liggende hamstringstretch met handdoek=Lying hamstring stretch with towel=Étirement des ischio-jambiers allongé avec serviette
+Stretchen=Stretching=Étirements
+Medicijnbal slam=Medicine ball slam=Slam avec medicine ball
+Elastiek: externe rotatie=Band external rotation=Rotation externe à l’élastique
+roeien met kabel=cable row=tirage à la poulie
+Vliegende sprint 20 m (20 m aanloop)=Flying sprint 20 m (20 m run-up)=Sprint lancé 20 m (20 m d’élan)
+Bench press met pauze op de borst=Bench press with pause on the chest=Développé couché avec pause sur la poitrine
+Sprint 10 m vanuit 3-puntsstart=Sprint 10 m from a 3-point start=Sprint 10 m, départ 3 appuis
+Shadowboxing finisher=Shadow boxing finisher=Finisher shadow boxing
+Uitwandelen 5 min + stretchen=Cool-down walk 5 min + stretching=Marche de retour au calme 5 min + étirements
+Weerstandssprint 15 m (heuvel, slee of elastiek)=Resisted sprint 15 m (hill, sled or band)=Sprint résisté 15 m (côte, traîneau ou élastique)
+Benen met plank 6× 50 m=Legs with kickboard 6× 50 m=Jambes avec planche 6× 50 m
+Benen met plankje 4× 25 m=Legs with kickboard 4× 25 m=Jambes avec planche 4× 25 m
+Sprint 20 m vanuit stilstand=Sprint 20 m from standing=Sprint 20 m départ arrêté
+Sprint 10 m vanuit stilstand=Sprint 10 m from standing=Sprint 10 m départ arrêté
+Zigzagsprint tussen 6 kegels=Zigzag sprint between 6 cones=Sprint en zigzag entre 6 cônes
+Leg press, voeten hoog=Leg press, feet high=Presse à cuisses, pieds hauts
+Reactiesprints=Reaction sprints=Sprints de réaction
+Reactiesprint 5 m op signaal=Reaction sprint 5 m on a signal=Sprint de réaction 5 m au signal
+Lat-stretch tegen de muur=Wall lat stretch=Étirement des dorsaux au mur
+Afremmen: sprint 10 m en stop in 2 passen=Braking: sprint 10 m and stop in 2 steps=Freinage : sprint 10 m et arrêt en 2 pas
+Aanloopsprong (3 passen)=Approach jump (3 steps)=Saut avec élan (3 pas)
+Sprint 30 m met aanloop=Sprint 30 m with run-up=Sprint 30 m avec élan
+Inlopen + dynamisch 8 min=Easy jog + dynamic warm-up 8 min=Footing + échauffement dynamique 8 min
+Schouderstretch met arm voor de borst=Cross-body shoulder stretch=Étirement de l’épaule, bras devant la poitrine
+Hordensprongen (lage horden)=Hurdle jumps (low hurdles)=Sauts de haies (haies basses)
+Borst openen tegen de muur=Wall chest opener=Ouverture de poitrine au mur
+Nekstretch zijwaarts=Side neck stretch=Étirement latéral de la nuque
+Sprint 10 m vanuit verschillende starthoudingen=Sprint 10 m from different starting positions=Sprint 10 m, positions de départ variées
+Sprint 30 m vanuit verschillende starthoudingen=Sprint 30 m from different starting positions=Sprint 30 m, positions de départ variées
+Spiegeldrill in duo=Mirror drill in pairs=Exercice miroir en duo
+Dips of machine dips=Dips or machine dips=Dips ou dips à la machine
+Sled push 4× 25 m (wedstrijdgewicht)=Sled push 4× 25 m (race weight)=Poussée de traîneau 4× 25 m (poids de course)
+Rondes: 1 km lopen + station=Rounds: run 1 km + station=Tours : 1 km de course + atelier
+Rondes: 1 km lopen + 500 m roeien=Rounds: run 1 km + row 500 m=Tours : 1 km de course + 500 m de rameur
+Superset: hammer curls + overhead triceps extension=Superset: hammer curls + overhead triceps extension=Superset : curls marteau + extension des triceps au-dessus de la tête
+Superset: push-ups + inverted rows=Superset: push-ups + inverted rows=Superset : pompes + rowing inversé
+Curl + triceps extension (superset)=Curl + triceps extension (superset)=Curl + extension des triceps (superset)
+Pull-ups met gewicht=Weighted pull-ups=Tractions lestées
+Zijwaartse heupstretch staand=Standing side hip stretch=Étirement latéral de la hanche debout
+Stretchen heupen en hamstrings=Stretching hips and hamstrings=Étirements hanches et ischio-jambiers
+Foamrollen kuiten, dijen en bilspieren=Foam rolling calves, thighs and glutes=Rouleau de massage mollets, cuisses et fessiers
+top set=top set=série principale
+back-off=back-off=séries allégées
+Kat-koe=Cat-cow=Chat-vache
+Kat-koe en draad de naald=Cat-cow and thread the needle=Chat-vache et enfile l’aiguille
+EMOM 24 min: roeien 15 kcal / SkiErg 12 kcal / 15 wall balls / 12 burpee broad jumps=EMOM 24 min: row 15 kcal / SkiErg 12 kcal / 15 wall balls / 12 burpee broad jumps=EMOM 24 min : rameur 15 kcal / SkiErg 12 kcal / 15 wall balls / 12 burpee broad jumps
+EMOM 8 min: 10 swings + 5 goblet squats=EMOM 8 min: 10 swings + 5 goblet squats=EMOM 8 min : 10 swings + 5 goblet squats
+AMRAP 22 min: 10 kettlebell swings, 10 box step-ups, 10 burpees, 200 m roeien=AMRAP 22 min: 10 kettlebell swings, 10 box step-ups, 10 burpees, 200 m rowing=AMRAP 22 min : 10 kettlebell swings, 10 montées sur box, 10 burpees, 200 m de rameur
+Side plank op de knieën=Side plank on the knees=Planche latérale sur les genoux
+Side plank op de voeten=Side plank on the feet=Planche latérale sur les pieds
+Side plank met beenheffing=Side plank with leg raise=Planche latérale avec élévation de jambe
+verspringen uit stand=standing long jump=saut en longueur sans élan
+sprint 10 m=sprint 10 m=sprint 10 m
+sprint 30 m=sprint 30 m=sprint 30 m
+verticale sprong (muurtest)=vertical jump (wall test)=saut vertical (test au mur)
+Borststretch in de deuropening=Doorway chest stretch=Étirement des pectoraux dans l’embrasure
+Borststretch in een deuropening=Doorway chest stretch=Étirement des pectoraux dans l’embrasure
+Doorway chest stretch=Doorway chest stretch=Étirement des pectoraux dans l’embrasure
+Diepe squat met hulp=Supported deep squat=Squat profond avec appui
+Wereldbeste stretch=World’s greatest stretch=World’s greatest stretch
+Kettlebell press met één arm=Single-arm kettlebell press=Développé kettlebell à un bras
+Kettlebell clean met één arm=Single-arm kettlebell clean=Clean kettlebell à un bras
+Kettlebell row met één arm=Single-arm kettlebell row=Rowing kettlebell à un bras
+Step-ups op een lage trede=Low step-ups=Montées sur marche basse
+Step-ups op een bank=Bench step-ups=Montées sur banc
+Step-up naar balans (dumbbells)=Step-up to balance (dumbbells)=Montée vers équilibre (haltères)
+Rondes: A plank, B 10 burpees; dan wisselen=Rounds: A plank, B 10 burpees; then switch=Tours : A planche, B 10 burpees ; puis changez
+Rondes: A loopt 100 m, B doet squats tot A terug is; dan wisselen=Rounds: A runs 100 m, B does squats until A is back; then switch=Tours : A court 100 m, B fait des squats jusqu’au retour de A ; puis changez
+Hielen- en tenengang=Heel and toe walk=Marche sur talons et pointes
+Roeien met elastiek=Band row=Rowing à l’élastique
+Zijwaartse band walk=Lateral band walk=Marche latérale à l’élastique
+Laterale bandwalk (miniband)=Lateral band walk (mini band)=Marche latérale à l’élastique (mini-bande)
+Fire hydrants met band=Band fire hydrants=Fire hydrants à l’élastique
+Op één been staan=Stand on one leg=Équilibre sur une jambe
+Bankdips=Bench dips=Dips sur banc
+Medicijnbal worp tegen de muur=Medicine ball wall throw=Lancer de medicine ball contre le mur
+Medicijnbal worp over het hoofd naar achter=Overhead backward medicine ball throw=Lancer de medicine ball par-dessus la tête vers l’arrière
+Medicijnbal worp vooruit vanuit squat=Forward medicine ball throw from squat=Lancer de medicine ball vers l’avant depuis le squat
+L-zit voorbereiding=L-sit preparation=Préparation au L-sit
+Pistol squat naar een bank=Pistol squat to a bench=Pistol squat sur banc
+Thoracale rotatie in zijligging=Side-lying thoracic rotation=Rotation thoracique sur le côté
+Muur-push-ups=Wall push-ups=Pompes au mur
+Hinkelsprongen=Single-leg hops=Sauts à cloche-pied
+Face pull (kabel)=Face pull (cable)=Face pull (poulie)
+Face pull (elastiek)=Face pull (band)=Face pull (élastique)
+Techniek: 4× 25 m catch-up=Technique: 4× 25 m catch-up=Technique : 4× 25 m rattrapé
+Techniek: 4× 25 m zijligging met benen=Technique: 4× 25 m side kick=Technique : 4× 25 m battements sur le côté
+Dumbbell deadlift of een zware tas=Dumbbell deadlift or a heavy bag=Soulevé de terre aux haltères ou avec un sac lourd
+Tandem lopen=Tandem walk=Marche en tandem
+Glute bridge met band=Band glute bridge=Pont fessier à l’élastique
+Glute bridge met dumbbell=Dumbbell glute bridge=Pont fessier avec haltère
+Glute bridge met voeten op swissball=Glute bridge, feet on exercise ball=Pont fessier, pieds sur swiss ball
+Squat met band boven de knieën=Squat with band above the knees=Squat avec élastique au-dessus des genoux
+Hip thrust met band (schouders op de bank)=Band hip thrust (shoulders on the bench)=Hip thrust à l’élastique (épaules sur le banc)
+Hip thrust met kettlebell op bank=Kettlebell hip thrust on bench=Hip thrust avec kettlebell sur banc
+Hip thrust (stang)=Hip thrust (barbell)=Hip thrust (barre)
+Romanian deadlift=Romanian deadlift=Soulevé de terre roumain
+Romanian deadlift (stang)=Romanian deadlift (barbell)=Soulevé de terre roumain (barre)
+Romanian deadlift met kettlebell=Kettlebell Romanian deadlift=Soulevé de terre roumain avec kettlebell
+Donkey kicks met band=Band donkey kicks=Donkey kicks à l’élastique
+Opstaan uit een stoel=Sit to stand=Lever de chaise
+Hip hinge met stok=Hip hinge with stick=Charnière de hanches avec bâton
+Pull-ups (of negatieven / met band)=Pull-ups (or negatives / with band)=Tractions (ou négatives / avec élastique)
+Boodschappen dragen=Shopping bag carry=Porter des sacs de courses
+Handstand tegen de muur=Wall handstand=Équilibre contre le mur
+Reverse lunge met kettlebell=Kettlebell reverse lunge=Fente arrière avec kettlebell
+Reverse lunge met reverse fly (dumbbells)=Reverse lunge with reverse fly (dumbbells)=Fente arrière avec oiseau (haltères)
+Push-ups op een bank=Bench push-ups=Pompes sur banc
+Box jump op één been=Single-leg box jump=Box jump sur une jambe
+Dips (of bankdips)=Dips (or bench dips)=Dips (ou dips sur banc)
+Archer push-ups (of brede push-ups)=Archer push-ups (or wide push-ups)=Pompes archer (ou pompes larges)
+Push-ups (moeilijker: voeten hoger)=Push-ups (harder: feet higher)=Pompes (plus dur : pieds surélevés)
+Push-up (op de knieën of op de grond)=Push-up (on the knees or on the floor)=Pompe (sur les genoux ou au sol)
+Jump squats met lichte dumbbells=Jump squats with light dumbbells=Squats sautés avec haltères légers
+Rust na elke ronde=Rest after every round=Repos après chaque tour
+Single-leg calf raise met gewicht=Weighted single-leg calf raise=Extension des mollets sur une jambe, lestée
+Depth jumps (box 30 à 40 cm)=Depth jumps (box 30 to 40 cm)=Depth jumps (box de 30 à 40 cm)
+Scheenbeenstretch geknield=Kneeling shin stretch=Étirement des tibias à genoux
+Hamstring stretch met band=Band hamstring stretch=Étirement des ischio-jambiers à l’élastique
+Halfknielende hamstringstretch=Half-kneeling hamstring stretch=Étirement des ischio-jambiers, un genou au sol
+4× 1 km lopen + station 1 tot 4=4× 1 km run + station 1 to 4=4× 1 km de course + ateliers 1 à 4
+4× 1 km lopen + station 5 tot 8=4× 1 km run + station 5 to 8=4× 1 km de course + ateliers 5 à 8
+8× 1 km lopen + alle 8 stations=8× 1 km run + all 8 stations=8× 1 km de course + les 8 ateliers
+Pols- en onderarmstretch=Wrist and forearm stretch=Étirement des poignets et avant-bras
+Downward dog naar cobra=Downward dog to cobra=Chien tête en bas vers cobra
+Downward dog met kuiten trappen=Downward dog with calf pedalling=Chien tête en bas, pédale des mollets
+Thoracic rotations op handen en knieën=Thoracic rotations on hands and knees=Rotations thoraciques à quatre pattes
+90/90 heupen=90/90 hips=Hanches 90/90
+Kuiten tegen de muur=Wall calf stretch=Mollets contre le mur
+Clamshells met band=Band clamshells=Clamshells à l’élastique
+Tabata 4 min: push-ups en mountain climbers=Tabata 4 min: push-ups and mountain climbers=Tabata 4 min : pompes et mountain climbers
+Tabata 5 min: push-ups en mountain climbers=Tabata 5 min: push-ups and mountain climbers=Tabata 5 min : pompes et mountain climbers
+Tabata 4 min: air bike of roeier=Tabata 4 min: air bike or rower=Tabata 4 min : air bike ou rameur
+Tabata 5 min: air bike of roeier=Tabata 5 min: air bike or rower=Tabata 5 min : air bike ou rameur
+Dumbbell chest press op swissball=Dumbbell chest press on exercise ball=Développé aux haltères sur swiss ball
+Assisted pull-up (band of machine)=Assisted pull-up (band or machine)=Traction assistée (élastique ou machine)
+Lateral raise (dumbbells)=Lateral raise (dumbbells)=Élévation latérale (haltères)
+Bent-over row (stang)=Bent-over row (barbell)=Rowing buste penché (barre)
+aanloopsprong (3 passen)=approach jump (3 steps)=saut avec élan (3 pas)
+T-test=T-test=T-test
+5-10-5 shuttle=5-10-5 shuttle=navette 5-10-5
+Single-leg RDL met kettlebell=Kettlebell single-leg RDL=RDL sur une jambe avec kettlebell
+Single-leg RDL (lichte kettlebell)=Single-leg RDL (light kettlebell)=RDL sur une jambe (kettlebell légère)
+Dead bug met gewicht=Weighted dead bug=Dead bug lesté
+Ab rollout (op de knieën)=Ab rollout (on the knees)=Rollout abdominal (sur les genoux)
+Squat met overhead press (dumbbells)=Squat with overhead press (dumbbells)=Squat avec développé au-dessus de la tête (haltères)
+Box squat met dumbbell=Dumbbell box squat=Box squat avec haltère
+Goblet squat tot box (kettlebell)=Goblet squat to box (kettlebell)=Goblet squat jusqu’à la box (kettlebell)
+Zijplank met verhoogde arm=Side plank with raised arm=Planche latérale, bras levé
+Zonnegroet A=Sun salutation A=Salutation au soleil A
+Finisher: stairmaster intervallen=Finisher: stair climber intervals=Finisher : intervalles au stairmaster
+Finisher: kettlebell swing EMOM 8 min=Finisher: kettlebell swing EMOM 8 min=Finisher : EMOM kettlebell swings 8 min
+Finisher: AMRAP 10 min=Finisher: AMRAP 10 min=Finisher : AMRAP 10 min
+Wedstrijd: sprinttriatlon=Race: sprint triathlon=Compétition : triathlon sprint
+Wedstrijd: halve triatlon=Race: half-distance triathlon=Compétition : triathlon demi-distance
+Wedstrijd: olympische triatlon=Race: Olympic triathlon=Compétition : triathlon olympique
+Wedstrijd: hele triatlon=Race: full-distance triathlon=Compétition : triathlon longue distance
+Lichte cooldown=Light cool-down=Retour au calme léger
+Cobra en sfinx=Cobra and sphinx=Cobra et sphinx
+Lat stretch op een bank=Bench lat stretch=Étirement des dorsaux sur banc
+Stevig wandelen=Brisk walking=Marche rapide
+Stevig wandelen of rustig fietsen=Brisk walking or easy cycling=Marche rapide ou vélo tranquille
+Rustig fietsen=Easy cycling=Vélo tranquille
+Rustige duurloop=Easy long run=Footing long tranquille
+Rustig duurwerk=Easy endurance work=Endurance tranquille
+Duurloop=Endurance run=Footing d’endurance
+Small-sided game of balcircuit=Small-sided game or ball circuit=Jeu réduit ou circuit avec ballon
+Krijger 1 en 2=Warrior 1 and 2=Guerrier 1 et 2
+Piramide: 1:30-2:30-4-2:30-1:30 min lopen, telkens 1:30 min wandelen=Pyramid: run 1:30-2:30-4-2:30-1:30 min, walk 1:30 min each time=Pyramide : 1:30-2:30-4-2:30-1:30 min de course, 1:30 min de marche entre chaque
+Voorwaartse buiging zittend=Seated forward fold=Flexion avant assise
+Hamstring stretch=Hamstring stretch=Étirement des ischio-jambiers
+Child's pose=Child’s pose=Posture de l’enfant
+Side plank=Side plank=Planche latérale
+Farmers carry=Farmers carry=Marche du fermier
+Sled push=Sled push=Poussée de traîneau
+Sled pull=Sled pull=Tirage de traîneau
+Walking lunges=Walking lunges=Fentes marchées
+Push-ups=Push-ups=Pompes
+Pull-ups=Pull-ups=Tractions
+Sandbag lunges=Sandbag lunges=Fentes avec sac de sable
+SkiErg=SkiErg=SkiErg
+lopen=run=course
+Face pulls=Face pulls=Face pulls
+Leg curl=Leg curl=Leg curl
+Hammer curls=Hammer curls=Curls marteau
+Dumbbell row=Dumbbell row=Rowing haltère
+Rear delt flyes=Rear delt flyes=Oiseau pour l’arrière d’épaule
+Cable flyes=Cable flyes=Écartés à la poulie
+Pull buoy=Pull buoy=Pull buoy
+Biceps curl=Biceps curl=Curl biceps
+Cat-camel=Cat-camel=Chat-chameau
+Cat-cow=Cat-cow=Chat-vache
+World's greatest stretch=World’s greatest stretch=World’s greatest stretch
+Sprint=Sprint=Sprint
+Sprints=Sprints=Sprints
+Box step-ups=Box step-ups=Montées sur box
+Machine chest press=Machine chest press=Développé pectoraux à la machine
+Incline dumbbell curl=Incline dumbbell curl=Curl incliné aux haltères
+Hang power clean=Hang power clean=Hang power clean
+Kettlebell swing=Kettlebell swing=Kettlebell swing
+Cable lateral raises=Cable lateral raises=Élévations latérales à la poulie
+Lateral bounds=Lateral bounds=Bonds latéraux
+Single-leg deadlift=Single-leg deadlift=Soulevé de terre sur une jambe
+Cobra=Cobra=Cobra
+McGill curl-up=McGill curl-up=Curl-up de McGill
+Cable kickback=Cable kickback=Kickback à la poulie
+Thread the needle=Thread the needle=Enfile l’aiguille
+Trap bar jump squat=Trap bar jump squat=Squat sauté à la trap bar
+Dumbbell jump squat=Dumbbell jump squat=Squat sauté aux haltères
+Savasana=Savasana=Savasana
+Speed squats=Speed squats=Squats rapides
+Countermovement jumps=Countermovement jumps=Sauts avec contre-mouvement
+Suitcase carry=Suitcase carry=Marche avec valise
+Suitcase carry (kettlebell)=Suitcase carry (kettlebell)=Marche avec valise (kettlebell)
+Shrugs=Shrugs=Haussements d’épaules
+Speed bench press=Speed bench press=Développé couché rapide
+Dumbbell walking lunges=Dumbbell walking lunges=Fentes marchées aux haltères
+Abductor machine=Abductor machine=Machine à abducteurs
+Banded side walks=Banded side walks=Marche latérale à l’élastique
+Assisted pull-ups=Assisted pull-ups=Tractions assistées
+Couch stretch=Couch stretch=Couch stretch
+Curtsy lunges=Curtsy lunges=Fentes révérence
+Dumbbell floor press=Dumbbell floor press=Floor press aux haltères
+Kettlebell high pull=Kettlebell high pull=High pull kettlebell
+Pike push-up=Pike push-up=Pompe en V
+Heel taps=Heel taps=Touches de talons
+TRX row=TRX row=Rowing TRX
+TRX row (suspension trainer)=TRX row (suspension trainer)=Rowing TRX (sangles)
+Side plank hip dips=Side plank hip dips=Planche latérale, hanches bas-haut
+Bicycle crunch=Bicycle crunch=Crunch vélo
+Single-leg glute bridge=Single-leg glute bridge=Pont fessier sur une jambe
+Open book=Open book=Livre ouvert
+Ankle CARs=Ankle CARs=CARs des chevilles
+Hip CARs=Hip CARs=CARs des hanches
+Shoulder CARs=Shoulder CARs=CARs des épaules
+Prone Y-T-W=Prone Y-T-W=Y-T-W à plat ventre
+Cossack squat=Cossack squat=Squat cosaque
+90/90 hip switches=90/90 hip switches=Changements de hanches 90/90
+Knee-to-wall=Knee-to-wall=Genou au mur
+Adductor rock-backs=Adductor rock-backs=Bascules pour adducteurs
+Goblet split squat (kettlebell)=Goblet split squat (kettlebell)=Goblet split squat (kettlebell)
+Sumo squat pulses=Sumo squat pulses=Petites pulsations en squat sumo
+Half-kneeling Pallof press=Half-kneeling Pallof press=Pallof press, un genou au sol
+Half-kneeling landmine press=Half-kneeling landmine press=Landmine press, un genou au sol
+Single-arm cable row=Single-arm cable row=Tirage à la poulie à un bras
+Hanging knee raise=Hanging knee raise=Relevé de genoux suspendu
+Clamshells=Clamshells=Clamshells
+Side-lying hip abduction=Side-lying hip abduction=Abduction de hanche sur le côté
+Seated row=Seated row=Tirage assis
+Hip abduction machine=Hip abduction machine=Machine à abduction de hanche
+Bulgarian split squat (dumbbells)=Bulgarian split squat (dumbbells)=Squat bulgare (haltères)
+Bear plank=Bear plank=Planche de l’ours
+Copenhagen plank op de knie=Copenhagen plank on the knee=Planche de Copenhague sur le genou
+Frog pumps=Frog pumps=Frog pumps
+Frog stretch=Frog stretch=Étirement de la grenouille
+Figure-4 stretch=Figure-4 stretch=Étirement en figure 4
+Pigeon stretch=Pigeon stretch=Étirement du pigeon
+Sleeper stretch=Sleeper stretch=Sleeper stretch
+Seated straddle stretch=Seated straddle stretch=Étirement en écart assis
+Cross-body shoulder stretch=Cross-body shoulder stretch=Étirement de l’épaule devant la poitrine
+Kneeling hip flexor stretch=Kneeling hip flexor stretch=Étirement des fléchisseurs de hanche à genoux
+Happy baby=Happy baby=Bébé heureux
+Liggende spinal twist=Lying spinal twist=Torsion vertébrale allongée
+Lage lunge met draai=Low lunge with twist=Fente basse avec rotation
+Neerwaartse hond=Downward dog=Chien tête en bas
+Adelaarsarmen=Eagle arms=Bras de l’aigle
+Rustig cardio=Easy cardio=Cardio tranquille
+Mobiliteit=Mobility=Mobilité
+1RM-test=1RM test=test 1RM
+Halve marathon 21,1 km=Half marathon 21.1 km=Semi-marathon 21,1 km
+Marathon 42,2 km=Marathon 42.2 km=Marathon 42,2 km
+Je cyclo of granfondo=Your sportive or gran fondo=Ta cyclosportive ou ton granfondo
+Tabata 6 min: air bike of roeier=Tabata 6 min: air bike or rower=Tabata 6 min : air bike ou rameur
+Tabata 6 min: push-ups en mountain climbers=Tabata 6 min: push-ups and mountain climbers=Tabata 6 min : pompes et mountain climbers
+Step-up naar balans (dumbbells) met 2 s knieheffing=Step-up to balance (dumbbells) with 2 s knee raise=Montée vers équilibre (haltères) avec genou levé 2 s
+5 km of 30 min continu=5 km or 30 min continuous=5 km ou 30 min en continu
+Wisselend station, halve afstand=Alternating station, half distance=Atelier alterné, demi-distance
+4× (1 km lopen + station 1 tot 4)=4× (1 km run + station 1 to 4)=4× (1 km de course + ateliers 1 à 4)
+Squat=Squat=Squat
