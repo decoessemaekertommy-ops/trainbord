@@ -890,7 +890,7 @@ export function timeline(s: Session, o: Options): TimerStep[] {
     if (b.form === 'klassikaal' && b.goal === 'kracht') {
       b.items.forEach((it, ii) => {
         for (let set = 1; set <= b.rounds; set++) {
-          out.push({ part, name: it.name, detail: `Set ${set} van ${b.rounds} · ${it.reps}${it.perSide ? ' per kant' : ''} herhalingen${it.cue ? ' · ' + it.cue : ''}`, seconds: null });
+          out.push({ part, name: it.name, detail: `Set ${set} van ${b.rounds} · ${it.reps == null ? it.dose : `${it.reps}${it.perSide ? ' per kant' : ''} herhalingen`}${it.cue ? ' · ' + it.cue : ''}`, seconds: null });
           if (set < b.rounds || ii < b.items.length - 1) out.push({ part, name: 'Rust', detail: set < b.rounds ? `Volgende: set ${set + 1}` : `Volgende: ${b.items[ii + 1].name}`, seconds: b.rest, rest: true });
         }
       });

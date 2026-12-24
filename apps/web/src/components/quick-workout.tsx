@@ -1,5 +1,6 @@
 'use client';
-import { useT } from '@/lib/i18n';
+import { exName, exText } from '@/lib/i18n/exercises';
+import { t as tr, useT } from '@/lib/i18n';
 // "I have 30 minutes and dumbbells": the generator makes a workout on the spot. Start it now or put it in the calendar.
 // It becomes a session of the athlete's own, with the exercises to log, like any other.
 import { useRouter } from 'next/navigation';
@@ -11,7 +12,7 @@ import { loadData, recent, rememberSession } from '@/lib/generator';
 import { supabase } from '@/lib/supabase';
 
 const KIND = (s: Session, goal: QuickGoal) => (goal === 'kracht' ? 'strength' : 'conditioning') as 'strength' | 'conditioning';
-const TITLE = (q: Quick) => `${FOCUS_LABEL[q.focus]}: ${GOAL_LABEL[q.goal].toLowerCase()} ${q.minutes} min`;
+const TITLE = (q: Quick) => `${tr(FOCUS_LABEL[q.focus])}: ${tr(GOAL_LABEL[q.goal]).toLowerCase()} ${q.minutes} min`;
 
 function Choice<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
@@ -72,25 +73,25 @@ export function QuickWorkout({ athleteId, onClose }: { athleteId: string; onClos
     <Modal title={tx('Quick workout')} onClose={onClose}>
       <p className="text-muted">{tx('Say how much time you have and where you train. You get a complete workout with warm-up and cool-down.')}</p>
       <Choice label={tx("Time")} value={q.minutes} onChange={set('minutes')} options={[[20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '60 min']]} />
-      <Choice label={tx("Where")} value={q.place} onChange={set('place')} options={(Object.keys(PLACE_LABEL) as Place[]).map((k) => [k, PLACE_LABEL[k]])} />
-      <Choice label={tx("Focus")} value={q.focus} onChange={set('focus')} options={(Object.keys(FOCUS_LABEL) as Quick['focus'][]).map((k) => [k, FOCUS_LABEL[k]])} />
-      <Choice label={tx("Kind")} value={q.goal} onChange={set('goal')} options={(Object.keys(GOAL_LABEL) as QuickGoal[]).map((k) => [k, GOAL_LABEL[k]])} />
+      <Choice label={tx("Where")} value={q.place} onChange={set('place')} options={(Object.keys(PLACE_LABEL) as Place[]).map((k) => [k, tx(PLACE_LABEL[k])])} />
+      <Choice label={tx("Focus")} value={q.focus} onChange={set('focus')} options={(Object.keys(FOCUS_LABEL) as Quick['focus'][]).map((k) => [k, tx(FOCUS_LABEL[k])])} />
+      <Choice label={tx("Kind")} value={q.goal} onChange={set('goal')} options={(Object.keys(GOAL_LABEL) as QuickGoal[]).map((k) => [k, tx(GOAL_LABEL[k])])} />
 
       {!s ? (
-        <button onClick={make} disabled={busy} className="btn btn-primary mt-6">{busy ? 'Making…' : tx('Make my workout')}</button>
+        <button onClick={make} disabled={busy} className="btn btn-primary mt-6">{busy ? tx('Making…') : tx('Make my workout')}</button>
       ) : (
         <div className="mt-6 border-t border-line pt-4">
           <p className="text-lg font-semibold">{TITLE(q)}</p>
-          <p className="text-sm text-muted">{tx('About')}{' '}{Math.round(s.seconds / 60)} {tx('min · warm-up,')}{' '}{s.blocks.length === 1 ? tx('one block') : `${s.blocks.length} blocks`}{tx(', cool-down')}</p>
+          <p className="text-sm text-muted">{tx('About')}{' '}{Math.round(s.seconds / 60)} {tx('min · warm-up,')}{' '}{s.blocks.length === 1 ? tx('one block') : tx('{n} blocks', { n: s.blocks.length })}{tx(', cool-down')}</p>
           {s.blocks.map((b, bi) => (
             <div key={bi} className="mt-3">
-              <p className="text-sm font-semibold">{b.title ?? `Block ${String.fromCharCode(65 + bi)}`}</p>
-              <p className="text-sm text-muted">{b.how}</p>
-              <ul className="mt-1 list-disc pl-5 text-sm">{b.items.map((it) => <li key={it.name}>{it.name}{it.reps ? ` · ${it.reps} reps` : it.dose ? ` · ${it.dose}` : ''}</li>)}</ul>
+              <p className="text-sm font-semibold">{b.title ? exText(b.title) : `${tx('Block')} ${String.fromCharCode(65 + bi)}`}</p>
+              <p className="text-sm text-muted">{exText(b.how)}</p>
+              <ul className="mt-1 list-disc pl-5 text-sm">{b.items.map((it) => <li key={it.name}>{exName(it.name)}{it.reps ? ` · ${exText(`${it.reps} herhalingen`)}` : it.dose ? ` · ${exText(it.dose)}` : ''}</li>)}</ul>
             </div>
           ))}
           <div className="mt-5 flex flex-wrap gap-2">
-            <button onClick={() => save(new Date(), true)} disabled={busy} className="btn btn-primary">{busy ? 'Saving…' : tx('Start now')}</button>
+            <button onClick={() => save(new Date(), true)} disabled={busy} className="btn btn-primary">{busy ? tx('Saving…') : tx('Start now')}</button>
             <button onClick={make} disabled={busy} className="btn btn-quiet">{tx('Another one')}</button>
           </div>
           <div className="mt-4 flex flex-wrap items-end gap-2">

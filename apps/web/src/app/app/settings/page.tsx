@@ -1,4 +1,5 @@
 'use client';
+import { exText } from '@/lib/i18n/exercises';
 import { dateLocale, useT } from '@/lib/i18n';
 import { MyCompanies } from '@/components/my-companies';
 import { CompanySwitcher } from '@/components/company-switcher';
@@ -263,7 +264,7 @@ function MaterialSection() {
           <div className="space-y-6">
             {MATERIAL_GROUPS.map((g) => (
               <fieldset key={g.k}>
-                <legend className="text-sm font-semibold text-muted">{g.n}</legend>
+                <legend className="text-sm font-semibold text-muted">{exText(g.n)}</legend>
                 <ul className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                   {MATERIALS.filter((m) => m.g === g.k).map((m) => {
                     const on = !!mats[m.k], wc = WEIGHTS[m.k];
@@ -272,11 +273,11 @@ function MaterialSection() {
                         <div className="flex min-h-9 items-center gap-3">
                           <label className="flex flex-1 cursor-pointer items-center gap-2.5">
                             <input type="checkbox" checked={on} onChange={() => toggle(m)} className="size-4 accent-[var(--ember)]" />
-                            <span className="leading-tight">{m.n}</span>
+                            <span className="leading-tight">{exText(m.n)}</span>
                           </label>
                           {on && !m.loc && (
                             <input type="number" min={1} max={99} value={mats[m.k]} onChange={(e) => count(m, Number(e.target.value))}
-                              aria-label={`How many ${m.n}`} className="field min-h-9 w-16 px-2 text-center" />
+                              aria-label={tx('How many {m}', { m: exText(m.n) })} className="field min-h-9 w-16 px-2 text-center" />
                           )}
                         </div>
                         {on && wc && (

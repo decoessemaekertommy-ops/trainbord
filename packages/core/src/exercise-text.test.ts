@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { BOX_TYPES, JUMP_TYPES, SPIN_TYPES, boxing, spinning, swissjump } from './classes.ts';
+import { type ExerciseTexts, exerciseName, exerciseText, stretchText } from './exercise-text.ts';
+import { type GenData, type Options, type Session, generate, rng, timeline } from './generator.ts';
+import { HYROX_TYPES, type HyroxType, generateHyrox } from './hyrox.ts';
+import { MATERIALS } from './materials.ts';
+
+const read = (f: string) => JSON.parse(readFileSync(new URL(`../../../apps/web/public/${f}`, import.meta.url), 'utf8'));
+const data = read('generator.json') as GenData & Record<string, { n: string; q?: string; e?: string; h?: string }[]>;
+const D = { en: read('exercises-en.json') as ExerciseTexts, fr: read('exercises-fr.json') as ExerciseTexts };
+const names = new Set(Object.keys(JSON.parse(readFileSync(new URL('../../../scripts/generator/i18n/names.json', import.meta.url), 'utf8'))).map((n) => n.toLowerCase()));
+const LABELS = (s: string) => { const x = stretchText(s, 'fr'); return x === s ? undefined : x; };
+const SAME = new Set(['Activation', 'Biceps', 'Triceps', 'Quadriceps', 'Obliques']);   // the same word in French
+const missing = (text: string, lang: 'en' | 'fr') => {
+  const out: string[] = [];
+  if (text) exerciseText(text, lang, D[lang], LABELS, (s) => { if (!SAME.has(s) && !names.has(s.toLowerCase())) out.push(s); });
+  return out;
+};
+
+test('every exercise, stretch, warm-up and game has its texts in English and French', () => {
+  for (const lang of ['en', 'fr'] as const) for (const k of ['ex', 'stretch', 'warmup', 'games', 'cooldown']) for (const e of data[k]) {
+    assert.ok(names.has(e.n.toLowerCase()), `${k}: ${e.n} has no translated name`);
+    for (const t of [e.q, e.e, e.h]) assert.deepEqual(missing(t ?? '', lang), [], `${lang} ${e.n}`);
+  }
+});
+
+test('everything a generated training says is translated', () => {
+  const r = rng(11), pick = <T>(a: readonly T[]) => a[Math.floor(r() * a.length)], all = Object.fromEntries(MATERIALS.map((m) => [m.k, 12]));
+  const bad = new Set<string>();
+  const check = (s: Session, o: Options) => {
+    const texts = [s.title, ...s.warnings, ...(s.prep ?? []), ...[...s.warmup, ...s.cooldown].flatMap((w) => [w.name, w.cue, w.dose, w.muscle, w.phase]),
+      ...s.blocks.flatMap((b) => [b.title, b.how, ...b.items.flatMap((i) => [i.name, i.cue, i.dose, i.easier, i.harder])]), ...timeline(s, o).flatMap((t) => [t.part, t.name, t.detail])];
+    for (const t of texts) for (const l of ['en', 'fr'] as const) if (t) for (const m of missing(t, l)) bad.add(m);
+  };
+  for (let i = 0; i < 120; i++) {
+    const o: Options = { mode: pick(['pt', 'duo', 'group']), people: pick([1, 2, 12]), warmup: 10, core: pick([20, 42]), cooldown: 8, space: pick(['turnzaal', 'fitness', 'klein']), level: pick(['beginner', 'gemengd', 'gevorderd']),
+      mats: all, injuries: pick(['', 'k']), must: pick([[], ['hesjes', 'rope']]),
+      blocks: [{ form: pick(['klassikaal', 'circuit', 'tabata', 'hiit', 'emom', 'amrap', 'partner', 'piramide']), goal: pick(['kracht', 'cardio', 'uithouding', 'power', 'mobiliteit', 'balans']), focus: pick(['full', 'upper', 'lower', 'core']), rounds: 3, count: 4 }] };
+    check(generate(o, data, i), o);
+    check(generateHyrox({ ...o, type: pick(Object.keys(HYROX_TYPES) as HyroxType[]) } as Parameters<typeof generateHyrox>[0], data, i), o);
+    const c = { level: o.level, warmup: 10, core: 45, cooldown: 5, people: 8 };
+    check(spinning({ ...c, type: pick(Object.keys(SPIN_TYPES) as (keyof typeof SPIN_TYPES)[]) }, i), o);
+    check(swissjump({ ...c, type: pick(Object.keys(JUMP_TYPES) as (keyof typeof JUMP_TYPES)[]) }, i), o);
+    check(boxing({ ...c, type: pick(Object.keys(BOX_TYPES) as (keyof typeof BOX_TYPES)[]) }, i), o);
+  }
+  assert.deepEqual([...bad].sort(), []);
+});
+
+test('the timer never says null for a strength exercise by distance or time', () => {
+  const o = { mode: 'pt', people: 1, warmup: 5, core: 40, cooldown: 5, space: 'fitness', level: 'gemengd', injuries: '', blocks: [], type: 'strength', mats: Object.fromEntries(MATERIALS.map((m) => [m.k, 12])) } as unknown as Parameters<typeof generateHyrox>[0];
+  assert.ok(!timeline(generateHyrox(o, data, 1), o).some((t) => /null|undefined/.test(`${t.name} ${t.detail}`)));
+});
+
+test('texts with numbers and names inside', () => {
+  assert.equal(exerciseText('3 sets per oefening · 90 s rust tussen de sets · laat 2 herhalingen in reserve', 'en', D.en), '3 sets per exercise · 90 s rest between sets · keep 2 reps in reserve');
+  assert.equal(exerciseText('Personal training: kracht en conditie', 'fr', D.fr), 'Personal training : force et cardio');
+  assert.equal(stretchText('Hold 30 s, then ease out', 'nl'), 'Hou 30 s vast, laat dan rustig los');
+  assert.equal(exerciseName('Mijn eigen oefening', D.fr), 'Mijn eigen oefening');   // a coach's own name stays
+  assert.equal(exerciseText('Let op je linkerschouder', 'fr', D.fr), 'Let op je linkerschouder');   // and so does a coach's own note
+});

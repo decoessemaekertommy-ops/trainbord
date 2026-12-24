@@ -1,4 +1,5 @@
 'use client';
+import { exName, exText } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
 import { MEAL_PHOTO, Photo } from '@/components/photo';
 import { AutoAdapt } from '@/components/auto-adapt';
@@ -52,7 +53,7 @@ function recordValue(r: Pick<Record, 'metric' | 'value'>) {
 }
 function recordLabel(r: Record) {
   if (r.metric === 'fastest_time') return tr(DIST[r.distance_m ?? 0] ?? `${kg((r.distance_m ?? 0) / 1000)} km`);
-  return `${tr(r.exercise_name)}${r.metric === 'e1rm' ? tr(', estimated 1RM') : r.metric === 'max_reps' ? tr(', most reps') : ''}`;
+  return `${exName(r.exercise_name)}${r.metric === 'e1rm' ? tr(', estimated 1RM') : r.metric === 'max_reps' ? tr(', most reps') : ''}`;
 }
 /** "+10 kg since 16 Nov", "1:20 faster since 16 Nov" */
 function gainText(r: Record) {
@@ -249,7 +250,7 @@ export function AthleteHome() {
                 {/* on the dark block black would vanish: strength and the like show in champagne */}
                 <span className={`h-10 w-0.5 shrink-0 rounded-full ${t.bar === 'bg-ember' ? 'bg-gold' : t.bar}`} aria-hidden="true" />
                 <span className="w-20 shrink-0 text-sm tabular-nums text-ground/70">{t.when}</span>
-                <span className="min-w-0 flex-1 basis-48"><span className="block text-lg font-semibold">{tx(t.title)}</span><span className="block text-sm text-ground/70">{t.meta}</span></span>
+                <span className="min-w-0 flex-1 basis-48"><span className="block text-lg font-semibold">{exText(t.title)}</span><span className="block text-sm text-ground/70">{t.meta}</span></span>
                 {t.action}
               </li>
             ))}
@@ -264,7 +265,7 @@ export function AthleteHome() {
             <button className="font-semibold text-volt underline underline-offset-4" onClick={async () => { await skipped.undo(); setSkipped(null); setV((x) => x + 1); }}>{tx('Undo')}</button>
           </p>
         )}
-        {!today.length && upcoming[0] && <p className="mt-2 text-sm text-ground/70">{tx('Next up:')}{' '}{tx(upcoming[0].title)}, {upcoming[0].at ? tx('{d} at {t}', { d: day(upcoming[0].at), t: time(upcoming[0].at) }) : dayOnly(upcoming[0].day)}</p>}
+        {!today.length && upcoming[0] && <p className="mt-2 text-sm text-ground/70">{tx('Next up:')}{' '}{exText(upcoming[0].title)}, {upcoming[0].at ? tx('{d} at {t}', { d: day(upcoming[0].at), t: time(upcoming[0].at) }) : dayOnly(upcoming[0].day)}</p>}
         {!coach && !prog.length && <p className="mt-2 text-sm text-ground/70">{tx('No program yet.')}{' '}<Link href="/app/programs" className="font-semibold text-volt underline underline-offset-4">{tx('Choose a program')}</Link> {tx('to train on your own, or open the invite link from your coach.')}</p>}
       </section>
 
@@ -352,7 +353,7 @@ export function AthleteHome() {
                       <span className={`h-8 w-1 shrink-0 rounded-full ${u.bar}`} aria-hidden="true" />
                       <span className="w-24 shrink-0 text-sm tabular-nums text-muted sm:w-28">{u.at ? `${day(u.at)} · ${time(u.at)}` : dayOnly(u.day)}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{tx(u.title)}</span>
+                        <span className="block truncate font-semibold">{exText(u.title)}</span>
                         {u.todo && <span className="block truncate text-sm text-muted">{tx('No time yet ·')}{' '}<span className="font-semibold text-ink underline underline-offset-4">{tx('Choose a time')}</span></span>}
                       </span>
                       {!u.todo && <span className="shrink-0 text-sm tabular-nums text-muted">{u.meta}</span>}

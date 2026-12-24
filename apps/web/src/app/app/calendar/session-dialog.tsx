@@ -1,4 +1,5 @@
 'use client';
+import { exName } from '@/lib/i18n/exercises';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { DateField } from '@/components/date-field';
 import Link from 'next/link';
@@ -143,7 +144,7 @@ export function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: U
         </>
       ) : <>
       {ex.length ? (
-        <ol className="mt-4 list-decimal space-y-1 pl-5">{ex.map((e) => <li key={e.position + e.exercise_name}>{e.exercise_name}</li>)}</ol>
+        <ol className="mt-4 list-decimal space-y-1 pl-5">{ex.map((e) => <li key={e.position + e.exercise_name}>{exName(e.exercise_name)}</li>)}</ol>
       ) : <p className="mt-3 text-sm text-muted">{coach || !own ? (coach ? tx('No exercises yet.') : tx('Your coach has not added exercises yet.')) : tx('No exercises listed.')}</p>}
       <Link href={`/app/workout?id=${s.id}`} className="btn btn-primary mt-5 w-full">{tx('Open workout')}</Link>
       </>}

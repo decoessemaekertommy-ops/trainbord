@@ -55,9 +55,9 @@ export function ClassBuilder({ kind }: { kind: Kind }) {
 
   return (
     <>
-      <title>{`${info.n} · Trainbord`}</title>
+      <title>{`${tx(info.n)} · Trainbord`}</title>
       <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Generator')}</Link>
-      <div className="mt-3 flex items-center gap-3"><ModeIcon k={kind} /><h1 className="text-[clamp(32px,4vw,44px)]">{info.n}</h1></div>
+      <div className="mt-3 flex items-center gap-3"><ModeIcon k={kind} /><h1 className="text-[clamp(32px,4vw,44px)]">{tx(info.n)}</h1></div>
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
         <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label={tx('Settings')} className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
@@ -68,7 +68,7 @@ export function ClassBuilder({ kind }: { kind: Kind }) {
                 <li key={t}>
                   <label className={`flex cursor-pointer gap-3 rounded-md border px-3 py-2.5 ${o.type === t ? 'border-ink bg-raised' : 'border-line hover:border-muted'}`}>
                     <input type="radio" name="type" checked={o.type === t} onChange={() => set({ type: t })} className="mt-1 size-4 accent-[var(--ember)]" />
-                    <span><span className="block text-sm font-semibold">{x.n}</span><span className="block text-xs text-muted">{x.d}</span></span>
+                    <span><span className="block text-sm font-semibold">{tx(x.n)}</span><span className="block text-xs text-muted">{tx(x.d)}</span></span>
                   </label>
                 </li>
               ))}

@@ -1,0 +1,32 @@
+"""Writes apps/web/public/exercises-en.json and exercises-fr.json: names (n) and sentences of the explanations (s).
+Sources: names.json, sentences.json (hand-translated, Dutch sentence -> [en, fr]) and phrases.txt (the regular ones, put together).
+Run after a change in generator.json; it stops when a sentence or name has no translation."""
+import json, os, re, sys
+from compose import compose
+HERE = os.path.dirname(os.path.abspath(__file__)); PUB = os.path.join(HERE, '../../../apps/web/public')
+g = json.load(open(os.path.join(PUB, 'generator.json')))
+T = json.load(open(os.path.join(HERE, 'sentences.json'))); N = json.load(open(os.path.join(HERE, 'names.json')))
+split = lambda t: [x.strip().rstrip('.') for x in re.split(r'(?<=[.!?])\s+(?=[A-ZÉ‘0-9])', re.sub(r'\s+', ' ', t)) if x.strip()]
+# the same split as sentences() in packages/core/src/exercise-text.ts
+S = set(); T = {k.rstrip('.'): v for k, v in T.items()}
+for k in ('ex', 'stretch', 'warmup', 'games', 'cooldown'):
+    for e in g[k]:
+        for f in ('q', 'e', 'h'):
+            if e.get(f): S.update([e[f].rstrip('.')] if e[f].rstrip('.') in T else split(e[f]))   # games are translated as a whole
+out = {'en': {'n': {}, 's': {}}, 'fr': {'n': {}, 's': {}}}; miss = []
+for s in sorted(S):
+    r = T.get(s) or compose(s)[0]
+    if not r:
+        miss.append(s); continue
+    for i, l in enumerate(('en', 'fr')): out[l]['s'][s] = r[i].rstrip('.')
+for k in ('ex', 'stretch', 'warmup', 'games', 'cooldown'):
+    miss += [e['n'] for e in g[k] if e['n'] not in N]
+for n, v in N.items():
+    for l in ('en', 'fr'):
+        if v[l] != n: out[l]['n'][n] = v[l]
+for l in open(os.path.join(HERE, 'session.txt')):   # Hyrox, boxing, classes, warnings, materials
+    nl, *r = l.rstrip('\n').split('=')
+    for i, x in enumerate(('en', 'fr')): out[x]['s'][nl.rstrip('.')] = r[i]
+if miss: sys.exit(f'{len(miss)} without a translation: {miss[:40]}')
+for l in ('en', 'fr'): json.dump(out[l], open(os.path.join(PUB, f'exercises-{l}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+print({l: (len(out[l]['n']), len(out[l]['s'])) for l in out})

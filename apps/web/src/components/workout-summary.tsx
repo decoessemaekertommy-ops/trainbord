@@ -1,4 +1,5 @@
 'use client';
+import { exName } from '@/lib/i18n/exercises';
 import { dateLocale, useT } from '@/lib/i18n';
 // After the last set: what you did, in numbers. Sets, total weight moved, time, new records, and how it compares
 // with the last time you did this workout.
@@ -73,7 +74,7 @@ export function WorkoutSummary({ id, athleteId, title, planWorkoutId, startedAt,
         <div className="mt-4">
           <p className="font-semibold">{prs.length === 1 ? tx('New record') : `${prs.length} new records`}<Explain term="pr" /></p>
           <ul className="mt-1 space-y-1 text-sm">
-            {prs.map((r) => <li key={`${r.exercise_name}${r.metric}`}><span className="mr-2 rounded-sm bg-volt px-1.5 py-0.5 text-xs font-semibold text-volt-ink">{tx('PR')}</span>{r.exercise_name}: {val(r)} ({tx(METRIC[r.metric] ?? r.metric)})</li>)}
+            {prs.map((r) => <li key={`${r.exercise_name}${r.metric}`}><span className="mr-2 rounded-sm bg-volt px-1.5 py-0.5 text-xs font-semibold text-volt-ink">{tx('PR')}</span>{exName(r.exercise_name)}: {val(r)} ({tx(METRIC[r.metric] ?? r.metric)})</li>)}
           </ul>
         </div>
       )}

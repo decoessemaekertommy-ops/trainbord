@@ -1,0 +1,570 @@
+en=and=et
+of=or=ou
+dan=then=puis
+en dan=and then=puis
+daarna=then=ensuite
+en daarna=and then=puis
+en herhaal=and repeat=et répète
+herhaal=repeat=répète
+terug=back=en revenant
+traag=slowly=lentement
+heel traag=very slowly=très lentement
+langzaam=slowly=lentement
+snel=quickly=vite
+rustig=calmly=calmement
+zacht=gently=doucement
+krachtig=powerfully=avec force
+explosief=explosively=de façon explosive
+gecontroleerd=with control=en contrôlant
+meteen=straight away=aussitôt
+tegelijk=at the same time=en même temps
+zijwaarts=out to the side=sur le côté
+naar buiten=outwards=vers l’extérieur
+naar binnen=inwards=vers l’intérieur
+naar voren=forward=vers l’avant
+naar achteren=backwards=vers l’arrière
+vooruit=forward=vers l’avant
+achteruit=backwards=en arrière
+omhoog=up=vers le haut
+recht omhoog=straight up=à la verticale
+naar beneden=down=vers le bas
+recht naar beneden=straight down=droit vers le bas
+voorover=forward=vers l’avant
+achterover=back=en arrière
+schuin omhoog=diagonally up=en diagonale vers le haut
+schuin naar beneden=diagonally down=en diagonale vers le bas
+schuin naar beneden en naar voren=diagonally down and forward=en diagonale vers le bas et l’avant
+naar voren en omhoog=forward and up=vers l’avant et le haut
+naar beneden en naar achteren=down and back=vers le bas et l’arrière
+uit elkaar=apart=en les écartant
+samen=together=ensemble
+naar elkaar=together=l’un vers l’autre
+zo ver mogelijk=as far as you can=le plus loin possible
+zo hoog mogelijk=as high as you can=le plus haut possible
+zo diep mogelijk=as low as you can=le plus bas possible
+zonder te zwaaien=without swinging=sans élan
+zonder te rukken=without jerking=sans à-coups
+niet zwaaien=do not swing=sans élan
+langs dezelfde weg=along the same path=par le même chemin
+om beurten=one at a time=à tour de rôle
+de stang=the bar=la barre
+de dumbbell=the dumbbell=l’haltère
+de dumbbells=the dumbbells=les haltères
+de kettlebell=the kettlebell=le kettlebell
+de kettlebells=the kettlebells=les kettlebells
+de gewichten=the weights=les charges
+het gewicht=the weight=la charge
+het handvat=the handle=la poignée
+de handvatten=the handles=les poignées
+de greep=the handle=la poignée
+het touw=the rope=la corde
+de touwen=the ropes=les cordes
+de band=the band=l’élastique
+de schijf=the plate=le disque
+de bal=the ball=le ballon
+de roller=the roller=le rouleau
+het platform=the platform=la plateforme
+het kussen=the pad=le coussin
+beide kettlebells=both kettlebells=les deux kettlebells
+één kettlebell=one kettlebell=un kettlebell
+één dumbbell=one dumbbell=un haltère
+één handvat=one handle=une poignée
+je arm=your arm=le bras
+je armen=your arms=les bras
+één arm=one arm=un bras
+een arm=an arm=un bras
+beide armen=both arms=les deux bras
+je andere arm=your other arm=l’autre bras
+de andere arm=the other arm=l’autre bras
+je bovenste arm=your top arm=le bras du dessus
+je rechterarm=your right arm=le bras droit
+je gestrekte armen=your straight arms=les bras tendus
+je gestrekte benen=your straight legs=les jambes tendues
+je gestrekte been=your straight leg=la jambe tendue
+je onderarm=your forearm=l’avant-bras
+je onderarmen=your forearms=les avant-bras
+je bovenarmen=your upper arms=les bras
+je elleboog=your elbow=le coude
+je ellebogen=your elbows=les coudes
+één elleboog=one elbow=un coude
+je hand=your hand=la main
+je handen=your hands=les mains
+je handpalm=your palm=la paume
+je handpalmen=your palms=les paumes
+je pols=your wrist=le poignet
+je polsen=your wrists=les poignets
+je vingers=your fingers=les doigts
+je schouder=your shoulder=l’épaule
+je schouders=your shoulders=les épaules
+je schouderbladen=your shoulder blades=les omoplates
+je borst=your chest=la poitrine
+je romp=your torso=le buste
+je bovenlichaam=your upper body=le haut du corps
+je rug=your back=le dos
+je heup=your hip=la hanche
+je heupen=your hips=les hanches
+je been=your leg=la jambe
+je benen=your legs=les jambes
+beide benen=both legs=les deux jambes
+één been=one leg=une jambe
+een been=one leg=une jambe
+één gestrekt been=one straight leg=une jambe tendue
+je achterste been=your back leg=la jambe arrière
+je bovenste been=your top leg=la jambe du dessus
+je andere been=your other leg=l’autre jambe
+het andere been=the other leg=l’autre jambe
+je knie=your knee=le genou
+je knieën=your knees=les genoux
+beide knieën=both knees=les deux genoux
+één knie=one knee=un genou
+een knie=a knee=un genou
+je andere knie=your other knee=l’autre genou
+je hiel=your heel=le talon
+je hielen=your heels=les talons
+je tenen=your toes=les orteils
+je voet=your foot=le pied
+je voeten=your feet=les pieds
+één voet=one foot=un pied
+je hoofd=your head=la tête
+je billen=your glutes=les fessiers
+je lichaam=your body=le corps
+je tenen naar je toe=your toes towards you=les orteils vers toi
+naar je schouder=to your shoulder=vers l’épaule
+naar je schouders=to your shoulders=vers les épaules
+naar je borst=towards your chest=vers la poitrine
+naar je bovenste borst=to your upper chest=vers le haut de la poitrine
+naar je onderste borst=to your lower chest=vers le bas de la poitrine
+naar je buik=towards your belly=vers le ventre
+naar je zij=to your side=vers le flanc
+naar je oren=towards your ears=vers les oreilles
+naar je voorhoofd=towards your forehead=vers le front
+naar je hoofd=towards your head=vers la tête
+naar je gezicht=towards your face=vers le visage
+naar je kin=towards your chin=vers le menton
+naar je hals=towards your neck=vers le cou
+naar je knieën=towards your knees=vers les genoux
+naar je billen=towards your glutes=vers les fessiers
+naar je bil=towards your glute=vers la fesse
+naar je dijen=towards your thighs=vers les cuisses
+naar je heupen=towards your hips=vers les hanches
+naar je tenen=towards your toes=vers les orteils
+naar je voeten=towards your feet=vers les pieds
+naar je toe=towards you=vers toi
+naar je rechtervoet=towards your right foot=vers le pied droit
+naar je andere schouder=towards your other shoulder=vers l’autre épaule
+naar je tegenovergestelde schouder=towards your opposite shoulder=vers l’épaule opposée
+naar je tegenovergestelde knie=towards your opposite knee=vers le genou opposé
+naar je andere knie=towards your other knee=vers l’autre genou
+naar je linkerschouder=to your left shoulder=vers l’épaule gauche
+naar één kant=to one side=d’un côté
+naar de andere kant=to the other side=de l’autre côté
+naar links=to the left=vers la gauche
+naar rechts=to the right=vers la droite
+naar links en rechts=left and right=à gauche et à droite
+naar links en naar rechts=left and right=à gauche et à droite
+van links naar rechts=from left to right=de gauche à droite
+naar het plafond=towards the ceiling=vers le plafond
+naar de grond=towards the floor=vers le sol
+naar de muur=towards the wall=vers le mur
+boven je hoofd=above your head=au-dessus de la tête
+recht boven je hoofd=straight above your head=à la verticale au-dessus de la tête
+hoog boven je hoofd=high above your head=haut au-dessus de la tête
+tot boven je hoofd=until above your head=jusqu’au-dessus de la tête
+achter je hoofd=behind your head=derrière la tête
+naast je hoofd=beside your head=à côté de la tête
+naast je borst=beside your chest=à côté de la poitrine
+boven je borst=above your chest=au-dessus de la poitrine
+voor je borst=in front of your chest=devant la poitrine
+voor je lichaam=in front of your body=devant toi
+voor je uit=in front of you=devant toi
+recht voor je uit=straight in front of you=droit devant toi
+langs je lichaam=along your body=le long du corps
+langs je benen=along your legs=le long des jambes
+over je lichaam=across your body=en travers du corps
+in een boog=in an arc=en arc de cercle
+in één beweging=in one movement=en un seul mouvement
+op de grond=on the floor=au sol
+van de grond=off the floor=du sol
+tegen de band in=against the band=contre l’élastique
+tegen de weerstand in=against the resistance=contre la résistance
+tegen de muur=against the wall=contre le mur
+buig=bend=plie
+breng=bring=amène
+duw=push=pousse
+trek=pull=tire
+strek=straighten=tends
+hef=raise=lève
+til=lift=soulève
+draai=turn=tourne
+zak=lower=descends
+hou=keep=garde
+sluit=close=ferme
+daal=lower=descends
+gooi=throw=lance
+stoot=push=propulse
+zwaai=swing=balance
+spring=jump=saute
+stap=step=fais un pas
+leun=lean=penche-toi
+kantel=hinge=bascule
+knijp=squeeze=serre
+rol=roll=enroule
+wissel=switch=alterne
+krul=curl=enroule
+schuif=slide=fais glisser
+beweeg=move=bouge
+maak=make=fais
+kom recht=stand up=redresse-toi
+kom omhoog=come up=remonte
+kom rechtop=stand up tall=redresse-toi
+kom terug=come back=reviens
+kom terug omhoog=come back up=remonte
+kom terug rechtop=come back upright=redresse-toi
+kom recht tot zit=sit all the way up=redresse-toi jusqu’à la position assise
+keer terug=return=reviens
+keer traag terug=return slowly=reviens lentement
+strek terug=straighten again=tends à nouveau
+strek traag terug=straighten slowly=tends lentement
+strek je arm=straighten your arm=tends le bras
+strek je armen=straighten your arms=tends les bras
+strek je armen terug=straighten your arms again=tends à nouveau les bras
+strek je benen terug=straighten your legs again=tends à nouveau les jambes
+strek je benen traag terug=slowly straighten your legs again=tends lentement les jambes
+draai terug=turn back=reviens
+draai traag terug=turn back slowly=reviens lentement
+duw terug=push back=repousse
+duw terug omhoog=push back up=remonte en poussant
+duw explosief terug omhoog=push back up explosively=remonte de façon explosive
+duw omhoog=push up=pousse vers le haut
+strek je benen dan recht omhoog=then straighten your legs straight up=tends ensuite les jambes à la verticale
+duw jezelf terug=push yourself back=repousse-toi
+duw jezelf terug omhoog=push yourself back up=remonte en poussant
+duw jezelf omhoog=push yourself up=pousse-toi vers le haut
+duw via je hiel=push through your heel=pousse dans le talon
+duw via je hielen=push through your heels=pousse dans les talons
+duw via je voorste hiel=push through your front heel=pousse dans le talon avant
+duw via je hele voet=push through your whole foot=pousse sur tout le pied
+duw via je hiel terug omhoog=push back up through your heel=remonte en poussant dans le talon
+duw via je hielen terug omhoog=push back up through your heels=remonte en poussant dans les talons
+duw via je voorste hiel terug omhoog=push back up through your front heel=remonte en poussant dans le talon avant
+duw via je hele voet terug omhoog=push back up through your whole foot=remonte en poussant sur tout le pied
+duw via je hele voet omhoog=push up through your whole foot=remonte en poussant sur tout le pied
+duw via je hiel terug=push back through your heel=reviens en poussant dans le talon
+duw via je hielen terug=push back through your heels=reviens en poussant dans les talons
+duw via je voorste hiel terug=push back through your front heel=reviens en poussant dans le talon avant
+duw via je voorste hiel omhoog=push up through your front heel=remonte en poussant dans le talon avant
+duw terug omhoog vanuit je triceps=push back up from your triceps=remonte en poussant avec les triceps
+duw omhoog vanuit je triceps=push up from your triceps=pousse vers le haut avec les triceps
+trek jezelf op=pull yourself up=tire-toi vers le haut
+trek jezelf met je buikspieren terug=pull yourself back with your abs=reviens avec les abdominaux
+trek terug=pull back=reviens
+laat traag terug=return slowly=reviens lentement
+laat traag terugkomen=let it come back slowly=laisse revenir lentement
+laat traag terug komen=let it come back slowly=laisse revenir lentement
+laat traag terug omhoog=let it rise again slowly=laisse remonter lentement
+laat traag terug draaien=turn back slowly=reviens lentement
+laat traag terug uit elkaar gaan=let them open again slowly=laisse s’écarter lentement
+laat traag los=release slowly=relâche lentement
+laat terug=return=reviens
+laat gecontroleerd terugzakken=lower with control=redescends en contrôlant
+laat gecontroleerd terugkomen=let it come back with control=laisse revenir en contrôlant
+laat het terugzwaaien=let it swing back=laisse-la revenir
+daal traag=lower slowly=descends lentement
+daal heel traag=lower very slowly=descends très lentement
+daal gecontroleerd=lower with control=descends en contrôlant
+daal terug=lower again=redescends
+daal traag terug=lower slowly=redescends lentement
+daal gecontroleerd terug=lower with control=redescends en contrôlant
+daal hem=lower it=descends
+daal hem gecontroleerd=lower it with control=descends en contrôlant
+daal hem gecontroleerd terug=lower it with control=redescends en contrôlant
+daal hem langs dezelfde weg terug=lower it along the same path=redescends par le même chemin
+daal hem langs dezelfde weg traag terug=lower it slowly along the same path=redescends lentement par le même chemin
+daal ze traag=lower them slowly=descends lentement
+daal ze gecontroleerd=lower them with control=descends en contrôlant
+daal het traag=lower it slowly=descends lentement
+daal het=lower it=descends
+daal jezelf gecontroleerd=lower yourself with control=descends en contrôlant
+daal langs dezelfde weg=lower along the same path=redescends par le même chemin
+daal traag zijwaarts terug=lower slowly out to the sides=redescends lentement sur les côtés
+daal gecontroleerd terug op je schouders=lower with control back onto your shoulders=redescends en contrôlant sur les épaules
+zak terug=lower again=redescends
+zak traag terug=lower slowly=redescends lentement
+zak langzaam terug=lower slowly=redescends lentement
+zak gecontroleerd terug=lower with control=redescends en contrôlant
+zak traag=lower slowly=descends lentement
+zak gecontroleerd=lower with control=descends en contrôlant
+rol terug=roll back=redescends
+rol traag terug=roll back slowly=redescends lentement
+schuif traag terug=slide back slowly=reviens lentement
+hou vast=hold=tiens la position
+hou even vast=hold briefly=tiens un instant
+hou één tel vast=hold for one count=tiens un temps
+adem door=keep breathing=respire
+adem rustig door=keep breathing calmly=respire calmement
+knijp kort=squeeze briefly=serre brièvement
+knijp je schouderbladen samen=squeeze your shoulder blades together=serre les omoplates
+knijp je schouderbladen naar elkaar=squeeze your shoulder blades together=serre les omoplates
+knijp je schouderblad aan=squeeze your shoulder blade=serre l’omoplate
+knijp je bilspieren aan=squeeze your glutes=serre les fessiers
+knijp je billen=squeeze your glutes=serre les fessiers
+span je hamstring aan=tense your hamstring=contracte l’ischio-jambier
+span je hamstrings aan=tense your hamstrings=contracte les ischio-jambiers
+span je bilspier aan=tense your glute=contracte le fessier
+span je borstspieren aan=tense your chest=contracte les pectoraux
+span je kuiten aan=tense your calves=contracte les mollets
+wissel van arm=switch arms=change de bras
+wissel van been=switch legs=change de jambe
+wissel van kant=switch sides=change de côté
+wissel van hand=switch hands=change de main
+wissel van richting=change direction=change de sens
+land zacht=land softly=atterris en douceur
+spring terug=jump back=reviens en sautant
+spring explosief omhoog=jump up explosively=saute de façon explosive
+spring omhoog=jump up=saute
+spring meteen explosief omhoog=immediately jump up explosively=saute aussitôt de façon explosive
+strek explosief je heupen=explosively extend your hips=tends les hanches de façon explosive
+strek explosief=extend explosively=étends-toi de façon explosive
+strek explosief je heupen, knieën en enkels=explosively extend your hips, knees and ankles=tends hanches, genoux et chevilles de façon explosive
+strek dan explosief je heupen, knieën en enkels=then explosively extend your hips, knees and ankles=puis tends hanches, genoux et chevilles de façon explosive
+trek de stang op=pull the bar up=tire la barre vers le haut
+trek de stang omhoog=pull the bar up=tire la barre vers le haut
+kom zo hoog mogelijk op je tenen=rise as high as you can on your toes=monte le plus haut possible sur la pointe des pieds
+kom zo hoog mogelijk op de bal van je voet=rise as high as you can on the ball of your foot=monte le plus haut possible sur l’avant du pied
+trek je schouders zo hoog mogelijk op=shrug your shoulders as high as you can=hausse les épaules le plus haut possible
+trek je schouders op=shrug your shoulders=hausse les épaules
+je bovenarmen blijven stil=your upper arms stay still=les coudes restent fixes
+je bovenarm blijft stil=your upper arm stays still=le coude reste fixe
+bovenarmen stil=upper arms still=coudes fixes
+je heupen blijven stil=your hips stay still=les hanches restent immobiles
+je romp blijft stil=your torso stays still=le buste reste immobile
+je romp blijft rechtop=your torso stays upright=le buste reste droit
+je armen blijven gestrekt=your arms stay straight=les bras restent tendus
+je onderarmen blijven stil=your forearms stay still=les avant-bras restent immobiles
+je onderarmen blijven op je dijen=your forearms stay on your thighs=les avant-bras restent sur les cuisses
+je onderarm blijft op je dij=your forearm stays on your thigh=l’avant-bras reste sur la cuisse
+je elleboog blijft tegen je zij=your elbow stays at your side=le coude reste contre le flanc
+alleen je onderarmen bewegen=only your forearms move=seuls les avant-bras bougent
+alleen je onderarm beweegt=only your forearm moves=seul l’avant-bras bouge
+je knieën bewegen niet=your knees do not move=les genoux ne bougent pas
+je schouders blijven op de grond=your shoulders stay on the floor=les épaules restent au sol
+je zwaait niet=you do not swing=sans élan
+je heupen draaien niet=your hips do not turn=les hanches ne tournent pas
+je ellebogen leiden=your elbows lead=les coudes guident le mouvement
+blijven hoger dan je onderarmen=stay higher than your forearms=restent plus hauts que les avant-bras
+blijf gespannen=stay tight=reste gainé
+ellebogen tegen je zij=elbows at your sides=coudes contre les flancs
+elleboog tegen je zij=elbow at your side=coude contre le flanc
+ellebogen naar buiten=elbows out=coudes vers l’extérieur
+elleboog naar buiten=elbow out=coude vers l’extérieur
+ellebogen hoog=elbows high=coudes hauts
+ellebogen smal=elbows in=coudes serrés
+schouders laag=shoulders down=épaules basses
+heupen laag=hips low=hanches basses
+rug recht=back straight=dos droit
+knieën licht gebogen=knees slightly bent=genoux légèrement fléchis
+borst omhoog=chest up=poitrine haute
+knieën in de lijn van je tenen=knees in line with your toes=genoux dans l’axe des orteils
+knieën blijven in de lijn van je tenen=your knees stay in line with your toes=les genoux restent dans l’axe des orteils
+voorste knie boven je voet=front knee above your foot=genou avant au-dessus du pied
+buik en billen aangespannen=abs and glutes tight=abdos et fessiers contractés
+alleen bij goede schoudermobiliteit=only with good shoulder mobility=uniquement avec une bonne mobilité des épaules
+je partner duwt zacht mee=your partner gently pushes along=ton partenaire accompagne doucement
+tot je arm gestrekt is=until your arm is straight=jusqu’à ce que le bras soit tendu
+tot je armen gestrekt zijn=until your arms are straight=jusqu’à ce que les bras soient tendus
+tot je armen bijna gestrekt zijn=until your arms are almost straight=jusqu’à ce que les bras soient presque tendus
+tot je benen bijna gestrekt zijn=until your legs are almost straight=jusqu’à ce que les jambes soient presque tendues
+tot je been bijna gestrekt is=until your leg is almost straight=jusqu’à ce que la jambe soit presque tendue
+tot je been gestrekt is=until your leg is straight=jusqu’à ce que la jambe soit tendue
+tot je heup gestrekt is=until your hip is straight=jusqu’à ce que la hanche soit tendue
+tot je rechtop staat=until you stand upright=jusqu’à être debout
+tot je rechtop zit=until you sit upright=jusqu’à être assis droit
+tot schouderhoogte=to shoulder height=à hauteur d’épaules
+tot borsthoogte=to chest height=à hauteur de poitrine
+tot heuphoogte=to hip height=à hauteur de hanches
+tot horizontaal=to horizontal=à l’horizontale
+tot ze horizontaal zijn=until they are horizontal=jusqu’à l’horizontale
+tot ze verticaal zijn=until they are vertical=jusqu’à la verticale
+tot hij verticaal is=until it is vertical=jusqu’à la verticale
+tot de stang op schouderhoogte is=until the bar is at shoulder height=jusqu’à ce que la barre soit à hauteur d’épaules
+tot de dumbbell op schouderhoogte is=until the dumbbell is at shoulder height=jusqu’à ce que l’haltère soit à hauteur d’épaules
+tot de dumbbells op schouderhoogte zijn=until the dumbbells are at shoulder height=jusqu’à ce que les haltères soient à hauteur d’épaules
+tot je kin boven de stang komt=until your chin is above the bar=jusqu’à ce que le menton dépasse la barre
+tot je kin boven de handvatten komt=until your chin is above the handles=jusqu’à ce que le menton dépasse les poignées
+tot je borst bijna de grond raakt=until your chest almost touches the floor=jusqu’à ce que la poitrine touche presque le sol
+tot je borst de bal bijna raakt=until your chest almost touches the ball=jusqu’à ce que la poitrine touche presque le ballon
+tot je borst de stang raakt=until your chest touches the bar=jusqu’à ce que la poitrine touche la barre
+tot je borst de rand raakt=until your chest touches the edge=jusqu’à ce que la poitrine touche le bord
+tot je borst het kastje bijna raakt=until your chest almost touches the box=jusqu’à ce que la poitrine touche presque la box
+tot je borst de bosu bijna raakt=until your chest almost touches the bosu=jusqu’à ce que la poitrine touche presque le bosu
+tot je dijen horizontaal zijn=until your thighs are parallel to the floor=jusqu’à ce que les cuisses soient parallèles au sol
+tot je bovenbenen horizontaal zijn=until your thighs are parallel to the floor=jusqu’à ce que les cuisses soient parallèles au sol
+tot je voorste dij horizontaal is=until your front thigh is parallel to the floor=jusqu’à ce que la cuisse avant soit parallèle au sol
+tot je bovenarmen horizontaal zijn=until your upper arms are horizontal=jusqu’à ce que les bras soient à l’horizontale
+tot je achterste knie bijna de grond raakt=until your back knee almost touches the floor=jusqu’à ce que le genou arrière touche presque le sol
+tot je achterste knie net boven de grond is=until your back knee is just above the floor=jusqu’à ce que le genou arrière soit juste au-dessus du sol
+tot je knieën net voorbij 90 graden gebogen zijn=until your knees are bent just past 90 degrees=jusqu’à ce que les genoux soient fléchis un peu au-delà de 90 degrés
+tot je knieën ongeveer 90 graden gebogen zijn=until your knees are bent to about 90 degrees=jusqu’à ce que les genoux soient fléchis à environ 90 degrés
+tot je knieën ongeveer 90 graden zijn=until your knees are at about 90 degrees=jusqu’à ce que les genoux soient à environ 90 degrés
+tot beide knieën ongeveer 90 graden zijn=until both knees are at about 90 degrees=jusqu’à ce que les deux genoux soient à environ 90 degrés
+tot je hamstrings je kuiten raken=until your hamstrings touch your calves=jusqu’à ce que les ischio-jambiers touchent les mollets
+tot je de box raakt=until you touch the box=jusqu’à toucher la box
+tot je de bank raakt=until you touch the bench=jusqu’à toucher le banc
+tot je de bank net raakt=until you just touch the bench=jusqu’à effleurer le banc
+tot je lichaam een rechte lijn vormt=until your body forms a straight line=jusqu’à ce que le corps forme une ligne droite
+tot je lichaam één lijn vormt=until your body forms one line=jusqu’à ce que le corps forme une seule ligne
+tot je lichaam van knieën tot schouders een lijn vormt=until your body forms a line from knees to shoulders=jusqu’à ce que le corps forme une ligne des genoux aux épaules
+tot je lichaam van schouders tot knieën een lijn vormt=until your body forms a line from shoulders to knees=jusqu’à ce que le corps forme une ligne des épaules aux genoux
+tot je schouders, heupen en knieën één lijn vormen=until your shoulders, hips and knees form one line=jusqu’à ce que les épaules, les hanches et les genoux soient alignés
+tot je kuiten gerekt zijn=until your calves are stretched=jusqu’à étirer les mollets
+tot je kuiten goed gerekt zijn=until your calves are well stretched=jusqu’à bien étirer les mollets
+tot je je kuit voelt=until you feel your calf=jusqu’à sentir le mollet
+tot je je kuit voelt rekken=until you feel your calf stretch=jusqu’à sentir le mollet s’étirer
+tot je je bil voelt=until you feel your glute=jusqu’à sentir la fesse
+tot je je nek voelt=until you feel your neck=jusqu’à sentir la nuque
+tot je je zij voelt=until you feel your side=jusqu’à sentir le flanc
+tot je je lies voelt=until you feel your groin=jusqu’à sentir l’aine
+tot je je hamstring voelt=until you feel your hamstring=jusqu’à sentir l’ischio-jambier
+tot je je hamstrings voelt=until you feel your hamstrings=jusqu’à sentir les ischio-jambiers
+tot je je biceps voelt=until you feel your biceps=jusqu’à sentir les biceps
+tot je de voorkant van je dij voelt=until you feel the front of your thigh=jusqu’à sentir l’avant de la cuisse
+tot je de voorkant van je heup voelt=until you feel the front of your hip=jusqu’à sentir l’avant de la hanche
+tot je de voorkant van je schouders voelt=until you feel the front of your shoulders=jusqu’à sentir l’avant des épaules
+tot je een rek voelt=until you feel a stretch=jusqu’à sentir un étirement
+tot je een lichte rek voelt=until you feel a light stretch=jusqu’à sentir un léger étirement
+tot je een rek in je borst voelt=until you feel a stretch in your chest=jusqu’à sentir un étirement dans la poitrine
+tot je een rek vooraan je dij voelt=until you feel a stretch in the front of your thigh=jusqu’à sentir un étirement à l’avant de la cuisse
+tot je een rek in je middenrug voelt=until you feel a stretch in your mid back=jusqu’à sentir un étirement au milieu du dos
+tot je een rek in je bil voelt=until you feel a stretch in your glute=jusqu’à sentir un étirement dans la fesse
+tot je een rek in je onderarmen voelt=until you feel a stretch in your forearms=jusqu’à sentir un étirement dans les avant-bras
+tot je een rek in je borst en schouder voelt=until you feel a stretch in your chest and shoulder=jusqu’à sentir un étirement dans la poitrine et l’épaule
+tot je een rek voelt achter je been=until you feel a stretch behind your leg=jusqu’à sentir un étirement derrière la jambe
+tot bijna je kin=until almost at your chin=jusque presque au menton
+tot bijna kinhoogte=until almost chin height=jusque presque à hauteur de menton
+tot bij je schouder=to your shoulder=jusqu’à l’épaule
+tot bij je schouders=to your shoulders=jusqu’aux épaules
+tot je borst=to your chest=jusqu’à la poitrine
+tot je bovenste borst=to your upper chest=jusqu’en haut de la poitrine
+tot je onderste borst=to your lower chest=jusqu’en bas de la poitrine
+tot net boven je voorhoofd=until just above your forehead=jusque juste au-dessus du front
+tot onder de rand van de trede=until below the edge of the step=jusque sous le bord de la marche
+tot naast je schouders=until beside your shoulders=jusqu’à côté des épaules
+tot naast je borst=until beside your chest=jusqu’à côté de la poitrine
+met licht gebogen elleboog=with your elbow slightly bent=avec le coude légèrement fléchi
+met licht gebogen ellebogen=with your elbows slightly bent=avec les coudes légèrement fléchis
+met gebogen ellebogen=with your elbows bent=avec les coudes fléchis
+met licht gebogen armen=with your arms slightly bent=avec les bras légèrement fléchis
+met licht gebogen knieën=with your knees slightly bent=avec les genoux légèrement fléchis
+met gestrekte armen=with straight arms=avec les bras tendus
+met gestrekte benen=with straight legs=avec les jambes tendues
+met gestrekte knie=with your knee straight=avec le genou tendu
+met gestrekte heupen=with your hips extended=avec les hanches tendues
+met een rechte rug=with a straight back=avec le dos droit
+met een rechte houding=with an upright posture=avec le buste droit
+met een rechte romp=with an upright torso=avec le buste droit
+met een recht lichaam=with a straight body=avec le corps bien droit
+met je lichaam in één lijn=with your body in one line=avec le corps aligné
+met je lichaam als een plank=with your body like a plank=avec le corps gainé comme une planche
+met je romp rechtop=with your torso upright=avec le buste droit
+met je borst omhoog=with your chest up=avec la poitrine haute
+met je borst hoog=with your chest high=avec la poitrine haute
+met je ellebogen hoog=with your elbows high=avec les coudes hauts
+met je ellebogen wijd=with your elbows wide=avec les coudes écartés
+met je ellebogen hoog en wijd=with your elbows high and wide=avec les coudes hauts et écartés
+met je elleboog hoog en wijd=with your elbow high and wide=avec le coude haut et écarté
+met je elleboog hoog=with your elbow high=avec le coude haut
+met je elleboog wijd=with your elbow wide=avec le coude écarté
+met je elleboog dicht bij je lichaam=with your elbow close to your body=avec le coude près du corps
+met je ellebogen dicht bij je lichaam=with your elbows close to your body=avec les coudes près du corps
+met je ellebogen langs je lichaam=with your elbows along your body=avec les coudes le long du corps
+met je ellebogen naar buiten=with your elbows out=avec les coudes vers l’extérieur
+met je ellebogen naar achteren=with your elbows back=avec les coudes vers l’arrière
+met je ellebogen naar beneden=with your elbows down=avec les coudes vers le bas
+met je ellebogen naar beneden en naar achteren=with your elbows down and back=avec les coudes vers le bas et l’arrière
+met je ellebogen tussen je knieën=with your elbows between your knees=avec les coudes entre les genoux
+met je rugspieren=with your back muscles=avec les muscles du dos
+met je triceps=with your triceps=avec les triceps
+met je borstspieren=with your chest=avec les pectoraux
+met je buikspieren=with your abs=avec les abdominaux
+met je hamstrings=with your hamstrings=avec les ischio-jambiers
+met je bilspieren=with your glutes=avec les fessiers
+met je bilspieren en hamstrings=with your glutes and hamstrings=avec les fessiers et les ischio-jambiers
+met je hele romp=with your whole torso=avec tout le buste
+met beide handen=with both hands=à deux mains
+met één arm=with one arm=d’un bras
+met één been=with one leg=d’une jambe
+met twee benen=with two legs=avec les deux jambes
+met twee voeten=with two feet=à pieds joints
+met beide voeten=with both feet=à pieds joints
+terwijl je in evenwicht blijft=while keeping your balance=en gardant l’équilibre
+terwijl je heupen stil blijven=while your hips stay still=en gardant les hanches immobiles
+terwijl je onderrug op de grond blijft=while your lower back stays on the floor=en gardant le bas du dos au sol
+door je ellebogen te buigen=by bending your elbows=en pliant les coudes
+door je elleboog te buigen=by bending your elbow=en pliant le coude
+door je knieën te buigen=by bending your knees=en pliant les genoux
+door je knieën en heupen te buigen=by bending your knees and hips=en pliant les genoux et les hanches
+door je voorste knie te buigen=by bending your front knee=en pliant le genou avant
+door je voorste knie en heup te buigen=by bending your front knee and hip=en pliant le genou et la hanche avant
+door je enkels te strekken=by extending your ankles=en tendant les chevilles
+door je enkel te strekken=by extending your ankle=en tendant la cheville
+door je heupen te strekken=by extending your hips=en tendant les hanches
+door je heupen naar voren te duwen=by pushing your hips forward=en poussant les hanches vers l’avant
+door je buikspieren aan te spannen=by tensing your abs=en contractant les abdominaux
+zonder je pols te draaien=without turning your wrist=sans tourner le poignet
+zonder je polsen te draaien=without turning your wrists=sans tourner les poignets
+zonder je elleboog te bewegen=without moving your elbow=sans bouger le coude
+zonder je heupen te draaien=without turning your hips=sans tourner les hanches
+zonder je voeten te kruisen=without crossing your feet=sans croiser les pieds
+zonder je onderrug te laten doorzakken=without letting your lower back sag=sans creuser le bas du dos
+hou je romp stil=keep your torso still=garde le buste immobile
+hou de ringen stil en dicht bij je lichaam=keep the rings still and close to your body=garde les anneaux immobiles et près du corps
+hou ze dicht bij je lichaam=keep them close to your body=garde-les près du corps
+hou de bal stil=keep the ball still=garde le ballon immobile
+in een squat=into a squat=en squat
+in een lunge=into a lunge=en fente
+in een push-up=into a push-up=en pompe
+in een halve squat=into a half squat=en demi-squat
+in een diepe squat=into a deep squat=en squat profond
+een stukje door=a little=un peu
+een klein stukje door=slightly=légèrement
+kort door=briefly=brièvement
+kort door je knieën=briefly by bending your knees=brièvement en pliant les genoux
+op het kastje=onto the box=sur la box
+op de box=onto the box=sur la box
+op de bank=on the bench=sur le banc
+over het kastje=over the box=par-dessus la box
+stap gecontroleerd terug af=step back down with control=redescends en contrôlant
+stap terug af=step back down=redescends
+stap af=step down=descends
+omhoog en naar voren=up and forward=vers le haut et l’avant
+traag voorover=slowly forward=lentement vers l’avant
+rol traag=roll slowly=roule lentement
+rol zacht=roll gently=roule doucement
+rol je schouders omhoog=curl your shoulders up=enroule les épaules vers le haut
+rol je romp naar beneden=curl your torso down=enroule le buste vers le bas
+rol je romp naar voren=curl your torso forward=enroule le buste vers l’avant
+stop bij pijn=stop if it hurts=arrête en cas de douleur
+stop bij pijn of duizeligheid=stop if you feel pain or dizziness=arrête en cas de douleur ou de vertige
+draai onderweg je handpalm naar boven=turn your palm up on the way=tourne la paume vers le haut en chemin
+draai licht mee=turn slightly with it=accompagne d’une légère rotation
+draai je romp mee=turn your torso with it=accompagne du buste
+leun licht achterover=lean back slightly=penche-toi légèrement en arrière
+leun licht voorover=lean forward slightly=penche-toi légèrement vers l’avant
+leun voorover=lean forward=penche-toi vers l’avant
+trek de uiteinden uit elkaar=pull the ends apart=écarte les extrémités
+trek de uiteinden onderaan uit elkaar=pull the ends apart at the bottom=écarte les extrémités en bas
+trek je armen zijwaarts uit elkaar=pull your arms apart=écarte les bras
+trek je gestrekte armen zijwaarts uit elkaar=pull your straight arms apart=écarte les bras tendus
+trek je armen met licht gebogen ellebogen zijwaarts uit elkaar=pull your arms apart with your elbows slightly bent=écarte les bras avec les coudes légèrement fléchis
+duw het platform weg=push the platform away=repousse la plateforme
+duw de grond weg=push the floor away=repousse le sol
+in één zwaai=in one swing=d’un seul élan
+vang hem op=catch it=rattrape-le
+vang op=catch it=rattrape
+vang de landing op=absorb the landing=amortis l’atterrissage
+met je benen=with your legs=avec les jambes
+sta licht door je knieën=stand with your knees slightly bent=tiens-toi genoux légèrement fléchis
+door je heupen en knieën te strekken=by extending your hips and knees=en tendant les hanches et les genoux
+draai je handpalmen naar voren=turn your palms forward=tourne les paumes vers l’avant
+rol je heupen op=curl your hips up=enroule les hanches vers le haut
+til je bovenlichaam=lift your upper body=soulève le haut du corps

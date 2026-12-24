@@ -1,0 +1,196 @@
+// The generator and the exercise library work with Dutch names and texts (they are also the keys in the database).
+// This turns them into English or French when they are shown: names and explanations from exercises-<lang>.json,
+// and the sentences the generator makes itself ("3 sets per oefening") from the rules below.
+export type ExerciseTexts = { n: Record<string, string>; s: Record<string, string> };
+type L = 'en' | 'fr';
+
+export const sentences = (t: string) => t.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+(?=[A-ZÉ‘0-9])/).map((x) => x.trim()).filter(Boolean);
+
+const upper = (s: string, like: string) => (/^[A-ZÉ]/.test(like) ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+let lower: { from: ExerciseTexts; n: Map<string, string> } | null = null;
+function byName(name: string, d: ExerciseTexts): string | undefined {
+  if (d.n[name]) return d.n[name];
+  if (lower?.from !== d) lower = { from: d, n: new Map(Object.entries(d.n).map(([k, v]) => [k.toLowerCase(), v])) };
+  return lower.n.get(name.trim().toLowerCase());
+}
+/** The name of an exercise in the chosen language; a name of the coach's own stays as it is. */
+export const exerciseName = (name: string, d: ExerciseTexts | null) => (d && (byName(name, d) ?? d.s[name])) || name;
+
+/** A text of an exercise or a session. `ui` looks a text up in the app's own dictionary (undefined when it is not there). */
+export function exerciseText(text: string, lang: L, d: ExerciseTexts, ui: (s: string) => string | undefined = () => undefined, onMiss?: (s: string) => void): string {
+  const one = (s: string): string => {
+    const x = s.trim(), end = /[.]$/.test(x) ? '.' : '', b = end ? x.slice(0, -1) : x;
+    if (!b) return s;
+    const hit = d.s[b] ?? byName(b, d) ?? ui(x) ?? ui(b) ?? rule(b, lang, one);
+    if (hit === undefined && !/^[\d\s:.×–-]*( ?(s|m|km|min|cal|rpm|kg))?$|^(RPE|Tabata|AMRAP|Sprint) [\d/–]+( min)?$/.test(b)) onMiss?.(b);
+    return (hit ?? b) + end;
+  };
+  const line = (l: string) => {
+    const whole = l.trim().replace(/\.$/, '');
+    if (d.s[whole]) return d.s[whole] + (/\.$/.test(l.trim()) ? '.' : '');
+    return l.split(' · ').map((p) => {
+      const hit = d.s[p.trim()] ?? byName(p, d) ?? ui(p.trim());
+      return hit ?? sentences(p).map(one).join(' ');
+    }).join(' · ');
+  };
+  return text.split('\n').map(line).join('\n');
+}
+
+type Rule = [RegExp, (m: string[], t: (s: string) => string) => [string, string]];
+const round = (n: string) => (n === '1' ? ['round', 'tour'] : ['rounds', 'tours']);
+/** The texts the generator puts together itself. Each gives [english, french]. */
+const RULES: Rule[] = [
+  [/^(\d+) (rondes?)$/, ([, n]) => [`${n} ${round(n)[0]}`, `${n} ${round(n)[1]}`]],
+  [/^([\d:]+) (s |min )?werken \/ (\d+) s (rust|wisselen|doorschuiven)$/, ([, a, u = '', c, w]) => [`${a} ${u}work / ${c} s ${w === 'rust' ? 'rest' : 'to change'}`.replace('  ', ' '), `${a} ${u}d’effort / ${c} s ${w === 'rust' ? 'de repos' : 'pour changer'}`]],
+  [/^(\d+) sets per oefening$/, ([, n]) => [`${n} sets per exercise`, `${n} séries par exercice`]],
+  [/^(\d+) s rust tussen de sets$/, ([, n]) => [`${n} s rest between sets`, `${n} s de repos entre les séries`]],
+  [/^(\d+) stations na elkaar$/, ([, n]) => [`${n} stations one after another`, `${n} ateliers à la suite`]],
+  [/^(\d+) stations$/, ([, n]) => [`${n} stations`, `${n} ateliers`]],
+  [/^(\d+) groepjes van (\d+)(?: à (\d+))?$/, ([, g, a, b]) => [`${g} groups of ${b ? `${a} to ${b}` : a}`, `${g} groupes de ${b ? `${a} à ${b}` : a}`]],
+  [/^In duo['’]s: de ene werkt (\d+) s terwijl de andere rust, dan wisselen$/, ([, n]) => [`In pairs: one works for ${n} s while the other rests, then switch`, `En duo : l’un travaille ${n} s pendant que l’autre récupère, puis on change`]],
+  [/^(\d+) × tabata: 8 × 20 s (?:werken|alles geven) \/ 10 s rust(, de oefeningen wisselen af)?$/, ([, n, x]) => [`${n} × tabata: 8 × 20 s work / 10 s rest${x ? ', alternating the exercises' : ''}`, `${n} × tabata : 8 × 20 s d’effort / 10 s de repos${x ? ', en alternant les exercices' : ''}`]],
+  [/^1 min rust (?:tussen de (tabata's|rondes)|ertussen)$/, ([, w]) => [`1 min rest ${w ? `between ${w === 'rondes' ? 'rounds' : 'tabatas'}` : 'in between'}`, `1 min de repos entre les ${w === 'rondes' ? 'tours' : 'tabatas'}`]],
+  [/^HIIT: (\d+) s alles geven \/ (\d+) s rust per oefening, de oefeningen na elkaar$/, ([, a, b]) => [`HIIT: ${a} s all out / ${b} s rest per exercise, one exercise after another`, `HIIT : ${a} s à fond / ${b} s de repos par exercice, exercices à la suite`]],
+  [/^(\d+) min: zoveel mogelijk rondes, iedereen op eigen tempo$/, ([, n]) => [`${n} min: as many rounds as possible, everyone at their own pace`, `${n} min : un maximum de tours, chacun à son rythme`]],
+  [/^(\d+) min: herhalingen lopen op en weer af \(([\d-]+)\), oefeningen na elkaar$/, ([, n, l]) => [`${n} min: reps go up and down again (${l}), one exercise after another`, `${n} min : les répétitions montent puis redescendent (${l}), exercices à la suite`]],
+  // doses
+  [/^(\d+) s( \(wissel halverwege\))?$/, ([, n, w]) => [`${n} s${w ? ' (switch halfway)' : ''}`, `${n} s${w ? ' (change à mi-temps)' : ''}`]],
+  [/^(\d+) s alles geven \/ (\d+) s rust( \(wissel halverwege\))?$/, ([, a, b, w]) => [`${a} s all out / ${b} s rest${w ? ' (switch halfway)' : ''}`, `${a} s à fond / ${b} s de repos${w ? ' (change à mi-temps)' : ''}`]],
+  [/^((?:\d+ × )?\d+)( cal)?( per kant)$/, ([, n, c = '']) => [`${n}${c} per side`, `${n}${c} par côté`]],
+  [/^(\d+) herhalingen$/, ([, n]) => [`${n} reps`, `${n} répétitions`]],
+  [/^(\d+) cal samen$/, ([, n]) => [`${n} cal together`, `${n} cal ensemble`]],
+  [/^(\d+) s per kant$/, ([, n]) => [`${n} s per side`, `${n} s par côté`]],
+  [/^(\d+) × (\d+) m zwaar$/, ([, a, b]) => [`${a} × ${b} m heavy`, `${a} × ${b} m lourd`]],
+  [/^(\d+) min \(± (\d+) passen\)$|^([\d.]+) min \(± (\d+) passen\)$/, (m) => { const [a, b] = [m[1] ?? m[3], m[2] ?? m[4]]; return [`${a} min (± ${b} steps)`, `${a} min (± ${b} pas)`]; }],
+  [/^(\d+) (?:à (\d+) )?herhalingen$/, ([, a, b]) => [`${a}${b ? ` to ${b}` : ''} reps`, `${a}${b ? ` à ${b}` : ''} répétitions`]],
+  [/^tot RPE (\d+)$/, ([, n]) => [`up to RPE ${n}`, `jusqu’à RPE ${n}`]],
+  [/^weerstand (\d+)\/10$/, ([, n]) => [`resistance ${n}/10`, `résistance ${n}/10`]],
+  // how a block works
+  [/^(\d+) toestellen$/, ([, n]) => [`${n} machines`, `${n} machines`]],
+  [/^(\d+) oefeningen$/, ([, n]) => [`${n} exercises`, `${n} exercices`]],
+  [/^(\d+) groepjes, schuif door na elke (\d+) s$/, ([, a, b]) => [`${a} groups, move on every ${b} s`, `${a} groupes, changez toutes les ${b} s`]],
+  [/^(\d+) rondes: (\d+) s vasthouden of dragen, (\d+) s rust$/, ([, a, b, c]) => [`${a} rounds: ${b} s hold or carry, ${c} s rest`, `${a} tours : ${b} s de maintien ou de portage, ${c} s de repos`]],
+  [/^(\d+) rondes: (?:lopen ([\d-]+) m \((.+)\)|([\d,]+ k?m) lopen) en meteen een station, zonder rust$/, ([, n, l, p, d]) => {
+    const w = PATTERN[p] ?? [p, p];
+    return l ? [`${n} rounds: run ${l} m (${w[0]}) and straight into a station, no rest`, `${n} tours : cours ${l} m (${w[1]}) puis directement un atelier, sans repos`]
+      : [`${n} rounds: run ${dot(d)} and straight into a station, no rest`, `${n} tours : cours ${d} puis directement un atelier, sans repos`]; }],
+  [/^(\d+) rondes: twee stations na elkaar zonder rust, dan ([\d,]+ k?m) lopen$/, ([, n, d]) => [`${n} rounds: two stations back to back without rest, then run ${dot(d)}`, `${n} tours : deux ateliers à la suite sans repos, puis ${d} de course`]],
+  [/^(Piramide [\d-]+ m|\d+ × [\d,]+ k?m) (.+?) met (\d+) s wandelen, dan wall balls op vermoeide benen$/, ([, d, t, s]) => {
+    const w = PACE[t] ?? [t, t];
+    return [`${dot(d).replace('Piramide', 'Pyramid')} ${w[0]} with ${s} s walking, then wall balls on tired legs`, `${d.replace('Piramide', 'Pyramide')} ${w[1]} avec ${s} s de marche, puis wall balls jambes fatiguées`]; }],
+  [/^(?:Volledige race|(\d+) van de 8 stations) in raceorde, telkens (\d+) m lopen ervoor(?:, op (\d+) % van het racevolume)?$/, ([, n, m, v]) => [
+    `${n ? `${n} of the 8 stations` : 'Full race'} in race order, ${m} m run before each${v ? `, at ${v}% of the race volume` : ''}`,
+    `${n ? `${n} des 8 ateliers` : 'Course complète'} dans l’ordre de la course, ${m} m de course avant chacun${v ? `, à ${v} % du volume de course` : ''}`]],
+  [/^AMRAP (\d+) min: zoveel mogelijk rondes$/, ([, n]) => [`AMRAP ${n} min: as many rounds as possible`, `AMRAP ${n} min : un maximum de tours`]],
+  [/^EMOM (\d+) min: elke minuut (de herhalingen|een korte, explosieve set), de rest van de minuut (?:is )?rust$/, ([, n, w]) => [
+    `EMOM ${n} min: ${w === 'de herhalingen' ? 'the reps' : 'a short, explosive set'} every minute, rest for what is left`, `EMOM ${n} min : ${w === 'de herhalingen' ? 'les répétitions' : 'une série courte et explosive'} chaque minute, repos le reste du temps`]],
+  [/^Ik ga, jij gaat: de ene werkt (\d+) s, de andere rust, meteen wisselen$/, ([, n]) => [`I go, you go: one works for ${n} s, the other rests, switch straight away`, `À toi, à moi : l’un travaille ${n} s, l’autre récupère, on change aussitôt`]],
+  [/^Ladder (\d+) min: ([\d-]+) herhalingen, oefeningen na elkaar$/, ([, n, l]) => [`Ladder ${n} min: ${l} reps, one exercise after another`, `Échelle ${n} min : ${l} répétitions, exercices à la suite`]],
+  [/^Lukt het niet binnen (\d+) s\?$/, ([, n]) => [`Not done within ${n} s?`, `Pas fini en ${n} s ?`]],
+  [/^Sets met (\d+) s rust$/, ([, n]) => [`Sets with ${n} s rest`, `Séries avec ${n} s de repos`]],
+  [/^Teamdoel: samen (\d+) calorieën zo snel mogelijk$/, ([, n]) => [`Team goal: ${n} calories together as fast as you can`, `Objectif d’équipe : ${n} calories ensemble le plus vite possible`]],
+  [/^In plaats van (.+) \((\d+ (?:m|reps)) in de race\)$/, ([, n, d]) => [`Instead of ${n === 'roeien' ? 'rowing' : n} (${d} in the race)`, `À la place de ${n === 'roeien' ? 'rameur' : n} (${d} en course)`]],
+  // names with a number, and the timer
+  [/^Lopen ([\d.]+ k?m)$/, ([, d]) => [`Run ${d}`, `Course ${d}`]],
+  [/^Ronde (\d+)(?: van (\d+))?(?:: (.+))?$/, ([, n, m, r], t) => [`Round ${n}${m ? ` of ${m}` : ''}${r ? `: ${t(r)}` : ''}`, `Tour ${n}${m ? ` sur ${m}` : ''}${r ? ` : ${t(r)}` : ''}`]],
+  [/^Rondes (\d+)–(\d+)$/, ([, a, b]) => [`Rounds ${a}–${b}`, `Tours ${a}–${b}`]],
+  [/^Combinatie ([A-Z])$/, ([, c]) => [`Combination ${c}`, `Combinaison ${c}`]],
+  [/^Station (\d+) van (\d+)$/, ([, a, b]) => [`Station ${a} of ${b}`, `Atelier ${a} sur ${b}`]],
+  [/^Set (\d+) van (\d+)$/, ([, a, b]) => [`Set ${a} of ${b}`, `Série ${a} sur ${b}`]],
+  [/^(\d+)( per kant)? herhalingen$/, ([, n, k]) => [`${n} reps${k ? ' per side' : ''}`, `${n} répétitions${k ? ' par côté' : ''}`]],
+  [/^Volgende: (?:set (\d+)|(.+))$/, ([, n, r], t) => [`Next: ${n ? `set ${n}` : t(r)}`, `Ensuite : ${n ? `série ${n}` : t(r)}`]],
+  [/^Volgende (ronde: (.+)|tabata)$/, ([, w, r], t) => (w === 'tabata' ? ['Next tabata', 'Tabata suivant'] : [`Next round: ${t(r)}`, `Tour suivant : ${t(r)}`])],
+  [/^interval (\d+) van (\d+)$/, ([, a, b]) => [`interval ${a} of ${b}`, `intervalle ${a} sur ${b}`]],
+  [/^partner ([AB]) werkt$/, ([, a]) => [`partner ${a} works`, `le partenaire ${a} travaille`]],
+  [/^(\d+)\. (.+)$/, ([, n, r], t) => [`${n}. ${t(r)}`, `${n}. ${t(r)}`]],
+  [/^Piramide (\d+) min$/, ([, n]) => [`Pyramid ${n} min`, `Pyramide ${n} min`]],
+  [/^Versnelling (\d+) s$/, ([, n]) => [`Acceleration ${n} s`, `Accélération ${n} s`]],
+  [/^Staand snel (\d+\/\d+)$/, ([, n]) => [`Standing fast ${n}`, `Debout rapide ${n}`]],
+  // titles
+  [/^(Hyrox: .+?) voor (\d+)$/, ([, h, n], t) => [`${t(h)} for ${n}`, `${t(h)} pour ${n}`]],
+  [/^(Hyrox|Spinning|Swiss Jump|Boxing): (.+?)( \(duo\))?$/, ([, k, w, d = '']) => [`${k}: ${w}${d}`, `${k === 'Boxing' ? 'Boxe' : k} : ${KIND_FR[w] ?? w}${d}`]],
+  [/^Personal training: (.+)$/, ([, g], t) => [`Personal training: ${goals(g)[0]}`, `Personal training : ${goals(g)[1]}`]],
+  [/^Duotraining: (.+)$/, ([, g]) => [`Duo training: ${goals(g)[0]}`, `Entraînement en duo : ${goals(g)[1]}`]],
+  [/^Groepstraining voor (\d+): (.+)$/, ([, n, g]) => [`Group training for ${n}: ${goals(g)[0]}`, `Cours collectif pour ${n} : ${goals(g)[1]}`]],
+  [/^Blok (\d+)(?:: (.+))?$/, ([, n, r], t) => [`Block ${n}${r ? `: ${t(r)}` : ''}`, `Bloc ${n}${r ? ` : ${t(r)}` : ''}`]],
+  [/^Opwarming (\d+) min$/, ([, n]) => [`Warm-up ${n} min`, `Échauffement ${n} min`]],
+  [/^Cooldown (\d+) min$/, ([, n]) => [`Cool-down ${n} min`, `Retour au calme ${n} min`]],
+  // warnings
+  [/^De kern duurt (\d+) min in plaats van (\d+) min$/, ([, a, b]) => [`The main part takes ${a} min instead of ${b} min`, `La partie principale dure ${a} min au lieu de ${b} min`]],
+  [/^(Haal een ronde of oefening weg|Voeg een ronde of oefening toe), of pas de kern aan$/, ([, w]) => (w.startsWith('Haal') ? ['Remove a round or exercise, or change the main part', 'Retire un tour ou un exercice, ou adapte la partie principale'] : ['Add a round or exercise, or change the main part', 'Ajoute un tour ou un exercice, ou adapte la partie principale'])],
+  [/^(.+): geen oefening in de kern gebruikt dit materiaal$/, ([, m], t) => [`${t(m)}: no exercise in the main part uses this material`, `${t(m)} : aucun exercice de la partie principale n’utilise ce matériel`]],
+  [/^(.+): geen enkel Hyrox-station gebruikt dit materiaal$/, ([, m], t) => [`${t(m)}: no Hyrox station uses this material`, `${t(m)} : aucun atelier Hyrox n’utilise ce matériel`]],
+  [/^(.+): je hebt er (\d+), voor deze vorm en groep zijn er minstens (\d+) nodig$/, ([, m, a, b], t) => [`${t(m)}: you have ${a}, this form and group need at least ${b}`, `${t(m)} : tu en as ${a}, il en faut au moins ${b} pour cette forme et ce groupe`]],
+  [/^(.+): geen oefening past bij deze ruimte, dit niveau en deze blessures$/, ([, m], t) => [`${t(m)}: no exercise fits this space, this level and these injuries`, `${t(m)} : aucun exercice ne convient à cet espace, ce niveau et ces blessures`]],
+  [/^(.+): geen plaats meer in de kern$/, ([, m], t) => [`${t(m)}: no room left in the main part`, `${t(m)} : plus de place dans la partie principale`]],
+  [/^(.+) past niet bij de focus van je blokken$/, ([, m], t) => [`${t(m)} does not fit the focus of your blocks`, `${t(m)} ne correspond pas au focus de tes blocs`]],
+  [/^(.+) zit niet in deze training$/, ([, m], t) => [`${t(m)} is not in this training`, `${t(m)} n’est pas dans cet entraînement`]],
+  [/^Wel bij (?:focus (.+?))?(?: of )?(?:doel (.+))?$/, ([, f, g]) => {
+    const fs = (f ?? '').split(', ').filter(Boolean).map((x) => FOCUS[x] ?? [x, x]), gs = (g ?? '').split(', ').filter(Boolean).map((x) => GOAL[x] ?? [x, x]);
+    const say = (i: 0 | 1, a: string, b: string, or: string) => [fs.length ? `${a} ${fs.map((x) => x[i]).join(', ')}` : '', gs.length ? `${b} ${gs.map((x) => x[i]).join(', ')}` : ''].filter(Boolean).join(or);
+    return [`It does with ${say(0, 'focus', 'goal', ' or ')}`, `Possible avec ${say(1, 'le focus', 'l’objectif', ' ou ')}`]; }],
+  [/^Het past bij station (.+): kies een ander type of een langere kern, of zet er genoeg klaar$/, ([, l]) => [`It fits station ${l}: choose another type or a longer main part, or put out enough of it`, `Il convient à l’atelier ${l} : choisis un autre type ou une partie principale plus longue, ou prévois-en assez`]],
+  [/^Deze sessie duurt ongeveer (\d+) min in plaats van (\d+) min: de tijd hangt af van je tempo$/, ([, a, b]) => [`This session takes about ${a} min instead of ${b} min: the time depends on your pace`, `Cette séance dure environ ${a} min au lieu de ${b} min : le temps dépend de ton rythme`]],
+  [/^(\d+) loopband(?:en)? voor (\d+) lopers: wie geen loopband heeft, gebruikt een ander toestel of loopt ter plaatse, en jullie wisselen elke ronde$/, ([, a, b]) => [`${a} treadmill${a === '1' ? '' : 's'} for ${b} runners: whoever has no treadmill uses another machine or runs on the spot, and you swap every round`, `${a} tapis pour ${b} coureurs : celui qui n’en a pas utilise une autre machine ou court sur place, et vous changez à chaque tour`]],
+  [/^Geen finisher voor (.+): er passen geen oefeningen bij je materiaal, ruimte en blessures$/, ([, w]) => { const f = FINISH[w] ?? [w, w]; return [`No finisher for ${f[0]}: no exercises fit your material, space and injuries`, `Pas de finisher pour ${f[1]} : aucun exercice ne convient à ton matériel, ton espace et tes blessures`]; }],
+  [/^Finisher: (.+)$/, ([, w]) => { const f = FINISH[w] ?? [w, w]; return [`Finisher: ${f[0]}`, `Finisher : ${f[1]}`]; }],
+  [/^Blok (\d+): maar (\d+) van de (\d+) oefeningen passen bij je materiaal, ruimte en blessures$/, ([, a, b, c]) => [`Block ${a}: only ${b} of the ${c} exercises fit your material, space and injuries`, `Bloc ${a} : seulement ${b} exercices sur ${c} conviennent à ton matériel, ton espace et tes blessures`]],
+];
+const dot = (s: string) => s.replace(/(\d),(\d)/g, '$1.$2');
+const PATTERN: Record<string, [string, string]> = {
+  'elke ronde langer': ['longer every round', 'plus long à chaque tour'], 'elke ronde korter': ['shorter every round', 'plus court à chaque tour'],
+  'eerst langer, dan weer korter': ['longer first, then shorter again', 'd’abord plus long, puis plus court'],
+};
+const PACE: Record<string, [string, string]> = {
+  'op Hyrox-tempo': ['at Hyrox pace', 'à l’allure Hyrox'], 'iets sneller dan Hyrox-tempo': ['slightly faster than Hyrox pace', 'un peu plus vite que l’allure Hyrox'],
+  'op drempeltempo (zwaar maar vol te houden)': ['at threshold pace (hard but sustainable)', 'à l’allure seuil (dur mais tenable)'],
+};
+const KIND_FR: Record<string, string> = {
+  'bag circuit': 'circuit au sac', 'pads with the coach': 'pattes avec le coach', 'partner pads': 'pattes en duo', 'shadowboxing & conditioning': 'shadow boxing et cardio',
+  'engine emom': 'EMOM cardio', 'hyrox strength': 'force Hyrox', 'race simulation': 'simulation de course', 'run intervals': 'intervalles de course', 'station circuit': 'circuit d’ateliers', 'station complex': 'ateliers enchaînés',
+  'climbing (strength)': 'montée (force)', endurance: 'endurance', 'intervals (hiit)': 'intervalles (HIIT)', mix: 'mix', pyramid: 'pyramide', cardio: 'cardio', 'cardio + strength': 'cardio + force', 'low impact': 'faible impact',
+};
+const FOCUS: Record<string, [string, string]> = {
+  'Full body': ['Full body', 'Corps entier'], Bovenlichaam: ['Upper body', 'Haut du corps'], Onderlichaam: ['Lower body', 'Bas du corps'], Core: ['Core', 'Core'], Duwen: ['Push', 'Poussée'],
+  Trekken: ['Pull', 'Tirage'], 'Benen en billen': ['Legs and glutes', 'Jambes et fessiers'], Armen: ['Arms', 'Bras'], 'Rug en houding': ['Back and posture', 'Dos et posture'], Achterkant: ['Posterior chain', 'Chaîne postérieure'],
+};
+const FINISH: Record<string, [string, string]> = {
+  'buik en core': ['abs and core', 'abdos et core'], armen: ['arms', 'bras'], 'benen en billen': ['legs and glutes', 'jambes et fessiers'], conditie: ['conditioning', 'cardio'], explosiviteit: ['power', 'explosivité'], grip: ['grip', 'prise'],
+};
+const GOAL: Record<string, [string, string]> = {
+  kracht: ['strength', 'force'], spieruithouding: ['muscular endurance', 'endurance musculaire'], conditie: ['cardio', 'cardio'], explosiviteit: ['power', 'explosivité'],
+  snelheid: ['speed', 'vitesse'], mobiliteit: ['mobility', 'mobilité'], balans: ['balance', 'équilibre'], 'coördinatie': ['coordination', 'coordination'],
+};
+const goals = (g: string): [string, string] => {
+  const p = g.split(' en ').map((x) => GOAL[x] ?? [x, x]);
+  return [p.map((x) => x[0]).join(' and '), p.map((x) => x[1]).join(' et ')];
+};
+/** Texts of the stretching part are written in English: these turn the ones with a number into Dutch or French. */
+const LABEL: Record<string, [string, string]> = {
+  Hamstrings: ['Hamstrings', 'Ischio-jambiers'], Quadriceps: ['Quadriceps', 'Quadriceps'], Glutes: ['Bilspieren', 'Fessiers'], Calves: ['Kuiten', 'Mollets'], 'Back and lats': ['Rug en lats', 'Dos et grands dorsaux'], 'Lower back': ['Onderrug', 'Bas du dos'],
+  Shoulders: ['Schouders', 'Épaules'], Chest: ['Borst', 'Pectoraux'], 'Inner thigh': ['Binnenkant dij', 'Intérieur de la cuisse'], 'Outer hip': ['Buitenkant heup', 'Extérieur de la hanche'], Abs: ['Buikspieren', 'Abdominaux'], Obliques: ['Schuine buikspieren', 'Obliques'],
+  Biceps: ['Biceps', 'Biceps'], Triceps: ['Triceps', 'Triceps'], Neck: ['Nek', 'Nuque'], Forearms: ['Onderarmen', 'Avant-bras'], 'Upper back': ['Bovenrug', 'Haut du dos'], 'Hip flexors': ['Heupbuigers', 'Fléchisseurs de la hanche'],
+  'Shoulders and upper back': ['Schouders en bovenrug', 'Épaules et haut du dos'], 'Hips and legs': ['Heupen en benen', 'Hanches et jambes'], 'Core and spine': ['Romp en wervelkolom', 'Tronc et colonne'], 'Whole body': ['Hele lichaam', 'Tout le corps'],
+  'Heart and whole body': ['Hart en hele lichaam', 'Cœur et tout le corps'], 'Heart and breathing': ['Hart en ademhaling', 'Cœur et respiration'], 'Calm down': ['Tot rust komen', 'Retour au calme'],
+  Raise: ['Hartslag omhoog', 'Montée en température'], 'Dynamic mobility': ['Dynamische mobiliteit', 'Mobilité dynamique'], Activation: ['Activatie', 'Activation'], 'Build-up': ['Opbouw', 'Montée en charge'], Game: ['Spel', 'Jeu'],
+  Breathing: ['Ademhaling', 'Respiration'], 'Cool down': ['Cooldown', 'Retour au calme'], 'Static stretch': ['Statisch rekken', 'Étirement statique'],
+};
+const FROM_EN: [RegExp, (m: string[]) => [string, string]][] = [
+  [/^([\d.]+) min, easy( to moderate)?$/, ([, n, m]) => [`${n} min, rustig${m ? ' tot matig' : ''}`, `${n} min, facile${m ? ' à modéré' : ''}`]],
+  [/^(\d+) reps( per side)?, controlled$/, ([, n, k]) => [`${n} herhalingen${k ? ' per kant' : ''}, gecontroleerd`, `${n} répétitions${k ? ' par côté' : ''}, contrôlées`]],
+  [/^(\d+) s, controlled and growing in range$/, ([, n]) => [`${n} s, gecontroleerd en steeds iets verder`, `${n} s, contrôlé, avec une amplitude croissante`]],
+  [/^Hold (\d+) s per side, breathe out into it$/, ([, n]) => [`Hou ${n} s vast per kant, adem uit in de rek`, `Tiens ${n} s par côté, expire dans l’étirement`]],
+  [/^Hold (\d+) s, then ease out$/, ([, n]) => [`Hou ${n} s vast, laat dan rustig los`, `Tiens ${n} s, puis relâche doucement`]],
+];
+/** A label or dose of the stretching part ("Hips and legs", "3 reps, controlled") in Dutch or French. */
+export function stretchText(s: string, lang: 'nl' | 'fr', ui: (s: string) => string | undefined = () => undefined): string {
+  const i = lang === 'nl' ? 0 : 1, hit = LABEL[s]?.[i] ?? ui(s); if (hit) return hit;
+  for (const [re, f] of FROM_EN) { const m = re.exec(s); if (m) return f(m as unknown as string[])[i]; }
+  return s;
+}
+function rule(s: string, lang: L, t: (s: string) => string): string | undefined {
+  const amount = /^((?:\d+ × )?\d+(?: s| m| cal)?|[\d-]{5,}(?: cal)?)( per kant)? ([A-ZÉ].+)$/.exec(s);   // "10 per kant Lunges"
+  if (amount) return `${amount[1]}${amount[2] ? (lang === 'en' ? ' per side' : ' par côté') : ''} ${t(amount[3])}`;
+  for (const [re, f] of RULES) { const m = re.exec(s); if (m) return upper(f(m as unknown as string[], t)[lang === 'en' ? 0 : 1], s); }
+  return undefined;
+}

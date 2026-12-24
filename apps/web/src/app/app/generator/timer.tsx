@@ -1,4 +1,5 @@
 'use client';
+import { exText } from '@/lib/i18n/exercises';
 import { useT } from '@/lib/i18n';
 import { type Options, type Session, timeline } from '@trainbord/core/generator';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -71,8 +72,8 @@ export function Timer({ s, o, onClose }: { s: Session; o: Options; onClose: () =
   return (
     <div role="dialog" aria-modal="true" aria-label={tx('Timer')} className="fixed inset-0 z-50 flex flex-col bg-ink text-ground">
       <div className="flex items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+12px)]">
-        <p className="text-sm text-ground/70">{finished ? tx('Done') : step.part} · {mmss(Math.max(0, total - done - (step?.seconds != null && left != null ? step.seconds - left : 0)))} {tx('left')}</p>
-        <button onClick={() => (paused || finished || confirm('Stop the timer?')) && onClose()} className="grid size-10 place-items-center rounded-md text-ground/80 hover:bg-ground/10" aria-label={tx('Close timer')}>✕</button>
+        <p className="text-sm text-ground/70">{finished ? tx('Done') : exText(step.part)} · {mmss(Math.max(0, total - done - (step?.seconds != null && left != null ? step.seconds - left : 0)))} {tx('left')}</p>
+        <button onClick={() => (paused || finished || confirm(tx('Stop the timer?'))) && onClose()} className="grid size-10 place-items-center rounded-md text-ground/80 hover:bg-ground/10" aria-label={tx('Close timer')}>✕</button>
       </div>
       <div className="mx-5 mt-3 h-1 rounded-full bg-ground/15"><div className="h-full rounded-full bg-gold transition-[width]" style={{ width: `${(done / total) * 100}%` }} /></div>
 
@@ -86,15 +87,15 @@ export function Timer({ s, o, onClose }: { s: Session; o: Options; onClose: () =
         ) : (
           <>
             <p className={`text-sm font-semibold ${step.rest ? 'text-ground/60' : 'text-gold'}`}>{step.rest ? tx('Rest') : tx('Work')}</p>
-            <p className="mt-3 max-w-3xl font-serif text-[clamp(34px,7vw,72px)] leading-tight">{step.name}</p>
-            <p className="mt-3 max-w-2xl text-lg text-ground/75">{step.detail}</p>
+            <p className="mt-3 max-w-3xl font-serif text-[clamp(34px,7vw,72px)] leading-tight">{exText(step.name)}</p>
+            <p className="mt-3 max-w-2xl text-lg text-ground/75">{exText(step.detail)}</p>
             {left != null
               ? <p aria-live="off" className="figure mt-8 text-[clamp(72px,18vw,168px)] leading-none tabular-nums">{mmss(left)}</p>
               : <>
                 <p aria-live="off" className="figure mt-8 text-[clamp(56px,14vw,128px)] leading-none tabular-nums text-ground/80">{mmss(elapsed)}</p>
                 <button onClick={() => { beep(1320, 200); go(i + 1); }} className="btn btn-volt mt-8 min-h-16 px-10 text-xl">{tx('Done')}</button>
               </>}
-            {next && <p className="mt-8 text-sm text-ground/60">{tx('Next:')}{' '}{next.name}{next.seconds ? ` · ${mmss(next.seconds)}` : ''}</p>}
+            {next && <p className="mt-8 text-sm text-ground/60">{tx('Next:')}{' '}{exText(next.name)}{next.seconds ? ` · ${mmss(next.seconds)}` : ''}</p>}
           </>
         )}
       </div>

@@ -1,4 +1,5 @@
 'use client';
+import { exName, exText } from '@/lib/i18n/exercises';
 import { type FeedbackValues, feedbackLine } from '@/components/session-feedback';
 import { byProgramOrder, programProgress, programWeek, workoutLabel } from '@trainbord/core/progress';
 import Link from 'next/link';
@@ -168,7 +169,7 @@ function AthleteView() {
                 {d.records.map((r) => (
                   <li key={r.exercise_name} className="rounded-lg border border-line bg-surface p-4">
                     <p className="figure text-3xl">{String(r.value).replace('.', ',')} {tx('kg')}</p>
-                    <p className="mt-1 font-semibold">{r.exercise_name}</p>
+                    <p className="mt-1 font-semibold">{exName(r.exercise_name)}</p>
                     <p className="text-sm text-muted">{tx('Estimated 1RM ·')}{' '}{fmt(r.achieved_at)}</p>
                   </li>
                 ))}
@@ -302,7 +303,7 @@ function Overview({ d, today, first, onTab }: { d: Data; today: string; first: s
             : <span className="font-semibold">{tx('Nothing planned')}</span>}
         </Card>
         <Card onTab={onTab} label="Last session" to="training">
-          {last ? <><span className="block truncate font-semibold">{tx(last.title)}</span><span className="text-sm text-muted">{last.scheduled_at ? fmt(last.scheduled_at) : ''}</span></>
+          {last ? <><span className="block truncate font-semibold">{exText(last.title)}</span><span className="text-sm text-muted">{last.scheduled_at ? fmt(last.scheduled_at) : ''}</span></>
             : <span className="font-semibold">{tx('None yet')}</span>}
         </Card>
         <Card onTab={onTab} label="Latest check-in" to="checkins">
@@ -327,7 +328,7 @@ function Sessions({ title, empty, list }: { title: string; empty: string; list: 
                 <span className={`h-9 w-1 shrink-0 rounded-full ${kindBar[s.kind]}`} aria-hidden="true" />
                 <span className="w-28 shrink-0 text-sm tabular-nums text-muted">{s.scheduled_at ? fmt(s.scheduled_at) : '–'}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{tx(s.title)}</span>
+                  <span className="block truncate font-semibold">{exText(s.title)}</span>
                   {s.status === 'completed' && s.rpe !== undefined && (
                     <span className={`block truncate text-sm ${(s.pain_level ?? 0) > 0 ? 'font-semibold text-danger' : 'text-muted'}`}>
                       {feedbackLine({ rpe: s.rpe == null ? null : Number(s.rpe), feeling: s.feeling ?? null, pain_area: s.pain_area ?? '', pain_level: s.pain_level ?? null }) || tx('Not rated')}

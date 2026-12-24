@@ -1,4 +1,5 @@
 'use client';
+import { exName, exText } from '@/lib/i18n/exercises';
 import { dateLocale, useT } from '@/lib/i18n';
 import { Photo } from '@/components/photo';
 import { ProgramStretchPart } from '@/components/program-stretch';
@@ -155,7 +156,7 @@ function Workout() {
         <p className="text-sm text-muted">
           {tx(kinds.find((k) => k.v === w.kind)?.l ?? '')} · {tx(formatLabel(w.format))} · <span className={w.status === 'completed' ? 'text-turf' : ''}>{tx(STATUS[w.status] ?? w.status)}</span>
         </p>
-        <h1 className="mt-2 text-[clamp(2.25rem,6vw,3.75rem)]">{tx(w.title)}</h1>
+        <h1 className="mt-2 text-[clamp(2.25rem,6vw,3.75rem)]">{exText(w.title)}</h1>
         {w.purpose && (
           <div className="mt-4 rounded-md border border-line bg-surface p-4">
             <p>{coach ? TALK[w.purpose].coach : TALK[w.purpose].athlete}</p>
@@ -189,7 +190,7 @@ function Workout() {
 
       {pw?.notes && (
         <div className="mt-6 space-y-2 rounded-md bg-raised px-5 py-4">
-          {pw?.notes && <p>{pw.notes}{mentionsZones(pw.notes) && <Explain term="zones" />}</p>}
+          {pw?.notes && <p>{exText(pw.notes)}{mentionsZones(pw.notes) && <Explain term="zones" />}</p>}
         </div>
       )}
 
@@ -297,11 +298,11 @@ function Row({ n, e, onInfo, children }: { n: number; e: Ex; onInfo: () => void;
       <div className="min-w-0">
         <h3 className={`font-sans text-lg leading-snug font-semibold tracking-normal ${e.skipped ? 'text-muted line-through' : ''}`}>
           <button onClick={onInfo} className="text-left underline decoration-line decoration-1 underline-offset-4 hover:decoration-ink print:no-underline" aria-haspopup="dialog">
-            {e.exercise_name}<span className="sr-only">{tx(': how to, and similar exercises')}</span>
+            {exName(e.exercise_name)}<span className="sr-only">{tx(': how to, and similar exercises')}</span>
           </button>
         </h3>
         {e.skipped && <p className="mt-1 text-sm text-muted">{tx('Skipped')}</p>}
-        {e.notes && <p className="mt-1 max-w-[60ch] text-sm text-muted">{e.notes}{mentionsZones(e.notes) && <Explain term="zones" />}</p>}
+        {e.notes && <p className="mt-1 max-w-[60ch] text-sm text-muted">{exText(e.notes)}{mentionsZones(e.notes) && <Explain term="zones" />}</p>}
         {children}
       </div>
       {figs.length > 0 && (

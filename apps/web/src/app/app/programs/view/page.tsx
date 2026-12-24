@@ -1,4 +1,5 @@
 'use client';
+import { exName, exText } from '@/lib/i18n/exercises';
 import { t as tr, useT } from '@/lib/i18n';
 import { DateField } from '@/components/date-field';
 import { byProgramOrder } from '@trainbord/core/progress';
@@ -137,7 +138,7 @@ function View() {
                   <span className={`h-10 w-1 shrink-0 rounded-full ${kindBar[w.kind]}`} aria-hidden="true" />
                   <span className="w-10 shrink-0 text-sm text-muted">{w.day ? DAY[w.day - 1] : ''}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{tx(w.title)}</span>
+                    <span className="block font-semibold">{exText(w.title)}</span>
                     <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, `${w.plan_items.length} ${w.plan_items.length === 1 ? 'part' : 'parts'}`].filter(Boolean).join(' · ')}</span>
                   </span>
                   <span className="text-sm font-semibold underline underline-offset-4">{tx('Show')}</span>
@@ -146,10 +147,10 @@ function View() {
                   {[...w.plan_items].sort((a, b) => a.position - b.position).map((it) => (
                     <li key={it.position} className="px-5 py-3">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                        <span className="font-medium">{it.exercise_name}</span>
+                        <span className="font-medium">{exName(it.exercise_name)}</span>
                         <span className="text-sm tabular-nums text-muted">{prescription(it).map((f) => f.value).join(' · ')}</span>
                       </div>
-                      {it.notes && <p className="mt-1 text-sm text-muted">{it.notes}</p>}
+                      {it.notes && <p className="mt-1 text-sm text-muted">{exText(it.notes)}</p>}
                     </li>
                   ))}
                 </ol>

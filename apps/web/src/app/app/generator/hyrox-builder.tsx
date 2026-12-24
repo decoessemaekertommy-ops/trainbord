@@ -1,4 +1,5 @@
 'use client';
+import { exText } from '@/lib/i18n/exercises';
 import { useT } from '@/lib/i18n';
 import { type Level, type Mode, type Session, type Space } from '@trainbord/core/generator';
 import { HYROX_TYPES, type HyroxOptions, type HyroxType, addRound, generateHyrox, hyroxStations, removeRound, roundsOf, swapHyrox } from '@trainbord/core/hyrox';
@@ -72,7 +73,7 @@ export function HyroxBuilder() {
                 <li key={t}>
                   <label className={`flex cursor-pointer gap-3 rounded-md border px-3 py-2.5 ${o.type === t ? 'border-ink bg-raised' : 'border-line hover:border-muted'}`}>
                     <input type="radio" name="type" checked={o.type === t} onChange={() => set({ type: t })} className="mt-1 size-4 accent-[var(--ember)]" />
-                    <span><span className="block text-sm font-semibold">{HYROX_TYPES[t].n}</span><span className="block text-xs text-muted">{HYROX_TYPES[t].d}</span></span>
+                    <span><span className="block text-sm font-semibold">{tx(HYROX_TYPES[t].n)}</span><span className="block text-xs text-muted">{tx(HYROX_TYPES[t].d)}</span></span>
                   </label>
                 </li>
               ))}
@@ -96,7 +97,7 @@ export function HyroxBuilder() {
           <Seg label="Level" value={o.level} options={Object.entries(LEVEL_LABEL) as [Level, string][]} set={(v) => set({ level: v })} />
           <div>
             <p className="mb-1.5 text-sm font-semibold">{tx('Material')}</p>
-            <p className="text-sm text-muted">{Object.keys(o.mats).length ? Object.keys(o.mats).map((k) => MAT_NAME[k] && `${tx(MAT_NAME[k])}${o.must?.includes(k) ? ' ★' : ''}`).filter(Boolean).join(', ') : tx('No material: bodyweight only')}</p>
+            <p className="text-sm text-muted">{Object.keys(o.mats).length ? Object.keys(o.mats).map((k) => MAT_NAME[k] && `${exText(MAT_NAME[k])}${o.must?.includes(k) ? ' ★' : ''}`).filter(Boolean).join(', ') : tx('No material: bodyweight only')}</p>
             {!!o.must?.length && <p className="mt-0.5 text-xs text-muted">{tx('★ used for sure')}</p>}
             <button type="button" onClick={() => setOpenMats(true)} className="mt-1 text-left text-xs text-muted underline underline-offset-4 hover:text-ink">
               {tx('Material you want to use for sure? Mark it with a ★.')}

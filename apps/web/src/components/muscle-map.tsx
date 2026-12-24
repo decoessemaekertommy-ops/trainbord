@@ -10,7 +10,7 @@ import type { Muscle3D } from '@/lib/anatomy3d';
 const RED = '#d32f2f', ORANGE = '#f5a03c';   // main muscles red, helping ones orange (same as the 3D model)
 
 const LABEL: Record<string, string> = {
-  shoulders: 'Shoulders', chest: 'Chest', back: 'Back', triceps: 'Triceps', biceps: 'Biceps', quads: 'Quads', abs: 'Abs',
+  shoulders: 'Shoulders', chest: 'Chest', back: 'Back muscles', triceps: 'Triceps', biceps: 'Biceps', quads: 'Quads', abs: 'Abs',
   glutes: 'Glutes', hamstrings: 'Hamstrings', calves: 'Calves', forearms: 'Forearms', obliques: 'Obliques', lowerback: 'Lower back',
   traps: 'Traps', cardio: 'Heart and lungs', adductors: 'Inner thighs', abductors: 'Outer hips', neck: 'Neck',
 };
@@ -95,7 +95,7 @@ export function MuscleMap({ primary, secondary }: { primary: string[]; secondary
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the muscles in `key` are what matter
   }, [key]);
   if (!main.size && !help.size) return null;
-  const names = (s: Set<string>) => [...s].map((m) => LABEL[m] ?? m).join(', ');
+  const names = (s: Set<string>) => [...s].map((m) => tx(LABEL[m] ?? m)).join(', ');
   return (
     <figure className="mt-4 rounded-md bg-raised p-3">
       <style>{'@keyframes muscle{0%,100%{fill-opacity:1}50%{fill-opacity:.55}}'}</style>
@@ -103,22 +103,22 @@ export function MuscleMap({ primary, secondary }: { primary: string[]; secondary
         <div ref={box} className="h-80 w-full touch-none" aria-label={`3D model, main: ${names(main)}`} role="img" />
         {state === 'loading' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-            <div className="flex justify-center gap-6 opacity-60"><Figure shapes={FRONT} title={tx('Front')} main={main} help={help} /><Figure shapes={BACK} title={tx('Back')} main={main} help={help} /></div>
+            <div className="flex justify-center gap-6 opacity-60"><Figure shapes={FRONT} title={tx('Front view')} main={main} help={help} /><Figure shapes={BACK} title={tx('Back view')} main={main} help={help} /></div>
             <span className="text-xs text-muted">{tx('Loading the 3D model…')}</span>
           </div>
         )}
         {state === 'ready' && (
           <div className="mt-1 flex items-center justify-center gap-2 text-sm">
-            <button type="button" onClick={() => view.current?.front()} className="btn btn-quiet min-h-9 px-3">{tx('Front')}</button>
-            <button type="button" onClick={() => view.current?.back()} className="btn btn-quiet min-h-9 px-3">{tx('Back')}</button>
+            <button type="button" onClick={() => view.current?.front()} className="btn btn-quiet min-h-9 px-3">{tx('Front view')}</button>
+            <button type="button" onClick={() => view.current?.back()} className="btn btn-quiet min-h-9 px-3">{tx('Back view')}</button>
             <span className="text-xs text-muted">{tx('Drag to turn, pinch to zoom')}</span>
           </div>
         )}
       </div>
       {state === 'flat' && (
         <div className="flex justify-center gap-6">
-          <div className="text-center"><Figure shapes={FRONT} title={tx('Front')} main={main} help={help} /><span className="text-xs text-muted">{tx('Front')}</span></div>
-          <div className="text-center"><Figure shapes={BACK} title={tx('Back')} main={main} help={help} /><span className="text-xs text-muted">{tx('Back')}</span></div>
+          <div className="text-center"><Figure shapes={FRONT} title={tx('Front view')} main={main} help={help} /><span className="text-xs text-muted">{tx('Front view')}</span></div>
+          <div className="text-center"><Figure shapes={BACK} title={tx('Back view')} main={main} help={help} /><span className="text-xs text-muted">{tx('Back view')}</span></div>
         </div>
       )}
       <figcaption className="mt-2 text-sm">

@@ -1,4 +1,5 @@
 'use client';
+import { exName, exText } from '@/lib/i18n/exercises';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { useCompanies } from '@/lib/company';
 import { DateField } from '@/components/date-field';
@@ -87,11 +88,11 @@ export function Builder({ mode }: { mode: Mode }) {
 
   return (
     <>
-      <title>{`${info.n} · Trainbord`}</title>
+      <title>{`${tx(info.n)} · Trainbord`}</title>
       <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Generator')}</Link>
       <div className="mt-3 flex items-center gap-3">
         <ModeIcon k={mode === 'group' ? 'groep' : mode} />
-        <h1 className="text-[clamp(32px,4vw,44px)]">{info.n}</h1>
+        <h1 className="text-[clamp(32px,4vw,44px)]">{tx(info.n)}</h1>
       </div>
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
@@ -205,14 +206,14 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
   const tx = useT();
   const [info, setInfo] = useState<string | null>(null);   // the exercise whose full explanation is open
   // intensity profile of timed parts (spinning): one bar per part, as wide as it lasts, as high as its RPE
-  const parts = s.blocks.flatMap((b) => b.items.filter((i) => i.rpe && i.est).map((i) => ({ rpe: i.rpe!, sec: i.est!, n: i.name })));
+  const parts = s.blocks.flatMap((b) => b.items.filter((i) => i.rpe && i.est).map((i) => ({ rpe: i.rpe!, sec: i.est!, n: exName(i.name) })));
   const total = parts.reduce((a, p) => a + p.sec, 0);
   return (
     <>
       <div className="rounded-lg bg-ink p-5 text-ground sm:p-6">
-        <h2 className="text-[clamp(26px,3vw,34px)]">{tx(s.title)}</h2>
-        <p className="mt-1 text-ground/70">{minutes(s.seconds)}{o.mode === 'group' ? ` · ${o.people} people` : ''}{o.level ? ` · ${LEVEL_LABEL[o.level].toLowerCase()}` : ''}{s.prep || !o.space ? '' : ` · ${SPACE_LABEL[o.space].toLowerCase()}`}</p>
-        {s.materials.length > 0 && <p className="mt-2 text-sm text-ground/80"><span className="font-semibold">{tx('Put out:')}</span> {s.materials.map((m) => (MAT_NAME[m.key]?.loc ? MAT_NAME[m.key].n : `${m.count} × ${MAT_NAME[m.key]?.n.toLowerCase() ?? m.key}`)).join(', ')}</p>}
+        <h2 className="text-[clamp(26px,3vw,34px)]">{exText(s.title)}</h2>
+        <p className="mt-1 text-ground/70">{minutes(s.seconds)}{o.mode === 'group' ? ` · ${o.people} ${tx('people')}` : ''}{o.level ? ` · ${tx(LEVEL_LABEL[o.level]).toLowerCase()}` : ''}{s.prep || !o.space ? '' : ` · ${tx(SPACE_LABEL[o.space]).toLowerCase()}`}</p>
+        {s.materials.length > 0 && <p className="mt-2 text-sm text-ground/80"><span className="font-semibold">{tx('Put out:')}</span> {s.materials.map((m) => (MAT_NAME[m.key]?.loc ? exText(MAT_NAME[m.key].n) : `${m.count} × ${exText(MAT_NAME[m.key]?.n ?? m.key).toLowerCase()}`)).join(', ')}</p>}
         <div className="mt-4 flex flex-wrap gap-2">
           <button onClick={onTimer} className="btn btn-volt">{tx('Start with timer')}</button>
           <button onClick={onAgain} className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('New version')}</button>
@@ -222,11 +223,11 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
         {note && <p role="status" className="mt-3 text-sm text-volt">{note}</p>}
       </div>
       {info && <ExerciseInfo name={info} canSwap={false} preview onSwap={async () => null} onClose={() => setInfo(null)} />}
-      {s.warnings.map((w) => <p key={w} role="alert" className="mt-3 rounded-md border border-gold/50 bg-gold-soft px-4 py-3 text-sm">{w}</p>)}
+      {s.warnings.map((w) => <p key={w} role="alert" className="mt-3 rounded-md border border-gold/50 bg-gold-soft px-4 py-3 text-sm">{exText(w)}</p>)}
       {s.prep && (
         <section className="mt-6 rounded-lg border border-line bg-surface px-5 py-4">
           <h3 className="text-sm font-semibold">{tx('Before you start')}</h3>
-          <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-sm text-muted">{s.prep.map((p) => <li key={p}>{p}</li>)}</ul>
+          <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-sm text-muted">{s.prep.map((p) => <li key={p}>{exText(p)}</li>)}</ul>
         </section>
       )}
       {parts.length > 0 && (
@@ -246,10 +247,10 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
       {s.blocks.map((b, bi) => { const ri = rounds?.info(b); return (
         <section key={bi} aria-labelledby={`b${bi}`} className="mt-8">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <h3 id={`b${bi}`} className="text-[24px]">{b.title ?? `${tx('Block')} ${bi + 1} · ${tx(FORMS[b.form].n)}`}</h3>
+            <h3 id={`b${bi}`} className="text-[24px]">{b.title ? exText(b.title) : `${tx('Block')} ${bi + 1} · ${tx(FORMS[b.form].n)}`}</h3>
             <span className="text-sm text-muted">{b.title ? '' : `${goalsOf(b).map((g) => tx(GOAL_LABEL[g])).join(' + ')} · ${focusesOf(b).map((f) => tx(FOCUS_LABEL[f])).join(' + ')} · `}{minutes(b.seconds)}</span>
           </div>
-          <p className="mt-1 text-sm text-muted">{b.how}</p>
+          <p className="mt-1 text-sm text-muted">{exText(b.how)}</p>
           {ri && rounds && (
             <div className="mt-3 flex items-center gap-3" role="group" aria-label={tx(ROUND_LABEL[ri.label])}>
               <span className="text-sm font-semibold">{tx(ROUND_LABEL[ri.label])}</span>
@@ -272,17 +273,17 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
                 <span className={`${b.form === 'segments' ? 'w-12' : 'w-6'} shrink-0 pt-0.5 text-sm tabular-nums text-muted`}>{b.form === 'segments' ? mmss(it.est ?? 0) : ri?.perRound ? '' : b.form === 'circuit' ? ii + 1 : String.fromCharCode(65 + ii)}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    {it.slot === 'hx:run' || b.form === 'segments' ? <span className="font-semibold">{it.name}</span> : (
-                      <button type="button" onClick={() => setInfo(it.name)} title={tx('How to')} className="text-left font-semibold underline decoration-line underline-offset-4 hover:decoration-ink">{it.name}</button>
+                    {it.slot === 'hx:run' || b.form === 'segments' ? <span className="font-semibold">{exText(it.name)}</span> : (
+                      <button type="button" onClick={() => setInfo(it.name)} title={tx('How to')} className="text-left font-semibold underline decoration-line underline-offset-4 hover:decoration-ink">{exName(it.name)}</button>
                     )}
-                    <span className="text-sm tabular-nums">{it.dose}{it.est && b.form !== 'segments' ? <span className="text-muted"> · ± {mmss(it.est)}</span> : null}{it.restAfter ? <span className="text-muted"> · {it.restAfter} {tx('s rust')}</span> : null}</span>
+                    <span className="text-sm tabular-nums">{exText(it.dose)}{it.est && b.form !== 'segments' ? <span className="text-muted"> · ± {mmss(it.est)}</span> : null}{it.restAfter ? <span className="text-muted"> · {it.restAfter} {tx('s rest')}</span> : null}</span>
                   </div>
-                  {it.cue && <p className="mt-0.5 text-sm text-muted">{it.cue}</p>}
+                  {it.cue && <p className="mt-0.5 text-sm text-muted">{exText(it.cue)}</p>}
                   {(it.easier || it.harder) && (
-                    <p className="mt-0.5 text-xs text-muted">{[it.easier && `${tx('Easier')}: ${it.easier}`, it.harder && `${tx('Harder')}: ${it.harder}`].filter(Boolean).join(' · ')}</p>
+                    <p className="mt-0.5 text-xs text-muted">{[it.easier && `${tx('Easier')}: ${exText(it.easier)}`, it.harder && `${tx('Harder')}: ${exText(it.harder)}`].filter(Boolean).join(' · ')}</p>
                   )}
                 </div>
-                {(!onSwap || it.slot === 'hx:run' || it.slot === 'hx:lift' || it.slot === 'fin:team') ? (onSwap ? <span className="size-9 shrink-0" /> : null) : <button onClick={() => onSwap(bi, ii)} aria-label={`Swap ${it.name}`} title={tx('A similar exercise')}
+                {(!onSwap || it.slot === 'hx:run' || it.slot === 'hx:lift' || it.slot === 'fin:team') ? (onSwap ? <span className="size-9 shrink-0" /> : null) : <button onClick={() => onSwap(bi, ii)} aria-label={tx('Swap {x}', { x: exName(it.name) })} title={tx('A similar exercise')}
                   className="grid size-9 shrink-0 place-items-center rounded-md border border-line text-muted hover:border-muted hover:text-ink">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3" /></svg>
                 </button>}
@@ -312,12 +313,12 @@ function Part({ title, steps }: { title: string; steps: Session['warmup'] }) {
           <li key={i} className="flex gap-3 px-4 py-3 sm:px-5">
             <span className="w-12 shrink-0 pt-0.5 text-sm tabular-nums text-muted">{mmss(w.seconds)}</span>
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">{w.name}{w.game && <span className="ml-2 rounded-sm bg-gold-soft px-1.5 py-0.5 text-xs font-semibold text-gold-ink">{tx('Game')}</span>}</p>
-              {(w.muscle || w.dose) && <p className="text-sm">{[w.muscle, w.dose].filter(Boolean).join(' · ')}</p>}
-              {w.cue && <p className="text-sm text-muted">{w.cue}</p>}
+              <p className="font-semibold">{exText(w.name)}{w.game && <span className="ml-2 rounded-sm bg-gold-soft px-1.5 py-0.5 text-xs font-semibold text-gold-ink">{tx('Game')}</span>}</p>
+              {(w.muscle || w.dose) && <p className="text-sm">{exText([w.muscle, w.dose].filter(Boolean).join(' · '))}</p>}
+              {w.cue && <p className="text-sm text-muted">{exText(w.cue)}</p>}
               {w.aim && <p className="mt-0.5 text-xs font-semibold text-turf">{tx('From the screening: {a}', { a: tx(AIM_LABEL[w.aim]) })}</p>}
             </div>
-            {w.phase && !w.game && <span className="shrink-0 self-start rounded-sm border border-line px-1.5 py-0.5 text-xs text-muted">{w.phase}</span>}
+            {w.phase && !w.game && <span className="shrink-0 self-start rounded-sm border border-line px-1.5 py-0.5 text-xs text-muted">{exText(w.phase)}</span>}
           </li>
         ))}
       </ol>
@@ -537,7 +538,7 @@ export function MaterialDialog({ mats, must = [], fitOf, onClose, onSave }: { ma
       <div className="mt-4 space-y-5">
         {MATERIAL_GROUPS.map((g) => (
           <fieldset key={g.k}>
-            <legend className="text-sm font-semibold text-muted">{tx(g.n)}</legend>
+            <legend className="text-sm font-semibold text-muted">{exText(g.n)}</legend>
             <ul className="mt-2 grid gap-2 sm:grid-cols-2">
               {MATERIALS.filter((x) => x.g === g.k).map((x) => {
                 const on = !!m[x.k], fit = on && data && want.includes(x.k) ? fitOf(x.k, m, data) : null;
@@ -545,16 +546,16 @@ export function MaterialDialog({ mats, must = [], fitOf, onClose, onSave }: { ma
                   <li key={x.k} className={`flex min-h-10 flex-wrap items-center gap-x-2 rounded-md border px-3 ${on ? 'border-ink bg-raised' : 'border-line'}`}>
                     <label className="flex flex-1 cursor-pointer items-center gap-2.5 text-sm">
                       <input type="checkbox" checked={on} className="size-4 accent-[var(--ember)]"
-                        onChange={() => { setM((y) => { const n = { ...y }; if (n[x.k]) delete n[x.k]; else n[x.k] = storedCount(x, defaultCount(x)); return n; }); if (on) setWant((w) => w.filter((k) => k !== x.k)); }} />{tx(x.n)}
+                        onChange={() => { setM((y) => { const n = { ...y }; if (n[x.k]) delete n[x.k]; else n[x.k] = storedCount(x, defaultCount(x)); return n; }); if (on) setWant((w) => w.filter((k) => k !== x.k)); }} />{exText(x.n)}
                     </label>
                     {on && !x.loc && (
                       <button type="button" aria-pressed={want.includes(x.k)} onClick={() => setWant((w) => (w.includes(x.k) ? w.filter((k) => k !== x.k) : [...w, x.k]))}
-                        aria-label={tx('Use {m} for sure', { m: tx(x.n) })} title={tx('Use for sure')}
+                        aria-label={tx('Use {m} for sure', { m: exText(x.n) })} title={tx('Use for sure')}
                         className={`grid size-8 place-items-center rounded-md text-lg leading-none ${want.includes(x.k) ? 'text-ember' : 'text-muted hover:text-ink'}`}>
                         <span aria-hidden>{want.includes(x.k) ? '★' : '☆'}</span>
                       </button>
                     )}
-                    {on && !x.loc && <input type="number" min={1} max={99} value={m[x.k]} aria-label={tx('How many {m}', { m: tx(x.n) })}
+                    {on && !x.loc && <input type="number" min={1} max={99} value={m[x.k]} aria-label={tx('How many {m}', { m: exText(x.n) })}
                       onChange={(e) => setM((y) => ({ ...y, [x.k]: storedCount(x, Number(e.target.value)) }))} className="field min-h-8 w-14 px-1 text-center text-sm" />}
                     {fit && <p className={`w-full pb-2 text-xs ${fit.ok ? 'text-turf' : 'text-ink'}`}>{fit.text}</p>}
                   </li>
@@ -575,7 +576,7 @@ export function MaterialDialog({ mats, must = [], fitOf, onClose, onSave }: { ma
 
 export function SaveDialog({ kind, s, mode, format, onClose, onDone }: { kind: 'save' | 'plan'; s: Session; mode: Mode; format?: string; onClose: () => void; onDone: (note: string) => void }) {
   const tx = useT();
-  const [title, setTitle] = useState(s.title);
+  const [title, setTitle] = useState(() => exText(s.title));
   const [athletes, setAthletes] = useState<AthleteOption[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [day, setDay] = useState(isoDay(new Date()));

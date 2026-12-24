@@ -1,4 +1,5 @@
 'use client';
+import { exName, exSearch } from '@/lib/i18n/exercises';
 import { useT, dateLocale } from '@/lib/i18n';
 import { OWN_FORMS, OWN_TYPES, type Own, type OwnBlock, type OwnForm, type OwnType, newBlock, newOwn, ownSeconds, ownSession, ownTotal } from '@trainbord/core/own';
 import Link from 'next/link';
@@ -93,7 +94,7 @@ export function OwnBuilder() {
               <div className="flex flex-wrap gap-1.5">
                 {(Object.keys(OWN_TYPES) as OwnType[]).map((t) => (
                   <button key={t} type="button" aria-pressed={o.type === t} className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface"
-                    onClick={() => edit((x) => { x.type = t; x.blocks = x.blocks.map((b) => (OWN_TYPES[t].forms.includes(b.v) ? b : { ...newBlock(OWN_TYPES[t].forms[0]), items: b.items })); })}>{OWN_TYPES[t].n}</button>
+                    onClick={() => edit((x) => { x.type = t; x.blocks = x.blocks.map((b) => (OWN_TYPES[t].forms.includes(b.v) ? b : { ...newBlock(OWN_TYPES[t].forms[0]), items: b.items })); })}>{tx(OWN_TYPES[t].n)}</button>
                 ))}
               </div>
             </fieldset>
@@ -153,7 +154,7 @@ function BlockEditor({ b, bi, type, names, count, set, remove }: {
   const hits = useMemo(() => {
     const words = q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/\s+/).filter(Boolean);
     if (!words.length) return [];
-    return names.filter((n) => { const h = n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); return words.every((w) => h.includes(w)); })
+    return names.filter((n) => { const h = exSearch(n).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); return words.every((w) => h.includes(w)); })
       .sort((x, y) => x.length - y.length).slice(0, 8);
   }, [q, names]);
   const add = (n: string) => { if (n.trim()) set((x) => { x.items.push({ n: n.trim(), reps: '', note: '' }); }); setQ(''); };
@@ -164,15 +165,15 @@ function BlockEditor({ b, bi, type, names, count, set, remove }: {
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-[22px]">{tx('Block')}{' '}{LETTER(bi)}</h2>
         <select value={b.v} onChange={(e) => set((x) => { Object.assign(x, { ...newBlock(e.target.value as OwnForm), items: x.items }); })} aria-label={tx('Form')} className="field w-auto min-h-9 py-1">
-          {OWN_TYPES[type].forms.map((v) => <option key={v} value={v}>{OWN_FORMS[v].n}</option>)}
+          {OWN_TYPES[type].forms.map((v) => <option key={v} value={v}>{tx(OWN_FORMS[v].n)}</option>)}
         </select>
         <span className="ml-auto text-sm text-muted">{b.items.length ? mmss(ownSeconds(b)) : ''}</span>
         {count > 1 && <button onClick={remove} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Remove block')}</button>}
       </div>
-      <p className="mt-1 text-sm text-muted">{f.d}</p>
+      <p className="mt-1 text-sm text-muted">{tx(f.d)}</p>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {f.fields.map(([k, l, min, max, step]) => (
-          <label key={k}><span className="mb-1 block text-xs text-muted">{l}</span>
+          <label key={k}><span className="mb-1 block text-xs text-muted">{tx(l)}</span>
             <input type="number" min={min} max={max} step={step} value={b[k] as number} onChange={(e) => set((x) => { (x[k] as number) = Math.max(min, Math.min(max, Number(e.target.value) || 0)); })} className="field" /></label>
         ))}
       </div>
@@ -181,7 +182,7 @@ function BlockEditor({ b, bi, type, names, count, set, remove }: {
         {b.items.map((it, ii) => (
           <li key={ii} className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-raised p-2">
             <span className="w-6 text-center text-sm tabular-nums text-muted">{ii + 1}</span>
-            <span className="min-w-0 flex-1 font-medium">{it.n}</span>
+            <span className="min-w-0 flex-1 font-medium">{exName(it.n)}</span>
             <input value={it.reps ?? ''} onChange={(e) => set((x) => { x.items[ii].reps = e.target.value; })} placeholder={b.v === 'sets' ? 'e.g. 10' : tx('e.g. max')} aria-label={`Reps for ${it.n}`} className="field min-h-9 w-24 py-1 text-sm" />
             <input value={it.note ?? ''} onChange={(e) => set((x) => { x.items[ii].note = e.target.value; })} placeholder={tx('Note')} aria-label={`Note for ${it.n}`} className="field min-h-9 w-full py-1 text-sm sm:w-48" />
             <span className="flex gap-1">
@@ -198,7 +199,7 @@ function BlockEditor({ b, bi, type, names, count, set, remove }: {
             placeholder={tx('Add an exercise: search, or type your own and press Enter')} className="field" /></label>
         {q.trim() && (
           <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-auto rounded-md border border-line bg-surface shadow-lg" role="listbox">
-            {hits.map((n) => <li key={n}><button onClick={() => add(n)} className="block w-full px-3 py-2 text-left hover:bg-raised">{n}</button></li>)}
+            {hits.map((n) => <li key={n}><button onClick={() => add(n)} className="block w-full px-3 py-2 text-left hover:bg-raised">{exName(n)}</button></li>)}
             <li><button onClick={() => add(q)} className="block w-full px-3 py-2 text-left text-muted hover:bg-raised">{tx('Add “')}{q.trim()}{tx('” as your own exercise')}</button></li>
           </ul>
         )}

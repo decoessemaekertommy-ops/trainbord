@@ -34,6 +34,9 @@ export function setLang(l: Lang, remember = true) {
   for (const f of listeners) f();
 }
 export function getLang(): Lang { return current; }
+let texts = 0;
+/** The exercise texts of this language have arrived (see exercises.ts): show them everywhere. */
+export function textsLoaded() { texts++; for (const f of listeners) f(); }
 
 /** Use the language in the profile when nothing was chosen on this device (a new phone). */
 export function adoptProfileLang(locale: string | null | undefined) {
@@ -54,9 +57,13 @@ export function translate(lang: Lang, s: string, vars?: Record<string, string | 
 /** Outside components (helpers, error texts): the current language. */
 export function t(s: string, vars?: Record<string, string | number>): string { return translate(current, s, vars); }
 
+/** The app's own translation of a text, or undefined when there is none. */
+export function known(lang: Lang, s: string): string | undefined { return Object.hasOwn(DICT[lang], s) ? DICT[lang][s] : undefined; }
+
 /** In a component: re-renders when the language changes. */
 export function useT(): (s: string, vars?: Record<string, string | number>) => string {
   const lang = useLang();
+  useSyncExternalStore(subscribe, () => texts, () => 0);
   return (s, vars) => translate(lang, s, vars);
 }
 

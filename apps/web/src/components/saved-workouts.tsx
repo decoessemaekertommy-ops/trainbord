@@ -2,6 +2,7 @@
 // Saved workouts: the ones I saved from the generator or built by hand, and the ones colleagues of my company
 // shared. Shown at the bottom of the generator and as a tab in the Library. Who may read, share or delete is
 // decided by the database (saved_workouts(), own_workouts and plan_workouts rules); this only lists and asks.
+import { exName } from '@/lib/i18n/exercises';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { kinds } from '@/lib/data';
@@ -135,7 +136,7 @@ export function SavedWorkouts({ heading = true }: { heading?: boolean }) {
                   {items[r.id]?.length === 0 && <li className="text-muted">{tx('No exercises in this workout.')}</li>}
                   {items[r.id]?.map((it) => (
                     <li key={it.position} className="flex flex-wrap justify-between gap-x-4">
-                      <span>{it.group_label ? <span className="mr-2 text-muted">{it.group_label}</span> : null}{it.exercise_name}</span>
+                      <span>{it.group_label ? <span className="mr-2 text-muted">{it.group_label}</span> : null}{exName(it.exercise_name)}</span>
                       <span className="figure text-muted">{dose(it)}</span>
                     </li>
                   ))}

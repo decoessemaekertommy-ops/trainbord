@@ -1,4 +1,5 @@
 'use client';
+import { exName } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
 import { type Change, GIRTHS, GIRTH_RANGE, type Measurement, WEIGHT_RANGE, changes, fromRow, parseValue, signed } from '@trainbord/core/measurements';
 import { needsParent } from '@/lib/guardian';
@@ -309,7 +310,7 @@ function Records({ list, now }: { list: Rec[]; now: number }) {
             <li key={`${r.exercise_name}${r.metric}${r.distance_m}`} className={`rounded-lg border bg-surface p-4 ${isNew ? 'border-ember' : 'border-line'}`}>
               {isNew && <span className="mb-1 inline-block rounded-sm bg-volt px-1.5 py-0.5 text-xs font-semibold text-volt-ink">{tx('New')}</span>}
               <span className="figure block text-2xl">{recValue(r)}</span>
-              <span className="block truncate font-semibold">{r.exercise_name}{r.distance_m ? ` ${r.distance_m >= 1000 ? `${r.distance_m / 1000} km` : `${r.distance_m} m`}` : ''}</span>
+              <span className="block truncate font-semibold">{exName(r.exercise_name)}{r.distance_m ? ` ${r.distance_m >= 1000 ? `${r.distance_m / 1000} km` : `${r.distance_m} m`}` : ''}</span>
               <span className="block text-sm text-muted">{tx(METRIC[r.metric] ?? r.metric)} · {short(r.achieved_at)}</span>
             </li>
           );

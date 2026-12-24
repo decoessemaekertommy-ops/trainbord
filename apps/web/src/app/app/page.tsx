@@ -141,7 +141,7 @@ function CoachHome() {
             <Link href={`/app/generator?m=${m.k}`} className="flex h-full min-h-[128px] sm:min-h-[152px] flex-col justify-between rounded-lg border border-line bg-surface p-5 transition-colors hover:border-ember">
               <ModeIcon k={m.k} size={44} />
               <span>
-                <span className="block text-lg font-semibold sm:text-xl">{m.n}</span>
+                <span className="block text-lg font-semibold sm:text-xl">{tx(m.n)}</span>
                 <span className="mt-0.5 block text-sm text-muted max-sm:hidden">{m.d}</span>
               </span>
             </Link>

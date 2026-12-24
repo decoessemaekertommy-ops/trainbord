@@ -1,0 +1,401 @@
+Beklimming=Climb=Montée
+Boksen=Boxing=Boxe
+Conditie=Conditioning=Cardio
+Duurblok=Endurance block=Bloc d’endurance
+Intervallen 30/30=Intervals 30/30=Intervalles 30/30
+Jumps (zit-sta)=Jumps (sit-stand)=Jumps (assis-debout)
+Race op de top=Race at the top=Course au sommet
+Tabata op de fiets=Tabata on the bike=Tabata sur le vélo
+Vlakke weg=Flat road=Route plate
+Vrij rijden=Free ride=Conduite libre
+Finisher=Finisher=Finisher
+Achteruit stappen, hand over hand, lage heupen=Step back, hand over hand, hips low=Recule pas à pas, main après main, hanches basses
+Alles eruit tot de finish=Give it everything to the finish=Donne tout jusqu’à l’arrivée
+Alles geven=Go all out=Donne tout
+Armen gestrekt, lage heupen, korte snelle passen=Arms straight, hips low, short quick steps=Bras tendus, hanches basses, petits pas rapides
+Benen snel naar achter, heupen laag, meteen terug in je stance=Legs back fast, hips low, straight back into your stance=Jambes vite vers l’arrière, hanches basses, reviens aussitôt en garde
+Benen, rug, armen=Legs, back, arms=Jambes, dos, bras
+Bij de hoek draait de voorste voet mee, elleboog op schouderhoogte=On the hook the front foot turns along, elbow at shoulder height=Au crochet, le pied avant tourne aussi, coude à hauteur d’épaule
+Borst op de grond, ver springen met twee voeten, ritme houden=Chest to the floor, jump far with both feet, keep the rhythm=Poitrine au sol, saute loin à deux pieds, garde le rythme
+Diep zitten, armen explosief omhoog=Sit deep, drive the arms up explosively=Descends bas, bras vers le haut de façon explosive
+Diep zitten, bal uit de benen omhoog gooien, vangen en meteen zakken=Sit deep, throw the ball up from the legs, catch and go straight down=Descends bas, lance la balle avec les jambes, rattrape et redescends aussitôt
+Diep, borst rechtop=Deep, chest up=Bas, poitrine droite
+Door de knieën onder de denkbeeldige hoek, ogen naar voren=Bend the knees under the imaginary hook, eyes forward=Plie les genoux sous le crochet imaginaire, regard devant
+Door de knieën zakken voor de lage jab, niet voorover buigen=Bend the knees for the low jab, do not lean forward=Plie les genoux pour le jab bas, sans te pencher
+Drie kleine bounces, dan een squat op het doek=Three small bounces, then a squat on the mat=Trois petits rebonds, puis un squat sur la toile
+Drinken, schouders los=Drink, relax the shoulders=Bois, relâche les épaules
+Drinken, schouders los, ademen door de neus=Drink, relax the shoulders, breathe through the nose=Bois, relâche les épaules, respire par le nez
+Eerste hoek laag naar het lichaam, tweede hoog=First hook low to the body, second high=Premier crochet bas au corps, deuxième haut
+Eigen bewegingen, hou het tempo hoog=Your own moves, keep the pace high=Tes propres mouvements, garde un rythme élevé
+Eigen tempo, ademhaling regelmatig=Your own pace, breathe evenly=Ton propre rythme, respiration régulière
+Ellebogen naar achter, schouders laag=Elbows back, shoulders down=Coudes vers l’arrière, épaules basses
+Even zitten, tempo houden=Sit for a moment, keep the pace=Assis un instant, garde le rythme
+Geen plaats om te lopen: blijf in beweging op looptempo=No room to run: keep moving at running pace=Pas de place pour courir : reste en mouvement au rythme de course
+Gelijkmatig, je kan nog net praten=Steady, you can just about talk=Régulier, tu peux encore juste parler
+Handen hoog, kin laag, na elke stoot de hand terug naar het gezicht=Hands up, chin down, hand back to the face after every punch=Mains hautes, menton bas, ramène la main au visage après chaque coup
+Handen op de grond, voeten naar achter en terug=Hands on the floor, feet back and in again=Mains au sol, pieds vers l’arrière et retour
+Handen op de stevige rand, lichaam in één lijn=Hands on the firm edge, body in one line=Mains sur le bord stable, corps aligné
+Heupen boven de trappers, handen licht=Hips over the pedals, light hands=Hanches au-dessus des pédales, mains légères
+Heupen draaien links-rechts, schouders blijven naar voren=Turn the hips left and right, shoulders stay forward=Tourne les hanches à gauche et à droite, épaules vers l’avant
+Heupen laag, schouders boven de handen=Hips low, shoulders over the hands=Hanches basses, épaules au-dessus des mains
+Heupen naar achter, rug neutraal=Hips back, neutral back=Hanches vers l’arrière, dos neutre
+Heupen omhoog, billen aanspannen=Hips up, squeeze the glutes=Hanches vers le haut, contracte les fessiers
+Heupen scharnieren, armen lang, trek door tot aan de heupen=Hinge at the hips, long arms, pull through to the hips=Charnière de hanches, bras longs, tire jusqu’aux hanches
+Heupen stil, voeten iets breder=Hips still, feet a little wider=Hanches fixes, pieds un peu plus écartés
+Heupen stil, wissel rustig=Hips still, switch calmly=Hanches fixes, change calmement
+Hoog springen en knieën naar de borst=Jump high and bring the knees to the chest=Saute haut et ramène les genoux à la poitrine
+Iedereen tegelijk, tel jullie calorieën samen op=Everyone at once, add up your calories=Tous en même temps, additionnez vos calories
+Kleine pasjes vooruit, achteruit en opzij, voeten nooit kruisen=Small steps forward, back and sideways, never cross the feet=Petits pas en avant, en arrière et de côté, ne croise jamais les pieds
+Knieën net boven de grond, rug vlak=Knees just off the floor, flat back=Genoux juste au-dessus du sol, dos plat
+Knieën om beurten naar de borst=Knees to the chest in turn=Genoux à la poitrine en alternance
+Knieën om beurten naar de borst, heupen laag=Knees to the chest in turn, hips low=Genoux à la poitrine en alternance, hanches basses
+Kort van onderuit, kracht uit de benen=Short from below, power from the legs=Court et par le bas, puissance des jambes
+Kort zijwaarts uit de lijn met het hoofd, meteen terug stoten=Move the head briefly off the line, punch straight back=Sors la tête de l’axe un instant, riposte aussitôt
+Korte stoten dichtbij, voeten blijven bewegen=Short punches up close, keep the feet moving=Coups courts de près, les pieds restent en mouvement
+Laat 2 herhalingen in reserve=Keep 2 reps in reserve=Garde 2 répétitions en réserve
+Laatste stuk, alles geven=Last stretch, go all out=Dernière ligne droite, donne tout
+Lage heupen, slagen vanuit de schouders=Hips low, waves from the shoulders=Hanches basses, ondulations depuis les épaules
+Lichaam in één lijn=Body in one line=Corps aligné
+Lichaam in één lijn, buik aangespannen=Body in one line, abs tight=Corps aligné, abdos contractés
+Los trappen=Pedal loosely=Pédale en souplesse
+Lunge-houding, in de sprong van been wisselen=Lunge position, switch legs in the air=Position de fente, change de jambe pendant le saut
+Maximaal tempo, romp stil=Maximum pace, torso still=Rythme maximal, buste fixe
+Om beurten achterwaarts uitstappen=Step back in turn=Fente arrière en alternance
+Om beurten een lage kick naar voren=A low kick forward in turn=Petit coup de pied bas vers l’avant en alternance
+Om de 8 tellen wisselen tussen zitten en staan, vloeiend=Switch between sitting and standing every 8 counts, smoothly=Alterne assis et debout tous les 8 temps, en fluidité
+Op Hyrox-tempo: iets trager dan je 10 km-tempo, gelijkmatig=At Hyrox pace: a little slower than your 10 km pace, steady=À l’allure Hyrox : un peu plus lent que ton allure 10 km, régulier
+Pads: Eén pad laag voor de buik, één hoog=Pads: one pad low in front of the belly, one high=Pattes : une basse devant le ventre, une haute
+Pads: Hoek-pad eerst laag, dan hoog=Pads: hook pad low first, then high=Pattes : crochet d’abord bas, puis haut
+Pads: Hoek-pad naar binnen gedraaid=Pads: hook pad turned inward=Pattes : patte du crochet tournée vers l’intérieur
+Pads: Langzame zwaai met de pad op hoofdhoogte als signaal=Pads: slow swing with the pad at head height as the signal=Pattes : balancement lent à hauteur de tête comme signal
+Pads: Pads dicht bij elkaar, snel ritme=Pads: pads close together, fast rhythm=Pattes : proches l’une de l’autre, rythme rapide
+Pads: Pads dicht bij je lichaam=Pads: pads close to your body=Pattes : près de ton corps
+Pads: Pads met de palm naar beneden, op borsthoogte=Pads: palms down, at chest height=Pattes : paumes vers le bas, à hauteur de poitrine
+Pads: Pads op dezelfde plek, rustig tempo aangeven=Pads: pads in the same place, set a calm pace=Pattes : au même endroit, donne un rythme calme
+Pads: Pads op schouderhoogte, de jab-pad iets naar voren=Pads: pads at shoulder height, the jab pad slightly forward=Pattes : à hauteur d’épaule, celle du jab un peu en avant
+Pads: Pads stevig, armen licht gebogen=Pads: hold firm, arms slightly bent=Pattes : fermes, bras légèrement fléchis
+Pads: Pads stevig, meegeven met de stoot=Pads: hold firm, give a little with the punch=Pattes : fermes, accompagne le coup
+Pads: Zachte zwaai met de pad over het hoofd als signaal om te ontwijken=Pads: soft swing over the head as the signal to dodge=Pattes : balancement doux au-dessus de la tête comme signal d’esquive
+Race: 10 kg (vrouwen) / 20 kg (mannen)=Race: 10 kg (women) / 20 kg (men)=Course : 10 kg (femmes) / 20 kg (hommes)
+Race: 2 × 16 kg (vrouwen) / 2 × 24 kg (mannen)=Race: 2 × 16 kg (women) / 2 × 24 kg (men)=Course : 2 × 16 kg (femmes) / 2 × 24 kg (hommes)
+Race: 4 kg (vrouwen) / 6 kg (mannen), doel 2,7 / 3 m=Race: 4 kg (women) / 6 kg (men), target 2.7 / 3 m=Course : 4 kg (femmes) / 6 kg (hommes), cible 2,7 / 3 m
+Race: 78 kg (vrouwen) / 103 kg (mannen), slee inbegrepen=Race: 78 kg (women) / 103 kg (men), sled included=Course : 78 kg (femmes) / 103 kg (hommes), traîneau compris
+Race: 102 kg (vrouwen) / 152 kg (mannen), slee inbegrepen=Race: 102 kg (women) / 152 kg (men), sled included=Course : 102 kg (femmes) / 152 kg (hommes), traîneau compris
+Recht omhoog, niet wiebelen=Straight up, no wobbling=Droit vers le haut, sans vaciller
+Rechte stoten op volle kracht, dan los en ademen=Straight punches at full power, then loosen up and breathe=Coups directs à pleine puissance, puis relâche et respire
+Rechtop, achterste knie raakt licht de grond=Upright, back knee lightly touches the floor=Droit, le genou arrière effleure le sol
+Ronde, soepele trap, schouders los=Round, smooth pedalling, loose shoulders=Pédalage rond et souple, épaules relâchées
+Rug lang, draai vanuit de borst=Long back, turn from the chest=Dos long, tourne depuis la poitrine
+Rustig doortrappen=Keep pedalling easily=Continue à pédaler tranquillement
+Rustig landen, rug recht=Land softly, back straight=Atterris en douceur, dos droit
+Rustig, rug vlak=Calmly, flat back=Calmement, dos plat
+Schouders laag, rechtop, snelle kleine passen=Shoulders down, upright, quick small steps=Épaules basses, droit, petits pas rapides
+Snel en krachtig=Fast and powerful=Rapide et puissant
+Snel en licht, 30 s zo snel mogelijk, dan 30 s rustiger=Fast and light, 30 s as fast as you can, then 30 s easier=Vite et léger, 30 s le plus vite possible, puis 30 s plus calme
+Snel om beurten de hiel naar de bil=Heel to the glute in turn, fast=Talon vers la fesse en alternance, vite
+Snel uit het zadel, heupen stil=Fast out of the saddle, hips still=Vite en danseuse, hanches fixes
+Stoot, ontwijk links of rechts, stoot terug=Punch, dodge left or right, punch back=Frappe, esquive à gauche ou à droite, riposte
+Stoten in de lucht, niet volledig strekken (sparen je ellebogen)=Punch in the air, do not fully extend (spares your elbows)=Frappe dans le vide, sans tendre complètement (épargne tes coudes)
+Tempo vasthouden, ademhaling regelmatig=Hold the pace, breathe evenly=Tiens le rythme, respiration régulière
+Terug: armen, rug, benen=Back: arms, back, legs=Retour : bras, dos, jambes
+Twee snelle jabs, dan de cross met heupdraai=Two quick jabs, then the cross with a hip turn=Deux jabs rapides, puis le direct avec rotation des hanches
+Twee tot vier stoten, dan bewegen; hou je handen hoog=Two to four punches, then move; keep your hands up=Deux à quatre coups, puis bouge ; garde les mains hautes
+Vloeiend, steeds terug naar je stance=Smoothly, always back to your stance=En fluidité, reviens toujours en garde
+Voeten op schouderbreedte, borst omhoog=Feet shoulder width apart, chest up=Pieds à largeur d’épaules, poitrine haute
+Voeten samen zijwaarts links en rechts springen=Feet together, jump sideways left and right=Pieds joints, saute à gauche et à droite
+Wie niet op het toestel zit, houdt een plank of rust actief=Whoever is not on the machine holds a plank or rests actively=Celui qui n’est pas sur la machine tient une planche ou récupère activement
+Wissel af wanneer je wil=Swap whenever you like=Alternez quand vous voulez
+Zacht landen op de voorvoeten=Land softly on the balls of the feet=Atterris en douceur sur l’avant des pieds
+Zak op de schouders, achterste knie raakt licht de grond=Bag on the shoulders, back knee lightly touches the floor=Sac sur les épaules, le genou arrière effleure le sol
+Zo snel als je kan, handen blijven hoog=As fast as you can, hands stay up=Le plus vite possible, mains hautes
+Zo snel mogelijk lopen, kleine passen=Run as fast as you can, small steps=Cours le plus vite possible, petits pas
+Zonder sprong: stap naar achter en terug, dan een grote stap naar voor=No jump: step back and in again, then a big step forward=Sans saut : un pas en arrière et retour, puis un grand pas en avant
+Zwaar, rug lang, ademen=Heavy, long back, breathe=Lourd, dos long, respire
+Zwaarder, rustig ritme=Heavier, calm rhythm=Plus lourd, rythme calme
+Één tandje zwaarder, tempo vasthouden=One gear heavier, hold the pace=Un cran plus lourd, tiens le rythme
+A stoot, B houdt de pads=A punches, B holds the pads=A frappe, B tient les pattes
+B stoot, A houdt de pads=B punches, A holds the pads=B frappe, A tient les pattes
+RPE 3 (herstel)=RPE 3 (recovery)=RPE 3 (récupération)
+RPE 4 (duur)=RPE 4 (endurance)=RPE 4 (endurance)
+RPE 6 (tempo)=RPE 6 (tempo)=RPE 6 (tempo)
+RPE 7 (drempel)=RPE 7 (threshold)=RPE 7 (seuil)
+RPE 8 (VO2max)=RPE 8 (VO2max)=RPE 8 (VO2max)
+RPE 9 (anaeroob)=RPE 9 (anaerobic)=RPE 9 (anaérobie)
+in de lucht=in the air=dans le vide
+op de bokszak=on the bag=sur le sac
+op de pads van de coach=on the coach’s pads=sur les pattes du coach
+Basis-bounce: voeten op het doek=Basic bounce: feet on the mat=Rebond de base : pieds sur la toile
+Blijf zitten en hou de weerstand op maximaal 6/10=Stay seated and keep the resistance at 6/10 at most=Reste assis et garde la résistance à 6/10 maximum
+Bounce met kleine heupdraai, voeten op het doek=Bounce with a small hip turn, feet on the mat=Rebond avec petite rotation des hanches, pieds sur la toile
+Hoge basis-bounce=High basic bounce=Rebond de base haut
+Knieën om beurten optrekken in plank op de knieën=Pull the knees in one by one in a plank on the knees=Ramène les genoux tour à tour en planche sur les genoux
+Langzaam stappen=Step slowly=Marche lentement
+Marcheren=March=Marche sur place
+Marcheren met de hiel naar de bil=March with the heel to the glute=Marche avec le talon vers la fesse
+Onderarmplank op de grond=Forearm plank on the floor=Planche sur les avant-bras au sol
+Push-ups tegen de muur=Wall push-ups=Pompes contre le mur
+Rustige squat thrust=Easy squat thrust=Squat thrust tranquille
+Snel marcheren=March fast=Marche rapide sur place
+Split squat met steun=Supported split squat=Split squat avec appui
+Split-bounce zonder wissel=Split bounce without switching=Rebond en fente sans changer
+Squat thrusts zonder sprong=Squat thrusts without the jump=Squat thrusts sans saut
+Squats zonder sprong=Squats without the jump=Squats sans saut
+Step jacks: één voet opzij tikken=Step jacks: tap one foot out to the side=Step jacks : tape un pied sur le côté
+Triceps extension met elastiek=Band triceps extension=Extension des triceps à l’élastique
+Voet vooruit tikken op het doek=Tap the foot forward on the mat=Tape le pied vers l’avant sur la toile
+Zijwaarts tikken met één voet=Tap one foot to the side=Tape un pied sur le côté
+Doe minder=Do fewer=Fais-en moins
+Duo: verdeel het werk op de stations, lopen doe je samen=Duo: share the work on the stations, run together=Duo : partagez le travail aux ateliers, courez ensemble
+Elke herhaling even snel=Every repeat at the same speed=Chaque répétition à la même vitesse
+Elke minuut start je de volgende oefening; wie klaar is, rust tot de volgende minuut=Start the next exercise every minute; when you are done, rest until the next minute=Commence l’exercice suivant chaque minute ; quand tu as fini, repose-toi jusqu’à la minute suivante
+Elke minuut start je het volgende station; wie klaar is, rust tot de volgende minuut=Start the next station every minute; when you are done, rest until the next minute=Commence l’atelier suivant chaque minute ; quand tu as fini, repose-toi jusqu’à la minute suivante
+For time: werk de lijst af van boven naar onder, zo snel mogelijk=For time: work through the list from top to bottom, as fast as you can=For time : fais la liste de haut en bas, le plus vite possible
+Geen rust: zoals in de wedstrijd=No rest: like in the race=Pas de repos : comme en course
+Iedereen tegelijk dezelfde oefening=Everyone does the same exercise at once=Tout le monde fait le même exercice en même temps
+In een groep start elk groepje aan een ander duo stations=In a group, each small group starts at a different pair of stations=En groupe, chaque petit groupe commence à une autre paire d’ateliers
+In een groep start elk groepje aan een ander station en schuift door=In a group, each small group starts at a different station and moves on=En groupe, chaque petit groupe commence à un autre atelier et avance
+Noteer je splits=Write down your splits=Note tes temps intermédiaires
+Noteer je tijd per ronde=Write down your time per round=Note ton temps par tour
+Oefen snelle overgangen: geen pauze tussen station en lopen=Practise fast transitions: no pause between station and run=Travaille des transitions rapides : pas de pause entre l’atelier et la course
+Oefeningen na elkaar=Exercises one after another=Exercices à la suite
+Tot de bel=Until the bell=Jusqu’à la cloche
+Tot de laatste seconde=To the last second=Jusqu’à la dernière seconde
+elke herhaling maximaal=every rep at maximum=chaque répétition au maximum
+geen sparren, alleen op de bokszak=no sparring, only on the bag=pas de sparring, uniquement sur le sac
+geen sparren, alleen op de pads=no sparring, only on the pads=pas de sparring, uniquement sur les pattes
+laat 2 herhalingen in reserve=keep 2 reps in reserve=garde 2 répétitions en réserve
+noteer je tijd=write down your time=note ton temps
+op de bel=on the bell=à la cloche
+op de muziek=on the music=sur la musique
+stop pas als je grip het opgeeft=only stop when your grip gives out=arrête seulement quand ta prise lâche
+tel je rondes=count your rounds=compte tes tours
+tel je rondes en probeer het de volgende keer beter te doen=count your rounds and try to beat it next time=compte tes tours et essaie de faire mieux la prochaine fois
+tot RPE 9=up to RPE 9=jusqu’à RPE 9
+zitten en staan=sitting and standing=assis et debout
+zwaar maar technisch goed=heavy but with good technique=lourd mais avec une bonne technique
+de rest van de minuut is rust=the rest of the minute is rest=le reste de la minute est du repos
+Ab wheels=Ab wheels=Roues abdominales
+Air bikes (Assault / Echo)=Air bikes (Assault / Echo)=Air bikes (Assault / Echo)
+Andere krachttoestellen=Other strength machines=Autres machines de musculation
+Atletiekpiste=Athletics track=Piste d’athlétisme
+Balanskussens / balansborden=Balance pads / balance boards=Coussins / planches d’équilibre
+Banken / steps=Benches / steps=Bancs / steps
+Beenpers / hack squat=Leg press / hack squat=Presse à cuisses / hack squat
+BlazePods / reactielichten=BlazePods / reaction lights=BlazePods / lumières de réaction
+Bok of plint=Vaulting buck or box=Cheval ou plinth
+Bokshandschoenen=Boxing gloves=Gants de boxe
+Bokszakken=Punching bags=Sacs de frappe
+Borst-, schouder- en armmachines=Chest, shoulder and arm machines=Machines pectoraux, épaules et bras
+Bosu balls=Bosu balls=Bosu
+Crosstrainers=Elliptical trainers=Vélos elliptiques
+Dikke valmat=Crash mat=Gros tapis de chute
+Dumbbells=Dumbbells=Haltères
+EZ-stangen=EZ bars=Barres EZ
+Fitballen=Exercise balls=Swiss balls
+Foamrollers=Foam rollers=Rouleaux de massage
+Gewichtsvesten=Weighted vests=Gilets lestés
+Halterbanken (verstelbaar)=Weight benches (adjustable)=Bancs de musculation (réglables)
+Halterschijven=Weight plates=Disques
+Helling=Hill=Pente
+Hesjes / lintjes=Bibs / ribbons=Chasubles / rubans
+Horden=Hurdles=Haies
+Kabelstation=Cable station=Poulie
+Kegels / hoedjes=Cones / markers=Cônes / plots
+Kettlebells=Kettlebells=Kettlebells
+Klimtouwen=Climbing ropes=Cordes à grimper
+Langhalters=Barbells=Barres
+Lat pulldown / roeimachine / assisted pull-up=Lat pulldown / row machine / assisted pull-up=Tirage vertical / machine à ramer / tractions assistées
+Leg curl / leg extension / ab- en adductor=Leg curl / leg extension / abductor and adductor=Leg curl / leg extension / abducteurs et adducteurs
+Loopbanden=Treadmills=Tapis de course
+Loopladders=Agility ladders=Échelles de rythme
+Matten=Mats=Tapis
+Medicijnballen=Medicine balls=Medicine balls
+Minihorden=Mini hurdles=Mini-haies
+Minitrampolines=Mini trampolines=Mini-trampolines
+Overig (sledgehammer, autoband…)=Other (sledgehammer, tyre…)=Autre (masse, pneu…)
+Pads (focus mitts)=Pads (focus mitts)=Pattes d’ours
+Parallettes / push-up handles=Parallettes / push-up handles=Parallettes / poignées de pompes
+Parkbanken=Park benches=Bancs publics
+Pilatesringen=Pilates rings=Anneaux de Pilates
+Plyoboxen / jump boxes=Plyo boxes / jump boxes=Plyo box
+Pols- / enkelgewichtjes=Wrist / ankle weights=Poids de poignets / chevilles
+Powerbands / minibands (loops)=Power bands / mini bands (loops)=Power bands / mini-bandes
+Reactieballen=Reaction balls=Balles de réaction
+Rekstok / dipstation=Pull-up bar / dip station=Barre de traction / station à dips
+Ringen aan het plafond=Rings from the ceiling=Anneaux au plafond
+Roeitoestellen=Rowing machines=Rameurs
+Sandbags=Sandbags=Sacs de sable
+SkiErgs=SkiErgs=SkiErgs
+Slam balls=Slam balls=Slam balls
+Sled / slee=Sled=Traîneau
+Sliders / glijschijven=Sliders=Sliders / disques glissants
+Smith machine=Smith machine=Smith machine
+Spinningfietsen / hometrainers=Spinning bikes / exercise bikes=Vélos de spinning / d’appartement
+Sportballen=Sports balls=Ballons de sport
+Springtouwen=Jump ropes=Cordes à sauter
+Squat racks / power racks=Squat racks / power racks=Squat racks / power racks
+Steppers / trappenklimmers=Steppers / stair climbers=Steppers / simulateurs d’escalier
+TRX / suspension trainer=TRX / suspension trainer=TRX / sangles de suspension
+Trap=Stairs=Escalier
+Wandrek=Wall bars=Espalier
+Weerstandsbanden met handvatten=Resistance bands with handles=Élastiques avec poignées
+Zweedse kast / springkast=Vaulting box=Plinth
+Battle ropes=Battle ropes=Battle ropes
+Klein materiaal=Small equipment=Petit matériel
+Gewichten=Weights=Poids
+Elastiek, ophanging & touwen=Bands, suspension & ropes=Élastiques, suspension et cordes
+Balans & herstel=Balance & recovery=Équilibre et récupération
+Cardiotoestellen=Cardio machines=Machines de cardio
+Fitnesszaal=Gym=Salle de fitness
+Gymzaal=Sports hall=Salle de gym
+Buiten / omgeving=Outdoors / surroundings=Extérieur / environnement
+Achterwaartse bear crawl=Backward bear crawl=Bear crawl arrière
+Battle ropes, dubbele slagen=Battle ropes, double waves=Battle ropes, ondulations doubles
+Burpees met stap naar voor=Burpees with a step forward=Burpees avec pas en avant
+Eindsprint=Final sprint=Sprint final
+Farmers carry met kettlebells=Kettlebell farmers carry=Farmers carry avec kettlebells
+Glute bridge, voeten op de tramp=Glute bridge, feet on the trampoline=Pont fessier, pieds sur le trampoline
+Herstel=Recovery=Récupération
+High knees ter plaatse=High knees on the spot=Montées de genoux sur place
+Kicks vooruit=Front kicks=Coups de pied vers l’avant
+Lunges naast de tramp=Lunges next to the trampoline=Fentes à côté du trampoline
+Marcheren met hoge knieën=March with high knees=Marche avec genoux hauts
+Mountain climbers, handen op de rand=Mountain climbers, hands on the edge=Mountain climbers, mains sur le bord
+Naar de top=To the top=Vers le sommet
+Plank met handen op de rand=Plank with hands on the edge=Planche, mains sur le bord
+Plank met schoudertikken=Plank with shoulder taps=Planche avec touches d’épaules
+Push-ups met handen op de rand=Push-ups with hands on the edge=Pompes, mains sur le bord
+Rechte stoten aan één stuk (1-2)=Non-stop straight punches (1-2)=Directs sans arrêt (1-2)
+Romp draaien (Russian twists)=Torso turns (Russian twists)=Rotations du buste (Russian twists)
+Schaduwboksen: 1-2 en bewegen=Shadow boxing: 1-2 and move=Shadow boxing : 1-2 et bouge
+Schaduwboksen: combinaties naar keuze=Shadow boxing: combinations of your choice=Shadow boxing : combinaisons au choix
+Schaduwboksen met ontwijken=Shadow boxing with dodging=Shadow boxing avec esquives
+Voetenwerk in de stance=Footwork in the stance=Jeu de jambes en garde
+Dubbele hoek (3-3) en cross=Double hook (3-3) and cross=Double crochet (3-3) et direct
+Jab-cross (1-2)=Jab-cross (1-2)=Jab-direct (1-2)
+1-2, ontwijken (slip), 2-3=1-2, dodge (slip), 2-3=1-2, esquive (slip), 2-3
+1-2-3, wegduiken (roll), 3-2=1-2-3, duck under (roll), 3-2=1-2-3, passage dessous (roll), 3-2
+Jab-cross-hoek (1-2-3)=Jab-cross-hook (1-2-3)=Jab-direct-crochet (1-2-3)
+Power-ronde: 10 s alles, 10 s rustig=Power round: 10 s all out, 10 s easy=Tour de puissance : 10 s à fond, 10 s calme
+Uppercuts en cross (5-6-2)=Uppercuts and cross (5-6-2)=Uppercuts et direct (5-6-2)
+Dubbele jab, cross (1-1-2)=Double jab, cross (1-1-2)=Double jab, direct (1-1-2)
+Hoek-uppercut-hoek (3-6-3)=Hook-uppercut-hook (3-6-3)=Crochet-uppercut-crochet (3-6-3)
+Jab naar het lichaam, cross naar het hoofd=Jab to the body, cross to the head=Jab au corps, direct à la tête
+Jab-cross-hoek-cross (1-2-3-2)=Jab-cross-hook-cross (1-2-3-2)=Jab-direct-crochet-direct (1-2-3-2)
+Speed: 1-2 op de tel=Speed: 1-2 on the count=Vitesse : 1-2 au rythme
+Sandbag walking lunges=Sandbag walking lunges=Fentes marchées avec sac de sable
+Skiër=Skier=Skieur
+Sled pull, hand over hand=Sled pull, hand over hand=Tirage de traîneau, main après main
+Snelle stoten in de lucht (1-2)=Fast punches in the air (1-2)=Coups rapides dans le vide (1-2)
+Springtouw of ter plaatse huppen=Jump rope or hop on the spot=Corde à sauter ou petits sauts sur place
+Sprint op de tramp=Sprint on the trampoline=Sprint sur le trampoline
+Squat met armstoot=Squat with punch=Squat avec coup de poing
+Squat-bounce=Squat bounce=Squat rebond
+Squats naast de tramp=Squats next to the trampoline=Squats à côté du trampoline
+Staan=Stand=Debout
+Steady tempo=Steady pace=Rythme régulier
+Steady tempo, iets zwaarder=Steady pace, slightly heavier=Rythme régulier, un peu plus lourd
+Steilste stuk=Steepest part=Partie la plus raide
+Triceps dips op de rand=Triceps dips on the edge=Dips triceps sur le bord
+Twist=Twist=Twist
+Uit het zadel=Out of the saddle=En danseuse
+Voet van de heuvel=Foot of the hill=Pied de la côte
+Vrij rijden op eigen tempo=Free ride at your own pace=Conduite libre à ton rythme
+Vrij springen op de muziek=Free jumping on the music=Sauts libres sur la musique
+Weer zitten=Sit down again=Assis à nouveau
+Weerstand erbij=Add resistance=Ajoute de la résistance
+Wisselsprong=Switch jump=Saut alterné
+Zitten=Sit=Assis
+1 bokszak per 2 personen: wisselen per ronde of samen aan één zak=1 bag per 2 people: swap every round or share one bag=1 sac pour 2 personnes : changez à chaque tour ou partagez un sac
+1 minitrampoline per persoon, met minstens 1 m ruimte rondom=1 mini trampoline per person, with at least 1 m of space around it=1 mini-trampoline par personne, avec au moins 1 m d’espace autour
+1 spinningfiets per persoon, vooraf afgesteld (zadel op heuphoogte)=1 spinning bike per person, set up in advance (saddle at hip height)=1 vélo de spinning par personne, réglé à l’avance (selle à hauteur de hanche)
+Bokshandschoenen (en liefst bandages) per persoon=Boxing gloves (and preferably wraps) per person=Gants de boxe (et de préférence des bandes) par personne
+Drinkbus en handdoek=Water bottle and towel=Gourde et serviette
+Geen materiaal nodig, wel ruimte om te bewegen (2 × 2 m per persoon)=No equipment needed, but room to move (2 × 2 m per person)=Pas de matériel, mais de la place pour bouger (2 × 2 m par personne)
+Geen sparren: stoot alleen op pads, een bokszak of in de lucht, nooit op elkaar=No sparring: only punch pads, a bag or the air, never each other=Pas de sparring : frappe uniquement les pattes, un sac ou le vide, jamais l’autre
+Handdoek en drinkbus=Towel and water bottle=Serviette et gourde
+Muziek: 125–140 BPM, bounce op de tel=Music: 125–140 BPM, bounce on the beat=Musique : 125–140 BPM, rebondis sur le rythme
+Muziek: opwarming 120–130 BPM, klimmen 60–80 BPM (op de tel trappen), sprints 130+ BPM=Music: warm-up 120–130 BPM, climbing 60–80 BPM (pedal on the beat), sprints 130+ BPM=Musique : échauffement 120–130 BPM, montée 60–80 BPM (pédale sur le rythme), sprints 130+ BPM
+Pads (focus mitts): de houder draagt ze, de bokser draagt handschoenen=Pads (focus mitts): the holder wears them, the boxer wears gloves=Pattes d’ours : le partenaire les porte, le boxeur porte des gants
+Rondetimer of de timer van Trainbord: een bel bij elke wissel=Round timer or the Trainbord timer: a bell at every change=Minuteur de rounds ou celui de Trainbord : une cloche à chaque changement
+Stevige sportschoenen, drinkbus=Sturdy trainers, water bottle=Bonnes chaussures de sport, gourde
+Doorschuiven=Move on=Change d’atelier
+Drinkpauze=Drink break=Pause boisson
+Pauze, drinken en klaarzetten=Break, drink and set up=Pause, bois et prépare le matériel
+Rust=Rest=Repos
+Cooldown=Cool-down=Retour au calme
+Opwarming=Warm-up=Échauffement
+Werken aan je station=Work at your station=Travaille à ton atelier
+Naar het volgende station=To the next station=Vers l’atelier suivant
+Rustig wandelen, drinken=Walk easily, drink=Marche tranquillement, bois
+In een circuit heb je er minder nodig=In a circuit you need fewer=En circuit, il t’en faut moins
+Kies een andere focus of een extra blok=Choose another focus or add a block=Choisis un autre focus ou ajoute un bloc
+Voeg een oefening of een blok toe=Add an exercise or a block=Ajoute un exercice ou un bloc
+Geen ruimte om te lopen: het lopen wordt vervangen door air bike, roeien of high knees=No room to run: running is replaced by air bike, rowing or high knees=Pas de place pour courir : la course est remplacée par l’air bike, le rameur ou des montées de genoux
+Met deze blessure worden de stations aangepast=The stations are adapted to this injury=Les ateliers sont adaptés à cette blessure
+Laat de training nakijken door wie de blessure opvolgt=Have the training checked by whoever follows up the injury=Fais vérifier l’entraînement par la personne qui suit la blessure
+3× 15 s sneller trappen=3× 15 s faster pedalling=3× 15 s de pédalage plus rapide
+4 tellen in, 6 tellen uit=In for 4 counts, out for 6=Inspire sur 4 temps, expire sur 6
+Arm over het hoofd naar de andere kant=Arm over the head to the other side=Bras par-dessus la tête vers l’autre côté
+Armen openen, borst omhoog=Open the arms, chest up=Ouvre les bras, poitrine haute
+Benen open en dicht, armen mee omhoog=Legs open and closed, arms up along=Jambes ouvertes et fermées, bras vers le haut
+Daarna leid jij=Then you lead=Ensuite, c’est toi qui mènes
+De coach laat een tennisbal vallen op schouderhoogte; vang hem na één bots=The coach drops a tennis ball from shoulder height; catch it after one bounce=Le coach lâche une balle de tennis à hauteur d’épaule ; attrape-la après un rebond
+De coach roept er een: tik hem aan en kom terug=The coach calls one: touch it and come back=Le coach en annonce un : touche-le et reviens
+Diep in- en uitademen=Breathe in and out deeply=Inspire et expire profondément
+Doe de bewegingen van de coach zo snel mogelijk na: pasjes, draaien, laag en hoog=Copy the coach’s moves as fast as you can: steps, turns, low and high=Imite les mouvements du coach le plus vite possible : pas, rotations, bas et haut
+Elke 30 s een kwartdraai zwaarder=A quarter turn heavier every 30 s=Un quart de tour plus lourd toutes les 30 s
+Elke keer iets verder weg=A little further away each time=Un peu plus loin à chaque fois
+Even uit het zadel, voelen of alles goed zit=Out of the saddle for a moment, check that everything feels right=Un instant en danseuse, vérifie que tout est bien réglé
+Grote cirkels vooruit en achteruit, nek rustig draaien=Big circles forward and back, turn the neck gently=Grands cercles en avant et en arrière, tourne la nuque doucement
+Hartslag laten zakken=Let your heart rate drop=Laisse descendre ton rythme cardiaque
+Hartslag rustig laten zakken=Let your heart rate drop gently=Laisse descendre doucement ton rythme cardiaque
+Hiel aan de grond, achterste been gestrekt=Heel on the floor, back leg straight=Talon au sol, jambe arrière tendue
+Knieën om beurten tot heuphoogte=Knees up to hip height in turn=Genoux à hauteur de hanche en alternance
+Kort terugblikken: wat ging goed?=A quick look back: what went well?=Petit bilan : qu’est-ce qui s’est bien passé ?
+Licht bouncen en stoten afwisselen=Light bounces, alternate the punches=Rebonds légers, alterne les coups
+Licht op de voorvoeten, rustig tempo opbouwen=Light on the balls of the feet, build the pace gently=Léger sur l’avant des pieds, augmente doucement le rythme
+Licht veren in het midden van het doek, voeten blijven bijna op het doek=Light springing in the middle of the mat, feet barely leave it=Petits rebonds au milieu de la toile, les pieds la quittent à peine
+Linkervoet voor (rechtshandig), knieën licht gebogen, kleine pasjes=Left foot in front (right-handed), knees slightly bent, small steps=Pied gauche devant (droitier), genoux légèrement fléchis, petits pas
+Losse jabs en crosses, nog niet hard=Loose jabs and crosses, not hard yet=Jabs et directs relâchés, pas encore forts
+Losse stoten en wandelen, hartslag laten zakken=Loose punches and walking, let your heart rate drop=Coups relâchés et marche, laisse descendre ton rythme cardiaque
+Om beurten de hiel vooraan op het doek tikken=Tap the heel on the front of the mat in turn=Tape le talon à l’avant de la toile en alternance
+Ontspannen joggen, armen mee=Relaxed jogging, arms along=Jogging détendu, avec les bras
+Op de rug, enkel op de andere knie=On your back, ankle on the other knee=Sur le dos, cheville sur l’autre genou
+Op de rug, gestrekt been omhoog=On your back, straight leg up=Sur le dos, jambe tendue vers le haut
+Rondes van 20 seconden=Rounds of 20 seconds=Tours de 20 secondes
+Rustig opstarten, zadel en stuur goed afgesteld=Start easy, saddle and handlebar set correctly=Démarre tranquillement, selle et guidon bien réglés
+Steeds kleiner bouncen, diep ademen=Bounce smaller and smaller, breathe deeply=Rebonds de plus en plus petits, respire profondément
+Tegenover elkaar: probeer de knieën van je partner te tikken en bescherm je eigen knieën=Face each other: try to tap your partner’s knees and protect your own=Face à face : essaie de toucher les genoux de ton partenaire et protège les tiens
+Vier kegels rond je, elk met een kleur of nummer=Four cones around you, each with a colour or number=Quatre cônes autour de toi, chacun avec une couleur ou un numéro
+staand=standing=debout
+zittend=seated=assis
+voeten op het doek=feet on the mat=pieds sur la toile
+één voet opzij tikken=tap one foot out to the side=tape un pied sur le côté
+Ademhaling en afsluiten=Breathing and closing=Respiration et clôture
+Armen en schouders losmaken=Loosen arms and shoulders=Relâche bras et épaules
+Bal laten vallen en vangen=Drop and catch=Lâcher et attraper
+Basis-bounce=Basic bounce=Rebond de base
+Bilstretch=Glute stretch=Étirement des fessiers
+Boksen op de tramp=Boxing on the trampoline=Boxe sur le trampoline
+Borst- en schouderstretch=Chest and shoulder stretch=Étirement poitrine et épaules
+Eerste versnellingen=First accelerations=Premières accélérations
+Hielen tikken vooraan=Front heel taps=Talons devant
+Inrijden=Easy ride-in=Mise en route
+Joggen op de tramp=Jogging on the trampoline=Jogging sur le trampoline
+Kegel roepen=Call the cone=Le cône annoncé
+Knietikken=Knee tag=Touche-genoux
+Kort staan=Stand briefly=Debout un instant
+Licht schaduwboksen=Light shadow boxing=Shadow boxing léger
+Rustig uitbewegen=Easy movement to finish=Mouvements doux pour finir
+Rustig uitbouncen=Easy bounces to finish=Rebonds doux pour finir
+Rustig wandelen ter plaatse=Walk easily on the spot=Marche tranquille sur place
+Spiegelspel met de coach=Mirror game with the coach=Jeu du miroir avec le coach
+Springtouw=Jump rope=Corde à sauter
+Stance en voetenwerk=Stance and footwork=Garde et jeu de jambes
+Step jacks=Step jacks=Step jacks
+Ter plaatse huppen=Hop on the spot=Petits sauts sur place
+Uitlopen en wandelen=Easy jog and walk=Footing léger et marche
+Uitrijden=Easy ride-out=Retour au calme à vélo
+Weerstand opbouwen=Build up resistance=Augmente la résistance
+Zijwaartse rek=Side stretch=Étirement latéral

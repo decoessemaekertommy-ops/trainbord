@@ -1,0 +1,29 @@
+zittende=assis=assise
+zittend=assis=assise
+staande=debout=debout
+staand=debout=debout
+liggende=allongé=allongée
+liggend=allongé=allongée
+hangende=suspendu=suspendue
+hangend=suspendu=suspendue
+afwisselende=alterné=alternée
+afwisselend=alterné=alternée
+voorovergebogen=buste penché=buste penché
+draaiende=avec rotation=avec rotation
+draaiend=avec rotation=avec rotation
+decline=décliné=déclinée
+incline=incliné=inclinée
+omgekeerde=inversé=inversée
+omgekeerd=inversé=inversée
+horizontale=horizontal=horizontale
+verticale=vertical=verticale
+schuine=oblique=oblique
+hoge=haut=haute
+rustig=léger=légère
+lichte=léger=légère
+snelle=rapide=rapide
+diepe=profond=profonde
+halve=partiel=partielle
+smalle=prise serrée=prise serrée
+rechtopstaande=debout=debout
+wandelende=marché=marchée

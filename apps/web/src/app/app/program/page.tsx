@@ -1,4 +1,5 @@
 'use client';
+import { exName, exText } from '@/lib/i18n/exercises';
 import { t as tr, useT } from '@/lib/i18n';
 import { ProgramStretch } from '@/components/program-stretch';
 import { byProgramOrder, programWeek } from '@trainbord/core/progress';
@@ -171,7 +172,7 @@ function Program() {
               <span className={`h-10 w-1 shrink-0 rounded-full ${kindBar[w.kind]}`} aria-hidden="true" />
               <span className="w-10 shrink-0 text-sm text-muted">{w.day ? DAY[w.day - 1] : ''}</span>
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{tx(w.title)}</span>
+                <span className="block font-semibold">{exText(w.title)}</span>
                 <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, label, s?.status === 'planned' && s.scheduled_at && new Date(s.scheduled_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ')}</span>
               </span>
               {(!s || s.status === 'skipped' || s.status === 'planned') && (
@@ -218,7 +219,7 @@ function ItemList({ list, onInfo }: { list: Item[] | 'error' | undefined; onInfo
     <ol className="mt-2 ml-[5.5rem] space-y-1">
       {list.map((i) => (
         <li key={i.id} className="flex flex-wrap items-baseline gap-x-3 text-sm">
-          <button onClick={() => onInfo(i.exercise_name)} className="text-left font-medium underline decoration-line underline-offset-4 hover:decoration-ink">{i.exercise_name}</button>
+          <button onClick={() => onInfo(i.exercise_name)} className="text-left font-medium underline decoration-line underline-offset-4 hover:decoration-ink">{exName(i.exercise_name)}</button>
           <span className="text-muted tabular-nums">{amount(i)}</span>
         </li>
       ))}

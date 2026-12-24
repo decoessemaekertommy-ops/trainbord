@@ -43,7 +43,7 @@ function Generator() {
                 {ph && <span className="block aspect-[3/2] overflow-hidden bg-raised"><Photo name={ph.name} alt="" position={ph.position} sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw" /></span>}
                 <span className="flex flex-1 gap-4 p-5">
                   {!ph && <ModeIcon k={m.k} />}
-                  <span><span className="block font-semibold">{m.k === 'finder' ? tx('Exercise library') : m.n}</span><span className="mt-1 block text-sm text-muted">{m.k === 'finder' ? tx('Search 1,840 exercises by muscle, material and level.') : m.d}</span></span>
+                  <span><span className="block font-semibold">{m.k === 'finder' ? tx('Exercise library') : tx(m.n)}</span><span className="mt-1 block text-sm text-muted">{m.k === 'finder' ? tx('Search 1,840 exercises by muscle, material and level.') : tx(m.d)}</span></span>
                 </span>
               </Link>
             </li>
@@ -52,7 +52,7 @@ function Generator() {
       </ul>
       <Link href={`/app/generator?m=${OWN.k}`} className="mt-3 flex items-center gap-4 rounded-lg border border-dashed border-muted bg-surface p-5 transition-colors hover:border-ember">
         <ModeIcon k={OWN.k} />
-        <span className="min-w-0 flex-1"><span className="block font-semibold">{OWN.n}</span><span className="mt-1 block text-sm text-muted">{OWN.d}</span></span>
+        <span className="min-w-0 flex-1"><span className="block font-semibold">{tx(OWN.n)}</span><span className="mt-1 block text-sm text-muted">{tx(OWN.d)}</span></span>
         <span className="hidden text-sm font-semibold sm:block">{tx('Start building')}</span>
       </Link>
       <SavedWorkouts />

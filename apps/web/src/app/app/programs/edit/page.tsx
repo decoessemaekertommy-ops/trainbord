@@ -1,4 +1,5 @@
 'use client';
+import { exFind, exName } from '@/lib/i18n/exercises';
 import { PHASE_SHORT } from '@trainbord/core/phases';
 import { DateField } from '@/components/date-field';
 import { ProgramStretch } from '@/components/program-stretch';
@@ -247,7 +248,7 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
           <tbody>
             {w.plan_items.map((it) => (
               <tr key={it.id} className="border-t border-line">
-                <td className="py-2 pr-2 font-medium">{it.exercise_name}</td>
+                <td className="py-2 pr-2 font-medium">{exName(it.exercise_name)}</td>
                 {run ? (
                   <>
                     <td className="py-2 pr-2"><input aria-label={tx('Distance in km')} className={cell} defaultValue={it.distance_m != null ? it.distance_m / 1000 : ''} onBlur={(e) => { const v = num(e.target.value); save(it.id, { distance_m: v == null ? null : v * 1000 }); }} /></td>
@@ -267,7 +268,7 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
                 )}
                 <td className="py-2 pr-2"><input aria-label={tx('Notes')} className={`${cell} w-full`} defaultValue={it.notes} maxLength={1000} onBlur={(e) => e.target.value !== it.notes && save(it.id, { notes: e.target.value })} /></td>
                 <td className="py-2 text-right">
-                  <button aria-label={`Remove ${it.exercise_name}`} className="text-muted hover:text-danger"
+                  <button aria-label={tx('Remove {x}', { x: exName(it.exercise_name) })} className="text-muted hover:text-danger"
                     onClick={async () => { onError((await supabase.from('plan_items').delete().eq('id', it.id)).error); onChange(); }}><XIcon /></button>
                 </td>
               </tr>
@@ -320,7 +321,7 @@ function ExerciseInput() {
     if (q.trim().length < 2) return;
     const t = setTimeout(async () => {
       const { data } = await supabase.from('exercises').select('name').eq('hidden', false).or(`name.ilike.%${q.trim().replace(/[,()%]/g, ' ')}%,names->>en.ilike.%${q.trim().replace(/[,()%]/g, ' ')}%`).order('name').limit(15);
-      setList((data ?? []).map((x) => x.name));
+      setList([...new Set([...exFind(q, 15), ...(data ?? []).map((x) => x.name)])].slice(0, 20));   // also by its English or French name
     }, 200);
     return () => clearTimeout(t);
   }, [q]);
@@ -328,7 +329,7 @@ function ExerciseInput() {
     <>
       <input name="exercise" list={id} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search 1,800+ exercises or type your own')}
         aria-label={tx('Exercise')} maxLength={120} className="field min-h-9 flex-1 text-sm" />
-      <datalist id={id}>{(q.trim().length < 2 ? [] : list).map((n) => <option key={n} value={n} />)}</datalist>
+      <datalist id={id}>{(q.trim().length < 2 ? [] : list).map((n) => <option key={n} value={n}>{exName(n) === n ? undefined : exName(n)}</option>)}</datalist>
     </>
   );
 }

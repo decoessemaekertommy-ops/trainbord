@@ -1,4 +1,5 @@
 'use client';
+import { exName } from '@/lib/i18n/exercises';
 import { useT } from '@/lib/i18n';
 // Technique videos on a session: the athlete films an exercise and uploads it, the coach watches and writes feedback.
 // Private bucket: only the athlete and their coach can open them, through links that expire after an hour.
@@ -64,7 +65,7 @@ function Item({ x, coach, onChange }: { x: V; coach: boolean; onChange: () => vo
   }
   return (
     <li className="rounded-lg border border-line bg-surface p-4">
-      <p className="font-semibold">{x.exercise_name || tx('Video')}</p>
+      <p className="font-semibold">{x.exercise_name ? exName(x.exercise_name) : tx('Video')}</p>
       {x.url ? <video src={x.url} controls preload="metadata" playsInline className="mt-2 aspect-video max-h-[60vh] w-full rounded-md bg-ink object-contain" />
         : <p className="mt-2 text-sm text-muted">{tx('The video could not be loaded.')}</p>}
       {x.note && <p className="mt-2 text-sm"><span className="text-muted">{tx('Athlete:')}{' '}</span>{x.note}</p>}
