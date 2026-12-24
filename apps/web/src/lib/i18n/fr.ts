@@ -2838,4 +2838,6 @@ export const FR: Record<string, string> = {
   "Open the intake": "Ouvrir l’intake",
   "Fill in the questions together with {n}. Every answer saves as you give it; {n} can change them later in the app.": "Remplis les questions avec {n}. Chaque réponse est enregistrée tout de suite ; {n} peut les modifier plus tard dans l’app.",
   "Fill in together": "Remplir ensemble",
+  "Easier": "Plus facile",
+  "Harder": "Plus difficile",
 };

@@ -2837,4 +2837,6 @@ export const NL: Record<string, string> = {
   "Open the intake": "Intake openen",
   "Fill in the questions together with {n}. Every answer saves as you give it; {n} can change them later in the app.": "Vul de vragen samen met {n} in. Elk antwoord wordt meteen bewaard; {n} kan ze later in de app aanpassen.",
   "Fill in together": "Samen invullen",
+  "Easier": "Makkelijker",
+  "Harder": "Moeilijker",
 };

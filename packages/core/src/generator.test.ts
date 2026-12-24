@@ -335,3 +335,7 @@ test('beginners and mixed groups never get advanced moves, also after many sessi
     }
   }
 });
+
+test('every exercise has a short cue on how to do it', () => {
+  for (const e of data.ex.concat(data.stretch)) assert.ok(e.q && e.q.length >= 20 && e.q.length <= 135, `${e.n}: ${e.q}`);
+});

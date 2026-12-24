@@ -15,6 +15,7 @@ import {
 } from '@/lib/generator';
 import { Timer } from './timer';
 import { ForClient } from './for-client';
+import { ExerciseInfo } from '@/components/exercise-info';
 import { AIM_LABEL } from '@trainbord/core/corrective';
 import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
@@ -202,6 +203,7 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
   s: Session; o: Options; onSwap?: (b: number, i: number) => void; onAgain: () => void; onTimer: () => void; onSave: () => void; onPlan: () => void; note: string; rounds?: RoundTools;
 }) {
   const tx = useT();
+  const [info, setInfo] = useState<string | null>(null);   // the exercise whose full explanation is open
   // intensity profile of timed parts (spinning): one bar per part, as wide as it lasts, as high as its RPE
   const parts = s.blocks.flatMap((b) => b.items.filter((i) => i.rpe && i.est).map((i) => ({ rpe: i.rpe!, sec: i.est!, n: i.name })));
   const total = parts.reduce((a, p) => a + p.sec, 0);
@@ -219,6 +221,7 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
         </div>
         {note && <p role="status" className="mt-3 text-sm text-volt">{note}</p>}
       </div>
+      {info && <ExerciseInfo name={info} canSwap={false} preview onSwap={async () => null} onClose={() => setInfo(null)} />}
       {s.warnings.map((w) => <p key={w} role="alert" className="mt-3 rounded-md border border-gold/50 bg-gold-soft px-4 py-3 text-sm">{w}</p>)}
       {s.prep && (
         <section className="mt-6 rounded-lg border border-line bg-surface px-5 py-4">
@@ -243,7 +246,7 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
       {s.blocks.map((b, bi) => { const ri = rounds?.info(b); return (
         <section key={bi} aria-labelledby={`b${bi}`} className="mt-8">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <h3 id={`b${bi}`} className="text-[24px]">{b.title ?? `Block ${bi + 1} · ${FORMS[b.form].n}`}</h3>
+            <h3 id={`b${bi}`} className="text-[24px]">{b.title ?? `${tx('Block')} ${bi + 1} · ${tx(FORMS[b.form].n)}`}</h3>
             <span className="text-sm text-muted">{b.title ? '' : `${goalsOf(b).map((g) => tx(GOAL_LABEL[g])).join(' + ')} · ${focusesOf(b).map((f) => tx(FOCUS_LABEL[f])).join(' + ')} · `}{minutes(b.seconds)}</span>
           </div>
           <p className="mt-1 text-sm text-muted">{b.how}</p>
@@ -269,12 +272,14 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
                 <span className={`${b.form === 'segments' ? 'w-12' : 'w-6'} shrink-0 pt-0.5 text-sm tabular-nums text-muted`}>{b.form === 'segments' ? mmss(it.est ?? 0) : ri?.perRound ? '' : b.form === 'circuit' ? ii + 1 : String.fromCharCode(65 + ii)}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className="font-semibold">{it.name}</span>
+                    {it.slot === 'hx:run' || b.form === 'segments' ? <span className="font-semibold">{it.name}</span> : (
+                      <button type="button" onClick={() => setInfo(it.name)} title={tx('How to')} className="text-left font-semibold underline decoration-line underline-offset-4 hover:decoration-ink">{it.name}</button>
+                    )}
                     <span className="text-sm tabular-nums">{it.dose}{it.est && b.form !== 'segments' ? <span className="text-muted"> · ± {mmss(it.est)}</span> : null}{it.restAfter ? <span className="text-muted"> · {it.restAfter} {tx('s rust')}</span> : null}</span>
                   </div>
                   {it.cue && <p className="mt-0.5 text-sm text-muted">{it.cue}</p>}
                   {(it.easier || it.harder) && (
-                    <p className="mt-0.5 text-xs text-muted">{[it.easier && `Easier: ${it.easier}`, it.harder && `Harder: ${it.harder}`].filter(Boolean).join(' · ')}</p>
+                    <p className="mt-0.5 text-xs text-muted">{[it.easier && `${tx('Easier')}: ${it.easier}`, it.harder && `${tx('Harder')}: ${it.harder}`].filter(Boolean).join(' · ')}</p>
                   )}
                 </div>
                 {(!onSwap || it.slot === 'hx:run' || it.slot === 'hx:lift' || it.slot === 'fin:team') ? (onSwap ? <span className="size-9 shrink-0" /> : null) : <button onClick={() => onSwap(bi, ii)} aria-label={`Swap ${it.name}`} title={tx('A similar exercise')}

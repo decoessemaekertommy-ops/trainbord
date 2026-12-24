@@ -1,0 +1,182 @@
+[
+ [
+  "afwisselende floor press|floor press met (één arm|langhalter, één arm)",
+  "Laat het gewicht zakken tot je bovenarm zacht de grond raakt en duw recht omhoog; hou je romp stil"
+ ],
+ [
+  "floor press",
+  "Laat het gewicht zakken tot je bovenarmen zacht de grond raken, wacht even en duw recht omhoog"
+ ],
+ [
+  "decline.*(naar skull crusher)",
+  "Laat het gewicht naar je borst zakken en duw omhoog. Buig dan alleen je ellebogen tot bij je voorhoofd en strek terug"
+ ],
+ [
+  "nek-press",
+  "Alleen licht en met een spotter: laat de stang heel traag naar je bovenste borst zakken en duw terug omhoog"
+ ],
+ [
+  "(bench press|press|bankdrukken).*(smalle|close)|(smalle|close).*press|triceps bench press",
+  "Laat het gewicht traag tot je borst zakken met je ellebogen dicht bij je lichaam. Duw omhoog vanuit je triceps"
+ ],
+ [
+  "bench press met draai",
+  "Laat de dumbbells naast je borst zakken, duw omhoog en draai onderweg je handpalmen naar elkaar"
+ ],
+ [
+  "incline.*(bench )?press",
+  "Schouderbladen naar elkaar. Laat het gewicht traag tot je bovenste borst zakken en duw recht omhoog"
+ ],
+ [
+  "decline.*(bench )?press",
+  "Schouderbladen naar elkaar. Laat het gewicht traag tot je onderste borst zakken en duw recht omhoog"
+ ],
+ [
+  "bench press|chain press|^press in de smith",
+  "Schouderbladen naar elkaar, voeten plat. Laat het gewicht traag tot je borst zakken en duw recht omhoog"
+ ],
+ [
+  "chest press",
+  "Duw de handvatten naar voren tot je armen bijna gestrekt zijn, schouders laag. Laat traag terugkomen"
+ ],
+ [
+  "hammer.*curl.*press",
+  "Buig één arm met je duim omhoog en duw de dumbbell boven je hoofd. Laat langs dezelfde weg zakken en wissel"
+ ],
+ [
+  "curl naar shoulder press",
+  "Buig je armen tot schouderhoogte en duw de dumbbells boven je hoofd. Laat langs dezelfde weg zakken"
+ ],
+ [
+  "zottman",
+  "Buig je armen met je handpalmen omhoog, draai ze bovenaan naar beneden en laat zo traag zakken"
+ ],
+ [
+  "polscurl",
+  "Laat de stang naar je vingers rollen en krul je polsen zo hoog mogelijk op; je onderarmen blijven stil"
+ ],
+ [
+  "leg curl",
+  "Laat je lichaam traag zakken met gestrekte heupen en trek jezelf terug met je hamstrings"
+ ],
+ [
+  "reverse curl",
+  "Buig je armen met je handruggen omhoog, ellebogen tegen je zij. Laat traag zakken"
+ ],
+ [
+  "hammer.*curl",
+  "Buig je armen met je duimen omhoog; je bovenarmen blijven stil. Laat traag zakken"
+ ],
+ [
+  "concentratiecurl",
+  "Steun je elleboog tegen je dij en buig je arm tot bij je schouder. Laat traag zakken tot je arm gestrekt is"
+ ],
+ [
+  "curl",
+  "Buig je armen tot bij je schouders; je bovenarmen blijven stil en je zwaait niet. Laat traag zakken"
+ ],
+ [
+  "fly|breeding",
+  "Open je armen in een brede boog met licht gebogen ellebogen tot je een rek in je borst voelt. Breng ze boven je borst samen"
+ ],
+ [
+  "pullover met heup",
+  "Laat de dumbbell in een boog achter je hoofd zakken, duw je heupen omhoog en breng het gewicht terug boven je borst"
+ ],
+ [
+  "pullover",
+  "Laat het gewicht in een boog achter je hoofd zakken tot je een rek voelt, ribben laag. Breng het terug boven je borst"
+ ],
+ [
+  "skull crusher",
+  "Buig alleen je ellebogen tot het gewicht bij je voorhoofd is; bovenarmen stil. Strek terug"
+ ],
+ [
+  "pushdown",
+  "Duw de stang naar beneden tot je armen gestrekt zijn; je bovenarmen blijven stil. Laat traag terugkomen"
+ ],
+ [
+  "triceps|extension met twee armen",
+  "Buig je ellebogen en laat het gewicht achter je hoofd zakken; bovenarmen stil. Strek je armen terug"
+ ],
+ [
+  "roemeense deadlift|stiff-leg",
+  "Duw je heupen naar achteren met een rechte rug tot je je hamstrings voelt. Kom recht door je heupen naar voren te duwen"
+ ],
+ [
+  "deadlift op één been",
+  "Kantel vanuit je heup met een rechte rug terwijl je vrije been naar achteren gaat. Kom recht met je bil en hamstring"
+ ],
+ [
+  "rack pull",
+  "Rug recht, stang tegen je benen. Strek je heupen tot je rechtop staat en laat gecontroleerd terug op de pinnen zakken"
+ ],
+ [
+  "deadlift",
+  "Rug recht, gewicht dicht bij je benen. Duw de grond weg tot je rechtop staat en laat gecontroleerd zakken"
+ ],
+ [
+  "curtsy",
+  "Stap met één voet schuin achter je andere been en zak recht naar beneden. Duw via je voorste hiel terug"
+ ],
+ [
+  "reverse lunge",
+  "Stap achteruit en zak recht naar beneden tot je achterste knie bijna de grond raakt. Duw via je voorste hiel terug"
+ ],
+ [
+  "zijwaartse lunge",
+  "Stap opzij en zak op dat been met je heupen naar achteren; het andere been blijft gestrekt. Duw terug naar het midden"
+ ],
+ [
+  "lunge",
+  "Stap vooruit en zak recht naar beneden tot beide knieën ongeveer 90 graden zijn. Duw via je voorste hiel terug"
+ ],
+ [
+  "step-up",
+  "Zet je hele voet op de bank en duw via je hiel omhoog tot je been gestrekt is. Stap gecontroleerd terug af"
+ ],
+ [
+  "box squat",
+  "Duw je heupen naar achteren tot je de box raakt, blijf gespannen en duw via je hele voet omhoog"
+ ],
+ [
+  "squat",
+  "Zak met je borst omhoog en je knieën in de lijn van je tenen. Duw via je hele voet terug omhoog"
+ ],
+ [
+  "beenpers|leg press",
+  "Laat het platform zakken tot je knieën ongeveer 90 graden zijn, onderrug tegen de leuning. Duw via je hielen terug"
+ ],
+ [
+  "hyperextension|back extension",
+  "Zak met een rechte rug vanuit je heupen en kom terug tot je lichaam een rechte lijn vormt; niet verder"
+ ],
+ [
+  "hang clean",
+  "Strek explosief je heupen en breng één kettlebell dicht langs je lichaam naar je schouder. Wissel van arm"
+ ],
+ [
+  "row|roeien",
+  "Trek je ellebogen langs je lichaam naar achteren en knijp je schouderbladen samen. Laat traag zakken"
+ ],
+ [
+  "heffen|raise",
+  "Hef je armen met licht gebogen ellebogen tot schouderhoogte, zonder te zwaaien. Laat traag zakken"
+ ],
+ [
+  "scapula",
+  "Beweeg alleen je schouderbladen naar elkaar toe en duw ze weer uit elkaar; je armen blijven gestrekt"
+ ],
+ [
+  "drop push",
+  "Laat je handen van de verhoging op de grond vallen, vang op in een push-up en duw explosief terug omhoog"
+ ],
+ [
+  "dip",
+  "Zak door je ellebogen te buigen, schouders laag. Duw jezelf terug omhoog tot je armen gestrekt zijn"
+ ],
+ [
+  "sit-up",
+  "Rol wervel voor wervel op tot je rechtop zit. Rol traag terug"
+ ]
+]
