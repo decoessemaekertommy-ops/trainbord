@@ -2932,4 +2932,11 @@ export const NL: Record<string, string> = {
   "Indoor cycling with tracks, RPM, resistance and RPE.": "Indoor fietsen met parcours, RPM, weerstand en RPE.",
   "Mini-trampoline combinations on music.": "Combinaties op de minitrampoline, op muziek.",
   "Boxfit rounds on pads, a bag or shadow, with the bell. No sparring.": "Boxfit-rondes op pads, een zak of in de lucht, met de bel. Geen sparren.",
+  "View the workouts": "Bekijk de workouts",
+  "Hide the workouts": "Verberg de workouts",
+  "The workouts could not be loaded.": "De workouts konden niet geladen worden.",
+  "Loading workouts…": "Workouts laden…",
+  "This program has no workouts yet.": "Dit programma heeft nog geen workouts.",
+  "The exercises of this week are not open for this client yet.": "De oefeningen van deze week zijn nog niet open voor deze klant.",
+  "Edit this program": "Dit programma bewerken",
 };

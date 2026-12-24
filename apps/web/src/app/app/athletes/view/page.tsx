@@ -1,12 +1,13 @@
 'use client';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { type FeedbackValues, feedbackLine } from '@/components/session-feedback';
-import { byProgramOrder, programProgress, programWeek, workoutLabel } from '@trainbord/core/progress';
+import { byProgramOrder, programProgress, programWeek } from '@trainbord/core/progress';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { SportProfileForm } from '@/components/sport-profile';
 import { CoachHealthCheck, SCREENING_COLUMNS, type Screening } from '@/components/health-screening';
+import { AthleteProgram } from '@/components/athlete-program';
 import { ProgramSuggestions } from '@/components/program-suggestions';
 import { CoachPasses } from '@/components/session-passes';
 import { CoachNotes, LightenNext, ShiftProgram } from '@/components/coach-actions';
@@ -28,7 +29,7 @@ type Assign = { id: string; plan_id: string; start_date: string; next_adjust: { 
 type PW = { id: string; plan_id: string; week: number; day: number | null; position: number; title: string };
 type CheckIn = { week_start: string; submitted_at: string | null; sleep_quality: number | null; energy: number | null; stress: number | null; soreness: number | null; motivation: number | null; struggles: string };
 type Rec = { exercise_name: string; metric: string; value: number; achieved_at: string };
-type Data = { now: number; link: Link_; upcoming: Session[]; recent: Session[]; assigns: Assign[]; pws: PW[]; links: { plan_workout_id: string | null; status: string }[]; checkin: CheckIn | null; records: Rec[]; screening: Screening };
+type Data = { now: number; link: Link_; upcoming: Session[]; recent: Session[]; assigns: Assign[]; pws: PW[]; links: { id: string; plan_workout_id: string | null; status: string }[]; checkin: CheckIn | null; records: Rec[]; screening: Screening };
 
 export default function Page() {
   const tx = useT();
@@ -42,6 +43,7 @@ function AthleteView() {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [v, setV] = useState(0);
+  const [openPlan, setOpenPlan] = useState<string | null>(null);   // the program whose workouts are shown
   const asked = useSearchParams().get('tab');
   const [tab, setTab] = useState<TabId>(TABS.some(([k]) => k === asked) ? (asked as TabId) : 'overview');
   // the tab goes into the address, so a link or a reload opens the same tab
@@ -67,7 +69,7 @@ function AthleteView() {
         supabase.from('plan_assignments').select('id, plan_id, start_date, next_adjust, plans(title, duration_weeks)').eq('athlete_id', a).eq('status', 'active'),
         supabase.from('check_ins').select('week_start, submitted_at, sleep_quality, energy, stress, soreness, motivation, struggles').eq('coach_athlete_id', id).order('week_start', { ascending: false }).limit(1).maybeSingle(),
         supabase.from('personal_records').select('exercise_name, metric, value, achieved_at').eq('athlete_id', a).eq('metric', 'e1rm').order('achieved_at', { ascending: false }).limit(40),
-        supabase.from('workouts').select('plan_workout_id, status').eq('athlete_id', a).not('plan_workout_id', 'is', null),
+        supabase.from('workouts').select('id, plan_workout_id, status').eq('athlete_id', a).not('plan_workout_id', 'is', null).order('scheduled_at'),
         supabase.from('health_screenings').select(SCREENING_COLUMNS).eq('athlete_id', a).maybeSingle(),
       ]);
       const assigns = (as.data ?? []) as unknown as Assign[];
@@ -125,13 +127,21 @@ function AthleteView() {
               const pct = pr.total ? Math.round((pr.done / pr.total) * 100) : 0;
               return (
                 <article key={as.id} className="mt-4 rounded-lg border border-line bg-surface p-5">
-                  <p className="text-xl font-semibold">{as.plans?.title}</p>
+                  <button type="button" aria-expanded={openPlan === as.id} aria-controls={`prog-${as.id}`} onClick={() => setOpenPlan(openPlan === as.id ? null : as.id)}
+                    className="flex w-full items-baseline justify-between gap-4 text-left text-xl font-semibold underline-offset-4 hover:underline">{exText(as.plans?.title)}
+                    <span aria-hidden="true" className={`text-muted transition-transform ${openPlan === as.id ? 'rotate-90' : ''}`}>›</span></button>
                   <p className="mt-1 text-sm text-muted">
-                    {wk === 0 ? tr('Starts {d}', { d: fmt(as.start_date) }) : as.plans?.duration_weeks ? tr('Week {w} of {n}', { w: Math.min(wk, as.plans.duration_weeks), n: as.plans.duration_weeks }) : tr('Week {w}', { w: wk })} · {pr.done} {tx('of')}{' '}{pr.total} {tx('done')}{pr.planned ? `, ${pr.planned} planned` : ''}
+                    {wk === 0 ? tr('Starts {d}', { d: fmt(as.start_date) }) : as.plans?.duration_weeks ? tr('Week {w} of {n}', { w: Math.min(wk, as.plans.duration_weeks), n: as.plans.duration_weeks }) : tr('Week {w}', { w: wk })} · {pr.done} {tx('of')}{' '}{pr.total} {tx('done')}{pr.planned ? `, ${tr('{n} planned', { n: pr.planned })}` : ''}
                   </p>
                   <div className="mt-3 h-1.5 rounded-full bg-raised" aria-hidden="true"><div className="h-full rounded-full bg-turf" style={{ width: `${pct}%` }} /></div>
-                  <p className="mt-3 text-sm">{pr.next ? <>{tx('Next:')}{' '}<span className="font-semibold">{workoutLabel(pr.next)}</span></> : tx('All workouts are done or planned.')}</p>
+                  <p className="mt-3 text-sm">{pr.next ? <>{tx('Next:')}{' '}<span className="font-semibold">{[`${tx('Week')} ${pr.next.week}`, pr.next.day && tx(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][pr.next.day - 1]), exText(pr.next.title)].filter(Boolean).join(' · ')}</span></> : tx('All workouts are done or planned.')}</p>
                   {as.next_adjust?.lighter && <p className="mt-2 text-sm text-muted">{tx('The next workout')}{' '}{a.first_name} {tx('plans will be lighter.')}</p>}
+                  <button type="button" aria-expanded={openPlan === as.id} aria-controls={`prog-${as.id}`} onClick={() => setOpenPlan(openPlan === as.id ? null : as.id)}
+                    className="btn btn-quiet mt-4 min-h-10">{openPlan === as.id ? tx('Hide the workouts') : tx('View the workouts')}</button>
+                  <div id={`prog-${as.id}`}>
+                    {openPlan === as.id && <AthleteProgram planId={as.plan_id} startWeek={pr.next?.week ?? 1} state={pr.state}
+                      sessions={new Map(d.links.filter((l) => l.plan_workout_id).map((l) => [l.plan_workout_id!, l.id]))} />}
+                  </div>
                   <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-3">
                     <ShiftProgram assignmentId={as.id} startDate={as.start_date} onDone={() => setV((x) => x + 1)} />
                     <LightenNext athleteId={a.id} name={a.first_name} className="text-sm underline underline-offset-4" onDone={(m) => { setMsg(m); setV((x) => x + 1); }} />

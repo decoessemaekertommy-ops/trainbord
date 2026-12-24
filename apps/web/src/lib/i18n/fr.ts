@@ -2933,4 +2933,11 @@ export const FR: Record<string, string> = {
   "Indoor cycling with tracks, RPM, resistance and RPE.": "Vélo en salle avec parcours, RPM, résistance et RPE.",
   "Mini-trampoline combinations on music.": "Combinaisons sur mini-trampoline, en musique.",
   "Boxfit rounds on pads, a bag or shadow, with the bell. No sparring.": "Rounds de boxfit sur pattes, sac ou dans le vide, avec la cloche. Pas de sparring.",
+  "View the workouts": "Voir les séances",
+  "Hide the workouts": "Masquer les séances",
+  "The workouts could not be loaded.": "Les séances n’ont pas pu être chargées.",
+  "Loading workouts…": "Chargement des séances…",
+  "This program has no workouts yet.": "Ce programme n’a pas encore de séances.",
+  "The exercises of this week are not open for this client yet.": "Les exercices de cette semaine ne sont pas encore ouverts pour ce client.",
+  "Edit this program": "Modifier ce programme",
 };
