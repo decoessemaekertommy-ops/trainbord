@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { CompanyIntake } from '@/components/company-intake';
-import { HealthScreening, type Screening } from '@/components/health-screening';
+import { HealthScreening, SCREENING_COLUMNS, type Screening } from '@/components/health-screening';
 import { ProgramSuggestions } from '@/components/program-suggestions';
 import { SportProfileForm } from '@/components/sport-profile';
 import { SPORT_COLUMNS, type SportProfile } from '@/lib/sport';
@@ -37,7 +37,7 @@ function Intake() {
       if (error || !data) return setError(tr('Your profile could not be loaded. Reload the page or sign in again.'));
       const { id, ...p } = data as unknown as SportProfile & { id: string };
       const [{ data: s }, { data: cc }] = await Promise.all([
-        supabase.from('health_screenings').select('answers, any_yes, doctor_ok, note, completed_at').eq('athlete_id', id).maybeSingle(),
+        supabase.from('health_screenings').select(SCREENING_COLUMNS).eq('athlete_id', id).maybeSingle(),
         supabase.from('company_clients').select('company_id, companies(name)').eq('athlete_id', id).neq('status', 'ended').order('started_on'),
       ]);
       if (!live) return;

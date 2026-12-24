@@ -497,6 +497,7 @@ export type Database = {
           id: string
           kind: string
           next_review: string | null
+          photos: string[]
           updated_at: string
           workout_id: string | null
         }
@@ -511,6 +512,7 @@ export type Database = {
           id?: string
           kind: string
           next_review?: string | null
+          photos?: string[]
           updated_at?: string
           workout_id?: string | null
         }
@@ -524,6 +526,7 @@ export type Database = {
           id?: string
           kind?: string
           next_review?: string | null
+          photos?: string[]
           updated_at?: string
           workout_id?: string | null
         }
@@ -1508,8 +1511,10 @@ export type Database = {
           answers: NonNullable<Json>
           any_yes: boolean
           athlete_id: string
+          client_agreed: boolean
           completed_at: string
           doctor_ok: boolean
+          entered_by: string
           note: string
           updated_at: string
         }
@@ -1518,8 +1523,10 @@ export type Database = {
           answers: NonNullable<Json>
           any_yes?: boolean
           athlete_id: string
+          client_agreed?: boolean
           completed_at?: string
           doctor_ok?: boolean
+          entered_by?: string
           note?: string
           updated_at?: string
         }
@@ -1527,8 +1534,10 @@ export type Database = {
           answers?: NonNullable<Json>
           any_yes?: boolean
           athlete_id?: string
+          client_agreed?: boolean
           completed_at?: string
           doctor_ok?: boolean
+          entered_by?: string
           note?: string
           updated_at?: string
         }

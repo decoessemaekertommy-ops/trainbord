@@ -30,7 +30,8 @@
     "./fuel": "./src/fuel.ts",
     "./adapt": "./src/adapt.ts",
     "./exercise-key": "./src/exercise-key.ts",
-    "./phases": "./src/phases.ts"
+    "./phases": "./src/phases.ts",
+    "./posture": "./src/posture.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

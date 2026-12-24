@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { TESTS, compare, formatResult, parseResult, testByKey, testFor } from './tests.ts';
+import { TESTS, compare, plankBand, formatResult, guessFocus, inTestOrder, parseResult, suggestTests, testByKey, testFor, unsuitable } from './tests.ts';
 
 test('the test exercises in the programs are recognised', () => {
   for (const [name, k] of [['Test: sprint 10 m', 'sprint_10m'], ['Test: sprint 30 m', 'sprint_30m'], ['Test: verspringen uit stand', 'long_jump'],
@@ -73,4 +73,55 @@ test('insights: side bridge ratio, star excursion difference, relative 1RM', () 
   assert.equal(by.cooper.vars!.v, '51');
   const even = insights({ side_bridge_r: r(50), side_bridge_l: r(50) }, {});
   assert.equal(even[0].flag, 'ok');
+});
+
+
+test('the focus is guessed from the goal and the sport', () => {
+  assert.equal(guessFocus('fitness', 'Ik wil 8 kg afvallen'), 'health');
+  assert.equal(guessFocus('running', 'Een halve marathon lopen'), 'endurance');
+  assert.equal(guessFocus('team_sport', ''), 'speed');
+  assert.equal(guessFocus('strength', 'Sterkere schouders'), 'strength');
+  assert.equal(guessFocus('other', ''), 'fitness');
+});
+
+test('suggested tests fit the client: submaximal after a yes in the health check, no 1RM for a beginner', () => {
+  assert.deepEqual(suggestTests('health', { level: 'beginner' }), ['plank', 'side_bridge_r', 'side_bridge_l', 'push_ups', 'ymca_hr']);
+  const strong = suggestTests('strength', { level: 'advanced' });
+  assert.ok(strong.includes('bench_1rm') && strong.includes('squat_1rm'));
+  const beginner = suggestTests('strength', { level: 'beginner' });
+  assert.ok(!beginner.includes('bench_1rm') && !beginner.includes('squat_1rm') && beginner.includes('push_ups'));
+  const run = suggestTests('endurance', { level: 'intermediate', healthYes: true, doctorOk: false });
+  assert.ok(!run.includes('cooper') && run.includes('ymca_hr'));
+  assert.ok(suggestTests('endurance', { level: 'intermediate', healthYes: true, doctorOk: true }).includes('cooper'));
+  assert.ok(!suggestTests('speed', { level: 'advanced', healthYes: true }).some((k) => ['sprint_10m', 't_test', 'long_jump', 'vertical_jump'].includes(k)));
+});
+
+test('a reason when a test does not fit', () => {
+  const cooper = TESTS.find((t) => t.k === 'cooper')!;
+  assert.match(unsuitable(cooper, { healthYes: true }) ?? '', /doctor/);
+  assert.match(unsuitable(cooper, { age: 70 }) ?? '', /65/);
+  assert.equal(unsuitable(cooper, { level: 'beginner' }), null);
+});
+
+test('tests are taken in a safe order: balance and core first, cardio last', () => {
+  assert.deepEqual(inTestOrder(['cooper', 'push_ups', 'plank', 'bess', 'push_ups']), ['bess', 'plank', 'push_ups', 'cooper']);
+});
+
+test('prone bridge: the percentile band from the reference table', () => {
+  assert.deepEqual(plankBand(76, 'male', false), { lo: 20, hi: 30 });   // the example in the syllabus portfolio
+  assert.deepEqual(plankBand(50, 'male', false), { lo: 10, hi: 20 });
+  assert.deepEqual(plankBand(40, 'male', false), { lo: null, hi: 10 });
+  assert.deepEqual(plankBand(240, 'male', true), { lo: 90, hi: null });
+  assert.deepEqual(plankBand(76, 'female', true), { lo: 40, hi: 50 });
+  assert.equal(plankBand(76, null, false), null);
+  const n = insights({ plank: [{ value: 76, measured_on: '2026-12-22' }] }, { sex: 'male', sporter: false });
+  assert.equal(n[0].text, 'Prone bridge {s} s: between percentile {lo} and {hi} for {g}.');
+  assert.equal(n[0].vars?.g, 'men who are not athletes');
+  assert.equal(n[0].flag, 'watch');
+});
+
+test('side bridge: which side is weaker', () => {
+  const n = insights({ side_bridge_r: [{ value: 36.37, measured_on: '2026-12-22' }], side_bridge_l: [{ value: 55.21, measured_on: '2026-12-22' }] }, {});
+  assert.match(n[0].text, /right side is weaker/);
+  assert.equal(n[0].vars?.r, '0,66');
 });

@@ -2,20 +2,22 @@
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 // The intake or a follow-up review, filled in by the coach about one client, during or after the conversation.
 // Saves as you go; at the end the next review date is set and can be planned in the calendar right away.
-import { CHECK_SEP, FORM, KIND_LABEL, MEASURE_SECTION, type Field, type Kind, answered, checked, nextReview, track } from '@trainbord/core/assessment';
+import { CHECK_SEP, FORM, KIND_LABEL, MEASURE_SECTION, PHOTO_VIEWS, photosAgreed, type Field, type Kind, answered, checked, nextReview, track } from '@trainbord/core/assessment';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import type { Screening } from '@/components/health-screening';
+import { CoachHealthCheck, SCREENING_COLUMNS, type Screening } from '@/components/health-screening';
 import { AdaptProgram } from '@/components/adapt-program';
 import { BodyMeasure } from '@/components/body-measure';
 import { PlanReview } from '@/components/plan-review';
 import { ReviewWins } from '@/components/review-wins';
+import { ScreeningPhotos } from '@/components/screening-photos';
+import { ScreeningTests } from '@/components/screening-tests';
 import { isoDay } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
 
 type A = Record<string, string | number>;
-type Loaded = { athlete: string; name: string; id: string | null; kind: Kind; held_on: string; next_review: string; answers: A; prev: { id: string; held_on: string; answers: A; kind: Kind }[]; screening: Screening; workout: string | null };
+type Loaded = { athlete: string; name: string; id: string | null; kind: Kind; held_on: string; next_review: string; answers: A; photos: string[]; prev: { id: string; held_on: string; answers: A; kind: Kind; photos: string[] }[]; screening: Screening; workout: string | null };
 
 export default function Page() {
   const tx = useT();
@@ -44,10 +46,10 @@ function Assess() {
       if (live && l.id !== link) setLink(l.id as string);
       const p = l.athletes as unknown as { first_name: string; last_name: string };
       const [all, hs] = await Promise.all([
-        supabase.from('coach_assessments').select('id, kind, held_on, next_review, answers, workout_id').eq('athlete_id', athlete).order('held_on', { ascending: false }),
-        supabase.from('health_screenings').select('answers, any_yes, doctor_ok, note, completed_at').eq('athlete_id', athlete).maybeSingle(),
+        supabase.from('coach_assessments').select('id, kind, held_on, next_review, answers, workout_id, photos').eq('athlete_id', athlete).order('held_on', { ascending: false }),
+        supabase.from('health_screenings').select(SCREENING_COLUMNS).eq('athlete_id', athlete).maybeSingle(),
       ]);
-      const list = (all.data ?? []) as { id: string; kind: Kind; held_on: string; next_review: string | null; answers: A; workout_id: string | null }[];
+      const list = (all.data ?? []) as { id: string; kind: Kind; held_on: string; next_review: string | null; answers: A; workout_id: string | null; photos: string[] | null }[];
       const workout = q.get('w');
       const open = q.get('a') ? list.find((x) => x.id === q.get('a')) : workout ? list.find((x) => x.workout_id === workout) : undefined;
       const asked = q.get('kind');
@@ -57,7 +59,7 @@ function Assess() {
       setD({
         athlete, name: [p.first_name, p.last_name].filter(Boolean).join(' '), id: open?.id ?? null, kind,
         held_on: open?.held_on ?? today, next_review: open?.next_review ?? nextReview(kind, open?.held_on ?? today),
-        answers: open?.answers ?? {}, prev: list.filter((x) => x.id !== open?.id), screening: (hs.data as unknown as Screening) ?? null, workout: open?.workout_id ?? workout,
+        answers: open?.answers ?? {}, photos: open?.photos ?? [], prev: list.filter((x) => x.id !== open?.id).map((x) => ({ ...x, photos: x.photos ?? [] })), screening: (hs.data as unknown as Screening) ?? null, workout: open?.workout_id ?? workout,
       });
     })();
     return () => { live = false; };
@@ -137,14 +139,23 @@ function Assess() {
           <h2 id={`h-${tx(sec.title)}`} className="text-[26px]">{tx(sec.title)}</h2>
           {sec.intro && <p className="mt-1 max-w-[65ch] text-sm text-muted">{tx(sec.intro)}</p>}
           {sec.title === 'Health' && (
-            <div className="mt-3 rounded-md border border-line bg-surface p-4 text-sm">
-              {d.screening ? <p>{d.screening.any_yes ? <b className="text-danger">{tx('The health check has a yes.')}</b> : tx('Health check: all no.')} <span className="text-muted">{tx('Filled in by them on')}{' '}{short(d.screening.completed_at ?? '')}.</span></p>
-                : <p className="text-muted">{tx('They have not filled in the health check yet. Ask them to do it in the app under Get started (2 minutes, 8 yes/no questions), or before the first training.')}</p>}
-            </div>
+            <CoachHealthCheck athleteId={d.athlete} screening={d.screening} onSaved={(screening) => setD((cur) => (cur ? { ...cur, screening } : cur))} />
           )}
           {MEASURE_SECTION[d.kind] === sec.title && (
             <BodyMeasure athleteId={d.athlete} heldOn={d.held_on} bmId={typeof d.answers.bm_id === 'string' ? d.answers.bm_id : null}
               target={String(d.answers.target_kg ?? '')} onTarget={(v) => set('target_kg', v)} onLink={(id) => set('bm_id', id)} />
+          )}
+          {d.kind === 'screening' && PHOTO_VIEWS[sec.title] && (
+            <ScreeningPhotos views={PHOTO_VIEWS[sec.title]} athleteId={d.athlete} photos={d.photos} heldOn={d.held_on}
+              earlier={d.prev.filter((x) => x.kind === 'screening' && x.held_on <= d.held_on)}
+              ensureId={async () => { if (d.id) return d.id; window.clearTimeout(timer.current); return save(d); }}
+              onChange={(photos) => setD((cur) => (cur ? { ...cur, photos } : cur))}
+              answers={d.answers} onAnswer={set} consent={photosAgreed(d.prev.find((x) => x.kind === 'intake')?.answers.photo_consent)} />
+          )}
+          {d.kind === 'screening' && sec.title === 'Performance tests' && (
+            <ScreeningTests athleteId={d.athlete} heldOn={d.held_on} answers={d.answers} onAnswers={(patch) => change({ answers: { ...d.answers, ...patch } })} health={d.screening}
+              earlier={d.prev.filter((x) => x.kind === 'screening' && x.held_on < d.held_on)}
+              goal={String(d.prev.find((x) => x.kind === 'intake')?.answers.goal ?? '')} sporter={d.prev.find((x) => x.kind === 'intake')?.answers.sporter} />
           )}
           <div className="mt-4 space-y-5">{sec.fields.map((f) => <Question key={f.key} f={f} v={d.answers[f.key]} onChange={(v) => set(f.key, v)} />)}</div>
         </section>

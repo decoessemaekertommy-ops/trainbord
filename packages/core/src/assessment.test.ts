@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FORM, reviewSignals, answered, nextReview, reviewDue } from './assessment.ts';
+import { FORM, PHOTO_VIEWS, reviewSignals, answered, nextReview, reviewDue, photoView, photosOf } from './assessment.ts';
 
 test('first review 4 weeks after the intake, then every 6 weeks', () => {
   assert.equal(nextReview('intake', '2026-12-11'), '2027-01-08');
@@ -48,4 +48,21 @@ test('the screening has its own schedule and keeps ticked options as one string'
   const keys = SCREENING.flatMap((s) => s.fields.map((f) => f.key));
   assert.equal(new Set(keys).size, keys.length);
   for (const f of SCREENING.flatMap((s) => s.fields)) if (f.type === 'checks') assert.ok(f.options.every((o) => !o.includes(CHECK_SEP)));
+});
+
+test('screening photos belong to a view of a screening section', () => {
+  const titles = FORM.screening.map((s) => s.title);
+  const keys = Object.entries(PHOTO_VIEWS).flatMap(([title, views]) => {
+    assert.ok(titles.includes(title), title);
+    return views.map((v) => v.key);
+  });
+  assert.equal(new Set(keys).size, keys.length);
+  for (const k of keys) assert.match(k, /^[a-z_]{2,12}$/);   // what the database allows as the start of a file name
+});
+
+test('the view is read from the file name', () => {
+  const a = '6f1c0000-0000-0000-0000-000000000001/7a2c0000-0000-0000-0000-000000000002';
+  assert.equal(photoView(`${a}/ohs_side-1766400000000-abc123.jpg`), 'ohs_side');
+  assert.equal(photoView(`${a}/1766400000000.jpg`), '');
+  assert.deepEqual(photosOf([`${a}/back-1.jpg`, `${a}/side-2.jpg`, `${a}/back-3.jpg`], 'back'), [`${a}/back-1.jpg`, `${a}/back-3.jpg`]);
 });
