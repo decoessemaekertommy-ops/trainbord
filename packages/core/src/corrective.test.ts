@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { AIM_DRILLS, aimsFromScreening } from './corrective.ts';
+import { FORM } from './assessment.ts';
+import { AIM_DRILLS, aimsFromScreening, postureProgram } from './corrective.ts';
 import { type GenData, type Options, generate } from './generator.ts';
 
 const data: GenData = JSON.parse(readFileSync(new URL('../../../apps/web/public/generator.json', import.meta.url), 'utf8'));
@@ -33,4 +34,15 @@ test('the aims go first in the warm-up and the cool-down, and the warm-up keeps 
     assert.ok(s.cooldown.some((c) => c.aim), `seed ${seed}: cool-down`);
   }
   assert.ok(!generate(base, data, 1).warmup.some((w) => w.aim));
+});
+
+test('the overall posture of a screening points to its own programs', () => {
+  const type = FORM.screening.flatMap((s) => s.fields).find((f) => f.key === 'post_type');
+  assert.ok(type && type.type === 'choice');
+  const starts = type.options.map((o) => postureProgram(o));
+  assert.equal(starts[0], '');   // close to ideal
+  assert.ok(starts.slice(1).every((s) => s.startsWith('Houding: ')));
+  assert.equal(new Set(starts).size, starts.length);
+  assert.ok(!'Houding: versterkte kyfose en lordose (2× per week)'.startsWith(postureProgram('More kyphosis')));
+  assert.equal(postureProgram(undefined), '');
 });

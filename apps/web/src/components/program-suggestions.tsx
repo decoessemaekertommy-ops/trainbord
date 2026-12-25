@@ -24,7 +24,7 @@ export function ProgramSuggestions({ profile, coach }: { profile: Profile; coach
     <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
       {list.map(({ plan, why }) => (
         <li key={plan.id}>
-          <Link href={`/app/programs/view?id=${plan.id}`} className="block px-5 py-4 hover:bg-raised">
+          <Link href={`/app/programs/${coach ? 'edit' : 'view'}?id=${plan.id}`} className="block px-5 py-4 hover:bg-raised">
             <span className="block font-semibold">{tx(plan.title)}</span>
             <span className="block text-sm text-muted">{reasons(why)}{plan.duration_weeks ? ` · ${tr('{n} weeks', { n: plan.duration_weeks })}` : ''}</span>
           </Link>

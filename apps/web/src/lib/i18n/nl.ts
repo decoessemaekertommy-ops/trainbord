@@ -3520,4 +3520,9 @@ export const NL: Record<string, string> = {
   "Turn on": "Aanzetten",
   "Welcome message: on": "Welkomstbericht: aan",
   "Welcome message: off": "Welkomstbericht: uit",
+  "Posture": "Houding",
+  "A coach talking with a client": "Een coach in gesprek met een klant",
+  "Programs that start with this posture": "Programma's die eerst aan deze houding werken",
+  "You advised a physio or doctor: wait for their advice first.": "Je raadde een kinesist of arts aan: wacht eerst op hun advies.",
+  "Work on the posture first, then go on with regular training. Look at the program before you assign it.": "Werk eerst aan de houding en ga daarna verder met gewone training. Bekijk het programma voor je het toewijst.",
 };

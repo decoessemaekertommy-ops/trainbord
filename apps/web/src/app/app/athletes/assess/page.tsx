@@ -9,6 +9,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { CoachHealthCheck, SCREENING_COLUMNS, type Screening } from '@/components/health-screening';
 import { AdaptProgram } from '@/components/adapt-program';
 import { BodyMeasure } from '@/components/body-measure';
+import { PosturePrograms } from '@/components/posture-programs';
 import { PlanReview } from '@/components/plan-review';
 import { ReviewWins } from '@/components/review-wins';
 import { ScreeningPhotos } from '@/components/screening-photos';
@@ -158,6 +159,7 @@ function Assess() {
               goal={String(d.prev.find((x) => x.kind === 'intake')?.answers.goal ?? '')} sporter={d.prev.find((x) => x.kind === 'intake')?.answers.sporter} />
           )}
           <div className="mt-4 space-y-5">{sec.fields.map((f) => <Question key={f.key} f={f} v={d.answers[f.key]} onChange={(v) => set(f.key, v)} />)}</div>
+          {d.kind === 'screening' && sec.fields.some((f) => f.key === 'post_type') && <PosturePrograms type={d.answers.post_type} refer={d.answers.refer} />}
         </section>
       ))}
 

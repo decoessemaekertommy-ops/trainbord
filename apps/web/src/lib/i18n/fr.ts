@@ -3521,4 +3521,9 @@ export const FR: Record<string, string> = {
   "Turn on": "Activer",
   "Welcome message: on": "Message de bienvenue : activé",
   "Welcome message: off": "Message de bienvenue : désactivé",
+  "Posture": "Posture",
+  "A coach talking with a client": "Un coach en conversation avec un client",
+  "Programs that start with this posture": "Programmes qui travaillent d'abord cette posture",
+  "You advised a physio or doctor: wait for their advice first.": "Vous avez conseillé un kiné ou un médecin : attendez d'abord leur avis.",
+  "Work on the posture first, then go on with regular training. Look at the program before you assign it.": "Travaillez d'abord la posture, puis passez à l'entraînement classique. Regardez le programme avant de l'attribuer.",
 };

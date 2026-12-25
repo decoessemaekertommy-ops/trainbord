@@ -35,6 +35,7 @@ const BY_SPORT: Record<string, string[]> = {
 const BY_WORDS: [RegExp, string][] = [
   [/afval|gewicht|vet\b|vetverlies|lose|weight|fat|slank/i, 'fat_loss'], [/sneller|snelheid|sprint|spring|jump|explosi|speed/i, 'speed'],
   [/spier|muscle|bulk|hypertro|bovenlichaam/i, 'muscle'], [/sterk|kracht|strength|squat|deadlift|bench/i, 'strength'],
+  [/k[yi]fos|kyphos|lordos|flat ?back|sway ?back|pronati|x-ben/i, 'posture'],
   [/mobil|lenig|core|buik|rug|back|posture|houding/i, 'core_mobility'], [/marathon|\b5 ?km|\b10 ?km|lopen|run/i, 'running'],
   [/hyrox/i, 'hyrox'], [/triatlon|triathlon/i, 'triathlon'], [/zwem|swim/i, 'swimming'], [/fiets|cycl|wielr/i, 'cycling'],
   [/boks|\bboxing|kickbox/i, 'boxing'],

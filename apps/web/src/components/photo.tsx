@@ -41,6 +41,7 @@ export const GOAL_PHOTO: Record<string, { name: PhotoName; alt: string; position
   hyrox: { name: 'hyrox', alt: 'An athlete throwing a wall ball at a competition', position: 'center 70%' },
   fat_loss: { name: 'fat-loss', alt: 'A coach holding the feet of a client doing sit-ups with a weight plate', position: 'center 50%' },
   core_mobility: { name: 'core', alt: 'A man doing a push-up on a mat outside', position: 'center 75%' },
+  posture: { name: 'coach-talk', alt: 'A coach talking with a client', position: 'center 35%' },
   team_sport: { name: 'team-gym', alt: 'Team players training together in the gym, one doing a dumbbell row on a bench', position: 'center 40%' },
   stretching: { name: 'flexibility', alt: 'A dancer stretching in a side split', position: 'center 70%' },
   speed: { name: 'speed', alt: 'An athlete in mid-air during a jump', position: 'center 22%' },

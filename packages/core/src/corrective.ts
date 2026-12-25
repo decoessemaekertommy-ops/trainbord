@@ -50,3 +50,10 @@ export function aimsFromScreening(a: Record<string, unknown>, max = 3): Aim[] {
   const order = Object.keys(AIM_LABEL) as Aim[];
   return [...score.entries()].sort((x, y) => y[1] - x[1] || order.indexOf(x[0]) - order.indexOf(y[0])).slice(0, max).map(([k]) => k);
 }
+
+/** The start of the titles of the catalogue programs for each overall posture of the screening; '' when none is needed. */
+const POSTURE_PROGRAM: Record<string, string> = {
+  'Pronation distortion': 'Houding: pronation distortion (', 'More kyphosis': 'Houding: versterkte kyfose (', 'More lordosis': 'Houding: versterkte lordose (',
+  'Kyphosis and lordosis': 'Houding: versterkte kyfose en lordose (', 'Flat back': 'Houding: flatback', 'Sway back': 'Houding: swayback',
+};
+export const postureProgram = (postType: unknown): string => POSTURE_PROGRAM[String(postType ?? '')] ?? '';

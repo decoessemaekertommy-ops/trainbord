@@ -139,7 +139,7 @@ function View() {
                   <span className="w-10 shrink-0 text-sm text-muted">{w.day ? tx(DAY[w.day - 1]) : ''}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{exText(w.title)}</span>
-                    <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, `${w.plan_items.length} ${w.plan_items.length === 1 ? 'part' : 'parts'}`].filter(Boolean).join(' · ')}</span>
+                    <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, tr('{n} exercises', { n: w.plan_items.length })].filter(Boolean).join(' · ')}</span>
                   </span>
                   <span className="text-sm font-semibold underline underline-offset-4">{tx('Show')}</span>
                 </summary>

@@ -72,7 +72,7 @@ export const classTitle = (c: { format: string; title: string }) => c.title.trim
 /** What a program is for, for search and filters on Programs. */
 export const GOALS = [
   ['strength', 'Strength'], ['muscle', 'Muscle'], ['running', 'Running'], ['hyrox', 'Hyrox'],
-  ['fat_loss', 'Fat loss & fitness'], ['core_mobility', 'Core & mobility'], ['team_sport', 'Team sport'], ['swimming', 'Swimming'], ['cycling', 'Cycling'],
+  ['fat_loss', 'Fat loss & fitness'], ['posture', 'Posture'], ['core_mobility', 'Core & mobility'], ['team_sport', 'Team sport'], ['swimming', 'Swimming'], ['cycling', 'Cycling'],
   ['triathlon', 'Triathlon'],
   ['speed', 'Speed & jumping'], ['stretching', 'Stretching & flexibility'], ['boxing', 'Boxing'],
 ] as const;
