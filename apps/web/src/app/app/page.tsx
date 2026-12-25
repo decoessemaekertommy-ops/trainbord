@@ -28,6 +28,9 @@ export default function Home() {
 function CoachHome() {
   const [c, setC] = useState<Counts | null>(() => readCache<Counts>('home-coach'));
   const [act, setAct] = useState<{ figures: CoachFigures; feed: Activity[] } | null>(() => readCache('home-activity'));
+  // opened from the notification of a badge: straight to the activity, where the button to congratulate is
+  const ready = !!act;
+  useEffect(() => { if (ready && window.location.search.includes('badge=')) document.getElementById('h-activity')?.scrollIntoView(); }, [ready]);
   const [actError, setActError] = useState(false);
   const [av, setAv] = useState(0);
   const tx = useT();

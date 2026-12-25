@@ -32,6 +32,7 @@ import { IntakeReminder } from '@/components/intake-reminder';
 import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
 import { BadgeStrip } from '@/components/badges';
+import { lastMonth, monthName } from '@/lib/month';
 import { Fold } from '@/components/fold';
 
 type Coach = { link: string; name: string };
@@ -273,6 +274,13 @@ export function AthleteHome() {
 
       <YourProgress d={d} prog={prog} today={todayKey} />
       <BadgeStrip />
+      {/* the first week of a month: last month at a glance */}
+      {new Date().getDate() <= 7 && (d.history ?? []).some((x) => x.slice(0, 7) === lastMonth()) && (
+        <Link href={`/app/month?m=${lastMonth()}`} className="mt-3 flex items-center justify-between gap-4 rounded-lg border border-line bg-surface px-5 py-4 hover:border-muted">
+          <span><span className="block font-display text-[22px] leading-tight">{tx('Your {m} at a glance', { m: monthName(lastMonth()) })}</span><span className="block text-sm text-muted">{tx('Trainings, records and progress of last month')}</span></span>
+          <span aria-hidden="true" className="text-xl text-muted">›</span>
+        </Link>
+      )}
 
       {!d.coaches.length && <AutoAdapt athleteId={d.me} />}
       {!coach && !prog.length && (
@@ -356,7 +364,7 @@ export function AthleteHome() {
                       <span className="w-24 shrink-0 text-sm tabular-nums text-muted sm:w-28">{u.at ? `${day(u.at)} · ${time(u.at)}` : dayOnly(u.day)}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold">{exText(u.title)}</span>
-                        {u.todo && <span className="block truncate text-sm text-muted">{tx('No time yet ·')}{' '}<span className="font-semibold text-ink underline underline-offset-4">{tx('Choose a time')}</span></span>}
+                        {u.todo && <span className="block truncate text-sm text-muted"><span className="max-sm:hidden">{tx('No time yet ·')}{' '}</span><span className="font-semibold text-ink underline underline-offset-4">{tx('Choose a time')}</span></span>}
                       </span>
                       {!u.todo && <span className="shrink-0 text-sm tabular-nums text-muted">{u.meta}</span>}
                     </>

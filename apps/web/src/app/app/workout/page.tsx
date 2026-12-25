@@ -10,6 +10,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { prescription, sections } from '@trainbord/core/workout';
 import { formatLabel, kindBorder, kinds } from '@/lib/data';
 import { useRole } from '@/lib/role';
+import { blocks } from '@trainbord/core/lifting';
 import { TALK } from '@/lib/talks';
 import { supabase } from '@/lib/supabase';
 import { SessionFeedback } from '@/components/session-feedback';
@@ -47,6 +48,8 @@ function Workout() {
   const [sugg, setSugg] = useState<Map<string, Help>>(new Map());
   const [rest, setRest] = useState<{ end: number; total: number } | null>(null);
   const [v, setV] = useState(0);   // bumped after a 1RM is saved: reload and recompute the weights
+  const [nextUp, setNextUp] = useState<{ name: string; set: number } | null>(null);   // superset: which exercise comes now
+  const [opened] = useState(() => Date.now());
   const [finishing, setFinishing] = useState(false);
   const [justDone, setJustDone] = useState(false);
   const [loads, setLoads] = useState(0);
@@ -143,7 +146,38 @@ function Workout() {
   const pw = w.plan_workouts;
   const ex = w.workout_exercises;
   const totalSets = ex.reduce((n, e) => n + (e.target.sets ?? 0), 0);
-  let no = 0;
+  const mark = new Map(sections(ex).flatMap((x) => x.items).map((e, i) => [e.id, String(i + 1).padStart(2, '0')]));
+
+  /** In a superset: on to the next exercise, the same set, without a rest. */
+  function goTo(e: Ex, set: number) {
+    setNextUp({ name: e.exercise_name, set });
+    document.getElementById(`ex-${e.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  const exercise = (e: Ex, onNext?: (set: number) => void) => {
+    const strength = !!(e.target.reps_max ?? e.target.reps_min);
+    return (
+      <Row key={e.id} mark={mark.get(e.id) ?? ''} e={e} rest={!onNext} onInfo={() => setInfo(e)}>
+        {e.skipped ? null : strength
+          ? <SetLogger workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets}
+              suggestion={sugg.get(e.id)?.sug ?? null} last={sugg.get(e.id)?.last} onLogged={started} onOneRm={saveOneRm}
+              onNext={onNext} onRest={(sec) => { setNextUp(null); if (sec) setRest({ end: Date.now() + sec * 1000, total: sec }); }} />
+          : <DoneToggle workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets} onLogged={started} />}
+        {!e.skipped && online && testFor(e.exercise_name) && (
+          <TestResultField t={testFor(e.exercise_name)!} workoutId={w.id} athleteId={w.athlete_id} day={isoDay(new Date(w.started_at ?? w.scheduled_at ?? opened))} />
+        )}
+        {w.status !== 'completed' && (
+          <span className="mt-3 flex flex-wrap gap-x-6 gap-y-2 print:hidden">
+            {!e.skipped && !e.workout_sets.some((x) => x.completed) && (
+              <button onClick={() => setSwapping(e)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Other exercise')}</button>
+            )}
+            <button onClick={() => skip(e, !e.skipped)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">
+              {e.skipped ? tx('Undo skip') : tx('Skip exercise')}
+            </button>
+          </span>
+        )}
+      </Row>
+    );
+  };
 
   return (
     <article className="max-w-[860px] pb-24">
@@ -214,30 +248,21 @@ function Workout() {
         <section key={s.key} className="mt-10 break-inside-avoid">
           <h2 className="border-b border-line pb-2 text-xl text-muted">{tx(SECTION[s.key])}</h2>
           <ol>
-            {s.items.map((e) => {
-              no++;
-              const strength = !!(e.target.reps_max ?? e.target.reps_min);
+            {blocks(s.items).map((b) => {
+              if (!b.superset) return exercise(b.items[0]);
               return (
-                <Row key={e.id} n={no} e={e} onInfo={() => setInfo(e)}>
-                  {e.skipped ? null : strength
-                    ? <SetLogger workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets}
-                        suggestion={sugg.get(e.id)?.sug ?? null} last={sugg.get(e.id)?.last} onLogged={started} onOneRm={saveOneRm}
-                        onRest={(sec) => setRest({ end: Date.now() + sec * 1000, total: sec })} />
-                    : <DoneToggle workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets} onLogged={started} />}
-                  {!e.skipped && online && testFor(e.exercise_name) && (
-                    <TestResultField t={testFor(e.exercise_name)!} workoutId={w.id} athleteId={w.athlete_id} day={isoDay(new Date(w.started_at ?? w.scheduled_at ?? Date.now()))} />
-                  )}
-                  {w.status !== 'completed' && (
-                    <span className="mt-3 flex flex-wrap gap-x-6 gap-y-2 print:hidden">
-                      {!e.skipped && !e.workout_sets.some((x) => x.completed) && (
-                        <button onClick={() => setSwapping(e)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Other exercise')}</button>
-                      )}
-                      <button onClick={() => skip(e, !e.skipped)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">
-                        {e.skipped ? tx('Undo skip') : tx('Skip exercise')}
-                      </button>
-                    </span>
-                  )}
-                </Row>
+                <li key={b.items[0].id} className="break-inside-avoid border-b border-line py-5">
+                  <div className="rounded-lg border border-line bg-surface px-4 pt-4 sm:px-5">
+                    <p className="font-semibold">{tx('Superset')}</p>
+                    <p className="text-sm text-muted">{tx('One set of each, straight after each other. Rest after the last one.')}</p>
+                    <ol className="[&>li:last-child]:border-b-0">
+                      {b.items.map((e, i) => {
+                        const next = b.items.slice(i + 1).find((x) => !x.skipped);
+                        return exercise(e, next && ((set) => goTo(next, set)));
+                      })}
+                    </ol>
+                  </div>
+                </li>
               );
             })}
           </ol>
@@ -286,17 +311,25 @@ function Workout() {
       {swapping && (
         <ExerciseInfo name={swapping.exercise_name} swapOnly canSwap onClose={() => setSwapping(null)} onSwap={(to, id) => swapExercise(swapping, to, id)} />
       )}
+      {nextUp && !rest && (
+        <div role="status" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur max-md:bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] print:hidden">
+          <div className="mx-auto flex max-w-[860px] items-center justify-between gap-4">
+            <p className="min-w-0"><span className="block text-xs text-muted">{tx('Now, without rest')}</span><span className="block truncate font-semibold">{exName(nextUp.name)} · {tx('set {n}', { n: nextUp.set })}</span></p>
+            <button onClick={() => setNextUp(null)} className="btn btn-quiet min-h-10 px-3 text-sm">{tx('Close')}</button>
+          </div>
+        </div>
+      )}
       {rest && <RestTimer key={rest.end} end={rest.end} total={rest.total} onDone={() => setRest(null)} onAdd={(s) => setRest({ end: rest.end + s * 1000, total: rest.total + s })} />}
     </article>
   );
 }
 
-function Row({ n, e, onInfo, children }: { n: number; e: Ex; onInfo: () => void; children?: React.ReactNode }) {
+function Row({ mark, e, rest = true, onInfo, children }: { mark: string; e: Ex; rest?: boolean; onInfo: () => void; children?: React.ReactNode }) {
   const tx = useT();
-  const figs = prescription(e.target);
+  const figs = prescription(e.target).filter((f) => rest || f.label !== 'rest');
   return (
-    <li className="grid grid-cols-[2.5rem_1fr] gap-x-3 border-b border-line py-5 break-inside-avoid sm:grid-cols-[3rem_1fr_auto] sm:gap-x-5">
-      <span className="figure pt-0.5 text-3xl text-muted" aria-hidden>{String(n).padStart(2, '0')}</span>
+    <li id={`ex-${e.id}`} className="grid grid-cols-[2.5rem_1fr] gap-x-3 border-b border-line py-5 break-inside-avoid sm:grid-cols-[3rem_1fr_auto] sm:gap-x-5">
+      <span className="figure pt-0.5 text-3xl text-muted" aria-hidden>{mark}</span>
       <div className="min-w-0">
         <h3 className={`font-sans text-lg leading-snug font-semibold tracking-normal ${e.skipped ? 'text-muted line-through' : ''}`}>
           <button onClick={onInfo} className="text-left underline decoration-line decoration-1 underline-offset-4 hover:decoration-ink print:no-underline" aria-haspopup="dialog">

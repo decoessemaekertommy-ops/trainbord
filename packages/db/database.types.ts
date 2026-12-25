@@ -3879,6 +3879,7 @@ export type Database = {
           week: number
         }[]
       }
+      mark_notification_read: { Args: { p_id: string }; Returns: undefined }
       mark_notifications_read: {
         Args: { p_kind_prefix?: string }
         Returns: undefined

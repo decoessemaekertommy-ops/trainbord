@@ -61,7 +61,7 @@ function Progress() {
           supabase.from('workouts').select('id, kind, started_at, scheduled_at, run_metrics(distance_m, moving_time_s), workout_sets(distance_m, duration_s, completed)')
             .eq('athlete_id', athlete).eq('status', 'completed').gte('scheduled_at', since).limit(1000),
           supabase.from('workout_sets').select('e1rm_kg, completed_at, workout_exercises!inner(exercise_name), workouts!inner(athlete_id, started_at, scheduled_at)')
-            .eq('workouts.athlete_id', athlete).eq('completed', true).not('e1rm_kg', 'is', null).limit(3000),
+            .eq('workouts.athlete_id', athlete).eq('completed', true).neq('kind', 'warmup').not('e1rm_kg', 'is', null).limit(3000),
           supabase.from('body_metrics').select('measured_on, weight_kg, extra').eq('athlete_id', athlete).order('measured_on').limit(400),
           supabase.from('check_ins').select('week_start, bodyweight_kg').eq('athlete_id', athlete).not('bodyweight_kg', 'is', null).limit(200),
           supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', athlete).order('achieved_at', { ascending: false }).limit(200),
@@ -123,7 +123,9 @@ function Progress() {
       {link && coach && <Link href={`/app/athletes/view?id=${link}`} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← {d.name}</Link>}
       <h1 className="mt-2 text-[clamp(40px,5vw,56px)]">{d.name ? tx('Progress of {n}', { n: d.name.split(' ')[0] }) : tx('Progress')}</h1>
 
-      <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <Link href={`/app/month${link ? `?c=${link}` : ''}`} className="btn btn-quiet mt-4">{tx('Monthly overview')}</Link>
+
+      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat value={String(v.last4)} label={tx("Sessions, last 4 weeks")} />
         <Stat value={String(v.streak)} label={tx("Weeks in a row")} note={v.streak ? tx('with at least one session') : tx('Train this week to start a streak')} />
         <Stat value={best ? `${String(Math.round(best * 10) / 10).replace('.', ',')} kg` : '–'} label={shown ? `${tx('Best estimated 1RM')}, ${exName(shown)}` : tx('Best estimated 1RM')} />

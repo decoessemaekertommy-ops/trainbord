@@ -6,9 +6,10 @@ import { type AthleteOption, myAthletes } from '@/lib/data';
 import { supabase, userId } from '@/lib/supabase';
 
 export type Activity = {
-  id: string; at: string; kind: 'session' | 'checkin' | 'message' | 'client';
+  id: string; at: string; kind: 'session' | 'checkin' | 'message' | 'client' | 'badge';
   athlete: string; athleteId: string; link: string; what: string; href: string;
   feel?: number | null; pain?: boolean;
+  badges?: string[]; notices?: string[]; sent?: boolean;   // badges: their keys; notices: the notifications they came in; sent: already congratulated
 };
 export type CoachFigures = { active: number; added: number; planned: number; done: number };
 
@@ -31,7 +32,7 @@ export async function coachActivity(days = 14): Promise<{ figures: CoachFigures;
   const since = new Date(Date.now() - days * DAY).toISOString();
   const mon = weekStart(), sun = new Date(mon.getTime() + 7 * DAY);
 
-  const [sessions, checkins, messages, added, planned, done] = await Promise.all([
+  const [sessions, checkins, messages, added, planned, done, won] = await Promise.all([
     supabase.from('workouts').select('id, athlete_id, title, ended_at, feeling, pain_level').in('athlete_id', ids).eq('status', 'completed')
       .gte('ended_at', since).order('ended_at', { ascending: false }).limit(30),
     supabase.from('check_ins').select('id, coach_athlete_id, submitted_at, reviewed_at').in('coach_athlete_id', links).not('submitted_at', 'is', null)
@@ -43,6 +44,7 @@ export async function coachActivity(days = 14): Promise<{ figures: CoachFigures;
       .gte('scheduled_at', mon.toISOString()).lt('scheduled_at', sun.toISOString()),
     supabase.from('workouts').select('id', { count: 'exact', head: true }).in('athlete_id', ids).eq('status', 'completed')
       .gte('ended_at', mon.toISOString()).lt('ended_at', sun.toISOString()),
+    supabase.from('notifications').select('id, url, created_at, read_at').eq('kind', 'badge').gte('created_at', since).order('created_at', { ascending: false }).limit(40),
   ]);
   const err = sessions.error ?? checkins.error ?? messages.error ?? added.error;
   if (err) throw err;
@@ -71,6 +73,16 @@ export async function coachActivity(days = 14): Promise<{ figures: CoachFigures;
     if (!a || l.created_at < since) continue;
     feed.push({ id: `n-${l.id}`, at: l.created_at, kind: 'client', athlete: a.name, athleteId: a.link, link: a.link, what: '', href: `/app/athletes/view?id=${a.link}` });
   }
+  // badges of one training together: "/app?client=<link>&badge=trainings-25"
+  const together = new Map<string, Activity>();
+  for (const n of won.data ?? []) {
+    const q = new URLSearchParams(n.url.split('?')[1] ?? ''), a = byLink.get(q.get('client') ?? ''), badge = q.get('badge');
+    if (!a || !badge) continue;
+    const k = `${a.link}|${n.created_at}`, had = together.get(k);
+    if (had) { had.badges!.push(badge); had.notices!.push(n.id); had.sent = had.sent && !!n.read_at; continue; }
+    together.set(k, { id: `b-${n.id}`, at: n.created_at, kind: 'badge', athlete: a.name, athleteId: a.link, link: a.link, what: '', href: `/app/messages?c=${a.link}`, badges: [badge], notices: [n.id], sent: !!n.read_at });
+  }
+  feed.push(...together.values());
   feed.sort((x, y) => y.at.localeCompare(x.at));
 
   return {

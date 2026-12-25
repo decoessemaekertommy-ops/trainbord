@@ -6,19 +6,22 @@ import { useState } from 'react';
 import type { Suggestion } from '@trainbord/core/progression';
 import { type Target, clock, isBodyweight, isCardio, parseClock } from '@trainbord/core/workout';
 import { CheckIcon } from '@/components/icons';
+import { isBarbell, warmupSets } from '@trainbord/core/lifting';
+import { Plates, readBar } from '@/components/plates';
 
 // Logging under one exercise: a row per set (kg, reps, tick) with the suggested weight filled in,
 // or a single "Done" for time and distance work. Every tick is saved straight away.
 
 export type LoggedSet = { id: string; position: number; kind: string; reps: number | null; load_kg: number | null; duration_s: number | null; distance_m: number | null; completed: boolean };
-type Row = { id?: string; position: number; kg: string; reps: string; completed: boolean; saving?: boolean };
+type Row = { id?: string; warm?: boolean; position: number; kg: string; reps: string; completed: boolean; saving?: boolean };
 
 const kgText = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','));
 const parse = (v: string) => { const n = Number(v.replace(',', '.').trim()); return v.trim() === '' || Number.isNaN(n) ? null : n; };
 
-export function SetLogger({ workoutId, exId, name, target, sets, suggestion, last, onLogged, onRest, onOneRm }: {
+export function SetLogger({ workoutId, exId, name, target, sets, suggestion, last, onLogged, onRest, onNext, onOneRm }: {
   workoutId: string; exId: string; name: string; target: Target; sets: LoggedSet[]; suggestion: Suggestion | null;
-  last?: string; onLogged: () => void; onRest?: (seconds: number) => void; onOneRm: (exercise: string, kg: number) => Promise<string | null>;
+  last?: string; onLogged: () => void; onRest?: (seconds: number) => void; onNext?: (set: number) => void;   // onNext: in a superset, on to the next exercise instead of resting
+  onOneRm: (exercise: string, kg: number) => Promise<string | null>;
 }) {
   const tx = useT();
   const repsTarget = target.reps_max ?? target.reps_min ?? null;
@@ -28,6 +31,9 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
     const n = Math.max(target.sets ?? 1, logged.length);
     return Array.from({ length: n }, (_, i) => logged[i] ?? { position: (logged.at(-1)?.position ?? -1) + 1 + i - logged.length, kg: kgText(suggestion?.kg), reps: '', completed: false });
   });
+  // lighter sets before the real ones: kept apart (kind warmup), so they never count for records, kilos or next time's weight
+  const [warm, setWarm] = useState<Row[]>(() => sets.filter((s) => s.kind === 'warmup').sort((a, b) => a.position - b.position)
+    .map((s) => ({ id: s.id, warm: true, position: s.position, kg: kgText(s.load_kg), reps: String(s.reps ?? ''), completed: s.completed })));
   const [error, setError] = useState('');
   const [oneRm, setOneRm] = useState('');
 
@@ -56,10 +62,29 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
     const id = r.id ?? crypto.randomUUID();   // made here, so a set saved without signal keeps its place
     const res = await saveSet({ id, workout_id: workoutId, workout_exercise_id: exId, position: r.position, kind: 'working',
       load_kg: kg, reps, completed: done, completed_at: done ? new Date().toISOString() : null });
-    if (res !== 'saved' && res !== 'waiting') { patch(i, { saving: false }); return setError(res); }
+    if (res !== 'saved' && res !== 'waiting') { patch(i, { saving: false }); return setError(tx(res)); }
     patch(i, { saving: false, completed: done, id });
     onLogged();
-    if (done && target.rest_s) onRest?.(target.rest_s);
+    if (done && onNext) onNext(i + 1);
+    else if (done) onRest?.(target.rest_s ?? 0);
+  }
+
+  function addWarm() {
+    const top = parse(rows.find((r) => !r.completed)?.kg ?? '');
+    if (!top) return setError(tx('Fill in your weight for set 1 first; the warm-up sets are worked out from it.'));
+    const list = warmupSets(name, top, readBar());
+    if (!list.length) return setError(tx('This weight is light enough to start with: no warm-up sets needed.'));
+    setError(''); setWarm(list.map((s, i) => ({ warm: true, position: 100 + i, kg: kgText(s.kg), reps: String(s.reps), completed: false })));
+  }
+  async function tickWarm(i: number) {
+    const r = warm[i], done = !r.completed, id = r.id ?? crypto.randomUUID();
+    const set = (p: Partial<Row>) => setWarm((x) => x.map((y, j) => (j === i ? { ...y, ...p } : y)));
+    set({ saving: true }); setError('');
+    const res = await saveSet({ id, workout_id: workoutId, workout_exercise_id: exId, position: r.position, kind: 'warmup',
+      load_kg: parse(r.kg), reps: parse(r.reps), completed: done, completed_at: done ? new Date().toISOString() : null });
+    if (res !== 'saved' && res !== 'waiting') { set({ saving: false }); return setError(tx(res)); }
+    set({ saving: false, completed: done, id });
+    onLogged();
   }
 
   const addSet = () => setRows((r) => [...r, { position: (r.at(-1)?.position ?? -1) + 1, kg: r.at(-1)?.kg ?? kgText(suggestion?.kg), reps: '', completed: false }]);
@@ -94,6 +119,17 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
           <tr><th className="w-12 pb-1 font-medium">{tx('Set')}</th>{weight && <th className="pb-1 font-medium">{tx('kg')}</th>}<th className="pb-1 font-medium">{tx('Reps')}</th><th className="w-14" /></tr>
         </thead>
         <tbody>
+          {warm.map((r, i) => (
+            <tr key={`w${i}`} className="text-muted">
+              <td className="py-1 text-xs" title={tx('Warm-up set')}>{tx('W{n}', { n: i + 1 })}</td>
+              <td className="py-1 pr-2 tabular-nums">{r.kg} {tx('kg')}</td>
+              <td className="py-1 pr-2 tabular-nums">{r.reps}</td>
+              <td className="py-1 text-right">
+                <button onClick={() => tickWarm(i)} disabled={r.saving} aria-pressed={r.completed} aria-label={tx(r.completed ? 'Warm-up set {n} done, tap to undo' : 'Mark warm-up set {n} done', { n: i + 1 })}
+                  className={`inline-flex size-10 items-center justify-center rounded-md border border-dashed ${r.completed ? 'border-turf bg-turf-soft text-turf' : 'border-line text-muted/50 hover:border-ink hover:text-ink'}`}><CheckIcon size={18} /></button>
+              </td>
+            </tr>
+          ))}
           {rows.map((r, i) => (
             <tr key={i} className={r.completed ? 'text-muted' : ''}>
               <td className="figure py-1 text-lg">{i + 1}</td>
@@ -116,7 +152,9 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
         </tbody>
       </table>
       <button onClick={addSet} className="mt-1 text-sm text-muted underline underline-offset-4 hover:text-ink print:hidden">{tx('+ Add a set')}</button>
+      {weight && !warm.length && !rows.some((r) => r.completed) && <button onClick={addWarm} className="ml-6 mt-1 text-sm text-muted underline underline-offset-4 hover:text-ink print:hidden">{tx('+ Warm-up sets')}</button>}
       {!weight && <button onClick={() => setWeight(true)} className="ml-6 mt-1 text-sm text-muted underline underline-offset-4 hover:text-ink print:hidden">{tx('+ Add weight')}</button>}
+      {weight && isBarbell(name) && (() => { const now = parse((rows.find((r) => !r.completed) ?? rows.at(-1))?.kg ?? ''); return now ? <Plates key={now} kg={now} /> : null; })()}
       {error && <p role="alert" className="mt-2 text-sm text-danger">{tx(error)}</p>}
     </div>
   );

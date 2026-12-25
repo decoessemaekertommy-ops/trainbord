@@ -9,7 +9,7 @@ import { pendingPatch, pendingSetsOf } from '@/lib/offline-sets';
 import { supabase } from '@/lib/supabase';
 
 export type LoggedSet = { id: string; position: number; kind: string; reps: number | null; load_kg: number | null; duration_s: number | null; distance_m: number | null; completed: boolean };
-export type Ex = { id: string; position: number; exercise_name: string; exercise_id?: string | null; notes: string; skipped: boolean; target: Target; workout_sets: LoggedSet[] };
+export type Ex = { id: string; position: number; exercise_name: string; exercise_id?: string | null; notes: string; group_label?: string | null; skipped: boolean; target: Target; workout_sets: LoggedSet[] };
 export type Help = { sug: Suggestion | null; last: string };
 type Person = { first_name: string; last_name: string };
 export type W = {
@@ -20,7 +20,7 @@ export type W = {
 };
 
 export const WORKOUT_COLS = 'id, athlete_id, plan_workout_id, purpose, title, kind, format, status, scheduled_at, started_at, planned_minutes, group_id, notes, coach_feedback, rpe, feeling, pain_area, pain_level, athletes(first_name, last_name), '
-  + 'workout_exercises(id, position, exercise_name, exercise_id, notes, skipped, target, workout_sets(id, position, kind, reps, load_kg, duration_s, distance_m, completed)), '
+  + 'workout_exercises(id, position, exercise_name, exercise_id, notes, group_label, skipped, target, workout_sets(id, position, kind, reps, load_kg, duration_s, distance_m, completed)), '
   + 'plan_workouts(plan_id, week, day, title, notes, plans(title, duration_weeks))';
 
 /** Suggested weight per strength exercise, from the last time this athlete did it and their 1RM. */

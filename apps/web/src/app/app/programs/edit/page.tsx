@@ -1,4 +1,5 @@
 'use client';
+import { blocks, toggleSuperset } from '@trainbord/core/lifting';
 import { exFind, exName } from '@/lib/i18n/exercises';
 import { PHASE_SHORT } from '@trainbord/core/phases';
 import { DateField } from '@/components/date-field';
@@ -221,6 +222,13 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
     onError(error); onChange();
   }
 
+  // which exercises belong together, by the first exercise of their superset
+  const group = new Map(blocks(w.plan_items).flatMap((b) => (b.superset ? b.items.map((x) => [x.id, b.items[0].id] as const) : [])));
+  async function superset(i: number) {
+    const res = await Promise.all(toggleSuperset(w.plan_items, i).map((c) => supabase.from('plan_items').update({ group_label: c.group_label }).eq('id', c.id)));
+    onError(res.find((r) => r.error)?.error ?? null); onChange();
+  }
+
   const cell = 'field min-h-9 px-2 text-sm tabular-nums';
   return (
     <article className={`rounded-lg border border-line border-t-[3px] bg-surface ${kindBorder[w.kind]}`}>
@@ -246,9 +254,16 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
             </tr>
           </thead>
           <tbody>
-            {w.plan_items.map((it) => (
+            {w.plan_items.map((it, i) => (
               <tr key={it.id} className="border-t border-line">
-                <td className="py-2 pr-2 font-medium">{exName(it.exercise_name)}</td>
+                <td className="py-2 pr-2 font-medium">
+                  {group.get(it.id) && <span className="mr-2 text-muted">{it.group_label}</span>}{exName(it.exercise_name)}
+                  {!run && i > 0 && (
+                    <label className="mt-0.5 flex items-center gap-1.5 text-xs font-normal text-muted">
+                      <input type="checkbox" className="accent-ink" checked={!!group.get(it.id) && group.get(it.id) === group.get(w.plan_items[i - 1].id)} onChange={() => superset(i)} />{tx('Superset with the one above')}
+                    </label>
+                  )}
+                </td>
                 {run ? (
                   <>
                     <td className="py-2 pr-2"><input aria-label={tx('Distance in km')} className={cell} defaultValue={it.distance_m != null ? it.distance_m / 1000 : ''} onBlur={(e) => { const v = num(e.target.value); save(it.id, { distance_m: v == null ? null : v * 1000 }); }} /></td>
