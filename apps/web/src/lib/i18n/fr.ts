@@ -3607,4 +3607,6 @@ export const FR: Record<string, string> = {
   "The workouts go on the training days from the client's intake, one day each. If this week no longer fits, the program starts next Monday.": "Les entraînements sont placés aux jours indiqués par le client, un par jour. Si la semaine ne suffit plus, le programme commence lundi prochain.",
   "This program needs {n} days a week. You chose {m}, so we add the days that fit best.": "Ce programme demande {n} jours par semaine. Vous en avez choisi {m}, nous ajoutons donc les jours qui conviennent le mieux.",
   "Workouts you did or planned yourself stay where they are.": "Les entraînements faits ou planifiés par vous restent en place.",
+  "Time per workout": "Durée par entraînement",
+  "Less time: fewer small exercises, the main lifts stay. More time: extra sets. This is for strength workouts; runs and rides keep their own length.": "Moins de temps : moins de petits exercices, les exercices principaux restent. Plus de temps : des séries en plus. Cela vaut pour la musculation ; la course et le vélo gardent leur durée.",
 };

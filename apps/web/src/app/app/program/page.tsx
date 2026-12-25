@@ -4,7 +4,9 @@ import { t as tr, dateLocale, useT } from '@/lib/i18n';
 import { ProgramStretch } from '@/components/program-stretch';
 import { byProgramOrder, programWeek } from '@trainbord/core/progress';
 import { fitDays } from '@trainbord/core/schedule';
-import { DayChips, daysNeeded } from '@/components/program-days';
+import { fitTime, followsTime, timeOption } from '@trainbord/core/session-time';
+import { DayChips, TimeChips, daysNeeded } from '@/components/program-days';
+import { setMinutes } from '@/lib/adapt';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -23,7 +25,7 @@ import { CheckIcon } from '@/components/icons';
 
 // An athlete's assigned program: every week and workout, what is done, and a Start button for each workout.
 
-type Item = { id: string; exercise_name: string; notes: string | null; sets: number | null; reps_min: number | null; reps_max: number | null; duration_s: number | null; distance_m: number | null; group_label: string | null; tempo: string | null };
+type Item = { id: string; position: number; rest_s: number | null; exercise_name: string; notes: string | null; sets: number | null; reps_min: number | null; reps_max: number | null; duration_s: number | null; distance_m: number | null; group_label: string | null; tempo: string | null };
 type Plan = { title: string; description: string; duration_weeks: number | null };
 type Data = { today: string; me: string; a: Assignment; plan: Plan; workouts: PlanWorkout[]; linked: Linked[]; locked: LockedWorkout[]; phases?: { week: number; phase: number }[] };
 
@@ -50,14 +52,14 @@ function Program() {
     if (shownItems === w) return setShownItems(null);
     setShownItems(w);
     if (items[w]) return;
-    const { data, error } = await supabase.from('plan_items').select('id, exercise_name, notes, sets, reps_min, reps_max, duration_s, distance_m, group_label, tempo').eq('plan_workout_id', w).order('position');
+    const { data, error } = await supabase.from('plan_items').select('id, position, exercise_name, notes, sets, reps_min, reps_max, rest_s, duration_s, distance_m, group_label, tempo').eq('plan_workout_id', w).order('position');
     setItems((x) => ({ ...x, [w]: error ? 'error' : (data ?? []) as Item[] }));
   }
 
   useEffect(() => {
     let live = true;
     (async () => {
-      const { data: a } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, plans(title, description, duration_weeks)').eq('id', id).maybeSingle();
+      const { data: a } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, minutes, plans(title, description, duration_weeks)').eq('id', id).maybeSingle();
       if (!a?.plans) { if (live) setError(tr('This program was not found or is no longer assigned to you.')); return; }
       const [w, l, lk, me, ph] = await Promise.all([
         supabase.from('plan_workouts').select('id, week, day, position, title, kind, est_minutes, notes').eq('plan_id', a.plan_id),
@@ -156,7 +158,7 @@ function Program() {
 
       <h2 className="mt-10 text-[28px]">{tx('Weeks')}</h2>
       <p className="mt-1 text-sm text-muted">{tx('Every workout stands on its own day, also in your')}{' '}<Link href="/app/calendar" className="underline underline-offset-4">{tx('calendar')}</Link>{tx('. Does a day not suit you? Choose Another day.')}</p>
-      <MyDays a={d.a} slots={d.workouts} onDone={() => setV((x) => x + 1)} />
+      <MyDays a={d.a} own={d.a.assigned_by === d.me} slots={d.workouts} onDone={() => setV((x) => x + 1)} />
       <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label={tx('Week')}>
         {weeks.map((wk) => {
           const list = d.workouts.filter((w) => w.week === wk);
@@ -193,7 +195,7 @@ function Program() {
               <button onClick={() => toggleItems(w.id)} aria-expanded={shownItems === w.id} className="mt-2 min-h-10 text-sm text-muted underline underline-offset-4 hover:text-ink sm:ml-36">
                 {shownItems === w.id ? tx('Hide exercises') : tx('Show exercises')}
               </button>
-              {shownItems === w.id && <ItemList list={items[w.id]} onInfo={setInfo} />}
+              {shownItems === w.id && <ItemList list={Array.isArray(items[w.id]) ? fitTime(items[w.id] as Item[], w, d.a.minutes) : items[w.id]} onInfo={setInfo} />}
             </li>
           );
         })}
@@ -212,27 +214,39 @@ function Program() {
 }
 
 /** The fixed days of this program, and changing them: everything not done yet moves along. */
-function MyDays({ a, slots, onDone }: { a: Assignment; slots: PlanWorkout[]; onDone: () => void }) {
+function MyDays({ a, own, slots, onDone }: { a: Assignment; own: boolean; slots: PlanWorkout[]; onDone: () => void }) {
   const tx = useT();
   const now = a.days?.length ? a.days : [...fitDays(slots.map((s) => s.day ?? 1)).values()];
   const [pick, setPick] = useState<number[] | null>(null);
+  const [min, setMin] = useState(timeOption(a.minutes)), [busy, setBusy] = useState(false);
+  // only in a program they started themselves: a coach's program stays as the coach wrote it, an hour with a trainer
+  const timed = own && slots.some((w) => w.kind === 'strength' && (followsTime(w) || w.est_minutes === timeOption(a.minutes)));   // running and riding keep their own length
   const [error, setError] = useState('');
   const names = now.map((n) => tx(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][n - 1])).join(', ');
   async function save() {
     if (!pick?.length) return setError(tx('Choose at least one day.'));
+    setBusy(true);
     const { error } = await supabase.from('plan_assignments').update({ days: pick }).eq('id', a.id);
-    if (error) return setError(tx('This could not be saved. Check your connection and try again.'));
-    setPick(null); setError(''); onDone();
+    if (error) { setBusy(false); return setError(tx('This could not be saved. Check your connection and try again.')); }
+    try { if (timed && min !== timeOption(a.minutes)) await setMinutes(a.id, min); } catch (e) { setBusy(false); return setError(friendly(e)); }
+    setBusy(false); setPick(null); setError(''); onDone();
   }
   return (
     <div className="mt-3">
-      <p className="text-sm">{tx('Training days:')} <span className="font-semibold">{names}</span> · <button onClick={() => setPick(pick ? null : now)} aria-expanded={!!pick} className="min-h-10 underline underline-offset-4">{pick ? tx('Cancel') : tx('Change')}</button></p>
+      <p className="text-sm">{tx('Training days:')} <span className="font-semibold">{names}</span>{timed ? ` · ${timeOption(a.minutes)} min` : ''} · <button onClick={() => { setPick(pick ? null : now); setMin(timeOption(a.minutes)); }} aria-expanded={!!pick} className="min-h-10 underline underline-offset-4">{pick ? tx('Cancel') : tx('Change')}</button></p>
       {pick && (
         <div className="mt-2 rounded-lg border border-line bg-surface p-4">
           <DayChips value={pick} onChange={setPick} />
           <p className="mt-2 text-sm text-muted">{tx('Workouts you did or planned yourself stay where they are.')}</p>
           {pick.length > 0 && pick.length < daysNeeded(slots) && <p className="mt-1 text-sm">{tx('This program needs {n} days a week. You chose {m}, so we add the days that fit best.', { n: daysNeeded(slots), m: pick.length })}</p>}
-          <button onClick={save} className="btn btn-primary mt-3">{tx('Save these days')}</button>
+          {timed && (
+            <div className="mt-4">
+              <p className="mb-1.5 text-sm">{tx('Time per workout')}</p>
+              <TimeChips value={min} onChange={setMin} />
+              <p className="mt-2 text-sm text-muted">{tx('Less time: fewer small exercises, the main lifts stay. More time: extra sets. This is for strength workouts; runs and rides keep their own length.')}</p>
+            </div>
+          )}
+          <button onClick={save} disabled={busy} className="btn btn-primary mt-4">{busy ? tx('Saving…') : tx('Save')}</button>
         </div>
       )}
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}

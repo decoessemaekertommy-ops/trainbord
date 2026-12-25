@@ -1,6 +1,7 @@
 'use client';
 // The weekdays someone trains a program on: chips to choose, and what that means for the first week.
 import { programDates, programStart, type Slot } from '@trainbord/core/schedule';
+import { SESSION_TIMES, timeOption } from '@trainbord/core/session-time';
 import { dateLocale, useT } from '@/lib/i18n';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -18,6 +19,21 @@ export function DayChips({ value, onChange, dark = false }: { value: number[]; o
               : on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface hover:border-ink'}`}>{tx(d)}</button>
         );
       })}
+    </div>
+  );
+}
+
+/** How long a strength workout may take: the app fits the workouts of the program to it. */
+export function TimeChips({ value, onChange, dark = false }: { value: number | null; onChange: (m: number) => void; dark?: boolean }) {
+  const tx = useT(), now = timeOption(value);
+  return (
+    <div role="group" aria-label={tx('Time per workout')} className="grid max-w-md grid-cols-4 gap-1">
+      {SESSION_TIMES.map((m) => (
+        <button key={m} type="button" aria-pressed={m === now} onClick={() => onChange(m)}
+          className={`min-h-11 min-w-0 rounded-md border text-sm font-semibold ${dark
+            ? m === now ? 'border-ground bg-ground text-ink' : 'border-ground/30 text-ground hover:border-ground'
+            : m === now ? 'border-ink bg-ink text-surface' : 'border-line bg-surface hover:border-ink'}`}>{m} min</button>
+      ))}
     </div>
   );
 }

@@ -3606,4 +3606,6 @@ export const NL: Record<string, string> = {
   "The workouts go on the training days from the client's intake, one day each. If this week no longer fits, the program starts next Monday.": "De trainingen komen op de trainingsdagen uit de intake van de klant, elk op een eigen dag. Past het deze week niet meer, dan start het programma volgende maandag.",
   "This program needs {n} days a week. You chose {m}, so we add the days that fit best.": "Dit programma vraagt {n} dagen per week. Je koos er {m}, dus we voegen de dagen toe die het best passen.",
   "Workouts you did or planned yourself stay where they are.": "Trainingen die je al deed of zelf inplande, blijven staan.",
+  "Time per workout": "Tijd per training",
+  "Less time: fewer small exercises, the main lifts stay. More time: extra sets. This is for strength workouts; runs and rides keep their own length.": "Minder tijd: minder kleine oefeningen, de hoofdoefeningen blijven. Meer tijd: extra sets. Dit geldt voor krachttrainingen; lopen en fietsen houden hun eigen duur.",
 };

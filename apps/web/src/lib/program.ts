@@ -2,6 +2,7 @@
 import { t as tr } from '@/lib/i18n';
 import { describe, weekOf } from '@trainbord/core/adapt';
 import { programDates } from '@trainbord/core/schedule';
+import { fitTime, shownMinutes } from '@trainbord/core/session-time';
 import { ADJUSTED, adapted, readAdjust } from './adapt';
 import { type Kind, isoDay } from './data';
 import { supabase, userId } from './supabase';
@@ -9,7 +10,7 @@ import { supabase, userId } from './supabase';
 // Athletes doing an assigned program on their own: start a program workout as a session they can log.
 
 export type PlanWorkout = { id: string; week: number; day: number | null; position: number; title: string; kind: Kind; est_minutes: number | null; notes: string; on?: string };   // on: its date for this athlete (withDates)
-export type Assignment = { id: string; plan_id: string; start_date: string; assigned_by: string | null; days?: number[] | null };   // days: weekdays the athlete trains it, 1 = Monday
+export type Assignment = { id: string; plan_id: string; start_date: string; assigned_by: string | null; days?: number[] | null; minutes?: number | null };   // days: weekdays the athlete trains it, 1 = Monday; minutes: time per workout (null: as written)
 export type Linked = { id: string; plan_workout_id: string | null; status: string; scheduled_at: string | null };
 
 /**
@@ -80,7 +81,7 @@ async function createProgramSession(a: Assignment, pw: PlanWorkout, when: Date):
   // the program adapted after a review or to their feedback, for this day (adapt.ts)
   const adj = readAdjust(pa?.block_adjust), day = isoDay(when), on = adj && weekOf(adj, day);
   if (items?.length) {
-    const { error: exErr } = await supabase.from('workout_exercises').insert(items.map((it) => {
+    const { error: exErr } = await supabase.from('workout_exercises').insert(fitTime(items, pw, a.minutes).map((it) => {
       const x = adapted(it, pw.kind, day, adj);
       return { workout_id: wo.id, position: it.position, exercise_id: x.name === it.exercise_name ? it.exercise_id : null, exercise_name: x.name, group_label: it.group_label, notes: it.notes, target: x.target };
     }));
@@ -94,10 +95,13 @@ async function createProgramSession(a: Assignment, pw: PlanWorkout, when: Date):
   return wo.id;
 }
 
-/** Every workout with its own date, on the days the athlete chose. */
-export function withDates<T extends { id: string; week: number; day: number | null; position?: number }>(a: { start_date: string; days?: number[] | null }, list: T[]): (T & { on?: string })[] {
+/** Every workout with its own date, on the days the athlete chose, and as long as the time they have. */
+export function withDates<T extends { id: string; week: number; day: number | null; position?: number }>(a: { start_date: string; days?: number[] | null; minutes?: number | null }, list: T[]): (T & { on?: string })[] {
   const on = programDates(a.start_date, list, a.days ?? []);
-  return list.map((w) => ({ ...w, on: on.get(w.id) }));
+  return list.map((w) => {
+    const t = w as T & { title?: string; kind?: string; est_minutes?: number | null };
+    return { ...w, on: on.get(w.id), ...(t.title != null && t.kind && t.est_minutes ? { est_minutes: shownMinutes({ title: t.title, kind: t.kind, est_minutes: t.est_minutes }, a.minutes) } : {}) };
+  });
 }
 
 /** The day a program workout falls on by default; the athlete can plan it on another day themselves. */

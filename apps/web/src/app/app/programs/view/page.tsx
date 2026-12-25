@@ -5,8 +5,9 @@ import { DateField } from '@/components/date-field';
 import { byProgramOrder } from '@trainbord/core/progress';
 import { prescription } from '@trainbord/core/workout';
 import { PhasePlan } from '@/components/phase-plan';
-import { DayChips, FirstWeek } from '@/components/program-days';
+import { DayChips, FirstWeek, TimeChips } from '@/components/program-days';
 import { fitDays, programStart } from '@trainbord/core/schedule';
+import { fitTime, followsTime, shownMinutes, timeOption } from '@trainbord/core/session-time';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -26,7 +27,7 @@ type Item = { position: number; exercise_name: string; notes: string; sets: numb
 type Workout = { id: string; week: number; day: number | null; position: number; title: string; kind: Kind; est_minutes: number | null; notes: string; plan_items: Item[] };
 type Plan = { id: string; title: string; description: string; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null };
 type Mine = { id: string; plan_id: string; assigned_by: string | null; plans: { title: string } | null };
-type Data = { training: number[]; plan: Plan; open: Workout[]; locked: LockedWorkout[]; me: string; athlete: string; mine: Mine[]; phases: { week: number; phase: number }[] };
+type Data = { training: number[]; minutes: number | null; plan: Plan; open: Workout[]; locked: LockedWorkout[]; me: string; athlete: string; mine: Mine[]; phases: { week: number; phase: number }[] };
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function Page() {
@@ -43,6 +44,7 @@ function View() {
   const [week, setWeek] = useState(1);
   const [start, setStart] = useState(isoDay(new Date()));
   const [days, setDays] = useState<number[] | null>(null);   // null: the days of the profile
+  const [time, setTime] = useState<number | null>(null);   // null: the time of the profile
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -56,11 +58,11 @@ function View() {
           supabase.rpc('locked_preview', { p_plan: id }),
           supabase.from('plan_assignments').select('id, plan_id, assigned_by, plans(title)').eq('athlete_id', athlete).eq('status', 'active'),
           supabase.rpc('plan_phases', { p_plan: id }),
-          supabase.from('athletes').select('training_days').eq('id', athlete).single(),
+          supabase.from('athletes').select('training_days, session_minutes').eq('id', athlete).single(),
         ]);
         if (!live) return;
         if (!p.data) return setError(tr('This program was not found.'));
-        setD({ training: self.data?.training_days ?? [], plan: p.data as Plan, open: ((w.data ?? []) as Workout[]).sort(byProgramOrder), locked: (l.data ?? []) as LockedWorkout[], me, athlete, mine: (m.data ?? []) as Mine[], phases: ph.data ?? [] });
+        setD({ training: self.data?.training_days ?? [], minutes: self.data?.session_minutes ?? null, plan: p.data as Plan, open: ((w.data ?? []) as Workout[]).sort(byProgramOrder), locked: (l.data ?? []) as LockedWorkout[], me, athlete, mine: (m.data ?? []) as Mine[], phases: ph.data ?? [] });
       } catch (e) {
         if (live) setError(friendly(e));
       }
@@ -80,12 +82,15 @@ function View() {
   const slots = [...d.open, ...d.locked].map((w, i) => ({ id: 'id' in w ? String(w.id) : `l${i}`, week: w.week, day: w.day, position: w.position }));
   const chosen = days ?? (d.training.length ? d.training : [...fitDays(slots.filter((s) => s.week === (weeks[0] ?? 1)).map((s) => s.day ?? 1)).values()]);
 
+  const mins = time ?? d.minutes, timed = d.open.some(followsTime);
+  const open = d.open.map((w) => ({ ...w, est_minutes: shownMinutes(w, mins), plan_items: fitTime(w.plan_items, w, mins) }));
+
   async function begin() {
     setBusy(true); setError('');
     // the first time the days are chosen here, they become the training days of the profile
     if (!d!.training.length && chosen.length) await supabase.from('athletes').update({ training_days: chosen }).eq('id', d!.athlete);
     for (const a of replaces) await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', a.id);
-    const { data, error } = await supabase.from('plan_assignments').insert({ plan_id: d!.plan.id, athlete_id: d!.athlete, start_date: programStart(start, slots, chosen), days: chosen.length ? chosen : null }).select('id').single();
+    const { data, error } = await supabase.from('plan_assignments').insert({ plan_id: d!.plan.id, athlete_id: d!.athlete, start_date: programStart(start, slots, chosen), days: chosen.length ? chosen : null, minutes: mins }).select('id').single();
     if (error || !data) { setBusy(false); return setError(tx('The program could not be started. Check your connection and try again.')); }
     router.push(`/app/program?a=${data.id}`);
   }
@@ -118,6 +123,11 @@ function View() {
               <DayChips dark value={chosen} onChange={setDays} />
               <FirstWeek start={start} slots={slots} days={chosen} className="mt-3" />
             </div>
+            {timed && <div className="w-full">
+              <p className="mb-1.5 text-sm">{tx('Time per workout')}</p>
+              <TimeChips dark value={timeOption(mins)} onChange={setTime} />
+              <p className="mt-2 text-sm text-ground/70">{tx('Less time: fewer small exercises, the main lifts stay. More time: extra sets. This is for strength workouts; runs and rides keep their own length.')}</p>
+            </div>}
             <button onClick={begin} disabled={busy} className="btn btn-volt">{busy ? tx('Starting…') : tx('Start this program')}</button>
             <p className="w-full text-sm text-ground/70">
               {lockedWeeks.size ? tx('Week 1 is free. ') : ''}
@@ -145,7 +155,7 @@ function View() {
 
       {lockedWeeks.has(week) ? <LockedWeek week={week} lastWeek={lastWeek} list={d.locked.filter((w) => w.week === week)} /> : (
         <ul className="mt-4 space-y-3" role="tabpanel" aria-label={tx('Week {a}', { a: week })}>
-          {d.open.filter((w) => w.week === week).map((w) => (
+          {open.filter((w) => w.week === week).map((w) => (
             <li key={w.id} className="rounded-lg border border-line bg-surface">
               <details>
                 <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">

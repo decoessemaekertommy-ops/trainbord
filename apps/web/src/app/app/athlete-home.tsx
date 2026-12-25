@@ -39,7 +39,7 @@ import { Fold } from '@/components/fold';
 
 type Coach = { link: string; name: string };
 type Session = { id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number; status: string };
-type Program = { id: string; plan_id: string; start_date: string; assigned_by: string | null; days?: number[] | null; plans: { title: string; description: string; duration_weeks: number | null } | null;
+type Program = { id: string; plan_id: string; start_date: string; assigned_by: string | null; days?: number[] | null; minutes?: number | null; plans: { title: string; description: string; duration_weeks: number | null } | null;
   workouts: PlanWorkout[]; linked: Linked[]; phases?: { week: number; phase: number }[] };
 type Record = RecordWithStart;
 type Data = { me: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[];
@@ -102,7 +102,7 @@ export function AthleteHome() {
           supabase.from('coach_athletes').select('id, coach_id').eq('athlete_id', me).neq('status', 'ended').order('created_at'),
           supabase.from('workouts').select('id, title, format, kind, scheduled_at, planned_minutes, status').eq('athlete_id', me).in('status', ['planned', 'in_progress'])
             .gte('scheduled_at', today.toISOString()).order('scheduled_at').limit(10),
-          supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, plans(title, description, duration_weeks)').eq('athlete_id', me).eq('status', 'active').order('start_date', { ascending: false }),
+          supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, minutes, plans(title, description, duration_weeks)').eq('athlete_id', me).eq('status', 'active').order('start_date', { ascending: false }),
           supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', me).order('achieved_at', { ascending: false }).limit(300),
           // 12 weeks: the last two for the load, all of them for the streak of weeks
           supabase.from('workouts').select('started_at, ended_at, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'completed').gte('scheduled_at', twelveWeeks.toISOString()).limit(500),

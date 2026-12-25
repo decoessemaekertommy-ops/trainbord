@@ -25,7 +25,7 @@ import { t as tr, useT, dateLocale } from '@/lib/i18n';
 type Athlete = SportProfile & { id: string; user_id: string | null; first_name: string; last_name: string; email: string; phone: string; birth_date: string | null; height_cm: number | null };
 type Link_ = { id: string; status: string; started_on: string; goals: string[]; athletes: Athlete };
 type Session = { id: string; title: string; kind: Kind; status: string; scheduled_at: string | null; planned_minutes: number } & Partial<FeedbackValues>;
-type Assign = { id: string; plan_id: string; start_date: string; next_adjust: { lighter?: boolean; note?: string } | null; plans: { title: string; duration_weeks: number | null } | null };
+type Assign = { minutes: number | null; id: string; plan_id: string; start_date: string; next_adjust: { lighter?: boolean; note?: string } | null; plans: { title: string; duration_weeks: number | null } | null };
 type PW = { id: string; plan_id: string; week: number; day: number | null; position: number; title: string };
 type CheckIn = { week_start: string; submitted_at: string | null; sleep_quality: number | null; energy: number | null; stress: number | null; soreness: number | null; motivation: number | null; struggles: string };
 type Rec = { exercise_name: string; metric: string; value: number; achieved_at: string };
@@ -66,7 +66,7 @@ function AthleteView() {
       const [up, rec, as, ci, pr, ln, hs] = await Promise.all([
         supabase.from('workouts').select('id, title, kind, status, scheduled_at, planned_minutes').eq('athlete_id', a).eq('status', 'planned').gte('scheduled_at', now).order('scheduled_at').limit(5),
         supabase.from('workouts').select('id, title, kind, status, scheduled_at, planned_minutes, rpe, feeling, pain_area, pain_level').eq('athlete_id', a).in('status', ['completed', 'skipped']).order('scheduled_at', { ascending: false }).limit(6),
-        supabase.from('plan_assignments').select('id, plan_id, start_date, next_adjust, plans(title, duration_weeks)').eq('athlete_id', a).eq('status', 'active'),
+        supabase.from('plan_assignments').select('id, plan_id, start_date, minutes, next_adjust, plans(title, duration_weeks)').eq('athlete_id', a).eq('status', 'active'),
         supabase.from('check_ins').select('week_start, submitted_at, sleep_quality, energy, stress, soreness, motivation, struggles').eq('coach_athlete_id', id).order('week_start', { ascending: false }).limit(1).maybeSingle(),
         supabase.from('personal_records').select('exercise_name, metric, value, achieved_at').eq('athlete_id', a).eq('metric', 'e1rm').order('achieved_at', { ascending: false }).limit(40),
         supabase.from('workouts').select('id, plan_workout_id, status').eq('athlete_id', a).not('plan_workout_id', 'is', null).order('scheduled_at'),
@@ -140,7 +140,7 @@ function AthleteView() {
                   <button type="button" aria-expanded={openPlan === as.id} aria-controls={`prog-${as.id}`} onClick={() => setOpenPlan(openPlan === as.id ? null : as.id)}
                     className="btn btn-quiet mt-4 min-h-10">{openPlan === as.id ? tx('Hide the workouts') : tx('View the workouts')}</button>
                   <div id={`prog-${as.id}`}>
-                    {openPlan === as.id && <AthleteProgram planId={as.plan_id} startWeek={pr.next?.week ?? 1} state={pr.state}
+                    {openPlan === as.id && <AthleteProgram planId={as.plan_id} minutes={as.minutes} startWeek={pr.next?.week ?? 1} state={pr.state}
                       sessions={new Map(d.links.filter((l) => l.plan_workout_id).map((l) => [l.plan_workout_id!, l.id]))} />}
                   </div>
                   <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-3">

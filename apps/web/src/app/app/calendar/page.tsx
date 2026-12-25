@@ -117,7 +117,7 @@ function Calendar() {
     (async () => {
       const had = readCache<Mine>('cal:mine');
       if (had) setMine(had);
-      const { data: assigns } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, plans(title, duration_weeks)').eq('status', 'active');
+      const { data: assigns } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, minutes, plans(title, duration_weeks)').eq('status', 'active');
       const list = (assigns ?? []) as Mine['assigns'];
       if (!list.length) { if (live) setMine({ assigns: [], workouts: [], linked: [] }); return; }
       const [w, l] = await Promise.all([

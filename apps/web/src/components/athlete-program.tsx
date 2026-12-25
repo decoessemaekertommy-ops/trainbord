@@ -3,6 +3,7 @@
 // exercises. Tap an exercise for how it is done. Workouts and exercises load when the program is opened.
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { fitTime, shownMinutes } from '@trainbord/core/session-time';
 import { byProgramOrder, type WorkoutState } from '@trainbord/core/progress';
 import { prescription } from '@trainbord/core/workout';
 import { ExerciseInfo } from '@/components/exercise-info';
@@ -20,8 +21,10 @@ type Data = { workouts: Workout[]; locked: LockedWorkout[]; mine: boolean };
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const STATE: Record<WorkoutState, string> = { done: 'Done', planned: 'Planned', skipped: 'Skipped' };
 
-export function AthleteProgram({ planId, startWeek, state, sessions }: {
+export function AthleteProgram({ planId, startWeek, state, minutes, sessions }: {
   planId: string; startWeek: number; state: Map<string, WorkoutState>;
+  /** time per workout of this client: the workouts are shown as they get them */
+  minutes?: number | null;
   /** the client's own session per workout of the program, when there is one */
   sessions: Map<string, string>;
 }) {
@@ -55,7 +58,7 @@ export function AthleteProgram({ planId, startWeek, state, sessions }: {
   const weeks = [...new Set([...d.workouts, ...d.locked].map((w) => w.week))].sort((a, b) => a - b);
   if (!weeks.length) return <p className="mt-4 text-sm text-muted">{tx('This program has no workouts yet.')}</p>;
   const at = weeks.includes(week) ? week : weeks[0];
-  const list = d.workouts.filter((w) => w.week === at), locked = d.locked.filter((w) => w.week === at && !d.workouts.some((x) => x.week === at));
+  const list = d.workouts.filter((w) => w.week === at).map((w) => ({ ...w, est_minutes: shownMinutes(w, minutes), plan_items: fitTime(w.plan_items, w, minutes) })), locked = d.locked.filter((w) => w.week === at && !d.workouts.some((x) => x.week === at));
 
   return (
     <div className="mt-4 border-t border-line pt-4">
