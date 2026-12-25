@@ -1,4 +1,3 @@
--- NOT APPLIED YET: waits for Tommy's go-ahead. Move to supabase/migrations when it is applied.
 -- A coach can work with a client before that client has an account. When the client accepts the personal invite, everything
 -- the coach already kept has to come along. Until now that failed for a client with test photos or a session pass, and
 -- the intake, health check, training maxes, class bookings and technique videos were lost. Files stay where they are
