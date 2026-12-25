@@ -117,27 +117,14 @@
 /* the progress ring fills from empty once */
 @keyframes ring-fill { from { stroke-dasharray: 0 var(--ring); } }
 .ring-fill { animation: ring-fill 1s cubic-bezier(.2,.7,.2,1) both; }
-/* a new badge lands with a small swing, and paper falls once */
-@keyframes badge-pop { 0% { opacity: 0; transform: scale(.3) rotate(-25deg); } 60% { opacity: 1; transform: scale(1.12) rotate(6deg); } 100% { opacity: 1; transform: none; } }
-.badge-pop { animation: badge-pop .9s cubic-bezier(.2,.8,.3,1) both; }
-@keyframes badge-paper { from { transform: translateY(-20px) rotate(0); opacity: 1; } to { transform: translateY(420px) rotate(540deg); opacity: 0; } }
-.badge-paper { position: absolute; inset: 0; pointer-events: none; }
-.badge-paper i { position: absolute; top: 0; width: 7px; height: 11px; border-radius: 1px; opacity: 0; animation: badge-paper 2.5s ease-in both; }
-/* a lively badge: the character bobs and blinks, the rays turn, the stars twinkle; tapping the large one spins it */
-.badge-lively .badge-toon { animation: badge-bob 2.4s ease-in-out infinite; }
-.badge-lively .badge-rays { animation: badge-turn 24s linear infinite; }
-.badge-lively .badge-eyes { transform-box: fill-box; transform-origin: center; animation: badge-blink 4s infinite; }
-.badge-lively .badge-spark { transform-box: fill-box; transform-origin: center; animation: badge-twinkle 1.8s ease-in-out infinite; }
-.badge-lively .badge-spark:nth-of-type(even) { animation-delay: .9s; }
-.badge-spin { animation: badge-spin .9s cubic-bezier(.2,.7,.2,1) both; }
-@keyframes badge-bob { 0%, 100% { transform: translate(0, -2px) rotate(-2.5deg); } 50% { transform: translate(0, -5px) rotate(2.5deg); } }
-@keyframes badge-turn { to { transform: rotate(360deg); } }
-@keyframes badge-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
-@keyframes badge-twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(.35); opacity: .5; } }
-@keyframes badge-spin { from { transform: perspective(600px) rotateY(-540deg) scale(.6); } to { transform: perspective(600px) rotateY(0) scale(1); } }
+/* a new badge settles into place and light passes over it once */
+@keyframes badge-pop { from { opacity: 0; transform: translateY(10px) scale(.86); } to { opacity: 1; transform: none; } }
+.badge-pop { animation: badge-pop .8s cubic-bezier(.2,.7,.2,1) both; }
+.badge-sheen { transform: translateX(-60px); }
+.badge-shine .badge-sheen { animation: badge-sheen 1.5s .7s cubic-bezier(.4,0,.2,1) both; }
+@keyframes badge-sheen { from { transform: translateX(-60px); } to { transform: translateX(240px); } }
 @media (prefers-reduced-motion: reduce) {
-  .badge-lively *, .badge-spin { animation: none !important; }
-  .badge-pop { animation: none; } .badge-paper { display: none; }
+  .badge-pop, .badge-shine .badge-sheen { animation: none; }
   .enter, .enter-late, .ring-fill { animation: none; }
   * { transition: none !important; }
 }

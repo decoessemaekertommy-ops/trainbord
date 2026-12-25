@@ -30,12 +30,12 @@ export function useBadges() {
 
 const label = (b: Badge) => (b.family === 'kilos' ? `${b.goal / 1000} t` : String(b.goal));
 
-/** One badge: in colour once earned, grey until then. `lively`: it blinks, bobs and sparkles. */
-export function Medal({ badge: b, size = 88, className = '', lively = false }: { badge: Badge; size?: number; className?: string; lively?: boolean }) {
+/** One badge: a coin once earned, an outline until then. `shine`: light passes over it once. */
+export function Medal({ badge: b, size = 80, className = '', shine = false }: { badge: Badge; size?: number; className?: string; shine?: boolean }) {
   const id = useId();
   return (
-    <svg viewBox="-60 -58 120 124" width={size} height={size * 1.033} aria-hidden="true" className={`${b.day ? '' : 'opacity-45 grayscale'} ${lively && b.day ? 'badge-lively' : ''} ${className}`}
-      dangerouslySetInnerHTML={{ __html: badgeArt(b.key, b.family, b.tier, label(b), id) }} />   // our own drawings only, no typed text
+    <svg viewBox="-56 -56 112 112" width={size} height={size} aria-hidden="true" className={`${shine ? 'badge-shine' : ''} ${className}`}
+      dangerouslySetInnerHTML={{ __html: badgeArt(b.family, b.tier, label(b), id, !!b.day) }} />   // our own drawings only, no typed text
   );
 }
 
@@ -65,9 +65,9 @@ export function BadgeStrip() {
   if (!show) return null;
   return (
     <Link href="/app/progress#badges" className="mt-3 flex items-center gap-4 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-muted sm:p-5">
-      <Medal badge={show} size={96} className="shrink-0" lively />
+      <Medal badge={show} size={80} className="shrink-0" />
       <span className="min-w-0 flex-1">
-        {last && <span className="block text-lg leading-tight font-semibold">{tx(last.name)}</span>}
+        {last && <span className="block font-display text-[22px] leading-tight">{tx(last.name)}</span>}
         <span className="mb-2 block text-xs text-muted">{last ? tx(won === 1 ? '1 badge earned' : '{n} badges earned', { n: won }) : tx('Your first badge is waiting for you.')}</span>
         {next && <Next badge={next} now={d.now[next.family]} />}
       </span>
@@ -81,7 +81,6 @@ export function BadgeWall() {
   const tx = useT();
   const d = useBadges();
   const [open, setOpen] = useState<Badge | null>(null);
-  const [spin, setSpin] = useState(0);
   const loaded = !!d;
   useEffect(() => { if (loaded && window.location.hash === '#badges') document.getElementById('badges')?.scrollIntoView(); }, [loaded]);
   if (!d) return null;
@@ -100,7 +99,7 @@ export function BadgeWall() {
                 {mine.map((b) => (
                   <li key={b.key}>
                     <button onClick={() => setOpen(b)} className="flex w-full flex-col items-center gap-1 rounded-md text-center">
-                      <Medal badge={b} size={92} />
+                      <Medal badge={b} size={80} />
                       <span className={`text-xs leading-tight ${b.day ? 'font-semibold' : 'text-muted'}`}>{tx(b.name)}<span className="sr-only">: {b.day ? tx('earned') : tx('not earned yet')}</span></span>
                     </button>
                   </li>
@@ -114,7 +113,7 @@ export function BadgeWall() {
       {open && (
         <Modal title={tx(open.name)} onClose={() => setOpen(null)}>
           <div className="flex flex-col items-center pb-3 text-center">
-            <button onClick={() => setSpin((n) => n + 1)} aria-label={tx('Spin the badge')} className="rounded-full"><Medal key={spin} badge={open} size={220} className={open.day ? 'badge-spin' : ''} lively /></button>
+            <Medal badge={open} size={184} shine />
             <p className="mt-3 text-lg">{tx(open.note)}</p>
             <p className="mt-1 text-sm text-muted">{open.day ? tx('Earned on {d}', { d: new Date(`${open.day}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) }) : tx('Not earned yet. Keep going!')}</p>
           </div>
@@ -124,25 +123,21 @@ export function BadgeWall() {
   );
 }
 
-const PAPER = ['#FFD93B', '#FF5A5F', '#52C95A', '#5EC8FF', '#FF7CC0'];
 /** Right after a training: the medals it earned, or how far the next one is. */
 export function BadgeMoment({ workoutId }: { workoutId: string }) {
   const tx = useT();
   const d = useBadges();
   if (!d) return null;
   const fresh = d.list.filter((b) => b.session === workoutId), next = nextBadge(d.list, d.now);
-  if (!fresh.length) return next ? <div className="mt-5 flex items-center gap-4 rounded-md bg-ground/10 p-4"><Medal badge={next} size={68} className="shrink-0" /><div className="flex-1"><Next badge={next} now={d.now[next.family]} dark /></div></div> : null;
+  if (!fresh.length) return next ? <div className="mt-5 flex items-center gap-4 rounded-md bg-ground/10 p-4"><Medal badge={next} size={60} className="shrink-0" /><div className="flex-1"><Next badge={next} now={d.now[next.family]} dark /></div></div> : null;
   return (
     <div className="relative mt-5 overflow-hidden rounded-md bg-ground/10 px-4 py-6 text-center" role="status">
-      <div aria-hidden="true" className="badge-paper">
-        {Array.from({ length: 40 }, (_, i) => <i key={i} style={{ left: `${(i * 37 + 5) % 100}%`, background: PAPER[i % 5], animationDelay: `${(i % 9) * 0.12}s`, animationDuration: `${2 + (i % 5) * 0.35}s` }} />)}
-      </div>
       <p className="text-sm font-semibold text-gold">{tx(fresh.length === 1 ? 'New badge' : 'New badges')}</p>
-      <ul className="mt-2 flex flex-wrap justify-center gap-6">
-        {fresh.map((b, i) => (
+      <ul className="mt-4 flex flex-wrap justify-center gap-6">
+        {fresh.map((b) => (
           <li key={b.key} className="w-44">
-            <Medal badge={b} size={170} className="badge-pop mx-auto" lively />
-            <p className="mt-1 text-lg leading-tight font-semibold" style={{ animationDelay: `${i * 0.2}s` }}>{tx(b.name)}</p>
+            <Medal badge={b} size={148} className="badge-pop mx-auto" shine />
+            <p className="mt-4 font-display text-[26px] leading-tight">{tx(b.name)}</p>
             <p className="mt-1 text-sm text-ground/70">{tx(b.note)}</p>
           </li>
         ))}
