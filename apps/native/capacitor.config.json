@@ -3,8 +3,8 @@
   "appName": "Trainbord",
   "webDir": "www",
   "server": {
-    "url": "https://decoessemaekertommy-ops.github.io/trainbord/v2/",
-    "appStartPath": "app/",
+    "url": "https://decoessemaekertommy-ops.github.io/trainbord/v2/app/",
+    "allowNavigation": ["decoessemaekertommy-ops.github.io"],
     "errorPath": "offline.html"
   },
   "ios": {

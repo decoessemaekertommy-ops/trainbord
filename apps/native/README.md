@@ -1,7 +1,7 @@
 # Trainbord-app (iPhone en Android)
 
 De Trainbord-website in een echte app, met toegang tot **Apple Health** (iPhone) en **Health Connect** (Android).
-De app laadt de live site (`/trainbord/v2/`, start op `app/`): elke verbetering aan de website staat meteen in de app,
+De app laadt de live site (`/trainbord/v2/app/`): elke verbetering aan de website staat meteen in de app,
 zonder opnieuw te bouwen. Alleen wijzigingen in deze map (rechten, icoon, plugins) vragen een nieuwe build.
 
 Wat de app leest (alleen lezen, nooit schrijven): slaap, rusthartslag, HRV, stappen, actieve kcal en trainingen.
@@ -66,3 +66,5 @@ en opnieuw ▶ in Xcode of Android Studio.
   alleen een website tonen.
 - Apple App Review 5.1.3: gezondheidsgegevens niet voor reclame gebruiken, niet in iCloud bewaren. Trainbord doet geen van beide.
 - Google Play vraagt een *Health apps declaration* en uitleg per Health Connect-recht.
+
+> Gebruik geen `appStartPath` in `capacitor.config.json`: iOS zoekt die map ook in `www/` en sluit de app meteen af als ze daar niet staat. `allowNavigation` houdt inloggen en uitnodigingslinks in de app.
