@@ -3074,4 +3074,5 @@ export const FR: Record<string, string> = {
   "Stop the exercises that hurt and tell your coach. If the pain stays or gets worse, see a doctor or physiotherapist.": "Arrête les exercices qui font mal et préviens ton coach. Si la douleur reste ou s’aggrave, consulte un médecin ou un kinésithérapeute.",
   "Your coach will see this. Skip or lighten the exercises that hurt until you have talked about it.": "Ton coach verra ceci. Saute ou allège les exercices qui font mal jusqu’à ce que vous en ayez parlé.",
   "Thanks, your coach will see this. Keep an eye on it.": "Merci, ton coach verra ceci. Garde un œil dessus.",
+  "Spin the badge": "Faire tourner le badge",
 };
