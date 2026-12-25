@@ -1,6 +1,6 @@
 'use client';
 import { exName, exText } from '@/lib/i18n/exercises';
-import { t as tr, useT } from '@/lib/i18n';
+import { t as tr, dateLocale, useT } from '@/lib/i18n';
 import { ProgramStretch } from '@/components/program-stretch';
 import { byProgramOrder, programWeek } from '@trainbord/core/progress';
 import Link from 'next/link';
@@ -144,9 +144,9 @@ function Program() {
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       {missed.length > 0 && <CatchUp missed={missed} busyDays={busyDays} onDone={() => setV((x) => x + 1)} />}
 
-      {d.plan.description && <p className="mt-6 max-w-[70ch] whitespace-pre-wrap text-muted">{d.plan.description}</p>}
+      {d.plan.description && <About text={d.plan.description} />}
 
-      <PhasePlan weeks={d.phases ?? []} week={shown} onWeek={setOpen} />
+      <PhasePlan plain weeks={d.phases ?? []} week={shown} onWeek={setOpen} />
 
       <h2 className="mt-10 text-[28px]">{tx('Weeks')}</h2>
       <p className="mt-1 text-sm text-muted">{tx('Your program is in your')}{' '}<Link href="/app/calendar" className="underline underline-offset-4">{tx('calendar')}</Link>{tx(': choose a day and time for each workout with Plan, or start it right away. Doing them in order works best.')}</p>
@@ -168,21 +168,22 @@ function Program() {
           const s = by.get(w.id);
           const label = s?.status === 'completed' ? tx('Done') : s?.status === 'in_progress' ? tx('In progress') : s?.status === 'planned' ? tx('Planned') : s?.status === 'skipped' ? tx('Skipped') : '';
           return (
-            <li key={w.id} className="px-5 py-4"><div className="flex flex-wrap items-center gap-4">
+            <li key={w.id} className="px-4 py-4 sm:px-5"><div className="flex flex-wrap items-center gap-x-4 gap-y-3">
               <span className={`h-10 w-1 shrink-0 rounded-full ${kindBar[w.kind]}`} aria-hidden="true" />
-              <span className="w-10 shrink-0 text-sm text-muted">{w.day ? tx(DAY[w.day - 1]) : ''}</span>
+              <span className="shrink-0 text-sm text-muted sm:w-10">{w.day ? tx(DAY[w.day - 1]) : ''}</span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{exText(w.title)}</span>
-                <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, label, s?.status === 'planned' && s.scheduled_at && new Date(s.scheduled_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ')}</span>
+                <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, label, s?.status === 'planned' && s.scheduled_at && new Date(s.scheduled_at).toLocaleString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ')}</span>
               </span>
+              <span className="flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
               {(!s || s.status === 'skipped' || s.status === 'planned') && (
                 <button onClick={() => setPlanning(w)} className="btn btn-quiet">{s?.status === 'planned' ? tx('Change time') : tx('Plan')}</button>
               )}
               {s?.status === 'completed'
                 ? <Link href={`/app/workout?id=${s.id}`} className="btn btn-quiet">{tx('View')}</Link>
                 : <button onClick={() => start(w)} disabled={!!busy} className="btn btn-quiet">{busy === w.id ? tx('Starting…') : s && s.status !== 'skipped' ? tx('Continue') : tx('Start')}</button>}
-              </div>
-              <button onClick={() => toggleItems(w.id)} aria-expanded={shownItems === w.id} className="mt-2 ml-[5.5rem] text-sm text-muted underline underline-offset-4 hover:text-ink">
+              </span></div>
+              <button onClick={() => toggleItems(w.id)} aria-expanded={shownItems === w.id} className="mt-2 min-h-10 text-sm text-muted underline underline-offset-4 hover:text-ink sm:ml-[5.5rem]">
                 {shownItems === w.id ? tx('Hide exercises') : tx('Show exercises')}
               </button>
               {shownItems === w.id && <ItemList list={items[w.id]} onInfo={setInfo} />}
@@ -203,20 +204,33 @@ function Program() {
   );
 }
 
+/** What the program is about: the first part, the rest on request. */
+function About({ text }: { text: string }) {
+  const tx = useT();
+  const [all, setAll] = useState(false);
+  const [first, ...rest] = text.split(/\n\s*\n/);
+  return (
+    <div className="mt-6 max-w-[70ch] text-muted">
+      <p className="whitespace-pre-wrap">{all ? text : first}</p>
+      {rest.length > 0 && <button onClick={() => setAll(!all)} aria-expanded={all} className="min-h-10 text-sm font-semibold text-ink underline underline-offset-4">{all ? tx('Less') : tx('Read more')}</button>}
+    </div>
+  );
+}
+
 function amount(i: Item) {
   const reps = i.reps_min && i.reps_max && i.reps_max !== i.reps_min ? `${i.reps_min}–${i.reps_max}` : i.reps_min ?? i.reps_max;
   const what = reps ? tr('{n} reps', { n: reps }) : i.duration_s ? `${i.duration_s >= 60 && i.duration_s % 60 === 0 ? `${i.duration_s / 60} min` : `${i.duration_s} s`}` : i.distance_m ? `${i.distance_m} m` : '';
-  return [i.sets && i.sets > 1 ? `${i.sets} ×` : '', what, i.tempo ? `· tempo ${i.tempo}` : ''].filter(Boolean).join(' ');
+  return [i.sets && i.sets > 1 ? `${i.sets} ×` : '', what].filter(Boolean).join(' ');
 }
 
 /** The exercises of one workout; tap a name for how it is done and which muscles it trains. */
 function ItemList({ list, onInfo }: { list: Item[] | 'error' | undefined; onInfo: (name: string) => void }) {
   const tx = useT();
-  if (!list) return <p className="mt-2 ml-[5.5rem] text-sm text-muted">{tx('Loading exercises…')}</p>;
-  if (list === 'error') return <p role="alert" className="mt-2 ml-[5.5rem] text-sm text-danger">{tx('The exercises could not be loaded. Try again.')}</p>;
-  if (!list.length) return <p className="mt-2 ml-[5.5rem] text-sm text-muted">{tx('No exercises in this workout.')}</p>;
+  if (!list) return <p className="mt-2 text-sm text-muted sm:ml-[5.5rem]">{tx('Loading exercises…')}</p>;
+  if (list === 'error') return <p role="alert" className="mt-2 text-sm text-danger sm:ml-[5.5rem]">{tx('The exercises could not be loaded. Try again.')}</p>;
+  if (!list.length) return <p className="mt-2 text-sm text-muted sm:ml-[5.5rem]">{tx('No exercises in this workout.')}</p>;
   return (
-    <ol className="mt-2 ml-[5.5rem] space-y-1">
+    <ol className="mt-2 space-y-1 sm:ml-[5.5rem]">
       {list.map((i) => (
         <li key={i.id} className="flex flex-wrap items-baseline gap-x-3 text-sm">
           <button onClick={() => onInfo(i.exercise_name)} className="text-left font-medium underline decoration-line underline-offset-4 hover:decoration-ink">{exName(i.exercise_name)}</button>

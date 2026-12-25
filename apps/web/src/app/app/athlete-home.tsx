@@ -12,7 +12,9 @@ import { PHASE_SHORT, type Phase } from '@trainbord/core/phases';
 import { ProgressRing } from '@/components/magic';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Thread } from '@/components/thread';
+import { ExerciseInfo } from '@/components/exercise-info';
+import { noteParts } from '@trainbord/core/plain';
+import { useMyUnread } from './nav';
 import { HOME_WORKOUTS } from '@trainbord/core/home-workouts';
 import { OwnWorkoutsDialog } from './home-workouts';
 import { Recovery, useWatchReadiness } from './recovery';
@@ -83,6 +85,7 @@ export function AthleteHome() {
   const [timing, setTiming] = useState<{ title: string; sub: string; initial: Date; save: (d: Date) => Promise<void> } | null>(null);
   const [skipped, setSkipped] = useState<{ title: string; undo: () => Promise<void> } | null>(null);   // the last thing marked as not done
   const [v, setV] = useState(0);   // the weekly check-in form, opened from Today or its own card
+  const unread = useMyUnread(true, 'home');
   const [caught, setCaught] = useState('');   // what the catch-up did
 
   useEffect(() => {
@@ -147,6 +150,7 @@ export function AthleteHome() {
   const coach = d.coaches[active];
   const todayKey = isoDay(new Date());
   const today = d.sessions.filter((s) => isoDay(new Date(s.scheduled_at)) === todayKey);
+  const fresh = !d.history?.length;   // nobody asks how the week went before the first training
   const later = d.sessions.filter((s) => isoDay(new Date(s.scheduled_at)) !== todayKey).slice(0, 5);
 
   // the next program workout to do, for the "Today" list when nothing is planned today
@@ -154,6 +158,8 @@ export function AthleteHome() {
     const by = sessionFor(p.linked);
     return { p, by, next: p.workouts.find((w) => !['completed', 'skipped'].includes(by.get(w.id)?.status ?? '')) };
   });
+  // what the program asks to do at home on the other days
+  const athome = prog.map((x) => noteParts(x.next?.notes).home).find((h) => h.length) ?? [];
   const firstProg = prog.find((x) => x.next && !x.by.get(x.next.id));
 
   // behind: program workouts whose day has passed that are not done, including ones planned in the past and not done
@@ -225,7 +231,7 @@ export function AthleteHome() {
         {skipBtn(() => { const fp = firstProg, w = fp.next!; skip(w.title, () => skipProgramWorkout(fp.p, w, fp.by.get(w.id))); })}
       </span>,
     }] : []),
-    ...(coach && !d.checkinSent ? [{
+    ...(coach && !d.checkinSent && !fresh ? [{
       key: 'checkin', when: tx('This week'), title: tx('Weekly check-in'), meta: tx('{name} reads it to adjust your training', { name: d.coaches[0].name }), bar: 'bg-ember',
       action: <button onClick={() => { setCheckin(true); setTimeout(() => document.getElementById('checkin')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
         className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('Fill in')}</button>,
@@ -237,8 +243,6 @@ export function AthleteHome() {
       <title>{tx('Trainbord')}</title>
       <p className="text-muted">{new Date().toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <h1 className="mt-1 text-[clamp(40px,5.5vw,64px)]">{tx('Hi')}{d.first ? `, ${d.first}` : ''}</h1>
-      {/* the first steps belong to the first weeks: after 5 sessions the home is about progress */}
-      {(d.history?.length ?? 0) >= 5 ? <IntakeCard athleteId={d.me} /> : <GettingStarted role="athlete" athleteId={d.me} fallback={<IntakeCard athleteId={d.me} />} />}
 
       {/* today: everything to do, in one place */}
       <section aria-labelledby="h-today" className="mt-6 rounded-lg bg-ink p-5 text-ground sm:p-7">
@@ -272,8 +276,21 @@ export function AthleteHome() {
         {!coach && !prog.length && <p className="mt-2 text-sm text-ground/70">{tx('No program yet.')}{' '}<Link href="/app/programs" className="font-semibold text-volt underline underline-offset-4">{tx('Choose a program')}</Link> {tx('to train on your own, or open the invite link from your coach.')}</p>}
       </section>
 
-      <YourProgress d={d} prog={prog} today={todayKey} />
-      <BadgeStrip />
+      {unread > 0 && coach && (
+        <Link href="/app/messages" className="mt-4 flex min-h-14 items-center justify-between gap-4 rounded-lg border border-gold bg-surface px-5 py-3 hover:border-ink">
+          <span><span className="block font-semibold">{unread === 1 ? tx('1 new message') : tx('{n} new messages', { n: unread })}</span><span className="block text-sm text-muted">{d.coaches.length === 1 ? coach.name : tx('From your coaches')}</span></span>
+          <span aria-hidden="true" className="text-xl text-muted">›</span>
+        </Link>
+      )}
+
+      {/* what comes after today's training: one next step for someone new; after 5 sessions the home is about progress */}
+      {(d.history?.length ?? 0) >= 5 ? <IntakeCard athleteId={d.me} /> : <GettingStarted role="athlete" athleteId={d.me} fallback={<IntakeCard athleteId={d.me} />} />}
+
+      {athome.length > 0 && <HomeExercises list={athome} />}
+
+      {/* counters and badges only once there is something to count */}
+      {!fresh && <YourProgress d={d} prog={prog} today={todayKey} />}
+      {!fresh && <BadgeStrip />}
       {/* the first week of a month: last month at a glance */}
       {new Date().getDate() <= 7 && (d.history ?? []).some((x) => x.slice(0, 7) === lastMonth()) && (
         <Link href={`/app/month?m=${lastMonth()}`} className="mt-3 flex items-center justify-between gap-4 rounded-lg border border-line bg-surface px-5 py-4 hover:border-muted">
@@ -331,9 +348,9 @@ export function AthleteHome() {
 
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-10">
-          {!prog.length && (
-            <section aria-labelledby="h-start" className="rounded-lg border border-line bg-surface p-5 sm:p-6">
-              <h2 id="h-start" className="text-[28px]">{tx('Start a program')}</h2>
+          {!prog.length && coach && (
+            <section aria-labelledby="h-programs" className="rounded-lg border border-line bg-surface p-5 sm:p-6">
+              <h2 id="h-programs" className="text-[28px]">{tx('Start a program')}</h2>
               <p className="mt-2 max-w-[60ch] text-muted">{tx('Ready-made programs for running, strength, muscle, cycling, swimming, triathlon, Hyrox and more, from 2 to 6 times a week. Week 1 is free.')}</p>
               <Link href="/app/programs" className="btn btn-primary mt-4">{tx('Choose a program')}</Link>
             </section>
@@ -342,7 +359,7 @@ export function AthleteHome() {
           <MyPasses athleteId={d.me} />
           <IntakeReminder athleteId={d.me} />
 
-          {d.noProfile && (
+          {d.noProfile && (d.history?.length ?? 0) >= 5 && (
             <section className="rounded-lg border border-line bg-surface p-5">
               <h2 className="text-[28px]">{tx('Tell us how you train')}</h2>
               <p className="mt-2 text-muted">{tx('Your sport, goal, the days you can train and the equipment you have. Your coach plans with it.')}</p>
@@ -421,6 +438,7 @@ export function AthleteHome() {
               <button onClick={() => setHome(true)} className="btn btn-quiet">{tx('Workouts at home')}</button>
             </div>
           </section>
+          <RowLink href="/app/news" label={tx('News')} sub={tx('Articles and updates about training')} />
           {quick && <QuickWorkout athleteId={d.me} onClose={() => { setQuick(false); setV((x) => x + 1); }} />}
 
           {home && <OwnWorkoutsDialog title={tx('Workouts at home')} list={HOME_WORKOUTS} athleteId={d.me} onClose={() => setHome(false)}
@@ -438,12 +456,7 @@ export function AthleteHome() {
                   <CheckIn key={coach.link} link={coach.link} athlete={d.me} coach={coach.name} open={checkin} onOpen={() => setCheckin(true)} />
                 </section>
               )}
-              <Fold label={tx('Messages')} sub={coach.name} open={() => unread(coach.link)}><section aria-labelledby="h-messages">
-                <h2 id="h-messages" className="text-[28px]">{tx('Messages')}</h2>
-                <div className="mt-4 overflow-hidden rounded-lg border border-line">
-                  <Thread key={coach.link} link={coach.link} name={coach.name} empty={tx('No messages yet. Ask {name} anything here.', { name: coach.name.split(' ')[0] })} />
-                </div>
-              </section></Fold>
+              <RowLink href="/app/messages" label={tx('Messages')} sub={tx('Ask {name} anything', { name: coach.name.split(' ')[0] })} />
             </>
           ) : (
             <section className="rounded-lg border border-line bg-surface p-5">
@@ -472,6 +485,35 @@ export function AthleteHome() {
         </div>
       </div>
     </>
+  );
+}
+
+function RowLink({ href, label, sub }: { href: string; label: string; sub: string }) {
+  return (
+    <Link href={href} className="flex items-center justify-between gap-4 rounded-lg border border-line bg-surface px-5 py-4 hover:border-muted">
+      <span className="min-w-0"><span className="block font-display text-[24px] leading-tight">{label}</span><span className="block text-sm text-muted">{sub}</span></span>
+      <span aria-hidden="true" className="text-xl text-muted">›</span>
+    </Link>
+  );
+}
+
+/** The few minutes at home that go with the program; tap one to see how. */
+function HomeExercises({ list }: { list: { name: string; amount: string }[] }) {
+  const tx = useT();
+  const [info, setInfo] = useState('');
+  return (
+    <section aria-labelledby="h-athome" className="mt-6 rounded-lg border border-line bg-surface p-5">
+      <h2 id="h-athome" className="text-[24px] leading-tight">{tx('At home, on the other days')}</h2>
+      <p className="mt-1 text-sm text-muted">{tx('About 5 minutes, 4 to 5 days a week. Tap an exercise to see how.')}</p>
+      <ul className="mt-3 divide-y divide-line border-t border-line">
+        {list.map((x) => (
+          <li key={x.name}><button onClick={() => setInfo(x.name)} aria-haspopup="dialog" className="flex min-h-12 w-full items-center justify-between gap-4 py-2 text-left">
+            <span className="font-semibold underline decoration-line underline-offset-4">{exName(x.name)}</span><span className="shrink-0 text-sm tabular-nums text-muted">{exText(x.amount)}</span>
+          </button></li>
+        ))}
+      </ul>
+      {info && <ExerciseInfo name={info} canSwap={false} preview onSwap={async () => null} onClose={() => setInfo('')} />}
+    </section>
   );
 }
 
@@ -568,12 +610,6 @@ function YourProgress({ d, prog, today }: { d: Data; prog: Prog[]; today: string
       </div>
     </section>
   );
-}
-
-/** Is there a message from the coach that was not read yet? Then the conversation opens by itself. */
-async function unread(link: string): Promise<boolean> {
-  const { count } = await supabase.from('messages').select('id', { count: 'exact', head: true }).eq('coach_athlete_id', link).neq('sender_id', await userId()).is('read_at', null);
-  return !!count;
 }
 
 type Row = Database['public']['Tables']['check_ins']['Row'];

@@ -13,7 +13,7 @@ import { CompanySwitcher } from '@/components/company-switcher';
 import { Logo } from '@/components/logo';
 import { setView, useCompanies } from '@/lib/company';
 import type { Role } from '@/lib/role';
-import { useCoachCounts } from './nav';
+import { useCoachCounts, useMyUnread } from './nav';
 
 type Item = { label: string; icon: LucideIcon; href?: string; onClick?: () => void; count?: 'unread' | 'checkIns' };
 type Group = { label: string; items: Item[] };
@@ -27,7 +27,8 @@ export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: R
   const router = useRouter();
   const { platformAdmin } = useCompanies();
   const coach = role === 'coach';
-  const counts = useCoachCounts(coach, path);
+  const own = useMyUnread(!coach, path), all = useCoachCounts(coach, path);
+  const counts = coach ? all : { unread: own, checkIns: 0 };
 
   const groups: Group[] = coach ? [
     { label: 'Overview', items: [{ label: 'Home', icon: House, href: '/app' }] },
@@ -54,7 +55,7 @@ export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: R
       { label: 'Progress', icon: TrendingUp, href: '/app/progress' },
       { label: 'Nutrition', icon: Apple, href: '/app/nutrition' },
     ] },
-    { label: 'Updates', items: [{ label: 'News', icon: Newspaper, href: '/app/news' }] },
+    { label: 'Updates', items: [{ label: 'Messages', icon: MessageSquare, href: '/app/messages', count: 'unread' }, { label: 'News', icon: Newspaper, href: '/app/news' }] },
   ];
 
   return (

@@ -9,6 +9,7 @@
     "./materials": "./src/materials.ts",
     "./progress": "./src/progress.ts",
     "./workout": "./src/workout.ts",
+    "./plain": "./src/plain.ts",
     "./progression": "./src/progression.ts",
     "./home-workouts": "./src/home-workouts.ts",
     "./recovery": "./src/recovery.ts",

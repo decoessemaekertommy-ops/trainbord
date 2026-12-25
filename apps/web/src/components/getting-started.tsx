@@ -19,17 +19,21 @@ export function markGuideRead() { try { localStorage.setItem(READ, '1'); } catch
 const guideRead = () => { try { return localStorage.getItem(READ) === '1'; } catch { return false; } };
 
 async function athleteSteps(uid: string, athleteId: string): Promise<Step[]> {
-  const [screening, programs, coaches, done, push, profile] = await Promise.all([
+  const [screening, programs, coaches, done, push, profile, gyms] = await Promise.all([
     supabase.from('health_screenings').select('athlete_id').eq('athlete_id', athleteId).maybeSingle(),
     supabase.from('plan_assignments').select('id', { count: 'exact', head: true }).eq('athlete_id', athleteId),
     supabase.from('coach_athletes').select('id', { count: 'exact', head: true }).eq('athlete_id', athleteId).neq('status', 'ended'),
     supabase.from('workouts').select('id', { count: 'exact', head: true }).eq('athlete_id', athleteId).eq('status', 'completed'),
     supabase.from('push_subscriptions').select('id', { count: 'exact', head: true }).eq('user_id', uid),
     supabase.from('profiles').select('locale').eq('id', uid).maybeSingle(),
+    supabase.from('company_clients').select('company_id').eq('athlete_id', athleteId).eq('status', 'active'),
   ]);
+  // with a gym the intake is its own questions (the health questions are among them): done when none is still needed
+  const left = await Promise.all((gyms.data ?? []).map((g) => supabase.rpc('intake_status', { p_company: g.company_id }).then((r) => Number((r.data as { required_left?: number } | null)?.required_left ?? 1))));
+  const intakeDone = left.length ? left.every((n) => n === 0) : !!screening.data;
   return [
     { key: 'lang', title: 'Choose your language', text: 'Nederlands, English or Français. You can change it later in Settings.', action: '', done: langChosen() || (profile.data?.locale ?? 'en') !== 'en' },
-    { key: 'intake', title: 'Fill in your intake', text: 'Your sport, your goal, the days you can train and a short health check. About 3 minutes.', href: '/app/intake', action: 'Start the intake', done: !!screening.data },
+    { key: 'intake', title: 'Fill in your intake', text: 'Your sport, your goal, the days you can train and a short health check. About 3 minutes.', href: '/app/intake', action: 'Start the intake', done: intakeDone },
     { key: 'plan', title: 'Choose a program or connect your coach', text: 'Train on your own with a ready-made program, or enter the code of your coach or gym.', href: '/app/programs', action: 'Choose a program',
       second: { href: '/app/settings#gyms', label: 'Enter a code' }, done: (programs.count ?? 0) > 0 || (coaches.count ?? 0) > 0 },
     { key: 'how', title: 'See how a workout works', text: 'Logging a set, the rest timer, swapping an exercise, training without signal. Two minutes of reading.', href: '/app/start', action: 'How it works', done: guideRead() },
@@ -60,6 +64,7 @@ export function GettingStarted({ role, athleteId, fallback = null }: { role: 'at
   const [steps, setSteps] = useState<Step[] | null>(null);
   const [uid, setUid] = useState('');
   const [hidden, setHidden] = useState<boolean | null>(null);   // null: still checking
+  const [all, setAll] = useState(false);
   const [open, setOpen] = useState('');   // the step showing its language buttons
   const [v, setV] = useState(0);
 
@@ -94,7 +99,7 @@ export function GettingStarted({ role, athleteId, fallback = null }: { role: 'at
         <div className="h-full rounded-full bg-turf transition-[width]" style={{ width: `${(done / steps.length) * 100}%` }} />
       </div>
       <ol className="mt-4 divide-y divide-line">
-        {steps.map((s, i) => (
+        {steps.map((s, i) => (role === 'coach' || all || s.key === next) && (
           <li key={s.key} className="grid grid-cols-[2rem_1fr] gap-x-3 py-3">
             <span aria-hidden="true" className={`mt-0.5 flex size-7 items-center justify-center rounded-full border text-sm font-semibold ${s.done ? 'border-turf bg-turf-soft text-turf' : s.key === next ? 'border-ink text-ink' : 'border-line text-muted'}`}>
               {s.done ? <CheckIcon size={15} /> : i + 1}
@@ -119,6 +124,7 @@ export function GettingStarted({ role, athleteId, fallback = null }: { role: 'at
         ))}
       </ol>
       <div className="mt-3 flex flex-wrap justify-between gap-3 text-sm">
+        {role === 'athlete' && <button onClick={() => setAll(!all)} aria-expanded={all} className="underline underline-offset-4">{all ? tx('Only the next step') : tx('All steps')}</button>}
         <Link href={role === 'coach' ? '/app/start?for=coach' : '/app/start'} className="underline underline-offset-4">{tx('How Trainbord works')}</Link>
         <button onClick={hide} className="text-muted underline underline-offset-4 hover:text-ink">{tx('Hide these steps')}</button>
       </div>

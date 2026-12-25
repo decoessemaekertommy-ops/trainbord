@@ -6,7 +6,8 @@ import { supabase } from '@/lib/supabase';
 import { SubmitButton } from '@/components/submit-button';
 
 /** Edit an athlete's sport profile: sport, level, goal, training days, session length, equipment, limitations. */
-export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: string; initial: SportProfile; onSaved?: (p: SportProfile) => void }) {
+/** part: only one group of questions, for the intake that goes step by step (every part saves the whole profile). */
+export function SportProfileForm({ athleteId, initial, onSaved, part, onBack }: { athleteId: string; initial: SportProfile; part?: 1 | 2 | 3; onBack?: () => void; onSaved?: (p: SportProfile) => void }) {
   const tx = useT();
   const [p, setP] = useState<SportProfile>(() => ({ ...initial, sports: initial.sports?.length ? initial.sports : initial.sport ? [initial.sport] : [] }));
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
@@ -29,10 +30,11 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
     onSaved?.(row);
   }
 
+  const only = (n: number) => (part && part !== n ? 'hidden' : '');
   const chip = (on: boolean) => `flex min-h-10 cursor-pointer items-center rounded-md border px-3 text-sm font-semibold ${on ? 'border-ember bg-ember-soft' : 'border-line bg-raised hover:border-ink'}`;
   return (
     <form action={save} className="grid max-w-[720px] gap-6">
-      <fieldset>
+      <fieldset className={only(1)}>
         <legend className="mb-2 text-sm font-semibold">{tx('Your sports')}{' '}<span className="font-normal text-muted">{tx('· choose all that apply; the first one is your main sport')}</span></legend>
         <div className="flex flex-wrap gap-2">
           {SPORTS.map(([v, l]) => {
@@ -46,7 +48,7 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
           })}
         </div>
       </fieldset>
-      <fieldset>
+      <fieldset className={only(1)}>
         <legend className="mb-2 text-sm font-semibold">{tx('Experience')}</legend>
         <div className="flex flex-wrap gap-2">
           {LEVELS.map(([v, l]) => (
@@ -56,11 +58,11 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
           ))}
         </div>
       </fieldset>
-      <label className="block">
+      <label className={`block ${only(2)}`}>
         <span className="mb-1.5 block text-sm font-semibold">{tx('Main goal')}</span>
         <input value={p.goal} onChange={(e) => set({ goal: e.target.value })} maxLength={300} placeholder={tx('e.g. run a half marathon under 1:45, or 10 kg heavier squat')} className="field" />
       </label>
-      <fieldset>
+      <fieldset className={only(3)}>
         <legend className="mb-2 text-sm font-semibold">{tx('Days you can train')}</legend>
         <div className="flex flex-wrap gap-2">
           {DAYS.map((d, i) => (
@@ -70,12 +72,12 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
           ))}
         </div>
       </fieldset>
-      <label className="block max-w-[220px]">
+      <label className={`block max-w-[220px] ${only(3)}`}>
         <span className="mb-1.5 block text-sm font-semibold">{tx('Time per session (minutes)')}</span>
         <input type="number" inputMode="numeric" min={10} max={300} step={1} value={p.session_minutes ?? ''}
           onChange={(e) => set({ session_minutes: e.target.value ? Number(e.target.value) : null })} placeholder="60" className="field" />
       </label>
-      <fieldset>
+      <fieldset className={only(3)}>
         <legend className="mb-2 text-sm font-semibold">{tx('Equipment you have')}</legend>
         <div className="flex flex-wrap gap-2">
           {EQUIPMENT.map(([v, l]) => (
@@ -85,14 +87,15 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
           ))}
         </div>
       </fieldset>
-      <label className="block">
+      <label className={`block ${only(2)}`}>
         <span className="mb-1.5 block text-sm font-semibold">{tx('Injuries or limitations')}</span>
         <textarea value={p.limitations} onChange={(e) => set({ limitations: e.target.value })} maxLength={500} rows={2}
           placeholder={tx('Anything your coach should take into account, e.g. a sore knee when squatting deep')} className="field min-h-20 py-2.5" />
       </label>
       <div className="flex items-center gap-4">
-        <SubmitButton className="btn btn-primary" busy={pending}>{pending ? tx('Saving…') : tx('Save sport profile')}</SubmitButton>
-        {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{tx(msg.t)}</p>}
+        {onBack && <button type="button" onClick={onBack} className="btn btn-quiet min-h-12">{tx('Back')}</button>}
+        <SubmitButton className={`btn btn-primary ${part ? 'min-h-12 flex-1' : ''}`} busy={pending}>{pending ? tx('Saving…') : part ? tx('Next') : tx('Save sport profile')}</SubmitButton>
+        {msg && !(part && msg.ok) && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{tx(msg.t)}</p>}
       </div>
     </form>
   );

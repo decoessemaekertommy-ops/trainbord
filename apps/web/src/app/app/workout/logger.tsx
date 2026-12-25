@@ -18,9 +18,23 @@ type Row = { id?: string; warm?: boolean; position: number; kg: string; reps: st
 const kgText = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','));
 const parse = (v: string) => { const n = Number(v.replace(',', '.').trim()); return v.trim() === '' || Number.isNaN(n) ? null : n; };
 
-export function SetLogger({ workoutId, exId, name, target, sets, suggestion, last, onLogged, onRest, onNext, onOneRm }: {
+/** The buttons you rarely need, behind one word. */
+export function More({ children }: { children: React.ReactNode }) {
+  const tx = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-2 print:hidden">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="min-h-10 text-sm text-muted underline underline-offset-4 hover:text-ink">{open ? tx('Less') : tx('More options')}</button>
+      {open && <div className="flex flex-wrap gap-2 pb-1">{children}</div>}
+    </div>
+  );
+}
+export const moreBtn = 'btn btn-quiet min-h-10 px-3 text-sm';
+
+export function SetLogger({ workoutId, exId, name, target, sets, suggestion, last, onLogged, onRest, onNext, onOneRm, more }: {
   workoutId: string; exId: string; name: string; target: Target; sets: LoggedSet[]; suggestion: Suggestion | null;
-  last?: string; onLogged: () => void; onRest?: (seconds: number) => void; onNext?: (set: number) => void;   // onNext: in a superset, on to the next exercise instead of resting
+  last?: string; more?: React.ReactNode;   // more: extra buttons for behind "More"
+  onLogged: (allDone: boolean) => void; onRest?: (seconds: number) => void; onNext?: (set: number) => void;   // onNext: in a superset, on to the next exercise instead of resting
   onOneRm: (exercise: string, kg: number) => Promise<string | null>;
 }) {
   const tx = useT();
@@ -64,7 +78,7 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
       load_kg: kg, reps, completed: done, completed_at: done ? new Date().toISOString() : null });
     if (res !== 'saved' && res !== 'waiting') { patch(i, { saving: false }); return setError(tx(res)); }
     patch(i, { saving: false, completed: done, id });
-    onLogged();
+    onLogged(rows.every((x, j) => (j === i ? done : x.completed)));
     if (done && onNext) onNext(i + 1);
     else if (done) onRest?.(target.rest_s ?? 0);
   }
@@ -84,7 +98,7 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
       load_kg: parse(r.kg), reps: parse(r.reps), completed: done, completed_at: done ? new Date().toISOString() : null });
     if (res !== 'saved' && res !== 'waiting') { set({ saving: false }); return setError(tx(res)); }
     set({ saving: false, completed: done, id });
-    onLogged();
+    onLogged(rows.every((x) => x.completed));
   }
 
   const addSet = () => setRows((r) => [...r, { position: (r.at(-1)?.position ?? -1) + 1, kg: r.at(-1)?.kg ?? kgText(suggestion?.kg), reps: '', completed: false }]);
@@ -151,9 +165,12 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
           ))}
         </tbody>
       </table>
-      <button onClick={addSet} className="mt-1 text-sm text-muted underline underline-offset-4 hover:text-ink print:hidden">{tx('+ Add a set')}</button>
-      {weight && !warm.length && !rows.some((r) => r.completed) && <button onClick={addWarm} className="ml-6 mt-1 text-sm text-muted underline underline-offset-4 hover:text-ink print:hidden">{tx('+ Warm-up sets')}</button>}
-      {!weight && <button onClick={() => setWeight(true)} className="ml-6 mt-1 text-sm text-muted underline underline-offset-4 hover:text-ink print:hidden">{tx('+ Add weight')}</button>}
+      <More>
+        <button onClick={addSet} className={moreBtn}>{tx('+ Add a set')}</button>
+        {weight && !warm.length && !rows.some((r) => r.completed) && <button onClick={addWarm} className={moreBtn}>{tx('+ Warm-up sets')}</button>}
+        {!weight && <button onClick={() => setWeight(true)} className={moreBtn}>{tx('+ Add weight')}</button>}
+        {more}
+      </More>
       {weight && isBarbell(name) && (() => { const now = parse((rows.find((r) => !r.completed) ?? rows.at(-1))?.kg ?? ''); return now ? <Plates key={now} kg={now} /> : null; })()}
       {error && <p role="alert" className="mt-2 text-sm text-danger">{tx(error)}</p>}
     </div>
@@ -163,7 +180,7 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
 const km = (m: number | null | undefined) => (m ? String(Math.round(m / 10) / 100).replace('.', ',') : '');
 
 /** Time, distance or round-based work: one tap marks it done. A run, ride, row or swim also takes the real distance and time. */
-export function DoneToggle({ workoutId, exId, name, target, sets, onLogged }: { workoutId: string; exId: string; name: string; target: Target; sets: LoggedSet[]; onLogged: () => void }) {
+export function DoneToggle({ workoutId, exId, name, target, sets, onLogged, more }: { workoutId: string; exId: string; name: string; target: Target; sets: LoggedSet[]; onLogged: (allDone: boolean) => void; more?: React.ReactNode }) {
   const tx = useT();
   const first = sets[0];
   const cardio = isCardio(name, target);
@@ -186,7 +203,7 @@ export function DoneToggle({ workoutId, exId, name, target, sets, onLogged }: { 
     const res = await saveSet({ id: sid, workout_id: workoutId, workout_exercise_id: exId, position: 0, kind: 'working',
       completed: !done, completed_at: !done ? new Date().toISOString() : null, duration_s: duration, distance_m: distance });
     if (res !== 'saved' && res !== 'waiting') return setError(tx(res));
-    setId(sid); setDone(!done); setError(''); onLogged();
+    setId(sid); setDone(!done); setError(''); onLogged(!done);
   }
   return (
     <div className="mt-3 print:hidden">
@@ -203,6 +220,7 @@ export function DoneToggle({ workoutId, exId, name, target, sets, onLogged }: { 
         className={`inline-flex min-h-10 items-center gap-2 rounded-md border px-3 text-sm font-semibold ${done ? 'border-turf bg-turf-soft text-turf' : 'border-line hover:border-ink'}`}>
         <CheckIcon /> {done ? tx('Done') : tx('Mark done')}
       </button>
+      {more && <More>{more}</More>}
       {error && <p role="alert" className="mt-2 text-sm text-danger">{tx(error)}</p>}
     </div>
   );

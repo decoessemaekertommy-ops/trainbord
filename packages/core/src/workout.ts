@@ -46,8 +46,8 @@ export function sections<T extends { exercise_name: string; position: number }>(
     .filter((s) => s.items.length);
 }
 
-const WEIGHTED = /met gewicht|weighted|dumbbell|kettlebell|barbell|langhalter|\bstang\b|sandbag|kabel|cable|machine|vest\b|landmine|lat pulldown|superset|\btas\b/i;
-const BODY = /push-?ups?\b|pull-?ups?\b|chin-?ups?\b|\bdips?\b|sit-?ups?\b|curl-up|crunch|burpee|plank|dead bug|bird dog|superman|mountain climber|jumping jack|nordic|inverted row|\btrx\b|glute bridge|knee raise|leg raise|jumps?\b|\bbounds?\b|sprongen|verspringen|cat-camel|\bcars\b|heel taps|hollow|wall slides|donkey kick|fire hydrant|clamshell|rotat|downward dog|open book|thread the needle|stretch|knee-to-wall|hip switch|rock-back|opstaan uit een stoel|lichaamsgewicht|bodyweight|sissy|pistol|rollout|tibialis|y-t-w|bandwalk|band pull/i;
+const WEIGHTED = /met gewicht|weighted|dumbbell|kettlebell|barbell|langhalter|\bstang\b|sandbag|kabel|cable|machine|vest\b|landmine|lat pulldown|toestel\b|superset|\btas\b/i;
+const BODY = /push-?ups?\b|pull-?ups?\b|chin-?ups?\b|\bdips?\b|sit-?ups?\b|curl-up|crunch|burpee|plank|dead bug|bird dog|superman|mountain climber|jumping jack|nordic|inverted row|\btrx\b|glute bridge|knee raise|leg raise|jumps?\b|\bbounds?\b|sprongen|verspringen|cat-camel|\bcars\b|heel taps|hollow|wall slides|donkey kick|fire hydrant|clamshell|rotat|downward dog|open book|thread the needle|stretch|knee-to-wall|hip switch|rock-back|opstaan uit een stoel|lichaamsgewicht|bodyweight|sissy|pistol|rollout|tibialis|y-t-w|bandwalk|band pull|foamrol|kin intrekken|cobra|sfinx|kat-koe|open boek|psoas march|muurhouding|kindhouding|voetboog|knie naar de muur|balans op|step-down|heupscharnier|bekken kantelen|cirkels|monster walk|mini-?band|weerstandsband\b|met band\b|heupabductie|naar de borst|squat naar een bank|scapula|fitbal|op de grond$/i;
 /** Done with your own body: no weight to fill in, unless the name says otherwise. */
 export const isBodyweight = (name: string) => BODY.test(name) && !WEIGHTED.test(name);
 

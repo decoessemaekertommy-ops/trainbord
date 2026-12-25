@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useCompanies } from '@/lib/company';
 import { myAthletes } from '@/lib/data';
+import { myCoaches } from '@/lib/my-coaches';
 import type { Role } from '@/lib/role';
 import { supabase, userId } from '@/lib/supabase';
 import { XIcon } from '@/components/icons';
@@ -47,12 +48,12 @@ export function Nav({ role }: { role: Role }) {
 // ── athlete tab bar (phones) ─────────────────────────────────────────────────────────────────────────────
 // Home first (where the app opens), then the places athletes go most. Always at hand, also after scrolling.
 const icon = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
-const TABS: { href: string; label: string; icon: React.ReactNode }[] = [
+const TABS: { href: string; label: string; icon: React.ReactNode; count?: 'unread' }[] = [
   { href: '/app', label: 'Home', icon: <svg {...icon}><path d="M3.5 10.5 12 3.5l8.5 7" /><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9" /></svg> },
   { href: '/app/calendar', label: 'Calendar', icon: <svg {...icon}><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="M8 14h2M14 14h2M8 17.5h2" /></svg> },
   { href: '/app/progress', label: 'Progress', icon: <svg {...icon}><path d="M4 20V4" /><path d="M4 20h16" /><path d="m7.5 15 4-4.5 3 3L20 7" /><path d="M16 7h4v4" /></svg> },
   { href: '/app/nutrition', label: 'Nutrition', icon: <svg {...icon}><path d="M12 7.5c-1.4-1.3-3.6-1.8-5.3-.6-2.2 1.6-2.2 5.3-.6 8.4 1.2 2.4 3 4.3 4.6 4.3.6 0 .9-.3 1.3-.3s.7.3 1.3.3c1.6 0 3.4-1.9 4.6-4.3 1.6-3.1 1.6-6.8-.6-8.4-1.7-1.2-3.9-.7-5.3.6Z" /><path d="M12 7.5c0-2 1-3.6 3-4.5" /></svg> },
-  { href: '/app/news', label: 'News', icon: <svg {...icon}><path d="M5 4.5h11.5a1 1 0 0 1 1 1V18a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2V5.5a1 1 0 0 1 1-1Z" /><path d="M17.5 9h2a1 1 0 0 1 1 1v8a2 2 0 0 1-2 2" /><path d="M7.5 8.5h6.5M7.5 12h6.5M7.5 15.5h4" /></svg> },
+  { href: '/app/messages', label: 'Messages', count: 'unread', icon: <svg {...icon}><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v10a1.5 1.5 0 0 1-1.5 1.5H9l-5 4V5.5Z" /><path d="M8 9h8M8 12.5h5" /></svg> },
 ];
 
 const I = {
@@ -105,6 +106,26 @@ export function useCoachCounts(on: boolean, path: string) {
   return c;
 }
 
+/** Unread messages from their coaches, for the client's own badge. */
+export function useMyUnread(on: boolean, path: string) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    const load = async () => {
+      const links = await myCoaches();
+      const { count } = links.length ? await supabase.from('messages').select('id', { count: 'exact', head: true }).in('coach_athlete_id', links.map((l) => l.link)).neq('sender_id', await userId()).is('read_at', null) : { count: 0 };
+      if (live) setN(count ?? 0);
+    };
+    const run = () => { load().catch(() => { /* a badge is a bonus */ }); };
+    run();
+    const t = setInterval(run, 60_000);
+    window.addEventListener('tb-messages-read', run);
+    return () => { live = false; clearInterval(t); window.removeEventListener('tb-messages-read', run); };
+  }, [on, path]);
+  return n;
+}
+
 const Badge = ({ n, label }: { n: number; label: string }) => (n > 0
   ? <span aria-label={`${n} ${label}`} className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[11px] font-semibold leading-5 text-white tabular-nums">{n > 99 ? '99+' : n}</span>
   : null);
@@ -117,7 +138,8 @@ export function TabBar({ role }: { role: Role }) {
   const tx = useT();
   const path = usePathname().replace(/\/$/, '');
   const coach = role === 'coach';
-  const counts = useCoachCounts(coach, path);
+  const own = useMyUnread(!coach, path), all = useCoachCounts(coach, path);
+  const counts = coach ? all : { unread: own, checkIns: 0 };
   const [more, setMore] = useState(false);
   const isOn = (href: string) => (href === '/app' ? path === '/app'
     : href === '/app/library' ? path.startsWith('/app/library') || path.startsWith('/app/programs') : path.startsWith(href));

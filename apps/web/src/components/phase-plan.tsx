@@ -4,7 +4,8 @@
 import { PHASES, PHASE_SHORT, type Phase, phaseBlocks } from '@trainbord/core/phases';
 import { useT } from '@/lib/i18n';
 
-export function PhasePlan({ weeks, week, onWeek }: { weeks: { week: number; phase: number | null }[]; week: number; onWeek?: (w: number) => void }) {
+/** plain: for the client, without the figures (the workout itself says what to do). */
+export function PhasePlan({ weeks, week, onWeek, plain = false }: { plain?: boolean; weeks: { week: number; phase: number | null }[]; week: number; onWeek?: (w: number) => void }) {
   const tx = useT();
   const blocks = phaseBlocks(weeks);
   if (!blocks.length) return null;
@@ -21,7 +22,7 @@ export function PhasePlan({ weeks, week, onWeek }: { weeks: { week: number; phas
                 <span className="block text-sm text-muted">{b.from === b.to ? tx('Week {a}', { a: b.from }) : tx('Week {a}–{b}', { a: b.from, b: b.to })}</span>
                 <span className="mt-0.5 block font-semibold">{tx('Phase {n}', { n: b.phase })} · {tx(PHASE_SHORT[b.phase])}</span>
                 <span className="mt-1 block text-sm text-muted">{tx(PHASES[b.phase].focus)}</span>
-                <span className="mt-2 block text-xs tabular-nums text-muted">{phaseText(tx, b.phase)}</span>
+                {!plain && <span className="mt-2 block text-xs tabular-nums text-muted">{phaseText(tx, b.phase)}</span>}
               </button>
             </li>
           );

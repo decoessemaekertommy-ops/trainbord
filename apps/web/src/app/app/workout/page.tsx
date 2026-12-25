@@ -6,8 +6,9 @@ import { ProgramStretchPart } from '@/components/program-stretch';
 import { Explain, mentionsZones } from '@/components/explain';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { prescription, sections } from '@trainbord/core/workout';
+import { effortSay, noteParts, tempoSay } from '@trainbord/core/plain';
 import { formatLabel, kindBorder, kinds } from '@/lib/data';
 import { useRole } from '@/lib/role';
 import { blocks } from '@trainbord/core/lifting';
@@ -24,7 +25,7 @@ import { type Ex, type Help, type W, keepWorkout, loadWorkout, storedWorkout, su
 import { useOnline } from '@/lib/online';
 import { testFor } from '@trainbord/core/tests';
 import { isoDay } from '@/lib/data';
-import { DoneToggle, SetLogger } from './logger';
+import { DoneToggle, SetLogger, moreBtn } from './logger';
 
 // One session, readable at a glance: what, when, for whom, from which program, and per exercise the
 // target as big figures. Opened from the calendar by coach and athlete; prints cleanly for the gym floor.
@@ -33,6 +34,11 @@ import { DoneToggle, SetLogger } from './logger';
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const SECTION = { warmup: 'Warm-up', main: 'Main part', cooldown: 'Cool-down' } as const;
 const STATUS: Record<string, string> = { planned: 'Planned', in_progress: 'In progress', completed: 'Done', skipped: 'Skipped' };
+
+/** One exercise per screen, or the whole list: what this person chose last. */
+const LIST = 'tb-workout-list';
+const wantsList = () => { try { return localStorage.getItem(LIST) === '1'; } catch { return false; } };
+const allDone = (e: Ex) => e.skipped || (e.workout_sets.some((s) => s.completed) && e.workout_sets.filter((s) => s.completed && s.kind !== 'warmup').length >= (e.target.reps_max ?? e.target.reps_min ? e.target.sets ?? 1 : 1));
 
 export default function Page() {
   const tx = useT();
@@ -54,6 +60,10 @@ function Workout() {
   const [justDone, setJustDone] = useState(false);
   const [loads, setLoads] = useState(0);
   const [info, setInfo] = useState<Ex | null>(null);   // the exercise whose explanation is open
+  const [list, setList] = useState(wantsList);
+  const [at, setAt] = useState<number | null>(null);   // the step on screen; null: the first one not done yet
+  const [ticked, setTicked] = useState<Record<string, boolean>>({});   // exercises finished (or reopened) since it loaded
+  const top = useRef<HTMLDivElement>(null);
   const [swapping, setSwapping] = useState<Ex | null>(null);   // choosing another exercise for this one
   const pending = usePendingSets();   // sets saved on this phone, waiting for a connection   // set rows start over each time fresh data (and weights) arrive
   const [error, setError] = useState('');
@@ -94,6 +104,7 @@ function Workout() {
     const res = await savePatch('workouts', w.id, { status: 'in_progress', started_at: at });
     if (res === 'saved' || res === 'waiting') setW({ ...w, status: 'in_progress', started_at: at });
   }
+  function logged(e: Ex, all: boolean) { setTicked((x) => ({ ...x, [e.id]: all })); started(); }
   async function finish() {
     if (!w) return;
     setFinishing(true);
@@ -105,7 +116,8 @@ function Workout() {
     if (res !== 'saved' && res !== 'waiting') return setError(tx('The workout could not be finished. Try again.'));
     const next = { ...w, status: 'completed', started_at: start };
     setW(next);
-    setJustDone(true);
+    setJustDone(true); setRest(null); setNextUp(null);
+    setTimeout(() => document.getElementById('after')?.scrollIntoView({ block: 'start' }), 50);   // how did it go: the first thing to answer
     keepWorkout(next, sugg, people);
   }
   async function skip(e: Ex, on: boolean) {
@@ -121,6 +133,9 @@ function Workout() {
     const note = [tx('Instead of {a}', { a: e.exercise_name }), e.notes].filter(Boolean).join('. ').slice(0, 2000);
     const { error } = await supabase.from('workout_exercises').update({ exercise_name: to, exercise_id: exerciseId, notes: note }).eq('id', e.id);
     if (error) return tx('The exercise could not be swapped. Try again.');
+    // fresh from the server: with the sets logged since it was opened, and the weights for the new exercise
+    const got = await loadWorkout(id);
+    if ('w' in got) { setSugg(got.sugg); setW(got.w); setLoads((n) => n + 1); keepWorkout(got.w, got.sugg, got.people); return null; }
     const next = { ...w, workout_exercises: w.workout_exercises.map((x) => (x.id === e.id ? { ...x, exercise_name: to, notes: note } : x)) };
     setSugg(await suggestions(next));   // weights for the new exercise
     setW(next);
@@ -148,6 +163,22 @@ function Workout() {
   const totalSets = ex.reduce((n, e) => n + (e.target.sets ?? 0), 0);
   const mark = new Map(sections(ex).flatMap((x) => x.items).map((e, i) => [e.id, String(i + 1).padStart(2, '0')]));
 
+  // one exercise (or superset) per screen while training, for the client; the last screen rounds it off
+  const secs = sections(ex);
+  const steps = secs.flatMap((x) => blocks(x.items).map((b) => b.items));
+  const isDone = (e: Ex) => e.skipped || (ticked[e.id] ?? allDone(e));
+  const one = !coach && !list && w.status !== 'completed' && steps.length > 1;
+  const firstOpen = steps.findIndex((b) => !b.every(allDone));
+  const step = Math.min(at ?? (firstOpen < 0 ? steps.length : firstOpen), steps.length);
+  const last = step === steps.length;
+  const stepOf = new Map(steps.flatMap((b, i) => b.map((e) => [e.id, i] as const)));
+  const off = (hidden: boolean) => (one && hidden ? 'not-print:hidden' : '');   // hidden, not removed: a weight you typed stays, and it all prints
+  const go = (n: number) => { setAt(n); setNextUp(null); requestAnimationFrame(() => top.current?.scrollIntoView({ block: 'start' })); };
+  const view = (asList: boolean) => { try { if (asList) localStorage.setItem(LIST, '1'); else localStorage.removeItem(LIST); } catch {} setList(asList); setAt(null); };
+  const open = ex.filter((e) => !isDone(e));
+  const note = noteParts(pw?.notes);
+  const coming = steps[step + 1];
+
   /** In a superset: on to the next exercise, the same set, without a rest. */
   function goTo(e: Ex, set: number) {
     setNextUp({ name: e.exercise_name, set });
@@ -155,25 +186,24 @@ function Workout() {
   }
   const exercise = (e: Ex, onNext?: (set: number) => void) => {
     const strength = !!(e.target.reps_max ?? e.target.reps_min);
+    const options = w.status === 'completed' ? null : (
+      <>
+        {!e.workout_sets.some((x) => x.completed) && ticked[e.id] == null && <button onClick={() => setSwapping(e)} className={moreBtn}>{tx('Other exercise')}</button>}
+        <button onClick={() => skip(e, true)} className={moreBtn}>{tx('Skip exercise')}</button>
+      </>
+    );
     return (
-      <Row key={e.id} mark={mark.get(e.id) ?? ''} e={e} rest={!onNext} onInfo={() => setInfo(e)}>
+      <Row key={e.id} mark={mark.get(e.id) ?? ''} e={e} rest={!onNext} plain={!coach} className={off(stepOf.get(e.id) !== step)} onInfo={() => setInfo(e)}>
         {e.skipped ? null : strength
           ? <SetLogger workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets}
-              suggestion={sugg.get(e.id)?.sug ?? null} last={sugg.get(e.id)?.last} onLogged={started} onOneRm={saveOneRm}
+              suggestion={sugg.get(e.id)?.sug ?? null} last={sugg.get(e.id)?.last} onLogged={(all) => logged(e, all)} more={options} onOneRm={saveOneRm}
               onNext={onNext} onRest={(sec) => { setNextUp(null); if (sec) setRest({ end: Date.now() + sec * 1000, total: sec }); }} />
-          : <DoneToggle workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets} onLogged={started} />}
+          : <DoneToggle workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets} onLogged={(all) => logged(e, all)} more={options} />}
         {!e.skipped && online && testFor(e.exercise_name) && (
           <TestResultField t={testFor(e.exercise_name)!} workoutId={w.id} athleteId={w.athlete_id} day={isoDay(new Date(w.started_at ?? w.scheduled_at ?? opened))} />
         )}
-        {w.status !== 'completed' && (
-          <span className="mt-3 flex flex-wrap gap-x-6 gap-y-2 print:hidden">
-            {!e.skipped && !e.workout_sets.some((x) => x.completed) && (
-              <button onClick={() => setSwapping(e)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Other exercise')}</button>
-            )}
-            <button onClick={() => skip(e, !e.skipped)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">
-              {e.skipped ? tx('Undo skip') : tx('Skip exercise')}
-            </button>
-          </span>
+        {e.skipped && w.status !== 'completed' && (
+          <button onClick={() => skip(e, false)} className="mt-3 text-sm text-muted underline underline-offset-4 hover:text-ink print:hidden">{tx('Undo skip')}</button>
         )}
       </Row>
     );
@@ -189,10 +219,10 @@ function Workout() {
       </div>
 
       <header className={`mt-6 border-l-4 pl-5 ${kindBorder[w.kind]}`}>
-        <p className="text-sm text-muted">
+        <p className={`text-sm text-muted ${off(step > 0)}`}>
           {tx(kinds.find((k) => k.v === w.kind)?.l ?? '')} · {tx(formatLabel(w.format))} · <span className={w.status === 'completed' ? 'text-turf' : ''}>{tx(STATUS[w.status] ?? w.status)}</span>
         </p>
-        <h1 className="mt-2 text-[clamp(2.25rem,6vw,3.75rem)]">{exText(w.title)}</h1>
+        <h1 className={one && step > 0 ? 'text-2xl' : 'mt-2 text-[clamp(2.25rem,6vw,3.75rem)]'}>{exText(w.title)}</h1>
         {w.purpose && (
           <div className="mt-4 rounded-md border border-line bg-surface p-4">
             <p>{tx(coach ? TALK[w.purpose].coach : TALK[w.purpose].athlete)}</p>
@@ -203,14 +233,14 @@ function Workout() {
           <p className="mt-2 text-sm text-muted print:hidden">{tx('How fast is rustig, zone 2 or drempeltempo?')}<Explain term="zones" /></p>
         )}
         {start && end && (
-          <p className="mt-3 text-lg">
+          <p className={`mt-3 text-lg ${off(step > 0)}`}>
             {start.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })} · {t(start)}–{t(end)}
             <span className="text-muted"> · {w.planned_minutes} {tx('min')}</span>
           </p>
         )}
-        <p className="mt-1 text-muted">{people.join(', ')}</p>
+        {(coach || people.length > 1) && <p className="mt-1 text-muted">{people.join(', ')}</p>}
         {pw?.plans && (
-          <p className="mt-3 text-sm">
+          <p className={`mt-3 text-sm ${off(step > 0)}`}>
             {coach ? <Link href={`/app/programs/edit?id=${pw.plan_id}`} className="font-semibold underline-offset-4 hover:underline">{tx(pw.plans.title)}</Link> : <span className="font-semibold">{tx(pw.plans.title)}</span>}
             <span className="text-muted"> {tx('· Week')}{' '}{pw.week}{pw.plans.duration_weeks ? ` ${tx('of {n}', { n: pw.plans.duration_weeks })}` : ''}{pw.day ? ` · ${tx(DAYS[pw.day - 1])}` : ''}</span>
           </p>
@@ -224,18 +254,41 @@ function Workout() {
         </div>
       )}
 
-      {pw?.notes && (
-        <div className="mt-6 space-y-2 rounded-md bg-raised px-5 py-4">
-          {pw?.notes && <p>{exText(pw.notes)}{mentionsZones(pw.notes) && <Explain term="zones" />}</p>}
+      {note.text && (
+        <div className={`mt-6 rounded-md bg-raised px-5 py-4 ${off(step > 0)}`}><p>{exText(note.text)}{mentionsZones(note.text) && <Explain term="zones" />}</p></div>
+      )}
+      <div ref={top} className="scroll-mt-20" />
+      {note.cue && (
+        <div className="mt-6 border-l-2 border-gold pl-4">
+          <p className="text-sm text-muted">{tx('Watch this in every exercise')}</p>
+          <p className="mt-0.5 text-lg">{exText(note.cue)}</p>
         </div>
       )}
 
       {ex.length > 0 && (
-        <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-3">
+        <dl className={`mt-8 flex flex-wrap gap-x-10 gap-y-3 ${one ? 'not-print:hidden' : ''}`}>
           <Stat value={ex.length} label={ex.length === 1 ? tx('exercise') : tx('exercises')} />
           {totalSets > 0 && <Stat value={totalSets} label={tx("sets")} />}
           <Stat value={w.planned_minutes} label={tx("minutes")} />
         </dl>
+      )}
+      {!coach && steps.length > 1 && w.status !== 'completed' && (
+        <div className="mt-6 print:hidden">
+          <div className="flex items-baseline justify-between gap-4">
+            <p className="font-semibold" aria-live="polite">{!one ? tx('All exercises') : last ? tx('Rounding off') : tx('Part {a} of {b}', { a: step + 1, b: steps.length })}</p>
+            <button onClick={() => view(one)} className="min-h-10 text-sm underline underline-offset-4">{one ? tx('Show everything') : tx('One at a time')}</button>
+          </div>
+          {one && (
+            <ol className="flex gap-1">
+              {steps.map((b, i) => (
+                <li key={b[0].id} className="flex-1">
+                  <button onClick={() => go(i)} aria-current={i === step ? 'step' : undefined} aria-label={`${b.map((e) => exName(e.exercise_name)).join(' + ')}${b.every(isDone) ? `, ${tx('done')}` : ''}`}
+                    className="flex h-6 w-full items-center"><span className={`block w-full rounded-full ${i === step ? 'h-1.5 bg-ink' : `h-1 ${b.every(isDone) ? 'bg-turf' : 'bg-line'}`}`} /></button>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
       )}
 
       {!ex.length ? (
@@ -243,15 +296,15 @@ function Workout() {
           {coach ? tx('This session has no exercises. Plan it from a program to fill it in.') : tx('Your coach has not added exercises to this session yet.')}
         </p>
       ) : <>
-      {w.plan_workout_id && <ProgramStretchPart part="before" className="mt-10" title={tx(w.title)} names={ex.map((e) => e.exercise_name)} />}
-      {sections(ex).map((s) => (
-        <section key={s.key} className="mt-10 break-inside-avoid">
-          <h2 className="border-b border-line pb-2 text-xl text-muted">{tx(SECTION[s.key])}</h2>
+      {w.plan_workout_id && <ProgramStretchPart part="before" className={`mt-10 ${off(step > 0)}`} title={tx(w.title)} names={ex.map((e) => e.exercise_name)} />}
+      {secs.map((s) => (
+        <section key={s.key} className={`break-inside-avoid ${one ? 'mt-2 print:mt-10' : 'mt-10'} ${off(!s.items.some((e) => stepOf.get(e.id) === step))}`}>
+          <h2 className={`border-b border-line pb-2 text-xl text-muted ${one ? 'not-print:sr-only' : ''}`}>{tx(SECTION[s.key])}</h2>
           <ol>
             {blocks(s.items).map((b) => {
               if (!b.superset) return exercise(b.items[0]);
               return (
-                <li key={b.items[0].id} className="break-inside-avoid border-b border-line py-5">
+                <li key={b.items[0].id} className={`break-inside-avoid border-b border-line py-5 ${off(stepOf.get(b.items[0].id) !== step)}`}>
                   <div className="rounded-lg border border-line bg-surface px-4 pt-4 sm:px-5">
                     <p className="font-semibold">{tx('Superset')}</p>
                     <p className="text-sm text-muted">{tx('One set of each, straight after each other. Rest after the last one.')}</p>
@@ -268,7 +321,7 @@ function Workout() {
           </ol>
         </section>
       ))}
-      {w.plan_workout_id && <ProgramStretchPart part="after" className="mt-10" title={tx(w.title)} names={ex.map((e) => e.exercise_name)} />}
+      {w.plan_workout_id && <ProgramStretchPart part="after" className={`mt-10 ${off(!last)}`} title={tx(w.title)} names={ex.map((e) => e.exercise_name)} />}
       </>}
 
       {w.status === 'completed' && !coach && (
@@ -280,14 +333,35 @@ function Workout() {
         <WorkoutSummary key={`sum-${w.id}-${loads}`} id={w.id} athleteId={w.athlete_id} title={tx(w.title)} planWorkoutId={w.plan_workout_id} startedAt={w.started_at}
           exercises={ex} coach={coach} show={justDone} />
       )}
+      <div id="after" className="scroll-mt-20" />
       {w.status === 'completed' && (
         <SessionFeedback key={`fb-${w.id}-${loads}`} id={w.id} canEdit={!coach} asked
           initial={{ rpe: w.rpe == null ? null : Number(w.rpe), feeling: w.feeling, pain_area: w.pain_area, pain_level: w.pain_level }} />
       )}
 
+      {one && !last && (
+        <div className="mt-6 flex gap-3 print:hidden">
+          {step > 0 && <button onClick={() => go(step - 1)} className="btn btn-quiet min-h-14 px-5">{tx('Back')}</button>}
+          <button onClick={() => go(step + 1)} className="btn btn-primary min-h-14 min-w-0 flex-1 justify-start px-5 text-left">
+            <span className="min-w-0"><span className="block">{coming ? tx('Next') : tx('Round off')}</span>{coming && <span className="block truncate text-sm font-normal opacity-80">{coming.map((e) => exName(e.exercise_name)).join(' + ')}</span>}</span>
+          </button>
+        </div>
+      )}
+      {one && last && open.length > 0 && (
+        <div className="mt-8 print:hidden">
+          <p className="font-semibold">{tx('Not ticked off yet')}</p>
+          <p className="text-sm text-muted">{tx('Tap one to go back to it, or finish the workout without it.')}</p>
+          <ul className="mt-3 divide-y divide-line border-y border-line">
+            {open.map((e) => <li key={e.id}><button onClick={() => go(stepOf.get(e.id) ?? 0)} className="min-h-12 w-full py-2 text-left underline-offset-4 hover:underline">{exName(e.exercise_name)}</button></li>)}
+          </ul>
+        </div>
+      )}
+      <div className={off(!last)}>
       {online && !copy && <TechniqueVideos workoutId={w.id} athleteId={w.athlete_id} coach={coach} exercises={[...new Set(ex.filter((e) => !e.skipped).map((e) => e.exercise_name))]} />}
 
       <Notes key={`${w.id}-${loads}`} id={w.id} initial={w.notes} />
+
+      </div>
 
       {(pending > 0 || !online || copy) && (
         <p role="status" className="sticky top-2 z-20 mt-6 rounded-md border border-line bg-surface px-4 py-3 text-sm shadow-sm print:hidden">
@@ -298,7 +372,8 @@ function Workout() {
       )}
 
       {ex.length > 0 && (
-        <div className="mt-10 flex flex-wrap items-center gap-4 print:hidden">
+        <div className={`mt-10 flex flex-wrap items-center gap-4 print:hidden ${off(!last)}`}>
+          {one && <button onClick={() => go(step - 1)} className="btn btn-quiet">{tx('Back')}</button>}
           {w.status === 'completed'
             ? <p className="text-turf">{tx('Workout finished.')}{pending > 0 ? tx(' It is sent to the app as soon as you have a connection.') : ` ${tx(coach ? 'The weights for next time are worked out from what was logged.' : 'The weights for next time are worked out from what you logged and how hard it felt.')}`}</p>
             : <button onClick={finish} disabled={finishing} className="btn btn-primary">{finishing ? tx('Saving…') : tx('Finish workout')}</button>}
@@ -324,11 +399,14 @@ function Workout() {
   );
 }
 
-function Row({ mark, e, rest = true, onInfo, children }: { mark: string; e: Ex; rest?: boolean; onInfo: () => void; children?: React.ReactNode }) {
+function Row({ mark, e, rest = true, plain = false, className = '', onInfo, children }: { mark: string; e: Ex; rest?: boolean; plain?: boolean; className?: string; onInfo: () => void; children?: React.ReactNode }) {
   const tx = useT();
-  const figs = prescription(e.target).filter((f) => rest || f.label !== 'rest');
+  // for the client no RPE or tempo figures, but the same in words
+  const figs = prescription(e.target).filter((f) => (rest || f.label !== 'rest') && !(plain && (f.label === 'effort' || f.label === 'tempo')));
+  const words = (x: { k: string; v?: Record<string, string | number> }[]) => x.map((y) => tx(y.k, y.v)).join(', ');
+  const { rpe, tempo } = e.target;
   return (
-    <li id={`ex-${e.id}`} className="grid grid-cols-[2.5rem_1fr] gap-x-3 border-b border-line py-5 break-inside-avoid sm:grid-cols-[3rem_1fr_auto] sm:gap-x-5">
+    <li id={`ex-${e.id}`} className={`grid grid-cols-[2.5rem_1fr] gap-x-3 border-b border-line py-5 break-inside-avoid sm:grid-cols-[3rem_1fr_auto] sm:gap-x-5 ${className}`}>
       <span className="figure pt-0.5 text-3xl text-muted" aria-hidden>{mark}</span>
       <div className="min-w-0">
         <h3 className={`font-sans text-lg leading-snug font-semibold tracking-normal ${e.skipped ? 'text-muted line-through' : ''}`}>
@@ -338,6 +416,7 @@ function Row({ mark, e, rest = true, onInfo, children }: { mark: string; e: Ex; 
         </h3>
         {e.skipped && <p className="mt-1 text-sm text-muted">{tx('Skipped')}</p>}
         {e.notes && <p className="mt-1 max-w-[60ch] text-sm text-muted">{exText(e.notes)}{mentionsZones(e.notes) && <Explain term="zones" />}</p>}
+        {!e.skipped && <button onClick={onInfo} aria-haspopup="dialog" className="mt-2 inline-flex min-h-9 items-center rounded-md border border-line px-3 text-sm font-semibold hover:border-ink print:hidden">{tx('How do I do this?')}</button>}
       </div>
       {figs.length > 0 && (
         <dl className="col-start-2 mt-3 flex flex-wrap gap-x-6 gap-y-2 sm:col-start-3 sm:mt-0 sm:justify-end sm:text-right">
@@ -350,6 +429,12 @@ function Row({ mark, e, rest = true, onInfo, children }: { mark: string; e: Ex; 
           ))}
         </dl>
       )}
+      {plain && !e.skipped && (rpe || tempo) ? (
+        <div className="col-start-2 mt-3 space-y-0.5 text-sm">
+          {rpe ? <p><span className="text-muted">{tx('Effort:')}</span> {words(effortSay(rpe, !!(e.target.reps_max ?? e.target.reps_min)))}<Explain term="rpe" /></p> : null}
+          {tempo ? <p><span className="text-muted">{tx('Tempo:')}</span> {words(tempoSay(tempo))}<Explain term="tempo" /></p> : null}
+        </div>
+      ) : null}
       {/* the target comes first, then what to fill in */}
       <div className="col-start-2 min-w-0">{children}</div>
     </li>

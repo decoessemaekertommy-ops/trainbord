@@ -10,7 +10,8 @@ export type Q = { id: string; section: string; label: string; hint: string; kind
   options: string[]; required: boolean; sensitive: boolean; position: number; coach_id: string | null };
 type V = string | number | boolean;
 
-export function CompanyIntake({ companyId, athleteId, onProgress }: { companyId: string; athleteId: string; onProgress?: (left: number) => void }) {
+/** only: show just this group of questions (the intake goes step by step); onGroups tells how many there are. */
+export function CompanyIntake({ companyId, athleteId, onProgress, only, onGroups }: { companyId: string; athleteId: string; onProgress?: (left: number) => void; only?: number; onGroups?: (n: number) => void }) {
   const tx = useT();
   const [qs, setQs] = useState<Q[] | null>(null);
   const [intro, setIntro] = useState('');
@@ -37,6 +38,9 @@ export function CompanyIntake({ companyId, athleteId, onProgress }: { companyId:
   const left = (qs ?? []).filter((q) => q.required && (a[q.id] === undefined || a[q.id] === '')).length;
   useEffect(() => { if (qs) onProgress?.(left); }, [left, qs, onProgress]);
 
+  const groups = qs ? new Set(qs.map((q) => q.section || 'Questions')).size : null;
+  useEffect(() => { if (groups != null) onGroups?.(groups); }, [groups, onGroups]);
+
   function set(q: Q, v: V, wait = 0) {
     setA((x) => ({ ...x, [q.id]: v }));
     window.clearTimeout(timers.current[q.id]);
@@ -50,19 +54,20 @@ export function CompanyIntake({ companyId, athleteId, onProgress }: { companyId:
 
   if (!qs) return <p className="text-muted">{tx('Loading the questions…')}</p>;
   if (!qs.length) return <p className="text-muted">{tx('No questions from this gym yet.')}</p>;
-  const sections = [...new Set(qs.map((q) => q.section || tx('Questions')))];
+  const sections = [...new Set(qs.map((q) => q.section || 'Questions'))];
   const answered = qs.filter((q) => a[q.id] !== undefined && a[q.id] !== '').length;
 
   return (
     <div>
-      {intro && <p className="max-w-[65ch] text-muted">{intro}</p>}
+      {intro && !only && <p className="max-w-[65ch] text-muted">{intro}</p>}
       <p className="mt-2 text-sm"><b>{answered} {tx('of')}{' '}{qs.length}</b> {tx('answered')}{left ? tx(' · {a} still needed', { a: left }) : tx(' · all needed questions done')}{tx('. Answers save as you go.')}</p>
-      {sections.map((s) => {
+      {sections.map((s, n) => {
+        if (only != null && n !== only) return null;
         const list = qs.filter((q) => (q.section || 'Questions') === s);
         const health = list.some((q) => q.sensitive);
         return (
           <section key={s} className="mt-8" aria-labelledby={`is-${s}`}>
-            <h3 id={`is-${s}`} className="text-[22px]">{s}</h3>
+            <h3 id={`is-${s}`} className="text-[22px]">{s === 'Questions' ? tx('Questions') : s}</h3>
             {health && <p className="mt-1 max-w-[65ch] text-sm text-muted">{tx('Answer honestly. A yes does not mean you cannot train: it means you check with your doctor first. Only the coaches of this gym see these answers.')}</p>}
             <div className="mt-4 space-y-5">
               {list.map((q) => <Field key={q.id} q={q} v={a[q.id]} state={saved[q.id]} onChange={(v, wait) => set(q, v, wait)} />)}

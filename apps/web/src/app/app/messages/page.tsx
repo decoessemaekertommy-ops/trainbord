@@ -6,11 +6,54 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { MessageTools } from '@/components/message-tools';
 import { Thread } from '@/components/thread';
 import { type AthleteOption, myAthletes } from '@/lib/data';
+import { type MyCoach, myCoaches } from '@/lib/my-coaches';
+import { useRole } from '@/lib/role';
 import { supabase, userId } from '@/lib/supabase';
 
 export default function Page() {
   const tx = useT();
-  return <Suspense fallback={<p className="text-muted">{tx('Loading messages…')}</p>}><Messages /></Suspense>;
+  return <Suspense fallback={<p className="text-muted">{tx('Loading messages…')}</p>}><ByRole /></Suspense>;
+}
+
+function ByRole() { return useRole() === 'coach' ? <Messages /> : <Mine />; }
+
+/** The client's side: straight into the conversation with their coach. */
+function Mine() {
+  const tx = useT();
+  const asked = useSearchParams().get('c');
+  const [list, setList] = useState<MyCoach[] | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    let live = true;
+    myCoaches().then((l) => { if (live) setList(l); }).catch(() => { if (live) setError(true); });
+    return () => { live = false; };
+  }, []);
+  const read = useCallback(() => { window.dispatchEvent(new Event('tb-messages-read')); }, []);
+  const now = list?.find((c) => c.link === asked) ?? list?.[0];
+  return (
+    <>
+      <title>{tx('Messages · Trainbord')}</title>
+      <h1 className="text-[clamp(40px,5vw,56px)]">{tx('Messages')}</h1>
+      {error ? <p role="alert" className="mt-4 text-danger">{tx('Messages could not be loaded.')}</p> : !list ? <p className="mt-4 text-muted">{tx('Loading…')}</p> : !now ? (
+        <section className="mt-6 max-w-xl rounded-lg border border-line bg-surface p-5">
+          <h2 className="text-[28px]">{tx('Your coach')}</h2>
+          <p className="mt-2 text-muted">{tx('Training with a coach? Open the invite link they sent you, or enter their code: check-ins and messages then appear here, and every week of your program opens.')}</p>
+          <Link href="/app/settings#gyms" className="btn btn-quiet mt-4">{tx('Enter a code from your coach')}</Link>
+        </section>
+      ) : (
+        <>
+          {list.length > 1 && (
+            <nav aria-label={tx('Conversations')} className="mt-4 flex flex-wrap gap-2">
+              {list.map((c) => <Link key={c.link} href={`/app/messages?c=${c.link}`} aria-current={c.link === now.link ? 'page' : undefined} className="btn btn-quiet min-h-10 px-3 text-sm aria-[current=page]:border-ink aria-[current=page]:bg-raised">{c.name}</Link>)}
+            </nav>
+          )}
+          <div className="mt-6 max-w-3xl overflow-hidden rounded-lg border border-line">
+            <Thread key={now.link} link={now.link} name={now.name} onRead={read} empty={tx('No messages yet. Ask {name} anything here.', { name: now.name.split(' ')[0] })} />
+          </div>
+        </>
+      )}
+    </>
+  );
 }
 
 function Messages() {

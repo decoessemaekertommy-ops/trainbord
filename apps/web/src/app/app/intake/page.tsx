@@ -27,6 +27,8 @@ function Intake() {
   const [cos, setCos] = useState<Co[] | null>(null);
   const [left, setLeft] = useState<number | null>(null);
   const [d, setD] = useState<{ id: string; p: SportProfile; s: Screening } | null>(null);
+  const [step, setStep] = useState(0);
+  const [groups, setGroups] = useState<number | null>(null);   // groups of questions of this gym
   const [error, setError] = useState('');
   useEffect(() => {
     let live = true;
@@ -42,6 +44,7 @@ function Intake() {
       ]);
       if (!live) return;
       setCos((cc ?? []).map((x) => ({ company_id: x.company_id, name: (x.companies as unknown as { name: string } | null)?.name ?? tx('Your gym') })));
+      if (p.sports?.length && p.training_days?.length) setStep(3);   // the sport profile is known: go on with the rest (Back still opens it)
       setD({ id, p, s: (s as unknown as Screening) ?? null });
     })();
     return () => { live = false; };
@@ -50,61 +53,57 @@ function Intake() {
   if (error) return <p role="alert" className="text-danger">{error}</p>;
   if (!d) return <p className="text-muted">{tx('Loading…')}</p>;
   const co = cos?.find((c) => c.company_id === asked) ?? cos?.[0];
-  if (co) return (
+  // one group of questions per screen: three for the sport profile, then those of the gym, or the health check and programs
+  const total = co ? 3 + (groups ?? 1) : 5;
+  const on = Math.min(step, total - 1);
+  const go = (n: number) => { setStep(n); window.scrollTo({ top: 0 }); };
+  const saved = (p: SportProfile) => { setD({ ...d, p }); go(on + 1); };
+  const title = [tx('Your sport'), tx('Your goal'), tx('Your week')][on] ?? (co ? `${tx('Questions from')} ${co.name}` : on === 3 ? tx('Health check') : tx('Programs that fit you'));
+  const end = on === total - 1;
+
+  return (
     <article className="max-w-[760px] pb-24">
-      <title>{tx('Intake · {a} · Trainbord', { a: co.name })}</title>
+      <title>{co ? tx('Intake · {a} · Trainbord', { a: co.name }) : tx('Intake · Trainbord')}</title>
       <Link href="/app" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Home')}</Link>
-      <h1 className="mt-4 text-[clamp(40px,5vw,56px)]">{tx('Intake')}{' '}{co.name}</h1>
-      {cos!.length > 1 && (
+      {co && cos!.length > 1 && (
         <nav aria-label={tx('Your gyms')} className="mt-3 flex flex-wrap gap-2">
           {cos!.map((c) => (
-            <button key={c.company_id} aria-pressed={c.company_id === co.company_id} onClick={() => { setLeft(null); router.replace(`/app/intake?company=${c.company_id}`); }}
+            <button key={c.company_id} aria-pressed={c.company_id === co.company_id} onClick={() => { setLeft(null); setGroups(null); router.replace(`/app/intake?company=${c.company_id}`); }}
               className="btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{c.name}</button>
           ))}
         </nav>
       )}
-      <p className="mt-2 max-w-[60ch] text-muted">{tx('Two steps. Your sport profile is one for the whole app; the questions in step 2 only go to')}{' '}{co.name}.</p>
+      <p className="mt-6 text-sm text-muted" aria-live="polite">{tx('Step {a} of {b}', { a: on + 1, b: total })}</p>
+      <div className="mt-2 flex gap-1" aria-hidden="true">{Array.from({ length: total }, (_, i) => <span key={i} className={`h-1 flex-1 rounded-full ${i < on ? 'bg-turf' : i === on ? 'bg-ink' : 'bg-line'}`} />)}</div>
+      <h1 className="mt-5 text-[clamp(34px,5vw,48px)]">{title}</h1>
+      {on === 0 && <p className="mt-2 max-w-[60ch] text-muted">{tx('A few short steps, about 3 minutes. You can stop and go on later: every step is saved.')}</p>}
 
-      <section className="mt-10" aria-labelledby="h-1">
-        <h2 id="h-1" className="text-[28px]"><span className="figure mr-2 text-muted">1</span>{tx('Your sport and week')}</h2>
-        <div className="mt-4"><SportProfileForm athleteId={d.id} initial={d.p} onSaved={(p) => setD({ ...d, p })} /></div>
-      </section>
-
-      <section className="mt-12" aria-labelledby="h-2">
-        <h2 id="h-2" className="text-[28px]"><span className="figure mr-2 text-muted">2</span>{tx('Questions from')}{' '}{co.name}</h2>
-        <div className="mt-4"><CompanyIntake key={co.company_id} companyId={co.company_id} athleteId={d.id} onProgress={setLeft} /></div>
-      </section>
-
-      <div className="mt-12 rounded-lg bg-ink p-5 text-ground">
-        <p className="font-semibold">{left === 0 ? tx('Thank you, your coach has what they need.') : left ? left === 1 ? tx('1 question still needed.') : tx('{n} questions still needed.', { n: left }) : tx('Answer what you can.')}</p>
-        <Link href="/app" className="btn btn-volt mt-3">{left === 0 ? tx('To my home screen') : tx('Continue later')}</Link>
+      <div className="mt-6">
+        {/* the form stays while you go back and forth, so nothing you typed is lost */}
+        <div className={on > 2 ? 'hidden' : ''}><SportProfileForm athleteId={d.id} initial={d.p} part={(Math.min(on, 2) + 1) as 1 | 2 | 3} onSaved={saved} onBack={on > 0 ? () => go(on - 1) : undefined} /></div>
+        {co && <div className={on < 3 ? 'hidden' : ''}><CompanyIntake key={co.company_id} companyId={co.company_id} athleteId={d.id} onProgress={setLeft} onGroups={setGroups} only={Math.max(0, on - 3)} /></div>}
+        {!co && on === 3 && (
+          <>
+            <p className="mb-4 max-w-[60ch] text-muted">{tx('Answer honestly. A yes does not mean you cannot train: it means you check with your doctor first.')}</p>
+            <HealthScreening athleteId={d.id} initial={d.s} onSaved={(s) => { setD({ ...d, s }); go(on + 1); }} />
+          </>
+        )}
+        {!co && on === 4 && (
+          <>
+            <p className="mb-4 max-w-[60ch] text-muted">{tx('Based on your sport, goal, level and training days. Training with a coach? They can also make one for you.')}</p>
+            <ProgramSuggestions profile={d.p} />
+          </>
+        )}
       </div>
-    </article>
-  );
 
-  return (
-    <article className="max-w-[760px] pb-24">
-      <title>{tx('Intake · Trainbord')}</title>
-      <Link href="/app" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Home')}</Link>
-      <h1 className="mt-4 text-[clamp(40px,5vw,56px)]">{tx('Get started')}</h1>
-      <p className="mt-2 max-w-[60ch] text-muted">{tx('Three short steps, about 3 minutes. Your coach uses this to plan training that fits you. You can change it later in your settings.')}</p>
-
-      <section className="mt-10" aria-labelledby="h-1">
-        <h2 id="h-1" className="text-[28px]"><span className="figure mr-2 text-muted">1</span>{tx('Your sport and week')}</h2>
-        <div className="mt-4"><SportProfileForm athleteId={d.id} initial={d.p} onSaved={(p) => setD({ ...d, p })} /></div>
-      </section>
-
-      <section className="mt-12" aria-labelledby="h-2">
-        <h2 id="h-2" className="text-[28px]"><span className="figure mr-2 text-muted">2</span>{tx('Health check')}</h2>
-        <p className="mt-1 mb-4 max-w-[60ch] text-muted">{tx('Answer honestly. A yes does not mean you cannot train: it means you check with your doctor first.')}</p>
-        <HealthScreening athleteId={d.id} initial={d.s} onSaved={(s) => setD({ ...d, s })} />
-      </section>
-
-      <section className="mt-12" aria-labelledby="h-3">
-        <h2 id="h-3" className="text-[28px]"><span className="figure mr-2 text-muted">3</span>{tx('Programs that fit you')}</h2>
-        <p className="mt-1 mb-4 max-w-[60ch] text-muted">{tx('Based on your sport, goal, level and training days. Training with a coach? They can also make one for you.')}</p>
-        <ProgramSuggestions profile={d.p} />
-      </section>
+      {co && end && left !== null && <p className="mt-8 font-semibold" role="status">{left === 0 ? tx('Thank you, your coach has what they need.') : left === 1 ? tx('1 question still needed.') : tx('{n} questions still needed.', { n: left })}</p>}
+      {on > 2 && (
+        <div className="mt-8 flex gap-3">
+          <button onClick={() => go(on - 1)} className="btn btn-quiet min-h-12">{tx('Back')}</button>
+          {!end && (co || d.s) && <button onClick={() => go(on + 1)} className="btn btn-primary min-h-12 flex-1">{tx('Next')}</button>}
+          {end && <Link href="/app" className="btn btn-primary min-h-12 flex-1">{co && left ? tx('Continue later') : tx('To my home screen')}</Link>}
+        </div>
+      )}
     </article>
   );
 }

@@ -1,6 +1,6 @@
 1:"$Sreact.fragment"
 2:"/trainbord/v2/_next/static/chunks/05ysrlbeh-2c5.js"
-3:"/trainbord/v2/_next/static/chunks/0gawdk67s3098.js"
+3:"/trainbord/v2/_next/static/chunks/18x9cvgcqhvl3.js"
 4:I[41154,["$2","$3"],"default"]
 5:I[77648,["$2","$3"],"default"]
 6:"/trainbord/v2/_next/static/chunks/0fusf542vd7nn.js"
@@ -10,73 +10,71 @@ c:"ClientSegmentRoot"
 d:I[30492,["$2","$3"],"$c"]
 e:"/trainbord/v2/_next/static/chunks/0wtrjab5ttq26.js"
 f:"/trainbord/v2/_next/static/chunks/0powtrepvo75d.js"
-10:"/trainbord/v2/_next/static/chunks/0_ibqmqf4mbt8.js"
+10:"/trainbord/v2/_next/static/chunks/0nq2dqgg81mvg.js"
 11:I[16396,["$2","$3","$e","$f","$10"],"default"]
 12:"/trainbord/v2/_next/static/chunks/01srylm63jnkj.js"
 13:I[98844,["$2","$3","$e","$f","$10","$12"],"default"]
-25:"ViewportBoundary"
-26:I[29674,["$2","$3"],"$25"]
-27:"MetadataBoundary"
-28:I[29674,["$2","$3"],"$27"]
-29:"$Sreact.suspense"
-:HL["/trainbord/v2/_next/static/chunks/39ycydj1aiuer.css","style"]
+24:"ViewportBoundary"
+25:I[29674,["$2","$3"],"$24"]
+26:"MetadataBoundary"
+27:I[29674,["$2","$3"],"$26"]
+28:"$Sreact.suspense"
+:HL["/trainbord/v2/_next/static/chunks/3lelokbve6swp.css","style"]
 a:X
 18:X
 18:C
-1b:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":["$L1c",["$L1d","$L1e","$L1f","$L20","$L21","$L22"],"$L23"]}],"p":"$@24","v":null,"s":"$a"}}]]
+1b:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":["$L1c",["$L1d","$L1e","$L1f","$L20","$L21"],"$L22"]}],"p":"$@23","v":null,"s":"$a"}}]]
 19:[["children",{"s":"view","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@1a","v":"$18","s":"$a"},"c":"$Q1b"}]]
 16:[["children",{"s":"athletes","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@17","v":"$18","s":"$a"},"c":"$Q19"}]]
-b:[["children",{"s":"app","h":96,"d":{"r":["$","$1","c",{"children":[[["$","script","script-0",{"src":"/trainbord/v2/_next/static/chunks/0wtrjab5ttq26.js","async":true}],["$","script","script-1",{"src":"/trainbord/v2/_next/static/chunks/0powtrepvo75d.js","async":true}],["$","script","script-2",{"src":"/trainbord/v2/_next/static/chunks/0_ibqmqf4mbt8.js","async":true}]],["$","$Ld",null,{"Component":"$11","slots":{"children":["$","$L4",null,{"parallelRouterKey":"children","error":"$13","errorStyles":[],"errorScripts":[["$","script","script-0",{"src":"/trainbord/v2/_next/static/chunks/01srylm63jnkj.js","async":true}]],"template":["$","$L5",null,{}]}]},"serverProvidedParams":{"params":{},"promises":["$@14"]}}]]}],"p":"$@15","v":null,"s":"$a"},"c":"$Q16"}]]
-0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/trainbord/v2/_next/static/chunks/39ycydj1aiuer.css","precedence":"next"}],["$","script","script-0",{"src":"/trainbord/v2/_next/static/chunks/05ysrlbeh-2c5.js","async":true}],["$","script","script-1",{"src":"/trainbord/v2/_next/static/chunks/0gawdk67s3098.js","async":true}]],["$","html",null,{"lang":"en","className":"yP1t3W_variable _YtkmG_variable h-full","suppressHydrationWarning":true,"children":[["$","head",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":":root{--ground:#FAF9F6;--surface:#FFFFFF;--raised:#F3F1EC;--line:#E6E3DD;--ink:#111111;--muted:#6E6C67;--ember:#111111;--ember-ink:#2E2E2C;--ember-soft:#EFECE6;--lane:#A98B60;--lane-soft:#F3ECE1;--turf:#5F6152;--turf-soft:#ECEDE5;--volt:#EFE8DA;--volt-ink:#111111;--gold:#C5A267;--gold-ink:#8C6E3F;--gold-soft:#F3ECDD;--danger:#9E3B32}[data-theme=dark]{--ground:#0B0B0B;--surface:#111111;--raised:#1C1C1B;--line:#2A2A28;--ink:#F5F4F0;--muted:#A19F99;--ember:#F5F4F0;--ember-ink:#FFFFFF;--ember-soft:#2A2A28;--lane:#C9AE85;--lane-soft:#2B251C;--turf:#A7A996;--turf-soft:#22231E;--volt:#EFE8DA;--volt-ink:#111111;--gold:#C5A267;--gold-ink:#D6BB8A;--gold-soft:#2B251C;--danger:#E0857B}"}}],["$","script",null,{"dangerouslySetInnerHTML":{"__html":"(function(){try{var c=localStorage.getItem('trainbord.theme')||'light';var d=c==='dark'||(c==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);var t=d?'dark':'light';document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name=\"theme-color\"]');if(m)m.setAttribute('content',t==='dark'?'#0B0B0B':'#FAF9F6')}catch(e){}})();"}}]]}],["$","body",null,{"className":"min-h-full font-sans text-base","children":[["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[["$","main",null,{"className":"mx-auto flex min-h-dvh w-full max-w-[640px] flex-col px-6 py-8 sm:px-8","children":[["$","$L7",null,{"href":"/","aria-label":"Trainbord home","children":["$","span",null,{"className":"inline-flex items-center gap-2.5","children":[["$","span",null,{"className":"grid place-items-center rounded-[28%] border border-gold/60","style":{"width":30,"height":30},"aria-hidden":"true","children":["$","svg",null,{"viewBox":"0 0 24 24","width":17.4,"height":17.4,"fill":"none","stroke":"var(--gold)","strokeWidth":"1.5","strokeLinecap":"round","strokeLinejoin":"round","children":["$","path",null,{"d":"M6 7h12M6 4.5v5M18 4.5v5M3.5 5.75v2.5M20.5 5.75v2.5M12 7v13"}]}]}],["$","span",null,{"className":"font-display text-[22px] font-normal tracking-[-0.01em]","children":"Trainbord"}]]}]}],["$","div",null,{"className":"my-auto py-12","children":[["$","h1",null,{"className":"text-[clamp(36px,5vw,52px)]","children":"This page does not exist"}],["$","p",null,{"className":"mt-3 text-muted","children":"The link may be old or mistyped."}],["$","div",null,{"className":"mt-6 flex flex-wrap gap-2","children":[["$","$L7",null,{"href":"/app","className":"btn btn-primary","children":"Open the app"}],["$","$L7",null,{"href":"/","className":"btn btn-quiet","children":"Trainbord home"}]]}]]}]]}],[]]}],["$","$L8",null,{}]]}]]}]]}],"p":"$@9","v":null,"s":"$a"},"c":"$Qb"},"h":{"r":["$","$1","h",{"children":[null,["$","$L26",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1, viewport-fit=cover"}],["$","meta","2",{"name":"theme-color","content":"#FAF9F6"}]]}],["$","$L28",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$29",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Trainbord — coaching software for trainers and athletes"}],["$","meta","1",{"name":"description","content":"Plan strength, running and hybrid training, log every set and split, and follow progress. A web app for coaches and a phone app for their athletes."}],["$","link","2",{"rel":"manifest","href":"/trainbord/v2/manifest.webmanifest"}],["$","link","3",{"rel":"canonical","href":"https://decoessemaekertommy-ops.github.io/trainbord/v2/"}],["$","meta","4",{"name":"mobile-web-app-capable","content":"yes"}],"$L2a","$L2b","$L2c","$L2d","$L2e","$L2f","$L30","$L31","$L32","$L33","$L34","$L35","$L36","$L37","$L38","$L39","$L3a","$L3b","$L3c"]}]}],null]}],"$L3d"]}],"p":"$@3e","v":null,"s":"$a"}},"a":"$@3f","u":"$@40","b":"GLmBar1XqMG5zddTejZqU"}
-41:I[38405,["$2","$3"],"ClientPageRoot"]
-42:"/trainbord/v2/_next/static/chunks/375j2qeg338wl.js"
-43:"/trainbord/v2/_next/static/chunks/2sy6x5evz1qrq.js"
-44:"/trainbord/v2/_next/static/chunks/2u1h5r9-wjcx1.js"
-45:"/trainbord/v2/_next/static/chunks/331jp28vuo6wj.js"
-46:"/trainbord/v2/_next/static/chunks/0vc57pkk0etbu.js"
-47:"/trainbord/v2/_next/static/chunks/0im1z1kh2-kc3.js"
-48:I[75853,["$2","$3","$e","$f","$10","$42","$43","$44","$45","$46","$47"],"default"]
-4b:I[29674,["$2","$3"],"OutletBoundary"]
-4d:I[77189,["$2","$3"],"IconMark"]
+b:[["children",{"s":"app","h":96,"d":{"r":["$","$1","c",{"children":[[["$","script","script-0",{"src":"/trainbord/v2/_next/static/chunks/0wtrjab5ttq26.js","async":true}],["$","script","script-1",{"src":"/trainbord/v2/_next/static/chunks/0powtrepvo75d.js","async":true}],["$","script","script-2",{"src":"/trainbord/v2/_next/static/chunks/0nq2dqgg81mvg.js","async":true}]],["$","$Ld",null,{"Component":"$11","slots":{"children":["$","$L4",null,{"parallelRouterKey":"children","error":"$13","errorStyles":[],"errorScripts":[["$","script","script-0",{"src":"/trainbord/v2/_next/static/chunks/01srylm63jnkj.js","async":true}]],"template":["$","$L5",null,{}]}]},"serverProvidedParams":{"params":{},"promises":["$@14"]}}]]}],"p":"$@15","v":null,"s":"$a"},"c":"$Q16"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/trainbord/v2/_next/static/chunks/3lelokbve6swp.css","precedence":"next"}],["$","script","script-0",{"src":"/trainbord/v2/_next/static/chunks/05ysrlbeh-2c5.js","async":true}],["$","script","script-1",{"src":"/trainbord/v2/_next/static/chunks/18x9cvgcqhvl3.js","async":true}]],["$","html",null,{"lang":"en","className":"yP1t3W_variable _YtkmG_variable h-full","suppressHydrationWarning":true,"children":[["$","head",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":":root{--ground:#FAF9F6;--surface:#FFFFFF;--raised:#F3F1EC;--line:#E6E3DD;--ink:#111111;--muted:#6E6C67;--ember:#111111;--ember-ink:#2E2E2C;--ember-soft:#EFECE6;--lane:#A98B60;--lane-soft:#F3ECE1;--turf:#5F6152;--turf-soft:#ECEDE5;--volt:#EFE8DA;--volt-ink:#111111;--gold:#C5A267;--gold-ink:#8C6E3F;--gold-soft:#F3ECDD;--danger:#9E3B32}[data-theme=dark]{--ground:#0B0B0B;--surface:#111111;--raised:#1C1C1B;--line:#2A2A28;--ink:#F5F4F0;--muted:#A19F99;--ember:#F5F4F0;--ember-ink:#FFFFFF;--ember-soft:#2A2A28;--lane:#C9AE85;--lane-soft:#2B251C;--turf:#A7A996;--turf-soft:#22231E;--volt:#EFE8DA;--volt-ink:#111111;--gold:#C5A267;--gold-ink:#D6BB8A;--gold-soft:#2B251C;--danger:#E0857B}"}}],["$","script",null,{"dangerouslySetInnerHTML":{"__html":"(function(){try{var c=localStorage.getItem('trainbord.theme')||'light';var d=c==='dark'||(c==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);var t=d?'dark':'light';document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name=\"theme-color\"]');if(m)m.setAttribute('content',t==='dark'?'#0B0B0B':'#FAF9F6')}catch(e){}})();"}}]]}],["$","body",null,{"className":"min-h-full font-sans text-base","children":[["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}],"notFound":[["$","main",null,{"className":"mx-auto flex min-h-dvh w-full max-w-[640px] flex-col px-6 py-8 sm:px-8","children":[["$","$L7",null,{"href":"/","aria-label":"Trainbord home","children":["$","span",null,{"className":"inline-flex items-center gap-2.5","children":[["$","span",null,{"className":"grid place-items-center rounded-[28%] border border-gold/60","style":{"width":30,"height":30},"aria-hidden":"true","children":["$","svg",null,{"viewBox":"0 0 24 24","width":17.4,"height":17.4,"fill":"none","stroke":"var(--gold)","strokeWidth":"1.5","strokeLinecap":"round","strokeLinejoin":"round","children":["$","path",null,{"d":"M6 7h12M6 4.5v5M18 4.5v5M3.5 5.75v2.5M20.5 5.75v2.5M12 7v13"}]}]}],["$","span",null,{"className":"font-display text-[22px] font-normal tracking-[-0.01em]","children":"Trainbord"}]]}]}],["$","div",null,{"className":"my-auto py-12","children":[["$","h1",null,{"className":"text-[clamp(36px,5vw,52px)]","children":"This page does not exist"}],["$","p",null,{"className":"mt-3 text-muted","children":"The link may be old or mistyped."}],["$","div",null,{"className":"mt-6 flex flex-wrap gap-2","children":[["$","$L7",null,{"href":"/app","className":"btn btn-primary","children":"Open the app"}],["$","$L7",null,{"href":"/","className":"btn btn-quiet","children":"Trainbord home"}]]}]]}]]}],[]]}],["$","$L8",null,{}]]}]]}]]}],"p":"$@9","v":null,"s":"$a"},"c":"$Qb"},"h":{"r":["$","$1","h",{"children":[null,["$","$L25",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1, viewport-fit=cover"}],["$","meta","2",{"name":"theme-color","content":"#FAF9F6"}]]}],["$","$L27",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$28",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Trainbord — coaching software for trainers and athletes"}],["$","meta","1",{"name":"description","content":"Plan strength, running and hybrid training, log every set and split, and follow progress. A web app for coaches and a phone app for their athletes."}],["$","link","2",{"rel":"manifest","href":"/trainbord/v2/manifest.webmanifest"}],["$","link","3",{"rel":"canonical","href":"https://decoessemaekertommy-ops.github.io/trainbord/v2/"}],["$","meta","4",{"name":"mobile-web-app-capable","content":"yes"}],"$L29","$L2a","$L2b","$L2c","$L2d","$L2e","$L2f","$L30","$L31","$L32","$L33","$L34","$L35","$L36","$L37","$L38","$L39","$L3a","$L3b"]}]}],null]}],"$L3c"]}],"p":"$@3d","v":null,"s":"$a"}},"a":"$@3e","u":"$@3f","b":"BOdXVan89TP8LJjagaQez"}
+40:I[38405,["$2","$3"],"ClientPageRoot"]
+41:"/trainbord/v2/_next/static/chunks/375j2qeg338wl.js"
+42:"/trainbord/v2/_next/static/chunks/0im1z1kh2-kc3.js"
+43:"/trainbord/v2/_next/static/chunks/0pwsqgc_qekdi.js"
+44:"/trainbord/v2/_next/static/chunks/2byl7uy657-tf.js"
+45:"/trainbord/v2/_next/static/chunks/2kstlwsd3a4ud.js"
+46:I[75853,["$2","$3","$e","$f","$10","$41","$42","$43","$44","$45"],"default"]
+49:I[29674,["$2","$3"],"OutletBoundary"]
+4b:I[77189,["$2","$3"],"IconMark"]
 14:"$b:0:1:d:r:props:children:1:props:serverProvidedParams:params"
-1c:["$","$L41",null,{"Component":"$48","serverProvidedParams":{"searchParams":{},"params":"$b:0:1:d:r:props:children:1:props:serverProvidedParams:params","promises":["$@49","$@4a"]}}]
+1c:["$","$L40",null,{"Component":"$46","serverProvidedParams":{"searchParams":{},"params":"$b:0:1:d:r:props:children:1:props:serverProvidedParams:params","promises":["$@47","$@48"]}}]
 1d:["$","script","script-0",{"src":"/trainbord/v2/_next/static/chunks/375j2qeg338wl.js","async":true}]
-1e:["$","script","script-1",{"src":"/trainbord/v2/_next/static/chunks/2sy6x5evz1qrq.js","async":true}]
-1f:["$","script","script-2",{"src":"/trainbord/v2/_next/static/chunks/2u1h5r9-wjcx1.js","async":true}]
-20:["$","script","script-3",{"src":"/trainbord/v2/_next/static/chunks/331jp28vuo6wj.js","async":true}]
-21:["$","script","script-4",{"src":"/trainbord/v2/_next/static/chunks/0vc57pkk0etbu.js","async":true}]
-22:["$","script","script-5",{"src":"/trainbord/v2/_next/static/chunks/0im1z1kh2-kc3.js","async":true}]
-23:["$","$L4b",null,{"children":["$","$29",null,{"name":"Next.MetadataOutlet","children":"$@4c"}]}]
-2a:["$","meta","5",{"name":"apple-mobile-web-app-title","content":"Trainbord"}]
-2b:["$","meta","6",{"name":"apple-mobile-web-app-status-bar-style","content":"black-translucent"}]
-2c:["$","meta","7",{"property":"og:title","content":"Trainbord — coaching software for trainers and athletes"}]
-2d:["$","meta","8",{"property":"og:description","content":"Plan strength, running and hybrid training, log every set and split, and follow progress. A web app for coaches and a phone app for their athletes."}]
-2e:["$","meta","9",{"property":"og:url","content":"https://decoessemaekertommy-ops.github.io/trainbord/v2/"}]
-2f:["$","meta","10",{"property":"og:site_name","content":"Trainbord"}]
-30:["$","meta","11",{"property":"og:locale","content":"en_GB"}]
-31:["$","meta","12",{"property":"og:image","content":"https://decoessemaekertommy-ops.github.io/trainbord/v2/og.png"}]
-32:["$","meta","13",{"property":"og:image:width","content":"1200"}]
-33:["$","meta","14",{"property":"og:image:height","content":"630"}]
-34:["$","meta","15",{"property":"og:image:alt","content":"Trainbord: coaching software for personal trainers and the athletes they train"}]
-35:["$","meta","16",{"property":"og:type","content":"website"}]
-36:["$","meta","17",{"name":"twitter:card","content":"summary_large_image"}]
-37:["$","meta","18",{"name":"twitter:title","content":"Trainbord — coaching software for trainers and athletes"}]
-38:["$","meta","19",{"name":"twitter:description","content":"Plan strength, running and hybrid training, log every set and split, and follow progress. A web app for coaches and a phone app for their athletes."}]
-39:["$","meta","20",{"name":"twitter:image","content":"https://decoessemaekertommy-ops.github.io/trainbord/v2/og.png"}]
-3a:["$","link","21",{"rel":"icon","href":"/trainbord/v2/icon-192.png"}]
-3b:["$","link","22",{"rel":"apple-touch-icon","href":"/trainbord/v2/apple-touch-icon.png"}]
-3c:["$","$L4d","23",{}]
-3d:["$","meta",null,{"name":"next-size-adjust","content":""}]
+1e:["$","script","script-1",{"src":"/trainbord/v2/_next/static/chunks/0im1z1kh2-kc3.js","async":true}]
+1f:["$","script","script-2",{"src":"/trainbord/v2/_next/static/chunks/0pwsqgc_qekdi.js","async":true}]
+20:["$","script","script-3",{"src":"/trainbord/v2/_next/static/chunks/2byl7uy657-tf.js","async":true}]
+21:["$","script","script-4",{"src":"/trainbord/v2/_next/static/chunks/2kstlwsd3a4ud.js","async":true}]
+22:["$","$L49",null,{"children":["$","$28",null,{"name":"Next.MetadataOutlet","children":"$@4a"}]}]
+29:["$","meta","5",{"name":"apple-mobile-web-app-title","content":"Trainbord"}]
+2a:["$","meta","6",{"name":"apple-mobile-web-app-status-bar-style","content":"black-translucent"}]
+2b:["$","meta","7",{"property":"og:title","content":"Trainbord — coaching software for trainers and athletes"}]
+2c:["$","meta","8",{"property":"og:description","content":"Plan strength, running and hybrid training, log every set and split, and follow progress. A web app for coaches and a phone app for their athletes."}]
+2d:["$","meta","9",{"property":"og:url","content":"https://decoessemaekertommy-ops.github.io/trainbord/v2/"}]
+2e:["$","meta","10",{"property":"og:site_name","content":"Trainbord"}]
+2f:["$","meta","11",{"property":"og:locale","content":"en_GB"}]
+30:["$","meta","12",{"property":"og:image","content":"https://decoessemaekertommy-ops.github.io/trainbord/v2/og.png"}]
+31:["$","meta","13",{"property":"og:image:width","content":"1200"}]
+32:["$","meta","14",{"property":"og:image:height","content":"630"}]
+33:["$","meta","15",{"property":"og:image:alt","content":"Trainbord: coaching software for personal trainers and the athletes they train"}]
+34:["$","meta","16",{"property":"og:type","content":"website"}]
+35:["$","meta","17",{"name":"twitter:card","content":"summary_large_image"}]
+36:["$","meta","18",{"name":"twitter:title","content":"Trainbord — coaching software for trainers and athletes"}]
+37:["$","meta","19",{"name":"twitter:description","content":"Plan strength, running and hybrid training, log every set and split, and follow progress. A web app for coaches and a phone app for their athletes."}]
+38:["$","meta","20",{"name":"twitter:image","content":"https://decoessemaekertommy-ops.github.io/trainbord/v2/og.png"}]
+39:["$","link","21",{"rel":"icon","href":"/trainbord/v2/icon-192.png"}]
+3a:["$","link","22",{"rel":"apple-touch-icon","href":"/trainbord/v2/apple-touch-icon.png"}]
+3b:["$","$L4b","23",{}]
+3c:["$","meta",null,{"name":"next-size-adjust","content":""}]
 a:300
-49:{}
-4a:"$b:0:1:d:r:props:children:1:props:serverProvidedParams:params"
-4c:null
-40:true
+47:{}
+48:"$b:0:1:d:r:props:children:1:props:serverProvidedParams:params"
+4a:null
+3f:true
 a:C
-3f:0
+3e:0
 1a:"$undefined"
 17:"$undefined"
 9:"$undefined"
-3e:"$undefined"
-24:"$undefined"
+3d:"$undefined"
+23:"$undefined"
 15:"$undefined"
