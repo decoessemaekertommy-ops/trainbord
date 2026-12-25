@@ -49,9 +49,9 @@ export function InviteClients({ bare = false }: { bare?: boolean } = {}) {
     await shareLink(url, tr('Train with me on Trainbord ({c})', { c: me!.company }));
   }
   async function renew() {
-    if (!confirm('Make a new code? Your current link and code stop working at once; people who already joined stay.')) return;
+    if (!confirm(tx('Make a new code? Your current link and code stop working at once; people who already joined stay.'))) return;
     const { error } = await supabase.rpc('renew_coach_code', { p_company: me!.company_id });
-    setMsg(error ? 'A new code could not be made. Try again.' : 'New link made. The old one no longer works.');
+    setMsg(error ? tx('A new code could not be made. Try again.') : tx('New link made. The old one no longer works.'));
     setV((x) => x + 1);
   }
   async function create(f: FormData) {
@@ -66,7 +66,8 @@ export function InviteClients({ bare = false }: { bare?: boolean } = {}) {
   }
   async function withdraw(i: Invite) {
     if (!confirm(i.label ? tr('Withdraw the invite "{l}"? The link stops working; people who already joined stay.', { l: i.label }) : tr('Withdraw the invite? The link stops working; people who already joined stay.'))) return;
-    await supabase.from('invite_codes').update({ revoked_at: new Date().toISOString() }).eq('id', i.id);
+    const { error } = await supabase.from('invite_codes').update({ revoked_at: new Date().toISOString() }).eq('id', i.id);
+    setMsg(error ? tx('The code could not be withdrawn. Try again.') : '');
     setV((x) => x + 1);
   }
 

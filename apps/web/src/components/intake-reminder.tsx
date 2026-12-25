@@ -18,7 +18,7 @@ export function IntakeReminder({ athleteId }: { athleteId: string }) {
       for (const c of data ?? []) {
         const { data: st } = await supabase.rpc('intake_status', { p_company: c.company_id });
         const left = Number((st as { required_left?: number } | null)?.required_left ?? 0);
-        if (left > 0) out.push({ company_id: c.company_id, name: (c.companies as unknown as { name: string } | null)?.name ?? 'your gym', left });
+        if (left > 0) out.push({ company_id: c.company_id, name: (c.companies as unknown as { name: string } | null)?.name ?? tx('your gym'), left });
       }
       if (live) setOpen(out);
     })();

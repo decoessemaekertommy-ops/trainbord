@@ -21,8 +21,8 @@ export function AutoAdapt({ athleteId }: { athleteId: string }) {
   if (!r) return null;
   const lighter = r.adjust.weeks[0] === 'lighter' || r.adjust.weeks[0] === 'deload';
   async function undo() {
-    try { await setAdjust(r!.assignmentId, null); setR(null); toast(`${r!.title} is back as written.`); }
-    catch (e) { toast(e instanceof Error ? e.message : 'Not saved.', 'error'); }
+    try { await setAdjust(r!.assignmentId, null); setR(null); toast(tx('{a} is back as written.', { a: r!.title })); }
+    catch (e) { toast(e instanceof Error ? e.message : tx('Not saved.'), 'error'); }
   }
   return (
     <aside className={`mt-6 rounded-lg border border-l-4 border-line bg-surface p-4 ${lighter ? 'border-l-lane' : 'border-l-turf'}`} aria-label={tx('Your program was adapted')}>

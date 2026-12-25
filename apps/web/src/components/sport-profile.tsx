@@ -15,7 +15,7 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
   const flip = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
   async function save() {
-    if (p.session_minutes != null && (p.session_minutes < 10 || p.session_minutes > 300)) return setMsg({ ok: false, t: 'A session lasts between 10 and 300 minutes.' });
+    if (p.session_minutes != null && (p.session_minutes < 10 || p.session_minutes > 300)) return setMsg({ ok: false, t: tx('A session lasts between 10 and 300 minutes.') });
     setPending(true);
     // only the sport-profile columns, whatever else the caller's object carries
     const row: SportProfile = {
@@ -24,8 +24,8 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
     };
     const { data, error } = await supabase.from('athletes').update(row).eq('id', athleteId).select('id');
     setPending(false);
-    if (error || !data?.length) return setMsg({ ok: false, t: error ? 'The sport profile could not be saved. Try again.' : 'Only the athlete can change this profile once they have an account.' });
-    setMsg({ ok: true, t: 'Sport profile saved' });
+    if (error || !data?.length) return setMsg({ ok: false, t: error ? tx('The sport profile could not be saved. Try again.') : tx('Only the athlete can change this profile once they have an account.') });
+    setMsg({ ok: true, t: tx('Sport profile saved') });
     onSaved?.(row);
   }
 
@@ -39,7 +39,7 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
             const i = p.sports.indexOf(v);
             return (
               <label key={v} className={chip(i >= 0)}>
-                <input type="checkbox" checked={i >= 0} onChange={() => set({ sports: flip(p.sports, v) })} className="sr-only" />{l}
+                <input type="checkbox" checked={i >= 0} onChange={() => set({ sports: flip(p.sports, v) })} className="sr-only" />{tx(l)}
                 {i === 0 && p.sports.length > 1 && <span className="ml-1.5 text-xs font-normal text-muted">{tx('main')}</span>}
               </label>
             );
@@ -51,7 +51,7 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
         <div className="flex flex-wrap gap-2">
           {LEVELS.map(([v, l]) => (
             <label key={v} className={chip(p.level === v)}>
-              <input type="radio" name="level" checked={p.level === v} onChange={() => set({ level: v })} className="sr-only" />{l}
+              <input type="radio" name="level" checked={p.level === v} onChange={() => set({ level: v })} className="sr-only" />{tx(l)}
             </label>
           ))}
         </div>
@@ -65,7 +65,7 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
         <div className="flex flex-wrap gap-2">
           {DAYS.map((d, i) => (
             <label key={d} className={`${chip(p.training_days.includes(i + 1))} w-14 justify-center`}>
-              <input type="checkbox" checked={p.training_days.includes(i + 1)} onChange={() => set({ training_days: flip(p.training_days, i + 1) })} className="sr-only" />{d}
+              <input type="checkbox" checked={p.training_days.includes(i + 1)} onChange={() => set({ training_days: flip(p.training_days, i + 1) })} className="sr-only" />{tx(d)}
             </label>
           ))}
         </div>
@@ -80,7 +80,7 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
         <div className="flex flex-wrap gap-2">
           {EQUIPMENT.map(([v, l]) => (
             <label key={v} className={chip(p.equipment.includes(v))}>
-              <input type="checkbox" checked={p.equipment.includes(v)} onChange={() => set({ equipment: flip(p.equipment, v) })} className="sr-only" />{l}
+              <input type="checkbox" checked={p.equipment.includes(v)} onChange={() => set({ equipment: flip(p.equipment, v) })} className="sr-only" />{tx(l)}
             </label>
           ))}
         </div>
@@ -91,7 +91,7 @@ export function SportProfileForm({ athleteId, initial, onSaved }: { athleteId: s
           placeholder={tx('Anything your coach should take into account, e.g. a sore knee when squatting deep')} className="field min-h-20 py-2.5" />
       </label>
       <div className="flex items-center gap-4">
-        <SubmitButton className="btn btn-primary" busy={pending}>{pending ? 'Saving…' : tx('Save sport profile')}</SubmitButton>
+        <SubmitButton className="btn btn-primary" busy={pending}>{pending ? tx('Saving…') : tx('Save sport profile')}</SubmitButton>
         {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{tx(msg.t)}</p>}
       </div>
     </form>

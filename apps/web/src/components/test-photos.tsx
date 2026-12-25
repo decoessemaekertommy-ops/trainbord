@@ -3,7 +3,7 @@
 // and their coach can open, through links that expire after an hour. Photos are made smaller in the browser first,
 // which also drops the camera data (place, device) that a phone puts in a photo.
 import { useEffect, useState } from 'react';
-import { useT } from '@/lib/i18n';
+import { t as tr, useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 const BUCKET = 'test-photos';
@@ -37,7 +37,7 @@ export async function shrink(file: File): Promise<Blob> {
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
   c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
   img.close();
-  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('no image'))), 'image/jpeg', 0.85));
+  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error(tr('no image')))), 'image/jpeg', 0.85));
 }
 
 /** The photos of one result, with adding and deleting. */

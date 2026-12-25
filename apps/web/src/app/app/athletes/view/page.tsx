@@ -14,7 +14,7 @@ import { CoachNotes, LightenNext, ShiftProgram } from '@/components/coach-action
 import { Assessments } from '@/components/assessments';
 import { IntakeAnswers } from '@/components/intake-answers';
 import { ClientCoaches } from '@/components/client-coaches';
-import { type Kind, kindBar } from '@/lib/data';
+import { type Kind, kindBar, isoDay } from '@/lib/data';
 import { SPORT_COLUMNS, type SportProfile, daysLabel, equipmentLabel, levelLabel, sportsLabel } from '@/lib/sport';
 import { supabase } from '@/lib/supabase';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
@@ -86,7 +86,7 @@ function AthleteView() {
   const a = d.link.athletes;
   const name = `${a.first_name} ${a.last_name}`.trim();
   const age = a.birth_date ? Math.floor((d.now - Date.parse(a.birth_date)) / (365.25 * 864e5)) : null;
-  const today = new Date(d.now).toISOString().slice(0, 10);
+  const today = isoDay(new Date(d.now));
 
   return (
     <>
@@ -98,7 +98,7 @@ function AthleteView() {
           <p className="mt-1 text-muted">
             {[a.sport && sportsLabel(a), a.level && levelLabel(a.level), age != null && tr('{n} years', { n: age }), a.height_cm && `${a.height_cm} cm`].filter(Boolean).join(' · ') || tx('No sport profile yet')}
           </p>
-          <p className="mt-1 text-sm text-muted">{[a.email, a.phone].filter(Boolean).join(' · ')}{a.user_id ? '' : tx(' · not connected yet')}</p>
+          <p className="mt-1 text-sm text-muted">{[a.email, a.phone, !a.user_id && tx('not connected yet')].filter(Boolean).join(' · ')}</p>
           <ClientCoaches link={d.link.id} athleteId={a.id} />
         </div>
         <div className="flex flex-wrap gap-2">
@@ -152,8 +152,8 @@ function AthleteView() {
             })}
           </section>
 
-          <Sessions title={tx('Coming up')} empty="Nothing planned." list={d.upcoming} />
-          <Sessions title={tx('Recently')} empty="No finished sessions yet." list={d.recent} />
+          <Sessions title={tx('Coming up')} empty={tx('Nothing planned.')} list={d.upcoming} />
+          <Sessions title={tx('Recently')} empty={tx('No finished sessions yet.')} list={d.recent} />
           </div>
           <div className="min-w-0 space-y-10">
           <section aria-labelledby="h-passes">
@@ -202,8 +202,8 @@ function AthleteView() {
               <div className="mt-4 rounded-lg border border-line bg-surface p-5">
                 <p className="text-sm text-muted">{tx('Week of')}{' '}{fmt(d.checkin.week_start)}</p>
                 <dl className="mt-3 grid grid-cols-5 gap-2 text-center">
-                  {([['Sleep', d.checkin.sleep_quality], ['Energy', d.checkin.energy], ['Stress', d.checkin.stress], ['Sore', d.checkin.soreness], ['Drive', d.checkin.motivation]] as const).map(([k, v]) => (
-                    <div key={k}><dd className="figure text-2xl">{v ?? '–'}</dd><dt className="text-xs text-muted">{k}</dt></div>
+                  {([[tx('Sleep'), d.checkin.sleep_quality], [tx('Energy'), d.checkin.energy], [tx('Stress'), d.checkin.stress], [tx('Sore'), d.checkin.soreness], [tx('Drive'), d.checkin.motivation]] as const).map(([k, v]) => (
+                    <div key={k}><dd className="figure text-2xl">{v ?? '–'}</dd><dt className="text-xs text-muted">{tx(k)}</dt></div>
                   ))}
                 </dl>
                 {d.checkin.struggles && <p className="mt-4 text-sm">{d.checkin.struggles}</p>}
@@ -229,11 +229,11 @@ function AthleteView() {
             <div className="mt-4 rounded-lg border border-line bg-surface p-5">
               {a.user_id ? (
                 <dl className="space-y-3 text-sm">
-                  <Item k="Goal" v={a.goal} />
-                  <Item k="Training days" v={a.training_days.length ? daysLabel(a.training_days) : ''} />
-                  <Item k="Time per session" v={a.session_minutes ? `${a.session_minutes} min` : ''} />
-                  <Item k="Equipment" v={a.equipment.map(equipmentLabel).join(', ')} />
-                  <Item k="Injuries or limitations" v={a.limitations} />
+                  <Item k={tx('Goal')} v={a.goal} />
+                  <Item k={tx('Training days')} v={a.training_days.length ? daysLabel(a.training_days) : ''} />
+                  <Item k={tx('Time per session')} v={a.session_minutes ? `${a.session_minutes} min` : ''} />
+                  <Item k={tx('Equipment')} v={a.equipment.map(equipmentLabel).join(', ')} />
+                  <Item k={tx('Injuries or limitations')} v={a.limitations} />
                   <p className="pt-2 text-xs text-muted">{tx('Filled in by')}{' '}{a.first_name} {tx('in their settings.')}</p>
                 </dl>
               ) : (
@@ -305,19 +305,19 @@ function Overview({ d, today, first, onTab }: { d: Data; today: string; first: s
     <>
       {pain && <p role="note" className="mb-6 rounded-lg border border-danger/40 bg-surface px-4 py-3 text-sm"><span className="font-semibold text-danger">{tx('{n} reported pain', { n: first })}</span> {tx('after {s} on {d}.', { s: pain.title, d: pain.scheduled_at ? fmt(pain.scheduled_at) : '' })} {tx('Check in before the next session.')}</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card onTab={onTab} label="Program" to="training">
+        <Card onTab={onTab} label={tx('Program')} to="training">
           {as && pr ? <><span className="block font-semibold">{as.plans?.title}</span><span className="text-sm text-muted">{tx('{a} of {b} done', { a: pr.done, b: pr.total })}{programWeek(as.start_date, today, as.plans?.duration_weeks ?? null) === 0 ? ` · ${tx('starts {d}', { d: fmt(as.start_date) })}` : ''}</span></>
             : <span className="font-semibold">{tx('No program yet')}</span>}
         </Card>
-        <Card onTab={onTab} label="Next session" to="training">
-          {d.upcoming[0] ? <><span className="block truncate font-semibold">{d.upcoming[0].title}</span><span className="text-sm text-muted">{d.upcoming[0].scheduled_at ? fmt(d.upcoming[0].scheduled_at) : ''}</span></>
+        <Card onTab={onTab} label={tx('Next session')} to="training">
+          {d.upcoming[0] ? <><span className="block truncate font-semibold">{tx(d.upcoming[0].title)}</span><span className="text-sm text-muted">{d.upcoming[0].scheduled_at ? fmt(d.upcoming[0].scheduled_at) : ''}</span></>
             : <span className="font-semibold">{tx('Nothing planned')}</span>}
         </Card>
-        <Card onTab={onTab} label="Last session" to="training">
+        <Card onTab={onTab} label={tx('Last session')} to="training">
           {last ? <><span className="block truncate font-semibold">{exText(last.title)}</span><span className="text-sm text-muted">{last.scheduled_at ? fmt(last.scheduled_at) : ''}</span></>
             : <span className="font-semibold">{tx('None yet')}</span>}
         </Card>
-        <Card onTab={onTab} label="Latest check-in" to="checkins">
+        <Card onTab={onTab} label={tx('Latest check-in')} to="checkins">
           {d.checkin?.submitted_at ? <><span className="block font-semibold">{tx('Week of {d}', { d: fmt(d.checkin.week_start) })}</span><span className="text-sm text-muted">{tx('Energy {e} · Sleep {s}', { e: d.checkin.energy ?? '–', s: d.checkin.sleep_quality ?? '–' })}</span></>
             : <span className="font-semibold">{tx('None yet')}</span>}
         </Card>
@@ -330,7 +330,7 @@ function Sessions({ title, empty, list }: { title: string; empty: string; list: 
   const tx = useT();
   return (
     <section>
-      <h2 className="text-[28px]">{title}</h2>
+      <h2 className="text-[28px]">{tx(title)}</h2>
       {!list.length ? <p className="mt-3 text-muted">{empty}</p> : (
         <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
           {list.map((s) => (
@@ -357,7 +357,7 @@ function Sessions({ title, empty, list }: { title: string; empty: string; list: 
 }
 
 const Item = ({ k, v }: { k: string; v: string }) => (
-  <div><dt className="text-muted">{k}</dt><dd className="mt-0.5">{v || <span className="text-muted">{tr('Not filled in')}</span>}</dd></div>
+  <div><dt className="text-muted">{tr(k)}</dt><dd className="mt-0.5">{v || <span className="text-muted">{tr('Not filled in')}</span>}</dd></div>
 );
 const fmt = (d: string) => new Date(d.length === 10 ? `${d}T12:00` : d).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
 

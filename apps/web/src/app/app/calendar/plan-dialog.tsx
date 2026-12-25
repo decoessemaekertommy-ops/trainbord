@@ -41,7 +41,7 @@ export function PlanDialog({ at, athletes, programs, saved = '', onClose, onDone
       setMe(uid); setGiver(uid); setCompany(co);
       if (!co) return;
       const { data } = await supabase.rpc('company_team', { p_company: co });
-      if (live) setTeam((data ?? []).filter((m) => m.status === 'active' && m.is_coach).map((m) => ({ id: m.user_id, name: m.user_id === uid ? `${m.name || 'Me'} (me)` : m.name || m.email || 'Coach' })));
+      if (live) setTeam((data ?? []).filter((m) => m.status === 'active' && m.is_coach).map((m) => ({ id: m.user_id, name: m.user_id === uid ? `${m.name || tx('Me')} (me)` : m.name || m.email || tx('Coach') })));
     })();
     return () => { live = false; };
   }, []);
@@ -74,7 +74,7 @@ export function PlanDialog({ at, athletes, programs, saved = '', onClose, onDone
 
   async function plan(form: FormData) {
     const ids = many ? picked : [athlete].filter(Boolean);
-    if (!ids.length) return setError(many ? 'Tick at least one athlete.' : 'Choose an athlete.');
+    if (!ids.length) return setError(many ? tx('Tick at least one athlete.') : tx('Choose an athlete.'));
     if (format === 'duo' && ids.length !== 2) return setError(tx('A duo training has exactly two athletes.'));
     const when = new Date(`${day}T${form.get('time') || '09:00'}`);
     const talk = format === 'pt' && purpose ? purpose : null;
@@ -97,7 +97,7 @@ export function PlanDialog({ at, athletes, programs, saved = '', onClose, onDone
       }))));
     }
     setPending(false);
-    if (error) return setError(by !== me ? 'The session could not be planned for this coach. Check that the athlete is a client of your company.' : 'The session could not be planned. Try again.');
+    if (error) return setError(by !== me ? tx('The session could not be planned for this coach. Check that the athlete is a client of your company.') : tx('The session could not be planned. Try again.'));
     if (by !== me) toast(tr('Planned for {n}: it is in their calendar.', { n: team.find((t) => t.id === by)?.name ?? tr('your colleague') }));
     onDone();
   }
@@ -154,12 +154,12 @@ export function PlanDialog({ at, athletes, programs, saved = '', onClose, onDone
             <fieldset className="sm:col-span-2">
               <legend className="mb-1.5 text-sm">{tx('What kind of session')}</legend>
               <div className="flex flex-wrap gap-2">
-                {([['', 'Training'], ['intake', 'Intake'], ['review', 'Follow-up review'], ['nutrition', 'Nutrition talk']] as const).map(([v, l]) => (
+                {([['', tx('Training')], ['intake', tx('Intake')], ['review', tx('Follow-up review')], ['nutrition', tx('Nutrition talk')]] as const).map(([v, l]) => (
                   <button key={v} type="button" aria-pressed={purpose === v} onClick={() => { setPurpose(v); if (v) setMinutes(v === 'review' ? 30 : 60); }}
-                    className="btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
+                    className="btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{tx(l)}</button>
                 ))}
               </div>
-              {purpose && <p className="mt-1.5 text-sm text-muted">{TALK[purpose].coach} {tx('Open the session to fill in the form.')}</p>}
+              {purpose && <p className="mt-1.5 text-sm text-muted">{tx(TALK[purpose].coach)} {tx('Open the session to fill in the form.')}</p>}
             </fieldset>
           )}
           {(format === 'group' || format === 'spinning' || format === 'swissjump' || format === 'boxing') && (
@@ -218,7 +218,7 @@ export function PlanDialog({ at, athletes, programs, saved = '', onClose, onDone
           </label>
           </>}
           {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
-          <SubmitButton className="btn btn-primary sm:col-span-2" busy={pending}>{pending ? 'Planning…' : tx('Plan session')}</SubmitButton>
+          <SubmitButton className="btn btn-primary sm:col-span-2" busy={pending}>{pending ? tx('Planning…') : tx('Plan session')}</SubmitButton>
         </form>
       )}
     </Modal>

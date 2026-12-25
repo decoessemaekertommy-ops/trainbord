@@ -116,7 +116,7 @@ export default function PlatformPage() {
         <label className="mt-3 block max-w-sm"><span className="sr-only">{tx('Search companies')}</span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search by name')} className="field" /></label>
         {!cos ? <p className="mt-3 text-muted">{tx('Loading…')}</p> : (
-          <div className="mt-3 overflow-x-auto rounded-lg border border-line">
+          <div className="relative mt-3 overflow-x-auto rounded-lg border border-line">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="border-b border-line bg-surface text-muted">
                 <tr><th className="px-4 py-3 font-medium">{tx('Company')}</th><th className="px-4 py-3 font-medium">{tx('Admins')}</th><th className="px-4 py-3 text-right font-medium">{tx('Coaches')}</th><th className="px-4 py-3 text-right font-medium">{tx('Clients')}</th><th className="px-4 py-3 text-right font-medium">{tx('Open invites')}</th><th className="px-4 py-3 font-medium">{tx('Since')}</th><th className="px-4 py-3"><span className="sr-only">{tx('Status')}</span></th></tr>

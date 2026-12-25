@@ -87,7 +87,7 @@ function View() {
       <Link href="/app/programs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← All programs')}</Link>
       {GOAL_PHOTO[d.plan.goal] && (
         <div className="mt-4 aspect-[2/1] max-h-80 w-full overflow-hidden rounded-lg bg-raised sm:aspect-[3/1]">
-          <Photo name={GOAL_PHOTO[d.plan.goal].name} alt={GOAL_PHOTO[d.plan.goal].alt} position={GOAL_PHOTO[d.plan.goal].position} sizes="(min-width: 1024px) 900px, 100vw" eager />
+          <Photo name={GOAL_PHOTO[d.plan.goal].name} alt={tx(GOAL_PHOTO[d.plan.goal].alt)} position={GOAL_PHOTO[d.plan.goal].position} sizes="(min-width: 1024px) 900px, 100vw" eager />
         </div>
       )}
       <h1 className="mt-4 text-[clamp(32px,4.5vw,52px)]">{tx(d.plan.title)}</h1>
@@ -103,11 +103,11 @@ function View() {
           </div>
         ) : (
           <div className="flex flex-wrap items-end gap-4">
-            <div className="w-full"><DateField label="Start on" value={start} min={isoDay(new Date())} onChange={setStart} dark /></div>
-            <button onClick={begin} disabled={busy} className="btn btn-volt">{busy ? 'Starting…' : tx('Start this program')}</button>
+            <div className="w-full"><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark /></div>
+            <button onClick={begin} disabled={busy} className="btn btn-volt">{busy ? tx('Starting…') : tx('Start this program')}</button>
             <p className="w-full text-sm text-ground/70">
               {lockedWeeks.size ? tx('Week 1 is free. ') : ''}
-              {replaces.length ? `This replaces ${replaces.map((a) => a.plans?.title ?? tx('your program')).join(' and ')}. ` : ''}
+              {replaces.length ? `${tx('This replaces {a}.', { a: replaces.map((a) => a.plans?.title ?? tx('your program')).join(' + ') })} ` : ''}
               {tx('The workouts appear in your calendar on their days.')}
             </p>
           </div>
@@ -130,13 +130,13 @@ function View() {
       </div>
 
       {lockedWeeks.has(week) ? <LockedWeek week={week} lastWeek={lastWeek} list={d.locked.filter((w) => w.week === week)} /> : (
-        <ul className="mt-4 space-y-3" role="tabpanel" aria-label={`Week ${week}`}>
+        <ul className="mt-4 space-y-3" role="tabpanel" aria-label={tx('Week {a}', { a: week })}>
           {d.open.filter((w) => w.week === week).map((w) => (
             <li key={w.id} className="rounded-lg border border-line bg-surface">
               <details>
                 <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">
                   <span className={`h-10 w-1 shrink-0 rounded-full ${kindBar[w.kind]}`} aria-hidden="true" />
-                  <span className="w-10 shrink-0 text-sm text-muted">{w.day ? DAY[w.day - 1] : ''}</span>
+                  <span className="w-10 shrink-0 text-sm text-muted">{w.day ? tx(DAY[w.day - 1]) : ''}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{exText(w.title)}</span>
                     <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, `${w.plan_items.length} ${w.plan_items.length === 1 ? 'part' : 'parts'}`].filter(Boolean).join(' · ')}</span>

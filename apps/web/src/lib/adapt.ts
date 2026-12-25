@@ -2,6 +2,7 @@
 // Adapting a person's program for one block: stored on their assignment (block_adjust) and written into the targets
 // of their planned sessions that are not started yet. Sessions created later get it when they are created
 // (program.ts). Recomputed from the program's own items every time, so applying twice or undoing is safe.
+import { t } from '@/lib/i18n';
 import { type Adjust, type Target, adjustTarget, describe, fromFeedback, weekOf } from '@trainbord/core/adapt';
 import { isoDay } from './data';
 import { supabase } from './supabase';
@@ -68,7 +69,7 @@ export async function setAdjust(assignmentId: string, next: Adjust | null): Prom
   const { data: cur } = await supabase.from('plan_assignments').select('block_adjust').eq('id', assignmentId).single();
   const prev = readAdjust(cur?.block_adjust);
   const { error } = await supabase.from('plan_assignments').update({ block_adjust: next as never }).eq('id', assignmentId);
-  if (error) throw new Error(error.code === '42501' ? 'Only your coach can change this adjustment.' : 'The program could not be adjusted. Check your connection and try again.');
+  if (error) throw new Error(error.code === '42501' ? t('Only your coach can change this adjustment.') : t('The program could not be adjusted. Check your connection and try again.'));
   return refreshPlanned(assignmentId, next, prev);
 }
 
@@ -90,7 +91,7 @@ export async function autoAdapt(athleteId: string, me: string): Promise<AutoResu
   const own = (as ?? []).filter((a) => a.assigned_by === me);
   if (!own.length) return null;
   const active = own.map((a) => ({ a, adj: readAdjust(a.block_adjust) })).find((x) => x.adj?.source === 'auto' && x.adj.until > today);
-  if (active) return { assignmentId: active.a.id, title: (active.a.plans as { title: string } | null)?.title ?? 'your program', adjust: active.adj!, why: active.adj!.note };
+  if (active) return { assignmentId: active.a.id, title: (active.a.plans as { title: string } | null)?.title ?? t('your program'), adjust: active.adj!, why: active.adj!.note };
   const key = `trainbord.autoAdapt.${athleteId}`;
   try { if (localStorage.getItem(key) === today) return null; localStorage.setItem(key, today); } catch { /* private mode: check every time */ }
   const from = new Date(); from.setDate(from.getDate() - 7);
@@ -103,7 +104,7 @@ export async function autoAdapt(athleteId: string, me: string): Promise<AutoResu
     if (!r) continue;
     const adjust = { ...r.adjust, note: r.why };
     await setAdjust(a.id, adjust);
-    return { assignmentId: a.id, title: (a.plans as { title: string } | null)?.title ?? 'your program', adjust, why: r.why };
+    return { assignmentId: a.id, title: (a.plans as { title: string } | null)?.title ?? t('your program'), adjust, why: r.why };
   }
   return null;
 }

@@ -87,7 +87,7 @@ export function Recovery({ athleteId, done }: { athleteId: string; done: { day: 
           ) : (
             <>
               <p className="font-semibold">{tx('Get a readiness score every morning, without filling anything in')}</p>
-              <p className="mt-1 text-sm text-muted">{app ? `Tap Connect ${providerName()} above.` : tx('Connect Apple Health or Health Connect in the Trainbord app for iPhone or Android (works with Apple Watch, Garmin, Polar, Coros, Fitbit and more).')} {tx('From your sleep, HRV and resting heart rate you get a score and advice for today\'s training, and your coach sees how you recover.')}</p>
+              <p className="mt-1 text-sm text-muted">{app ? tx('Tap Connect {a} above.', { a: providerName() }) : tx('Connect Apple Health or Health Connect in the Trainbord app for iPhone or Android (works with Apple Watch, Garmin, Polar, Coros, Fitbit and more).')} {tx('From your sleep, HRV and resting heart rate you get a score and advice for today\'s training, and your coach sees how you recover.')}</p>
             </>
           )}
         </div>
@@ -107,7 +107,7 @@ export function Recovery({ athleteId, done }: { athleteId: string; done: { day: 
       <dl className="mt-4 grid grid-cols-3 gap-3">
         {[[String(l.sessions), tx('sessions in 7 days')], [`${Math.floor(l.minutes / 60)}:${String(l.minutes % 60).padStart(2, '0')}`, tx('hours trained in 7 days')], [String(rest), rest === 1 ? tx('rest day in 7 days') : tx('rest days in 7 days')]].map(([v, k]) => (
           <div key={k} className="rounded-lg border border-line bg-surface p-4">
-            <dd className="figure text-3xl">{v}</dd><dt className="text-sm text-muted">{k}</dt>
+            <dd className="figure text-3xl">{v}</dd><dt className="text-sm text-muted">{tx(k)}</dt>
           </div>
         ))}
       </dl>

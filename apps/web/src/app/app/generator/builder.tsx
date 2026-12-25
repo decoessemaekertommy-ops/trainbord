@@ -107,7 +107,7 @@ export function Builder({ mode }: { mode: Mode }) {
           <fieldset>
             <legend className="mb-1.5 text-sm font-semibold">{tx('Time')}{' '}<span className="font-normal text-muted">· {total} {tx('min')}</span></legend>
             <div className="grid grid-cols-3 gap-2">
-              {([['warmup', 'Warm-up'], ['core', 'Main part'], ['cooldown', 'Cool-down']] as const).map(([k, l]) => (
+              {([['warmup', tx('Warm-up')], ['core', tx('Main part')], ['cooldown', tx('Cool-down')]] as const).map(([k, l]) => (
                 <label key={k}><span className="mb-1 block text-xs text-muted">{tx(l)}</span>
                   <input type="number" min={k === 'core' ? 5 : 0} max={k === 'core' ? 120 : 30} value={o[k]} onChange={(e) => set({ [k]: Math.max(0, Math.min(120, Number(e.target.value) || 0)) })} className="field" />
                 </label>
@@ -124,8 +124,8 @@ export function Builder({ mode }: { mode: Mode }) {
               );
             })()}
           </fieldset>
-          <Seg label="Space" value={o.space} set={(v) => set({ space: v })} options={Object.entries(SPACE_LABEL) as [Space, string][]} />
-          <Seg label="Level" value={o.level} set={(v) => set({ level: v })} options={Object.entries(LEVEL_LABEL) as [Level, string][]} />
+          <Seg label={tx('Space')} value={o.space} set={(v) => set({ space: v })} options={Object.entries(SPACE_LABEL) as [Space, string][]} />
+          <Seg label={tx('Level')} value={o.level} set={(v) => set({ level: v })} options={Object.entries(LEVEL_LABEL) as [Level, string][]} />
           <div>
             <p className="mb-1.5 text-sm font-semibold">{tx('Material')}</p>
             <p className="text-sm text-muted">{Object.keys(o.mats).length ? Object.keys(o.mats).map((k) => MAT_NAME[k]?.n && `${tx(MAT_NAME[k].n)}${o.must?.includes(k) ? ' ★' : ''}`).filter(Boolean).join(', ') : tx('No material: bodyweight only')}</p>
@@ -140,7 +140,7 @@ export function Builder({ mode }: { mode: Mode }) {
             <div className="flex flex-wrap gap-1.5">
               {INJURIES.map(([k, l]) => (
                 <button key={k} type="button" aria-pressed={o.injuries.includes(k)} onClick={() => set({ injuries: o.injuries.includes(k) ? o.injuries.replace(k, '') : o.injuries + k })}
-                  className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
+                  className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{tx(l)}</button>
               ))}
             </div>
           </fieldset>
@@ -154,7 +154,7 @@ export function Builder({ mode }: { mode: Mode }) {
                   <span className="text-sm font-semibold">{tx('Block')}{' '}{i + 1}</span>
                   {o.blocks.length > 1 && <button type="button" onClick={() => set({ blocks: o.blocks.filter((_, j) => j !== i) })} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Remove')}</button>}
                 </div>
-                <Select label="Training form" value={b.form} set={(v: Form) => setBlock(i, { form: v, count: v === 'circuit' ? 0 : v === 'tabata' ? 2 : b.count || 4, rounds: v === 'amrap' || v === 'piramide' ? 10 : Math.min(b.rounds, 6) })}
+                <Select label={tx('Training form')} value={b.form} set={(v: Form) => setBlock(i, { form: v, count: v === 'circuit' ? 0 : v === 'tabata' ? 2 : b.count || 4, rounds: v === 'amrap' || v === 'piramide' ? 10 : Math.min(b.rounds, 6) })}
                   options={MODE_FORMS[mode].map((f) => [f, FORMS[f].n])} />
                 <GoalPicker b={b} set={(p) => setBlock(i, p)} />
                 <FocusPicker b={b} set={(p) => setBlock(i, p)} />
@@ -234,7 +234,7 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
         <figure className="mt-6">
           <figcaption className="mb-2 flex justify-between text-sm"><span className="font-semibold">{tx('Intensity')}</span><span className="text-muted">{tx('RPE per part · gold is 8 or more')}</span></figcaption>
           <div className="flex h-24 items-end gap-px rounded-md border border-line bg-surface p-2" role="img"
-            aria-label={`Intensity profile: ${parts.length} parts, hardest RPE ${Math.max(...parts.map((p) => p.rpe))}`}>
+            aria-label={tx('Intensity profile: {a} parts, hardest RPE {b}', { a: parts.length, b: Math.max(...parts.map((p) => p.rpe)) })}>
             {parts.map((p, k) => (
               <span key={k} title={`${p.n} · RPE ${p.rpe} · ${mmss(p.sec)}`} style={{ width: `${(p.sec / total) * 100}%`, height: `${(p.rpe / 10) * 100}%` }}
                 className={`min-w-px rounded-t-sm ${p.rpe >= 8 ? 'bg-gold' : p.rpe >= 6 ? 'bg-ink/70' : 'bg-ink/25'}`} />
@@ -254,10 +254,10 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
           {ri && rounds && (
             <div className="mt-3 flex items-center gap-3" role="group" aria-label={tx(ROUND_LABEL[ri.label])}>
               <span className="text-sm font-semibold">{tx(ROUND_LABEL[ri.label])}</span>
-              <button onClick={() => rounds.remove(bi)} disabled={b.rounds <= ri.min} aria-label={`One ${ROUND_LABEL[ri.label].toLowerCase().replace(/s$/, '')} less`}
+              <button onClick={() => rounds.remove(bi)} disabled={b.rounds <= ri.min} aria-label={tx('One {a} less', { a: tx(ROUND_LABEL[ri.label]).toLowerCase() })}
                 className="grid size-9 place-items-center rounded-md border border-line text-lg hover:border-muted disabled:opacity-40">−</button>
               <span className="min-w-6 text-center text-lg tabular-nums" aria-live="polite">{b.rounds}</span>
-              <button onClick={() => rounds.add(bi)} disabled={b.rounds >= ri.max} aria-label={`One ${ROUND_LABEL[ri.label].toLowerCase().replace(/s$/, '')} more`}
+              <button onClick={() => rounds.add(bi)} disabled={b.rounds >= ri.max} aria-label={tx('One {a} more', { a: tx(ROUND_LABEL[ri.label]).toLowerCase() })}
                 className="grid size-9 place-items-center rounded-md border border-line text-lg hover:border-muted disabled:opacity-40">+</button>
             </div>
           )}
@@ -307,7 +307,7 @@ function Part({ title, steps }: { title: string; steps: Session['warmup'] }) {
   if (!steps.length) return null;
   return (
     <section className="mt-8">
-      <div className="flex items-baseline justify-between"><h3 className="text-[24px]">{title}</h3><span className="text-sm text-muted">{minutes(steps.reduce((a, x) => a + x.seconds, 0))}</span></div>
+      <div className="flex items-baseline justify-between"><h3 className="text-[24px]">{tx(title)}</h3><span className="text-sm text-muted">{minutes(steps.reduce((a, x) => a + x.seconds, 0))}</span></div>
       <ol className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
         {steps.map((w, i) => (
           <li key={i} className="flex gap-3 px-4 py-3 sm:px-5">
@@ -333,9 +333,9 @@ export function FinisherField({ value, set }: { value?: Finisher; set: (f: Finis
     <fieldset className="space-y-2">
       <legend className="mb-1.5 text-sm font-semibold">{tx('Finisher')}</legend>
       <div className="flex flex-wrap gap-1.5">
-        {([['', 'None'], ...Object.entries(FINISHER_LABEL)] as [FinFocus | '', string][]).map(([k, l]) => (
+        {([['', tx('None')], ...Object.entries(FINISHER_LABEL)] as [FinFocus | '', string][]).map(([k, l]) => (
           <button key={k} type="button" aria-pressed={(value?.focus ?? '') === k} onClick={() => set(k ? { focus: k, minutes: value?.minutes ?? 6 } : undefined)}
-            className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
+            className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{tx(l)}</button>
         ))}
       </div>
       {value && (
@@ -373,11 +373,11 @@ function BoxingField({ mode, value, set }: { mode: Mode; value: number; set: (m:
 function Seg<T extends string>({ label, value, set, options }: { label: string; value: T; set: (v: T) => void; options: [T, string][] }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-semibold">{label}</legend>
+      <legend className="mb-1.5 text-sm font-semibold">{tr(label)}</legend>
       <div className="flex flex-wrap gap-1.5">
         {options.map(([v, l]) => (
           <button key={v} type="button" aria-pressed={v === value} onClick={() => set(v)}
-            className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
+            className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{tr(l)}</button>
         ))}
       </div>
     </fieldset>
@@ -412,7 +412,7 @@ function TimingField({ b, gen, people, set }: { b: BlockOptions; gen?: { work: n
     </div>
   );
   const total = work + rest;
-  const restLabel = b.form === 'partner' || (b.form === 'circuit' && people <= 2) ? 'switch' : b.form === 'circuit' ? 'to the next station' : 'rest';
+  const restLabel = b.form === 'partner' || (b.form === 'circuit' && people <= 2) ? 'switch' : b.form === 'circuit' ? tx('to the next station') : 'rest';
   const minRest = b.form === 'circuit' || b.form === 'partner' ? 5 : 0;
   return (
     <div>
@@ -432,8 +432,8 @@ function TimingField({ b, gen, people, set }: { b: BlockOptions; gen?: { work: n
 function TimeField({ label, value, min, set }: { label: string; value: number; min: number; set: (v: number) => void }) {
   return (
     <div className="flex items-center justify-between gap-2 rounded-md border border-line px-2.5 py-1.5">
-      <span className="text-xs text-muted">{label}</span>
-      <Seconds label={label} value={value} min={min} max={600} set={set} />
+      <span className="text-xs text-muted">{tr(label)}</span>
+      <Seconds label={tr(label)} value={value} min={min} max={600} set={set} />
     </div>
   );
 }
@@ -557,7 +557,7 @@ export function MaterialDialog({ mats, must = [], fitOf, onClose, onSave }: { ma
                     )}
                     {on && !x.loc && <input type="number" min={1} max={99} value={m[x.k]} aria-label={tx('How many {m}', { m: exText(x.n) })}
                       onChange={(e) => setM((y) => ({ ...y, [x.k]: storedCount(x, Number(e.target.value)) }))} className="field min-h-8 w-14 px-1 text-center text-sm" />}
-                    {fit && <p className={`w-full pb-2 text-xs ${fit.ok ? 'text-turf' : 'text-ink'}`}>{fit.text}</p>}
+                    {fit && <p className={`w-full pb-2 text-xs ${fit.ok ? 'text-turf' : 'text-ink'}`}>{tx(fit.text)}</p>}
                   </li>
                 );
               })}
@@ -596,7 +596,7 @@ export function SaveDialog({ kind, s, mode, format, onClose, onDone }: { kind: '
     try {
       if (kind === 'save') {
         await saveWorkout(s, title, { company: team && share ? team.company_id : null });
-        onDone(team && share ? 'Saved under Saved workouts, below on this page and in the Library. Your team can use it too.' : 'Saved under Saved workouts, below on this page and in the Library. Plan it from there whenever you like.');
+        onDone(team && share ? tx('Saved under Saved workouts, below on this page and in the Library. Your team can use it too.') : tx('Saved under Saved workouts, below on this page and in the Library. Plan it from there whenever you like.'));
       }
       else {
         const when = new Date(`${day}T${time}`);
@@ -613,7 +613,7 @@ export function SaveDialog({ kind, s, mode, format, onClose, onDone }: { kind: '
       {kind === 'plan' && (
         <>
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <div className="col-span-2"><DateField label="Day" value={day} onChange={setDay} /></div>
+            <div className="col-span-2"><DateField label={tx('Day')} value={day} onChange={setDay} /></div>
             <label><span className="mb-1.5 block text-sm font-semibold">{tx('Time')}</span><input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
           </div>
           <p className="mt-4 text-sm font-semibold">{mode === 'pt' ? tx('Athlete') : mode === 'duo' ? tx('Two athletes') : tx('Athletes')}</p>
@@ -638,7 +638,7 @@ export function SaveDialog({ kind, s, mode, format, onClose, onDone }: { kind: '
       )}
       <p className="mt-4 text-sm text-muted">{kind === 'save' ? tx('It goes to Saved workouts, at the bottom of the generator and in the Library under Workouts. Plan it from there.') : tx('Each athlete gets the session in their calendar, with the exercises to log.')}</p>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
-      <button onClick={go} disabled={busy || !valid || !title.trim()} className="btn btn-primary mt-4">{busy ? 'Saving…' : kind === 'save' ? tx('Save') : tx('Plan')}</button>
+      <button onClick={go} disabled={busy || !valid || !title.trim()} className="btn btn-primary mt-4">{busy ? tx('Saving…') : kind === 'save' ? tx('Save') : tx('Plan')}</button>
     </Modal>
   );
 }

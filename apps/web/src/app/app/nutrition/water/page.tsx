@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/lib/i18n';
+import { dateLocale, useT } from '@/lib/i18n';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Bars } from '@/components/nutrition-ui';
@@ -92,9 +92,9 @@ export default function WaterPage() {
           <ul className="mt-5 divide-y divide-line">
             {(entries ?? []).map((e) => (
               <li key={e.id} className="flex items-center justify-between py-2 text-sm">
-                <span className="tabular-nums text-muted">{new Date(e.logged_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+                <span className="tabular-nums text-muted">{new Date(e.logged_at).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}</span>
                 <span className="tabular-nums">{fmt(e.ml)} {tx('ml')}</span>
-                <button onClick={() => remove(e.id)} className="grid size-8 place-items-center rounded-md text-muted hover:text-danger" aria-label={`Remove ${e.ml} ml`}><XIcon /></button>
+                <button onClick={() => remove(e.id)} className="grid size-8 place-items-center rounded-md text-muted hover:text-danger" aria-label={tx('Remove {a} ml', { a: e.ml })}><XIcon /></button>
               </li>
             ))}
           </ul>
@@ -103,8 +103,8 @@ export default function WaterPage() {
         <section className="rounded-lg border border-line bg-surface p-5">
           <h2 className="text-2xl">{tx('Last 14 days')}</h2>
           <div className="mt-6">
-            <Bars unit="l" goal={goal ? goal / 1000 : null} series={[{ name: 'Water', color: 'var(--lane)' }]}
-              data={days.map((d) => ({ label: new Date(`${d.day}T12:00`).toLocaleDateString('en-GB', { day: 'numeric' }), title: new Date(`${d.day}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), values: [d.ml / 1000] }))} />
+            <Bars unit="l" goal={goal ? goal / 1000 : null} series={[{ name: tx('Water'), color: 'var(--lane)' }]}
+              data={days.map((d) => ({ label: new Date(`${d.day}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric' }), title: new Date(`${d.day}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' }), values: [d.ml / 1000] }))} />
           </div>
         </section>
       </div>

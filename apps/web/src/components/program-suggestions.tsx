@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/lib/i18n';
+import { t as tr, useT } from '@/lib/i18n';
 // The catalogue programs that fit a sport profile best, with the reason. Opens the program to start (athlete) or assign (coach).
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -26,10 +26,19 @@ export function ProgramSuggestions({ profile, coach }: { profile: Profile; coach
         <li key={plan.id}>
           <Link href={`/app/programs/view?id=${plan.id}`} className="block px-5 py-4 hover:bg-raised">
             <span className="block font-semibold">{tx(plan.title)}</span>
-            <span className="block text-sm text-muted">{why}{plan.duration_weeks ? ` · ${plan.duration_weeks} weeks` : ''}</span>
+            <span className="block text-sm text-muted">{reasons(why)}{plan.duration_weeks ? ` · ${tr('{n} weeks', { n: plan.duration_weeks })}` : ''}</span>
           </Link>
         </li>
       ))}
     </ul>
   );
+}
+
+/** The reasons come from the core in English, joined with commas. */
+function reasons(why: string): string {
+  const all = (why[0].toLowerCase() + why.slice(1)).split(/, (?!as you planned)/).map((w) => {
+    const d = /^(\d+)× a week, as you planned$/.exec(w);
+    return d ? tr('{n}× a week, as you planned', { n: d[1] }) : tr(w);
+  }).join(', ');
+  return all[0].toUpperCase() + all.slice(1);
 }

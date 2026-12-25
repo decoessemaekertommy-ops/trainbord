@@ -8,7 +8,7 @@ import { CompanyIntake } from '@/components/company-intake';
 
 type Q = { id: string; section: string; label: string; kind: string; options: string[]; required: boolean; sensitive: boolean; position: number; active: boolean; coach_id: string | null };
 
-const show = (q: Q, v: unknown) => q.kind === 'yesno' ? (v ? 'Yes' : 'No')
+const show = (q: Q, v: unknown) => q.kind === 'yesno' ? (v ? tr('Yes') : tr('No'))
   : q.kind === 'scale' ? `${v}/5${q.options[0] ? ` (1 = ${q.options[0].toLowerCase()}, 5 = ${String(q.options[1] ?? '').toLowerCase()})` : ''}` : String(v);
 
 export function IntakeAnswers({ link, athleteId, name }: { link: string; athleteId: string; name: string }) {
@@ -39,7 +39,7 @@ export function IntakeAnswers({ link, athleteId, name }: { link: string; athlete
   if (!d) return null;
   const answered = d.qs.filter((q) => q.id in d.a);
   const yes = d.qs.filter((q) => q.kind === 'yesno' && q.sensitive && d.a[q.id] === true);
-  const sections = [...new Set(answered.map((q) => q.section || 'Questions'))];
+  const sections = [...new Set(answered.map((q) => q.section || tx('Questions')))];
 
   return (
     <section aria-labelledby="h-intake-a">

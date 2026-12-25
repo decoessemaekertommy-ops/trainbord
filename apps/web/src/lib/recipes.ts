@@ -1,3 +1,4 @@
+import { t as tr } from '@/lib/i18n';
 import type { Meal } from './nutrition';
 import { supabase } from './supabase';
 
@@ -27,7 +28,7 @@ export async function loadRecipes(): Promise<Recipe[]> {
     supabase.from('recipes').select('id, title, meal, minutes, servings, tags, intro, steps, tip, position').order('position'),
     supabase.from('recipe_nutrition').select('recipe_id, kcal, protein_g, carbs_g, fat_g, fiber_g'),
   ]);
-  if (r.error) throw new Error('The recipes could not be loaded. Reload the page to try again.');
+  if (r.error) throw new Error(tr('The recipes could not be loaded. Reload the page to try again.'));
   const by = new Map((n.data ?? []).map((x) => [x.recipe_id, x]));
   return (r.data ?? []).map((x) => {
     const v = by.get(x.id);
@@ -46,11 +47,11 @@ export function recipeOfDay(list: Recipe[], day = new Date()): Recipe | null {
 /** Puts `portions` portions of a recipe in the diary: every counted ingredient as its own line. */
 export async function addRecipeToDiary(recipeId: string, servings: number, portions: number, day: string, meal: Meal) {
   const { data, error } = await supabase.from('recipe_ingredients').select('food_id, amount, foods(basis)').eq('recipe_id', recipeId).not('food_id', 'is', null);
-  if (error || !data?.length) throw new Error('The recipe could not be added. Try again.');
+  if (error || !data?.length) throw new Error(tr('The recipe could not be added. Try again.'));
   for (const i of data as { food_id: string | null; amount: number | null; foods: { basis: string } | null }[]) {
     if (!i.food_id || !i.amount) continue;   // salt, pepper, herbs: not counted
     const amount = Math.round((Number(i.amount) * portions / servings) * 10) / 10;
     const { error: e } = await supabase.rpc('add_diary_item', { p_day: day, p_meal: meal, p_food: i.food_id, p_amount: amount, p_unit: i.foods?.basis ?? 'g' });
-    if (e) throw new Error('Part of the recipe could not be added. Check your diary and try again.');
+    if (e) throw new Error(tr('Part of the recipe could not be added. Check your diary and try again.'));
   }
 }

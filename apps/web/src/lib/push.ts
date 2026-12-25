@@ -1,4 +1,5 @@
 'use client';
+import { t as tr } from '@/lib/i18n';
 import { supabase } from './supabase';
 
 // Push reminders on this device: a service worker plus a push subscription stored in push_subscriptions.
@@ -25,7 +26,7 @@ async function registration() {
 export async function pushState(): Promise<PushState> {
   if (typeof window === 'undefined') return 'unsupported';
   if (isIos() && !standalone()) return 'install-first';
-  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !(tr('Notification') in window)) return 'unsupported';
   if (Notification.permission === 'denied') return 'blocked';
   const reg = await navigator.serviceWorker.getRegistration(`${BASE}/`);
   const sub = await reg?.pushManager.getSubscription();
@@ -38,7 +39,7 @@ export async function pushState(): Promise<PushState> {
 /** Asks permission, subscribes this device and stores it. Throws with a message the person can act on. */
 export async function turnOn(): Promise<void> {
   const permission = await Notification.requestPermission();
-  if (permission !== 'granted') throw new Error('Notifications are blocked. Allow them for this site in your browser settings.');
+  if (permission !== 'granted') throw new Error(tr('Notifications are blocked. Allow them for this site in your browser settings.'));
   const reg = await registration();
   await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key() }));
@@ -49,7 +50,7 @@ export async function turnOn(): Promise<void> {
   });
   if (error) {
     await sub.unsubscribe();
-    throw new Error('This device could not be registered. Try again, or sign out and in if someone else used it before.');
+    throw new Error(tr('This device could not be registered. Try again, or sign out and in if someone else used it before.'));
   }
   await supabase.from('reminder_settings').upsert({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Brussels' }, { onConflict: 'user_id', ignoreDuplicates: true });
 }
@@ -67,5 +68,5 @@ export async function sendTest(): Promise<string> {
   const { error } = await supabase.functions.invoke('reminders', { body: { test: true } });
   if (!error) return '';
   try { const body = await (error as { context?: Response }).context?.json(); if (body?.error) return body.error; } catch {}
-  return 'The test notification could not be sent. Try again in a moment.';
+  return tr('The test notification could not be sent. Try again in a moment.');
 }

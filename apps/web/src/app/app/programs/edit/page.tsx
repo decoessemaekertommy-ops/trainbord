@@ -363,7 +363,7 @@ function ExerciseInput() {
 /** The start date of a program for a client, as a form field named "start". */
 function StartDate() {
   const [d, setD] = useState(isoDay(new Date()));
-  return <DateField name="start" label="Starts on" value={d} onChange={setD} />;
+  return <DateField name="start" label={tr('Starts on')} value={d} onChange={setD} />;
 }
 
 /** Copy this week to the weeks after it. Weeks that already have workouts stay as they are. */

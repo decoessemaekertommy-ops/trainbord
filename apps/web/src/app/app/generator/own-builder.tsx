@@ -47,7 +47,7 @@ export function OwnBuilder() {
       const d = data?.data as Own | undefined;
       if (!data || !d?.blocks) return;
       if (data.owner_id === me) { setO({ ...newOwn(), ...d, title: data.title }); setId(data.id); }
-      else { setO({ ...newOwn(), ...d, title: `${tx(data.title)} (copy)`.slice(0, 80) }); setId(null); setMsg({ ok: true, t: 'This is a copy of a colleague\'s workout. Save it to keep your own version.' }); }
+      else { setO({ ...newOwn(), ...d, title: `${tx(data.title)} (copy)`.slice(0, 80) }); setId(null); setMsg({ ok: true, t: tx('This is a copy of a colleague\'s workout. Save it to keep your own version.') }); }
     })();
     loadData().then((d) => setNames([...new Set(d.ex.concat(d.stretch).map((e) => e.n))])).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the workout in the link
@@ -64,16 +64,16 @@ export function OwnBuilder() {
     const title = o.title.trim() || 'Eigen training';
     const row = { title: title.slice(0, 80), kind: o.type, minutes: Math.min(600, Math.round(total / 60)), data: { ...o, title } as never, updated_at: new Date().toISOString() };
     const res = id ? await supabase.from('own_workouts').update(row).eq('id', id).select('id').single() : await supabase.from('own_workouts').insert(row).select('id').single();
-    if (res.error || !res.data) return setMsg({ ok: false, t: 'The workout could not be saved. Try again.' });
+    if (res.error || !res.data) return setMsg({ ok: false, t: tx('The workout could not be saved. Try again.') });
     setId(res.data.id); edit((x) => { x.title = title; });
-    setMsg({ ok: true, t: `“${title}” is saved in your account.` });
+    setMsg({ ok: true, t: tx('“{a}” is saved in your account.', { a: title }) });
     list();
   }
   async function remove(x: Saved) {
     if (sure !== x.id) return setSure(x.id);
     setSure(null);
     const { error } = await supabase.from('own_workouts').delete().eq('id', x.id);
-    if (error) return setMsg({ ok: false, t: 'The workout could not be deleted. Try again.' });
+    if (error) return setMsg({ ok: false, t: tx('The workout could not be deleted. Try again.') });
     if (id === x.id) setId(null);
     list();
   }
@@ -115,7 +115,7 @@ export function OwnBuilder() {
             <button onClick={() => setTimer(true)} disabled={empty} className="btn btn-volt">{tx('Start with timer')}</button>
             <button onClick={save} className="btn border border-ground/30 text-ground hover:bg-ground/10">{id ? tx('Save changes') : tx('Save')}</button>
             <button onClick={() => setDialog('plan')} disabled={empty} className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('Plan for athletes')}</button>
-            {msg && <p role={msg.ok ? 'status' : 'alert'} className={`w-full text-sm ${msg.ok ? 'text-volt' : 'text-[#f3b4ab]'}`}>{msg.t}</p>}
+            {msg && <p role={msg.ok ? 'status' : 'alert'} className={`w-full text-sm ${msg.ok ? 'text-volt' : 'text-[#f3b4ab]'}`}>{tx(msg.t)}</p>}
           </div>
         </div>
 
@@ -130,9 +130,9 @@ export function OwnBuilder() {
                   <button onClick={() => { setO({ ...newOwn(), ...x.data, title: x.title }); setId(x.id); setMsg(null); window.scrollTo({ top: 0 }); }} aria-current={id === x.id}
                     className="min-w-0 flex-1 text-left aria-[current=true]:font-semibold">
                     <span className="block truncate">{tx(x.title)}</span>
-                    <span className="block text-xs text-muted">{OWN_TYPES[(x.kind as OwnType)]?.n ?? ''}{x.minutes ? ` · ${x.minutes} min` : ''} · {new Date(x.updated_at).toLocaleDateString(dateLocale())}</span>
+                    <span className="block text-xs text-muted">{tx(OWN_TYPES[(x.kind as OwnType)]?.n) ?? ''}{x.minutes ? ` · ${x.minutes} min` : ''} · {new Date(x.updated_at).toLocaleDateString(dateLocale())}</span>
                   </button>
-                  <button onClick={() => remove(x)} aria-label={`Delete ${tx(x.title)}`} className={`rounded-md px-2 py-1 text-sm ${sure === x.id ? 'bg-danger text-surface' : 'text-muted hover:bg-raised'}`}>{sure === x.id ? 'Delete?' : <XIcon />}</button>
+                  <button onClick={() => remove(x)} aria-label={tx('Delete {a}', { a: tx(x.title) })} className={`rounded-md px-2 py-1 text-sm ${sure === x.id ? 'bg-danger text-surface' : 'text-muted hover:bg-raised'}`}>{sure === x.id ? tx('Delete?') : <XIcon />}</button>
                 </li>
               ))}
             </ul>
@@ -161,7 +161,7 @@ function BlockEditor({ b, bi, type, names, count, set, remove }: {
   const f = OWN_FORMS[b.v];
 
   return (
-    <section aria-label={`Block ${LETTER(bi)}`} className="rounded-lg border border-line bg-surface p-5">
+    <section aria-label={tx('Block {a}', { a: LETTER(bi) })} className="rounded-lg border border-line bg-surface p-5">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-[22px]">{tx('Block')}{' '}{LETTER(bi)}</h2>
         <select value={b.v} onChange={(e) => set((x) => { Object.assign(x, { ...newBlock(e.target.value as OwnForm), items: x.items }); })} aria-label={tx('Form')} className="field w-auto min-h-9 py-1">
@@ -183,12 +183,12 @@ function BlockEditor({ b, bi, type, names, count, set, remove }: {
           <li key={ii} className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-raised p-2">
             <span className="w-6 text-center text-sm tabular-nums text-muted">{ii + 1}</span>
             <span className="min-w-0 flex-1 font-medium">{exName(it.n)}</span>
-            <input value={it.reps ?? ''} onChange={(e) => set((x) => { x.items[ii].reps = e.target.value; })} placeholder={b.v === 'sets' ? 'e.g. 10' : tx('e.g. max')} aria-label={`Reps for ${it.n}`} className="field min-h-9 w-24 py-1 text-sm" />
-            <input value={it.note ?? ''} onChange={(e) => set((x) => { x.items[ii].note = e.target.value; })} placeholder={tx('Note')} aria-label={`Note for ${it.n}`} className="field min-h-9 w-full py-1 text-sm sm:w-48" />
+            <input value={it.reps ?? ''} onChange={(e) => set((x) => { x.items[ii].reps = e.target.value; })} placeholder={b.v === 'sets' ? 'e.g. 10' : tx('e.g. max')} aria-label={tx('Reps for {a}', { a: it.n })} className="field min-h-9 w-24 py-1 text-sm" />
+            <input value={it.note ?? ''} onChange={(e) => set((x) => { x.items[ii].note = e.target.value; })} placeholder={tx('Note')} aria-label={tx('Note for {a}', { a: it.n })} className="field min-h-9 w-full py-1 text-sm sm:w-48" />
             <span className="flex gap-1">
-              <button onClick={() => set((x) => { [x.items[ii - 1], x.items[ii]] = [x.items[ii], x.items[ii - 1]]; })} disabled={ii === 0} aria-label={`Move ${it.n} up`} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface disabled:opacity-30">↑</button>
-              <button onClick={() => set((x) => { [x.items[ii + 1], x.items[ii]] = [x.items[ii], x.items[ii + 1]]; })} disabled={ii === b.items.length - 1} aria-label={`Move ${it.n} down`} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface disabled:opacity-30">↓</button>
-              <button onClick={() => set((x) => { x.items.splice(ii, 1); })} aria-label={`Remove ${it.n}`} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface"><XIcon /></button>
+              <button onClick={() => set((x) => { [x.items[ii - 1], x.items[ii]] = [x.items[ii], x.items[ii - 1]]; })} disabled={ii === 0} aria-label={tx('Move {a} up', { a: it.n })} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface disabled:opacity-30">↑</button>
+              <button onClick={() => set((x) => { [x.items[ii + 1], x.items[ii]] = [x.items[ii], x.items[ii + 1]]; })} disabled={ii === b.items.length - 1} aria-label={tx('Move {a} down', { a: it.n })} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface disabled:opacity-30">↓</button>
+              <button onClick={() => set((x) => { x.items.splice(ii, 1); })} aria-label={tx('Remove {a}', { a: it.n })} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface"><XIcon /></button>
             </span>
           </li>
         ))}

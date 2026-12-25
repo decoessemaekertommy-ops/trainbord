@@ -65,7 +65,7 @@ function RecipeView() {
     setBusy(true); setMsg({});
     try {
       await addRecipeToDiary(r!.id, r!.servings, portions, isoDay(new Date()), meal);
-      setMsg({ ok: `Added to ${MEALS.find((m) => m.k === meal)?.n.toLowerCase()} in today's diary.` });
+      setMsg({ ok: tx('Added to {a} in today’s diary.', { a: tx(MEALS.find((m) => m.k === meal)?.n ?? '').toLowerCase() }) });
     } catch (e) { setMsg({ error: friendly(e) }); }
     setBusy(false);
   }
@@ -77,14 +77,14 @@ function RecipeView() {
       <h1 className="mt-1 text-[clamp(32px,4.5vw,52px)]">{tx(r.title)}</h1>
       {MEAL_PHOTO[r.meal] && (
         <div className="mt-5 aspect-[21/9] max-w-3xl overflow-hidden rounded-lg bg-raised">
-          <Photo name={MEAL_PHOTO[r.meal].name} alt={MEAL_PHOTO[r.meal].alt} position={MEAL_PHOTO[r.meal].position} eager sizes="(min-width: 800px) 768px, 100vw" />
+          <Photo name={MEAL_PHOTO[r.meal].name} alt={tx(MEAL_PHOTO[r.meal].alt)} position={MEAL_PHOTO[r.meal].position} eager sizes="(min-width: 800px) 768px, 100vw" />
         </div>
       )}
       <p className="mt-3 max-w-[65ch] text-lg text-muted">{r.intro}</p>
       <p className="mt-3 flex flex-wrap gap-1.5">{r.tags.map((t) => <span key={t} className="rounded-sm bg-raised px-2 py-1 text-sm">{tx(TAG_LABEL[t])}</span>)}</p>
 
       <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
-        {([['kcal', String(r.kcal), 'per portion'], ['Protein', `${Math.round(r.protein_g)} g`, ''], ['Carbohydrates', `${Math.round(r.carbs_g)} g`, ''], ['Fat', `${Math.round(r.fat_g)} g`, ''], ['Fibre', `${Math.round(r.fiber_g)} g`, '']] as const).map(([k, v, s], i) => (
+        {([['kcal', String(r.kcal), tx('per portion')], [tx('Protein'), `${Math.round(r.protein_g)} g`, ''], [tx('Carbohydrates'), `${Math.round(r.carbs_g)} g`, ''], [tx('Fat'), `${Math.round(r.fat_g)} g`, ''], [tx('Fibre'), `${Math.round(r.fiber_g)} g`, '']] as const).map(([k, v, s], i) => (
           <div key={k} className={`rounded-lg p-4 ${i === 0 ? 'bg-ink text-ground' : 'border border-line bg-surface'}`}>
             <dd className="figure text-3xl">{v}</dd><dt className={`text-sm ${i === 0 ? 'text-ground/70' : 'text-muted'}`}>{tx(k)}{s ? ` ${tx(s)}` : ''}</dt>
           </div>
@@ -99,7 +99,7 @@ function RecipeView() {
               <select value={n} onChange={(e) => setCook(Number(e.target.value))} className="field w-auto py-1">
                 {[1, 2, 3, 4, 5, 6, 8].map((x) => <option key={x} value={x}>{x}</option>)}
               </select>
-              {n === 1 ? 'portion' : 'portions'}
+              {tx(n === 1 ? 'portion' : 'portions')}
             </label>
           </div>
           <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
@@ -133,10 +133,10 @@ function RecipeView() {
               </label>
               <label className="flex flex-col text-sm">{tx('Meal')}
                 <select value={meal} onChange={(e) => setMeal(e.target.value as Meal)} className="field mt-1 w-auto text-ink">
-                  {MEALS.map((m) => <option key={m.k} value={m.k}>{m.n}</option>)}
+                  {MEALS.map((m) => <option key={m.k} value={m.k}>{tx(m.n)}</option>)}
                 </select>
               </label>
-              <button onClick={add} disabled={busy} className="btn btn-volt">{busy ? 'Adding…' : tx('Add to today')}</button>
+              <button onClick={add} disabled={busy} className="btn btn-volt">{busy ? tx('Adding…') : tx('Add to today')}</button>
             </div>
             {msg.ok && <p role="status" className="mt-3 text-sm">{msg.ok} <Link href="/app/nutrition" className="underline">{tx('Open my diary')}</Link></p>}
             {msg.error && <p role="alert" className="mt-3 text-sm text-volt">{msg.error}</p>}

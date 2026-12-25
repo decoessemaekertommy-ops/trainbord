@@ -81,7 +81,7 @@ export default function TeamPage() {
   }
   async function withdraw(id: string) {
     const { error } = await supabase.from('invite_codes').update({ revoked_at: new Date().toISOString() }).eq('id', id);
-    reload(error ? 'The invite could not be withdrawn.' : 'Invite withdrawn.', !error);
+    reload(error ? tx('The invite could not be withdrawn.') : tx('Invite withdrawn.'), !error);
   }
   async function rename(name: string) {
     if (!name.trim() || name.trim() === current!.name) return;
@@ -92,13 +92,13 @@ export default function TeamPage() {
   }
   async function assign(c: Client, coach?: string) {
     const { error } = await supabase.rpc('assign_client', { p_company: company!, p_athlete: c.athlete_id, ...(coach ? { p_coach: coach } : {}) });
-    reload(error ? fail(error, 'The client could not be linked. Try again.') : coach && coach !== me ? `${c.name} is assigned.` : `${c.name} is now also your client.`, !error);
+    reload(error ? fail(error, tx('The client could not be linked. Try again.')) : coach && coach !== me ? tx('{a} is assigned.', { a: c.name }) : tx('{a} is now also your client.', { a: c.name }), !error);
   }
   async function letGo(c: Client, k: Coach) {
     const self = k.coach_id === me;
     if (!confirm(self ? tr('Stop coaching {c}? {c} stays a client of {co}.', { c: c.name, co: current!.name }) : tr('End the link between {k} and {c}? {c} stays a client of {co}.', { k: k.name, c: c.name, co: current!.name }))) return;
     const { error } = await supabase.rpc('unassign_client', { p_link: k.link_id });
-    reload(error ? 'That could not be changed. Try again.' : 'Done.', !error);
+    reload(error ? tx('That could not be changed. Try again.') : tx('Done.'), !error);
   }
 
   const coaches = (team ?? []).filter((m) => m.status === 'active' && m.is_coach);
@@ -135,7 +135,7 @@ export default function TeamPage() {
                   </span>
                   {admin && (
                     <span className="flex flex-wrap gap-x-4 text-sm">
-                      {gone ? <button onClick={() => change(m, { active: true, coach: true }, `${m.name} is back in the team.`)} className="underline underline-offset-4">{tx('Add back')}</button> : <>
+                      {gone ? <button onClick={() => change(m, { active: true, coach: true }, tx('{a} is back in the team.', { a: m.name }))} className="underline underline-offset-4">{tx('Add back')}</button> : <>
                         <button onClick={() => change(m, { admin: !m.is_admin }, m.is_admin ? tr('{n} is no longer admin.', { n: m.name }) : tr('{n} is now admin.', { n: m.name }))} className="underline underline-offset-4">{m.is_admin ? tx('Remove as admin') : tx('Make admin')}</button>
                         {m.is_admin && <button onClick={() => change(m, { coach: !m.is_coach }, m.is_coach ? tr('{n} no longer coaches.', { n: m.name }) : tr('{n} coaches again.', { n: m.name }))} className="underline underline-offset-4">{m.is_coach ? tx('Stop coaching') : tx('Coach again')}</button>}
                         <button onClick={() => change(m, { active: false }, tr('{n} left the team.', { n: m.name }))} className="text-danger underline underline-offset-4">{tx('Remove')}</button>

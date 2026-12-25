@@ -1,4 +1,5 @@
 'use client';
+import { t } from '@/lib/i18n';
 import { type BlockOptions, type FinFocus, type Focus, type Form, type GenData, type Goal, type Level, type Mode, type Options, type Session, type Space, lessonSplit, names } from '@trainbord/core/generator';
 import type { Format, Kind } from './data';
 import { basePath, supabase, userId } from './supabase';
@@ -79,7 +80,7 @@ export function rememberSession(s: Session) {
 let cache: Promise<GenData> | null = null;
 export function loadData(): Promise<GenData> {
   cache ??= fetch(`${basePath}/generator.json`).then((r) => {
-    if (!r.ok) throw new Error('The exercises could not be loaded. Check your connection and reload the page.');
+    if (!r.ok) throw new Error(t('The exercises could not be loaded. Check your connection and reload the page.'));
     return r.json();
   }).catch((e) => { cache = null; throw e; });
   return cache;
@@ -109,7 +110,7 @@ export async function saveWorkout(s: Session, title: string, opts: { saved?: boo
     owner_id: me, plan_id: null, saved: opts.saved ?? true, company_id: opts.company ?? null, title: title.slice(0, 120), kind: s.kind ?? kindOf(s), est_minutes: Math.max(1, Math.min(600, Math.round(s.seconds / 60))),
     notes: s.blocks.map((b, i) => `${b.title ?? `Blok ${i + 1}`}: ${b.how}`).join('\n').slice(0, 2000),
   }).select('id').single();
-  if (error || !pw) throw new Error('The workout could not be saved. Try again.');
+  if (error || !pw) throw new Error(t('The workout could not be saved. Try again.'));
   const rows: Record<string, unknown>[] = [];
   const step = (name: string, secs: number, notes: string) => rows.push({ plan_workout_id: pw.id, position: rows.length, exercise_name: name.slice(0, 120), duration_s: secs, notes: notes.slice(0, 1000) });
   if (s.warmup.length) step(`Opwarming ${Math.round(s.warmup.reduce((a, w) => a + w.seconds, 0) / 60)} min`, s.warmup.reduce((a, w) => a + w.seconds, 0), s.warmup.map((w) => `${w.name} (${w.muscle ? `${w.muscle}, ` : ''}${mmss(w.seconds)})`).join(' · '));
@@ -121,7 +122,7 @@ export async function saveWorkout(s: Session, title: string, opts: { saved?: boo
   })));
   if (s.cooldown.length) step(`Cooldown ${Math.round(s.cooldown.reduce((a, w) => a + w.seconds, 0) / 60)} min`, s.cooldown.reduce((a, w) => a + w.seconds, 0), s.cooldown.map((w) => (w.muscle ? `${w.name} (${w.muscle}${w.dose ? `: ${w.dose.toLowerCase()}` : ''})` : w.name)).join(' · '));
   const { error: e2 } = await supabase.from('plan_items').insert(rows as never);
-  if (e2) { await supabase.from('plan_workouts').delete().eq('id', pw.id); throw new Error('The workout could not be saved. Try again.'); }
+  if (e2) { await supabase.from('plan_workouts').delete().eq('id', pw.id); throw new Error(t('The workout could not be saved. Try again.')); }
   return pw.id;
 }
 
@@ -134,13 +135,13 @@ export async function planSession(s: Session, format: string, title: string, ath
     athlete_id: id, coach_id: me, title: title.slice(0, 120), kind: s.kind ?? kindOf(s), format: format as Format, group_id: group, scheduled_at: when.toISOString(),
     plan_workout_id: tpl, source: 'coach', planned_minutes: Math.max(1, Math.min(600, Math.round(s.seconds / 60))),
   }))).select('id');
-  if (error || !wos?.length) throw new Error('The session could not be planned. Try again.');
+  if (error || !wos?.length) throw new Error(t('The session could not be planned. Try again.'));
   const { data: items } = await supabase.from('plan_items').select('*').eq('plan_workout_id', tpl).order('position');
   if (items?.length) {
     const { error: e2 } = await supabase.from('workout_exercises').insert(wos.flatMap((wo) => items.map((it) => ({
       workout_id: wo.id, position: it.position, exercise_id: it.exercise_id, exercise_name: it.exercise_name, group_label: it.group_label, notes: it.notes,
       target: Object.fromEntries(Object.entries({ sets: it.sets, reps_min: it.reps_min, reps_max: it.reps_max, rest_s: it.rest_s, duration_s: it.duration_s }).filter(([, x]) => x != null)),
     }))));
-    if (e2) throw new Error('The session was planned, but its exercises could not be added. Open it in the calendar to check.');
+    if (e2) throw new Error(t('The session was planned, but its exercises could not be added. Open it in the calendar to check.'));
   }
 }

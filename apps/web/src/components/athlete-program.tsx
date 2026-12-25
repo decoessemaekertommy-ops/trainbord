@@ -97,7 +97,7 @@ export function AthleteProgram({ planId, startWeek, state, sessions }: {
                     ))}
                   </ol>
                 )}
-                {w.plan_items.length > 0 && <div className="border-t border-line px-4 py-3"><ProgramStretch names={w.plan_items.map((i) => i.exercise_name)} title={w.title} /></div>}
+                {w.plan_items.length > 0 && <div className="border-t border-line px-4 py-3"><ProgramStretch names={w.plan_items.map((i) => i.exercise_name)} title={tx(w.title)} /></div>}
                 {session && <p className="border-t border-line px-4 py-3"><Link href={`/app/workout?id=${session}`} className="text-sm font-semibold underline underline-offset-4">{tx('View session')}</Link></p>}
               </details>
             </li>

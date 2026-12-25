@@ -68,16 +68,16 @@ export function GoalSetup({ athleteId, onDone }: { athleteId: string; onDone: ()
         <fieldset className="mt-6">
           <legend className="text-sm font-semibold">{tx('Sex')}</legend>
           <div className="mt-2 grid grid-cols-2 gap-2 sm:max-w-xs">
-            {([['male', 'Male'], ['female', 'Female']] as const).map(([v, l]) => (
-              <label key={v} className={chip}><input type="radio" name="sex" value={v} checked={c.sex === v} onChange={() => set('sex')(v)} className="sr-only" />{l}</label>
+            {([['male', tx('Male')], ['female', tx('Female')]] as const).map(([v, l]) => (
+              <label key={v} className={chip}><input type="radio" name="sex" value={v} checked={c.sex === v} onChange={() => set('sex')(v)} className="sr-only" />{tx(l)}</label>
             ))}
           </div>
         </fieldset>
 
         <div className="mt-5 grid grid-cols-3 gap-3 sm:max-w-md">
-          {([['age', 'Age', 'years', ok.age, '14–100'], ['cm', 'Height', 'cm', ok.cm, '120–230'], ['kg', 'Weight', 'kg', ok.kg, '30–300']] as const).map(([k, l, unit, good, range]) => (
+          {([['age', tx('Age'), tx('years'), ok.age, '14–100'], ['cm', tx('Height'), 'cm', ok.cm, '120–230'], ['kg', tx('Weight'), 'kg', ok.kg, '30–300']] as const).map(([k, l, unit, good, range]) => (
             <label key={k}>
-              <span className="mb-1.5 block text-sm font-semibold">{l} <span className="font-normal text-muted">({unit})</span></span>
+              <span className="mb-1.5 block text-sm font-semibold">{tx(l)} <span className="font-normal text-muted">({unit})</span></span>
               <input inputMode={k === 'kg' ? 'decimal' : 'numeric'} value={c[k]} onChange={(e) => set(k)(e.target.value)} aria-invalid={!!c[k] && !good} className="field" />
               {c[k] && !good && <span className="mt-1 block text-xs text-danger">{tx('Between')}{' '}{range}</span>}
             </label>
@@ -88,7 +88,7 @@ export function GoalSetup({ athleteId, onDone }: { athleteId: string; onDone: ()
           <legend className="text-sm font-semibold">{tx('How active are you?')}</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {ACTIVITIES.map(([v, l]) => (
-              <label key={v} className={`${chip} justify-start text-left`}><input type="radio" name="activity" value={v} checked={c.activity === v} onChange={() => set('activity')(v)} className="sr-only" />{l}</label>
+              <label key={v} className={`${chip} justify-start text-left`}><input type="radio" name="activity" value={v} checked={c.activity === v} onChange={() => set('activity')(v)} className="sr-only" />{tx(l)}</label>
             ))}
           </div>
         </fieldset>
@@ -98,7 +98,7 @@ export function GoalSetup({ athleteId, onDone }: { athleteId: string; onDone: ()
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
             {AIMS.map(([v, l, sub]) => (
               <label key={v} className={`${chip} flex-col py-2`}><input type="radio" name="aim" value={v} checked={c.aim === v} onChange={() => set('aim')(v)} className="sr-only" />
-                {l}<span className="text-xs font-normal opacity-75">{sub}</span></label>
+                {tx(l)}<span className="text-xs font-normal opacity-75">{tx(sub)}</span></label>
             ))}
           </div>
         </fieldset>
@@ -112,12 +112,12 @@ export function GoalSetup({ athleteId, onDone }: { athleteId: string; onDone: ()
             <p className="mt-1"><span className="figure text-[64px] leading-none">{fmt(r.kcal)}</span> <span className="text-ground/70">{tx('kcal')}</span></p>
             <p className="mt-1 text-sm text-ground/70">{tx('You burn about')}{' '}{fmt(r.maintain)} {tx('kcal a day')}{c.aim === 'lose' ? tx('; 500 less to lose weight') : c.aim === 'gain' ? tx('; 300 more to gain') : ''}.</p>
             <dl className="mt-5 grid grid-cols-2 gap-3">
-              {([['Protein', `${r.protein_g} g`], ['Carbohydrates', `${r.carbs_g} g`], ['Fat', `${r.fat_g} g`], ['Water', `${fmt(r.water_ml / 1000, 1)} l`]] as const).map(([k, v]) => (
+              {([[tx('Protein'), `${r.protein_g} g`], [tx('Carbohydrates'), `${r.carbs_g} g`], [tx('Fat'), `${r.fat_g} g`], [tx('Water'), `${fmt(r.water_ml / 1000, 1)} l`]] as const).map(([k, v]) => (
                 <div key={k} className="rounded-md bg-ground/10 p-3"><dt className="text-xs text-ground/70">{tx(k)}</dt><dd className="figure text-2xl">{v}</dd></div>
               ))}
             </dl>
             {error && <p role="alert" className="mt-3 text-sm text-volt">{error}</p>}
-            <button onClick={save} disabled={busy} className="btn btn-volt mt-5 w-full">{busy ? 'Saving…' : tx('Use these as my goals')}</button>
+            <button onClick={save} disabled={busy} className="btn btn-volt mt-5 w-full">{busy ? tx('Saving…') : tx('Use these as my goals')}</button>
           </>
         ) : (
           <p className="mt-2 text-lg">{tx('Fill in sex, age, height and weight: your calories appear here right away.')}</p>

@@ -49,16 +49,16 @@ export function ProgramCatalogue() {
           <span className="sr-only">{tx('Search programs')}</span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search, e.g. marathon, kracht, thuis')} className="field" />
         </label>
-        <Chips label="Goal" value={goal} set={setGoal} options={[['', 'Any'], ...GOALS]} />
-        <Chips label="Sessions per week" value={per} set={setPer} options={[[0, 'Any'], ...PER_WEEK]} />
-        <Chips label="Level" value={level} set={setLevel} options={[[0, 'Any'], ...LEVELS]} />
+        <Chips label={tx('Goal')} value={goal} set={setGoal} options={[['', tx('Any')], ...GOALS]} />
+        <Chips label={tx('Sessions per week')} value={per} set={setPer} options={[[0, tx('Any')], ...PER_WEEK]} />
+        <Chips label={tx('Level')} value={level} set={setLevel} options={[[0, tx('Any')], ...LEVELS]} />
       </div>
 
       {!plans ? <p className="mt-8 text-muted">{tx('Loading programs…')}</p> : (
         <>
           {GOAL_PHOTO[goal] && (
             <div className="mt-6 aspect-[2/1] max-h-80 w-full overflow-hidden rounded-lg bg-raised sm:aspect-[3/1]">
-              <Photo name={GOAL_PHOTO[goal].name} alt={GOAL_PHOTO[goal].alt} position={GOAL_PHOTO[goal].position} sizes="(min-width: 1024px) 900px, 100vw" />
+              <Photo name={GOAL_PHOTO[goal].name} alt={tx(GOAL_PHOTO[goal].alt)} position={GOAL_PHOTO[goal].position} sizes="(min-width: 1024px) 900px, 100vw" />
             </div>
           )}
           <p className="mt-4 text-sm text-muted" aria-live="polite">{shown.length} {tx('of')}{' '}{plans.length} {tx('programs')}</p>

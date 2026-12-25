@@ -35,7 +35,7 @@ export function Reminders() {
     const next = { ...(s ?? DEFAULTS), ...patch };
     setS(next); setMsg(null);
     const { error } = await supabase.from('reminder_settings').upsert({ ...next, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Brussels' }, { onConflict: 'user_id' });
-    if (error) setMsg({ ok: false, text: 'Your reminder times were not saved. Try again.' });
+    if (error) setMsg({ ok: false, text: tx('Your reminder times were not saved. Try again.') });
   }
 
   async function act(f: () => Promise<unknown>, after: PushState, done?: string) {
@@ -48,7 +48,7 @@ export function Reminders() {
   async function test() {
     setBusy(true); setMsg(null);
     const err = await sendTest();
-    setMsg(err ? { ok: false, text: err } : { ok: true, text: 'Test sent. It should appear within a few seconds.' });
+    setMsg(err ? { ok: false, text: err } : { ok: true, text: tx('Test sent. It should appear within a few seconds.') });
     setBusy(false);
   }
 
@@ -61,13 +61,13 @@ export function Reminders() {
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <span className="text-sm">{tx('On')}</span>
             <button className="btn btn-quiet" disabled={busy} onClick={test}>{tx('Send a test')}</button>
-            <button className="btn btn-quiet" disabled={busy} onClick={() => act(turnOff, 'off', 'Notifications are off on this device.')}>{tx('Turn off')}</button>
+            <button className="btn btn-quiet" disabled={busy} onClick={() => act(turnOff, 'off', tx('Notifications are off on this device.'))}>{tx('Turn off')}</button>
           </div>
         )}
         {state === 'off' && (
           <div className="mt-2">
             <p className="text-sm text-muted">{tx('Turn them on separately on every phone or computer you use.')}</p>
-            <button className="btn btn-primary mt-3" disabled={busy} onClick={() => act(turnOn, 'on', 'Notifications are on. Send a test to check.')}>
+            <button className="btn btn-primary mt-3" disabled={busy} onClick={() => act(turnOn, 'on', tx('Notifications are on. Send a test to check.'))}>
               {busy ? tx('Turning on…') : tx('Turn on notifications')}
             </button>
           </div>

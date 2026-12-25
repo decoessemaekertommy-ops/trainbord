@@ -25,7 +25,7 @@ export function InviteDialog({ link, name, email, phone, onClose }: { link: stri
   }, [link, email]);
 
   const first = name.split(' ')[0];
-  const text = `Hi ${first}, I plan your training in Trainbord. Open this link to create your account and connect with me: ${url}`;
+  const text = tx('Hi {a}, I plan your training in Trainbord. Open this link to create your account and connect with me: {b}', { a: first, b: url });
   const wa = waNumber(phone);
 
   async function copy() {
@@ -33,7 +33,7 @@ export function InviteDialog({ link, name, email, phone, onClose }: { link: stri
   }
 
   return (
-    <Modal title={`Invite ${first}`} onClose={onClose}>
+    <Modal title={tx('Invite {a}', { a: first })} onClose={onClose}>
       {error ? <p role="alert" className="text-danger">{error}</p> : !url ? <p className="text-muted">{tx('Making the link…')}</p> : (
         <>
           <p className="text-muted">{tx('Send')}{' '}{first} {tx('this link. When')}{' '}{first} {tx('opens it and creates an account (or signs in), you are connected and everything you already planned moves to that account.')}</p>

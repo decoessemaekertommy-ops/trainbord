@@ -38,7 +38,7 @@ export function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: U
   async function remove(only?: Session) {
     if (cls && only) return unbook(only);
     const what = only ? tr('{a} from "{w}"', { a: fullName(only.athletes), w: tx(s.title) }) : group ? tr('"{w}" for all {n} participants', { w: tx(s.title), n: u.all.length }) : tr('"{w}" for {a}', { w: tx(s.title), a: fullName(s.athletes) });
-    if (!confirm(`Delete ${what}?`)) return;
+    if (!confirm(tx('Delete {a}?', { a: what }))) return;
     const { error } = await supabase.from('workouts').delete().in('id', only ? [only.id] : ids);
     if (error) return setError(tx('The session could not be deleted.'));
     onChanged();
@@ -106,20 +106,20 @@ export function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: U
         {coach
           ? <button onClick={() => onManage(cls.id)} className="btn btn-primary mt-5 w-full">{tx('Manage class')}</button>
           : future && left > 0
-            ? <button onClick={book} disabled={busy} className="btn btn-primary mt-5 w-full">{busy ? 'Booking…' : tx('Book my place')}</button>
+            ? <button onClick={book} disabled={busy} className="btn btn-primary mt-5 w-full">{busy ? tx('Booking…') : tx('Book my place')}</button>
             : future
               ? (place
                 ? <p className="mt-5 text-sm">{tx('This class is full. You are number')}{' '}{place} {tx('on the waitlist: if a place frees up, you are booked and get a message.')}</p>
-                : <button onClick={wait} disabled={busy} className="btn btn-quiet mt-5 w-full">{busy ? 'Joining…' : tx('Full · join the waitlist')}</button>)
+                : <button onClick={wait} disabled={busy} className="btn btn-quiet mt-5 w-full">{busy ? tx('Joining…') : tx('Full · join the waitlist')}</button>)
               : <p className="mt-5 text-sm text-muted">{tx('This class has started.')}</p>}
       </Modal>
     );
   }
 
   return (
-    <Modal title={coach ? (group ? (cls ? classTitle(cls) : formatLabel(s.format)) : fullName(s.athletes)) : s.title} onClose={onClose}>
+    <Modal title={coach ? (group ? (cls ? classTitle(cls) : formatLabel(s.format)) : fullName(s.athletes)) : tx(s.title)} onClose={onClose}>
       <p className="text-muted">{range} · {status(s.status)}{cls?.location ? ` · ${cls.location}` : ''}</p>
-      <p className="mt-3 text-xl font-semibold">{coach ? s.title : formatLabel(s.format)}</p>
+      <p className="mt-3 text-xl font-semibold">{coach ? tx(s.title) : formatLabel(s.format)}</p>
       {cls && <p className="mt-1 text-sm text-muted">{tx('Class ·')}{' '}{cls.booked} {tx('of')}{' '}{cls.capacity} {tx('places taken')}</p>}
       {coach && own && <p className="mt-1 text-sm text-muted">{tx('Planned by the athlete as their own training.')}</p>}
       {s.plan_workouts?.plans && (
@@ -139,8 +139,8 @@ export function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: U
       )}
       {s.purpose ? (
         <>
-          <p className="mt-3 text-sm">{coach ? TALK[s.purpose].coach : TALK[s.purpose].athlete}</p>
-          {coach && <Link href={`/app/athletes/assess?athlete=${s.athlete_id}&w=${s.id}&kind=${s.purpose}`} className="btn btn-primary mt-5 w-full">{TALK[s.purpose].fill}</Link>}
+          <p className="mt-3 text-sm">{coach ? tx(TALK[s.purpose].coach) : tx(TALK[s.purpose].athlete)}</p>
+          {coach && <Link href={`/app/athletes/assess?athlete=${s.athlete_id}&w=${s.id}&kind=${s.purpose}`} className="btn btn-primary mt-5 w-full">{tx(TALK[s.purpose].fill)}</Link>}
         </>
       ) : <>
       {ex.length ? (

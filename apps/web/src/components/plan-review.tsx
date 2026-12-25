@@ -55,7 +55,7 @@ export function PlanReview({ athleteId, name, date, kind = 'review', dark = fals
         <input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="field text-ink" /></label>}
       <label className="text-sm"><span className="mb-1 block font-semibold">{tx('Time')}</span>
         <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="field text-ink" /></label>
-      <button onClick={plan} disabled={busy} className={dark ? 'btn border border-ground/30 text-ground hover:bg-ground/10' : 'btn btn-quiet'}>{busy ? 'Planning…' : tx('Plan in calendar')}</button>
+      <button onClick={plan} disabled={busy} className={dark ? 'btn border border-ground/30 text-ground hover:bg-ground/10' : 'btn btn-quiet'}>{busy ? tx('Planning…') : tx('Plan in calendar')}</button>
       {error && <p role="alert" className={`w-full text-sm ${dark ? 'text-volt' : 'text-danger'}`}>{error}</p>}
     </div>
   );

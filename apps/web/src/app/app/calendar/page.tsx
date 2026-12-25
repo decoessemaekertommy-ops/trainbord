@@ -188,7 +188,7 @@ function Calendar() {
       }
       let day = isoDay(suggestedDay(a.start_date, pw));
       if (floor && day <= floor) day = isoDay(addDays(new Date(`${floor}T12:00`), 1));
-      todos.push({ a, pw, plan: a.plans?.title ?? 'Program', day });
+      todos.push({ a, pw, plan: a.plans?.title ?? tx('Program'), day });
       floor = day;
     }
   }
@@ -265,7 +265,7 @@ function Calendar() {
           return past
             ? <div key={h} style={{ height: PX }} className="border-t border-line/60" aria-hidden="true" />
             : <button key={h} type="button" style={{ height: PX }} onClick={() => (coach ? setPlanAt(hour) : setPlanOwn({ at: hour }))}
-                aria-label={`Plan on ${longDay(d)} at ${String(h).padStart(2, '0')}:00`}
+                aria-label={tx('Plan on {a} at {b}:00', { a: longDay(d), b: String(h).padStart(2, '0') })}
                 className="block w-full border-t border-line/60 hover:bg-raised" />;
         })}
         {key === today && <div className="absolute inset-x-0 z-10 h-0.5 bg-ember" style={{ top: (now - new Date(d).setHours(0, 0, 0, 0)) / 36e5 * PX }} aria-hidden="true" />}
@@ -283,7 +283,7 @@ function Calendar() {
 
   // the day view: a strip with the 7 days of the week, the chosen day as a time grid
   const dayView = (ref: React.RefObject<HTMLDivElement | null>) => (
-    <section aria-label={`Day: ${longDay(selDate)}`} className="mt-4">
+    <section aria-label={tx('Day: {a}', { a: longDay(selDate) })} className="mt-4">
       <div role="tablist" aria-label={tx('Days of this week')} className="grid grid-cols-7 gap-1">
         {days.map((d) => {
           const key = isoDay(d);
@@ -344,7 +344,7 @@ function Calendar() {
   async function planTodo(t: Todo, day: string, mins: number) {
     const at = new Date(`${day}T00:00`); at.setMinutes(mins);
     if (at.getTime() < now) return toast(tx('A workout cannot be planned in the past.'), 'error');
-    try { await planProgramWorkout(t.a, t.pw, at); } catch (e) { return toast(friendly(e, 'This workout could not be planned. Try again.'), 'error'); }
+    try { await planProgramWorkout(t.a, t.pw, at); } catch (e) { return toast(friendly(e, tx('This workout could not be planned. Try again.')), 'error'); }
     toast(tr('{w} planned on {d} at {t}.', { w: tx(t.pw.title), d: longDay(at), t: hhmm(at.getTime()) }));
     reload();
   }
@@ -400,7 +400,7 @@ function Calendar() {
         onContextMenu={grid && canDrag(e.u) ? (ev) => ev.preventDefault() : undefined}
         aria-label={`${status(s.status)}: ${hhmm(e.st)} to ${hhmm(e.en)}, ${formatLabel(s.format)}, ${coach ? e.u.all.map((x) => fullName(x.athletes)).join(', ') + ', ' : ''}${tx(s.title)}`}
         className={`${grid ? 'absolute z-10 overflow-hidden' : 'block w-full'} rounded-md border-l-[3px] px-2 py-1 text-left text-xs transition-[filter] hover:brightness-125 ${kindBorder[s.kind]} ${s.status === 'completed' ? 'opacity-60' : ''} ${ghost?.key === e.u.key ? 'opacity-40' : ''} ${grid && canDrag(e.u) ? 'cursor-grab select-none [-webkit-touch-callout:none]' : ''} ${openClass(e.u) ? 'border border-dashed bg-surface' : 'bg-raised'}`}>
-        <b className="block truncate text-[13px]">{label}</b>
+        <b className="block truncate text-[13px]">{tx(label)}</b>
         <span className="block truncate text-muted">{hhmm(e.st)}{grid ? '' : ` – ${hhmm(e.en)}`} · {exText(s.title)}</span>
       </button>
     );
@@ -484,7 +484,7 @@ function Calendar() {
           <ul className="mt-3 divide-y divide-line">
             {tomorrow.map((s) => {
               const a = s.athletes, when = new Date(s.scheduled_at);
-              const text = `Hi ${a?.first_name ?? ''}, a quick reminder: tomorrow (${when.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}) at ${hhmm(when)} we train together${s.title ? ` (${tx(s.title)})` : ''}. See you then!`;
+              const text = tx('Hi {n}, a quick reminder: tomorrow ({d}) at {h} we train together{t}. See you then!', { n: a?.first_name ?? '', d: when.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' }), h: hhmm(when), t: s.title ? ` (${tx(s.title)})` : '' });
               const wa = a?.phone ? waNumber(a.phone) : '';
               return (
                 <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -519,7 +519,7 @@ function Calendar() {
         <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))]">
           <div className="sticky top-0 z-20 h-11 border-b border-line bg-ground" />
           {days.map((d) => (
-            <button key={isoDay(d)} type="button" onClick={() => { setSelPick(isoDay(d)); setDayMode(true); }} aria-label={`Show ${longDay(d)}`}
+            <button key={isoDay(d)} type="button" onClick={() => { setSelPick(isoDay(d)); setDayMode(true); }} aria-label={tx('Show {a}', { a: longDay(d) })}
               className={`sticky top-0 z-20 flex h-11 items-center justify-center gap-1 border-b border-l border-line bg-ground text-center hover:bg-raised ${isoDay(d) === today ? 'text-ember' : ''}`}>
               <span className="text-xs text-muted">{d.toLocaleDateString(dateLocale(), { weekday: 'short' })}</span> <b className="figure text-xl">{d.getDate()}</b>
             </button>

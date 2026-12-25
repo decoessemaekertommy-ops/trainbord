@@ -50,13 +50,13 @@ export function CompanyIntake({ companyId, athleteId, onProgress }: { companyId:
 
   if (!qs) return <p className="text-muted">{tx('Loading the questions…')}</p>;
   if (!qs.length) return <p className="text-muted">{tx('No questions from this gym yet.')}</p>;
-  const sections = [...new Set(qs.map((q) => q.section || 'Questions'))];
+  const sections = [...new Set(qs.map((q) => q.section || tx('Questions')))];
   const answered = qs.filter((q) => a[q.id] !== undefined && a[q.id] !== '').length;
 
   return (
     <div>
       {intro && <p className="max-w-[65ch] text-muted">{intro}</p>}
-      <p className="mt-2 text-sm"><b>{answered} {tx('of')}{' '}{qs.length}</b> {tx('answered')}{left ? ` · ${left} still needed` : tx(' · all needed questions done')}{tx('. Answers save as you go.')}</p>
+      <p className="mt-2 text-sm"><b>{answered} {tx('of')}{' '}{qs.length}</b> {tx('answered')}{left ? tx(' · {a} still needed', { a: left }) : tx(' · all needed questions done')}{tx('. Answers save as you go.')}</p>
       {sections.map((s) => {
         const list = qs.filter((q) => (q.section || 'Questions') === s);
         const health = list.some((q) => q.sensitive);
@@ -89,7 +89,7 @@ function Field({ q, v, state, onChange }: { q: Q; v: V | undefined; state?: 'sav
         : <input id={id} type={q.kind === 'number' ? 'number' : 'text'} value={String(v ?? '')} onChange={(e) => onChange(q.kind === 'number' ? Number(e.target.value) : e.target.value, 700)} maxLength={300} className="field mt-1 w-full" />}
     </div>
   );
-  const opts = q.kind === 'yesno' ? [['Yes', true], ['No', false]] as [string, V][]
+  const opts = q.kind === 'yesno' ? [[tx('Yes'), true], [tx('No'), false]] as [string, V][]
     : q.kind === 'scale' ? [1, 2, 3, 4, 5].map((n) => [String(n), n] as [string, V])
     : q.options.map((o) => [o, o] as [string, V]);
   return (
@@ -98,7 +98,7 @@ function Field({ q, v, state, onChange }: { q: Q; v: V | undefined; state?: 'sav
       {q.hint && <p className="text-sm text-muted">{tx(q.hint)}</p>}
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
         {q.kind === 'scale' && q.options[0] && <span className="text-sm text-muted">{q.options[0]}</span>}
-        {opts.map(([l, val]) => <button key={l} type="button" aria-pressed={v === val} onClick={() => onChange(val)} className={`${chip} ${q.kind === 'scale' ? 'w-11 px-0' : ''}`}>{l}</button>)}
+        {opts.map(([l, val]) => <button key={l} type="button" aria-pressed={v === val} onClick={() => onChange(val)} className={`${chip} ${q.kind === 'scale' ? 'w-11 px-0' : ''}`}>{tx(l)}</button>)}
         {q.kind === 'scale' && q.options[1] && <span className="text-sm text-muted">{q.options[1]}</span>}
       </div>
     </fieldset>

@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/lib/i18n';
+import { dateLocale, useT } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { Bars } from '@/components/nutrition-ui';
 import { isoDay } from '@/lib/data';
@@ -10,8 +10,8 @@ import { friendly } from '@/lib/errors';
 
 type Day = { day: string; kcal: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; water_ml: number; items: number };
 const RANGES = [7, 30, 90] as const;
-const short = (d: string) => new Date(`${d}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-const long = (d: string) => new Date(`${d}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const short = (d: string) => new Date(`${d}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
+const long = (d: string) => new Date(`${d}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 export default function StatsPage() {
@@ -82,12 +82,12 @@ export default function StatsPage() {
 
       <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-line sm:grid-cols-4">
         {[
-          ['Average calories', fmt(avg(inRange.map((r) => Number(r.kcal ?? 0)))), 'kcal / day'],
-          ['Average protein', fmt(avg(inRange.map((r) => Number(r.protein_g ?? 0)))), 'g / day'],
-          ['Average water', fmt((avg(days.map((d) => by.get(d)?.water_ml ?? 0)) ?? 0) / 1000, 2), 'l / day'],
-          ['Days logged', `${inRange.length}`, `of ${range}`],
+          [tx('Average calories'), fmt(avg(inRange.map((r) => Number(r.kcal ?? 0)))), tx('kcal / day')],
+          [tx('Average protein'), fmt(avg(inRange.map((r) => Number(r.protein_g ?? 0)))), tx('g / day')],
+          [tx('Average water'), fmt((avg(days.map((d) => by.get(d)?.water_ml ?? 0)) ?? 0) / 1000, 2), tx('l / day')],
+          [tx('Days logged'), `${inRange.length}`, tx('of {n}', { n: range })],
         ].map(([l, v, u]) => (
-          <div key={l} className="bg-surface p-5"><dt className="text-sm text-muted">{l}</dt><dd className="mt-2"><span className="figure text-[40px]">{v}</span> <span className="text-sm text-muted">{u}</span></dd></div>
+          <div key={l} className="bg-surface p-5"><dt className="text-sm text-muted">{tx(l)}</dt><dd className="mt-2"><span className="figure text-[40px]">{v}</span> <span className="text-sm text-muted">{u}</span></dd></div>
         ))}
       </dl>
 
@@ -97,22 +97,22 @@ export default function StatsPage() {
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <section className={card}>
           <h2 className="text-2xl">{tx('Calories per day')}</h2>
-          <div className="mt-5"><Bars unit="kcal" goal={goal.kcal} series={[{ name: 'Calories', color: 'var(--ember)' }]}
+          <div className="mt-5"><Bars unit="kcal" goal={goal.kcal} series={[{ name: tx('Calories'), color: 'var(--ember)' }]}
             data={days.map((d) => ({ label: short(d).split(' ')[0], title: long(d), values: [by.get(d)?.kcal ?? null] }))} /></div>
         </section>
         <section className={card}>
           <h2 className="text-2xl">{tx('Protein, carbohydrates and fat')}</h2>
-          <div className="mt-5"><Bars unit="g" series={[{ name: 'Protein', color: 'var(--ember)' }, { name: 'Carbohydrates', color: 'var(--lane)' }, { name: 'Fat', color: 'var(--turf)' }]}
+          <div className="mt-5"><Bars unit="g" series={[{ name: tx('Protein'), color: 'var(--ember)' }, { name: tx('Carbohydrates'), color: 'var(--lane)' }, { name: tx('Fat'), color: 'var(--turf)' }]}
             data={days.map((d) => { const r = by.get(d); return { label: short(d).split(' ')[0], title: long(d), values: [r?.protein_g ?? null, r?.carbs_g ?? null, r?.fat_g ?? null] }; })} /></div>
         </section>
         <section className={card}>
           <h2 className="text-2xl">{tx('Calories per week')}</h2>
-          <div className="mt-5"><Bars unit="kcal" goal={goal.kcal ? goal.kcal * 7 : null} series={[{ name: 'Calories', color: 'var(--ember)' }]}
-            data={[...weeks].map(([w, k]) => ({ label: short(w), title: `Week of ${short(w)}`, values: [k] }))} /></div>
+          <div className="mt-5"><Bars unit="kcal" goal={goal.kcal ? goal.kcal * 7 : null} series={[{ name: tx('Calories'), color: 'var(--ember)' }]}
+            data={[...weeks].map(([w, k]) => ({ label: short(w), title: tx('Week of {a}', { a: short(w) }), values: [k] }))} /></div>
         </section>
         <section className={card}>
           <h2 className="text-2xl">{tx('Water per day')}</h2>
-          <div className="mt-5"><Bars unit="l" goal={goal.water ? goal.water / 1000 : null} series={[{ name: 'Water', color: 'var(--lane)' }]}
+          <div className="mt-5"><Bars unit="l" goal={goal.water ? goal.water / 1000 : null} series={[{ name: tx('Water'), color: 'var(--lane)' }]}
             data={days.map((d) => ({ label: short(d).split(' ')[0], title: long(d), values: [(by.get(d)?.water_ml ?? 0) / 1000] }))} /></div>
         </section>
         <section className={card}>
@@ -121,7 +121,7 @@ export default function StatsPage() {
           <ul className="mt-5 space-y-3">
             {perMeal.map((m) => (
               <li key={m.k}>
-                <div className="flex justify-between text-sm"><span className="font-semibold">{m.n}</span><span className="tabular-nums text-muted"><span className="text-ink">{fmt(m.avg)}</span> {tx('kcal ·')}{' '}{m.days} {m.days === 1 ? 'day' : 'days'}</span></div>
+                <div className="flex justify-between text-sm"><span className="font-semibold">{tx(m.n)}</span><span className="tabular-nums text-muted"><span className="text-ink">{fmt(m.avg)}</span> {tx('kcal ·')}{' '}{m.days} {tx(m.days === 1 ? 'day' : 'days')}</span></div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-ember" style={{ width: `${((m.avg ?? 0) / mealMax) * 100}%` }} /></div>
               </li>
             ))}
@@ -136,7 +136,7 @@ export default function StatsPage() {
               <tbody className="divide-y divide-line">
                 {[...months].reverse().map(([k, list]) => (
                   <tr key={k}>
-                    <td className="py-2">{new Date(`${k}-15T12:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</td>
+                    <td className="py-2">{new Date(`${k}-15T12:00`).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })}</td>
                     <td className="py-2 text-right">{fmt(avg(list.map((r) => Number(r.kcal ?? 0))))}</td>
                     <td className="py-2 text-right">{fmt(avg(list.map((r) => Number(r.protein_g ?? 0))))} g</td>
                     <td className="py-2 text-right">{fmt(avg(list.map((r) => Number(r.carbs_g ?? 0))))} g</td>
@@ -151,7 +151,7 @@ export default function StatsPage() {
           </div>
         </section>
       </div>
-      <p className="mt-4 text-xs text-muted">{ATTRIBUTION}</p>
+      <p className="mt-4 text-xs text-muted">{tx(ATTRIBUTION)}</p>
     </>
   );
 }

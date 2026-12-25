@@ -62,7 +62,7 @@ export function WorkoutSummary({ id, athleteId, title, planWorkoutId, startedAt,
         {[
           [String(done), done === 1 ? 'exercise' : 'exercises'],
           [String(sets), sets === 1 ? 'set' : 'sets'],
-          [vol ? kg(vol) : '–', 'weight moved'],
+          [vol ? kg(vol) : '–', tx('weight moved')],
           [mins != null && mins > 0 && mins < 600 ? `${mins} min` : '–', 'time'],
         ].map(([v, l]) => <div key={l}><dd className="figure text-3xl">{v}</dd><dt className="text-sm text-ground/70">{tx(l)}</dt></div>)}
       </dl>

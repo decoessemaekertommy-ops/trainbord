@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/lib/i18n';
+import { dateLocale, useT } from '@/lib/i18n';
 // A parent or guardian opens the link their child shared. No account is needed: the link itself is the key,
 // valid for 14 days and only once per request. The database records who agreed, when, and to what.
 import Link from 'next/link';
@@ -25,9 +25,9 @@ export function Parent() {
   useEffect(() => {
     let live = true;
     (async () => {
-      if (!token) { if (live) setInfo({ error: 'This page needs the link your child sent you.' }); return; }
+      if (!token) { if (live) setInfo({ error: tx('This page needs the link your child sent you.') }); return; }
       const { data, error } = await supabase.rpc('guardian_request_info', { p_token: token });
-      if (live) setInfo(error || !data ? { error: 'The link could not be checked. Check your connection and reload the page.' } : (data as unknown as Info | { error: string }));
+      if (live) setInfo(error || !data ? { error: tx('The link could not be checked. Check your connection and reload the page.') } : (data as unknown as Info | { error: string }));
     })();
     return () => { live = false; };
   }, [token, v]);
@@ -47,14 +47,14 @@ export function Parent() {
     const { data, error } = await supabase.rpc('give_guardian_consent', { p_token: token, p_name: name.trim(), p_relation: relation, p_health: health });
     setBusy(false);
     const r = data as { ok?: boolean; error?: string } | null;
-    if (error || !r?.ok) return setMsg(r?.error ?? 'Your answer could not be saved. Try again.');
+    if (error || !r?.ok) return setMsg(r?.error ?? tx('Your answer could not be saved. Try again.'));
     setV((x) => x + 1);
   }
   async function withdraw() {
-    if (!confirm(`Withdraw your agreement? ${kid} can no longer use the parts that need it. What was kept so far stays until the account is deleted.`)) return;
+    if (!confirm(tx('Withdraw your agreement? {a} can no longer use the parts that need it. What was kept so far stays until the account is deleted.', { a: kid }))) return;
     const { data } = await supabase.rpc('withdraw_guardian_consent', { p_token: token });
     const r = data as { ok?: boolean; error?: string } | null;
-    if (!r?.ok) return setMsg(r?.error ?? 'That did not work. Try again.');
+    if (!r?.ok) return setMsg(r?.error ?? tx('That did not work. Try again.'));
     setMsg(tx('Your agreement is withdrawn.'));
     setV((x) => x + 1);
   }
@@ -62,7 +62,7 @@ export function Parent() {
   if (info.granted_at) return (
     <div role="status">
       <h1 className="text-[40px]">{tx('Thank you')}{info.guardian_name ? `, ${info.guardian_name.split(' ')[0]}` : ''}</h1>
-      <p className="mt-3 text-lg">{tx('You agreed on')}{' '}{new Date(info.granted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. {kid} {tx('can use Trainbord')}{info.health ? tx(', with their health data') : tx(', without health data')}.</p>
+      <p className="mt-3 text-lg">{tx('You agreed on')}{' '}{new Date(info.granted_at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' })}. {kid} {tx('can use Trainbord')}{info.health ? tx(', with their health data') : tx(', without health data')}.</p>
       <p className="mt-6 text-muted">{tx('You can withdraw this at any time with this same link. To have everything deleted,')}{' '}{kid} {tx('deletes the account in Settings, or you mail decoessemaekertommy@gmail.com.')}</p>
       <button onClick={withdraw} className="btn btn-quiet mt-6">{tx('Withdraw my agreement')}</button>
       {msg && <p role="status" className="mt-3 text-sm">{msg}</p>}
@@ -103,7 +103,7 @@ export function Parent() {
           <span>{tx('I also explicitly agree that Trainbord keeps the health data of {k}, as above.', { k: kid })}{' '}<span className="block text-sm text-muted">{tx('Optional. Without it, those parts of the app stay off.')}</span></span>
         </label>
         {msg && <p role="alert" className="text-sm text-danger">{msg}</p>}
-        <SubmitButton busy={busy} disabled={!sure || !relation || name.trim().length < 2} className="btn btn-primary w-full sm:w-auto">{busy ? 'Saving…' : tx('Agree')}</SubmitButton>
+        <SubmitButton busy={busy} disabled={!sure || !relation || name.trim().length < 2} className="btn btn-primary w-full sm:w-auto">{busy ? tx('Saving…') : tx('Agree')}</SubmitButton>
       </form>
     </div>
   );

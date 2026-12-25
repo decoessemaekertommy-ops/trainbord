@@ -98,7 +98,7 @@ function Assess() {
       <Link href={`/app/athletes/view?id=${link}`} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← {d.name}</Link>
       <h1 className="mt-4 text-[clamp(36px,5vw,52px)]">{tx(KIND_LABEL[d.kind])}</h1>
       <p className="mt-1 text-muted">{d.name} {tx('· only you see this ·')}{' '}{prog.done} {tx('of')}{' '}{prog.total} {tx('answered ·')}{' '}
-        <span role="status">{saved === 'saving' ? 'Saving…' : saved === 'saved' ? tx('Saved') : saved === 'error' ? <span className="text-danger">{tx('Not saved, check your connection')}</span> : tx('Saves as you type')}</span>
+        <span role="status">{saved === 'saving' ? tx('Saving…') : saved === 'saved' ? tx('Saved') : saved === 'error' ? <span className="text-danger">{tx('Not saved, check your connection')}</span> : tx('Saves as you type')}</span>
       </p>
 
       <div className="mt-6 flex flex-wrap items-end gap-4">

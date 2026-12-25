@@ -133,11 +133,11 @@ export function ClassesView({ embedded = false, onChange, focus }: { embedded?: 
       )}
 
       <div className={`${embedded ? 'mt-4' : 'mt-6'} flex flex-wrap gap-1.5`} role="tablist" aria-label={tx('Which classes')}>
-        {(coach ? [['soon', 'Coming up'], ['past', 'Past 30 days']] as const : [['soon', 'All coming up'], ['mine', 'My bookings']] as const).map(([k, l]) => {
+        {(coach ? [['soon', tx('Coming up')], ['past', tx('Past 30 days')]] as const : [['soon', tx('All coming up')], ['mine', tx('My bookings')]] as const).map(([k, l]) => {
           const on = k === 'past' ? past : k === 'mine' ? onlyMine && !past : !past && !onlyMine;
           return (
             <button key={k} role="tab" aria-selected={on} onClick={() => { setPast(k === 'past'); setOnlyMine(k === 'mine'); }}
-              className={`min-h-10 rounded-md border px-3 text-sm ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface hover:border-muted'}`}>{l}</button>
+              className={`min-h-10 rounded-md border px-3 text-sm ${on ? 'border-ink bg-ink text-surface' : 'border-line bg-surface hover:border-muted'}`}>{tx(l)}</button>
           );
         })}
       </div>
@@ -228,17 +228,17 @@ export function ClassesView({ embedded = false, onChange, focus }: { embedded?: 
                         {!coach && !started && (
                           <div className="mt-4">
                             {mine
-                              ? <button className="btn btn-quiet" disabled={busy === c.id} onClick={() => confirm('Cancel your booking? Your place goes to someone else.') && rpc(c.id, 'cancel_booking', { p_class: c.id })}>{busy === c.id ? 'Cancelling…' : tx('Cancel my booking')}</button>
+                              ? <button className="btn btn-quiet" disabled={busy === c.id} onClick={() => confirm(tx('Cancel your booking? Your place goes to someone else.')) && rpc(c.id, 'cancel_booking', { p_class: c.id })}>{busy === c.id ? tx('Cancelling…') : tx('Cancel my booking')}</button>
                               : left > 0
-                                ? <button className="btn btn-primary" disabled={busy === c.id} onClick={() => rpc(c.id, 'book_class', { p_class: c.id })}>{busy === c.id ? 'Booking…' : tx('Book my place')}</button>
+                                ? <button className="btn btn-primary" disabled={busy === c.id} onClick={() => rpc(c.id, 'book_class', { p_class: c.id })}>{busy === c.id ? tx('Booking…') : tx('Book my place')}</button>
                                 : place
                                   ? (
                                     <div className="flex flex-wrap items-center gap-3">
                                       <p className="text-sm">{tx('You are number')}{' '}{place} {tx('on the waitlist. If a place frees up, you are booked and get a message.')}</p>
-                                      <button className="btn btn-quiet" disabled={busy === c.id} onClick={() => rpc(c.id, 'leave_waitlist', { p_class: c.id })}>{busy === c.id ? 'Leaving…' : tx('Leave waitlist')}</button>
+                                      <button className="btn btn-quiet" disabled={busy === c.id} onClick={() => rpc(c.id, 'leave_waitlist', { p_class: c.id })}>{busy === c.id ? tx('Leaving…') : tx('Leave waitlist')}</button>
                                     </div>
                                   )
-                                  : <button className="btn btn-quiet" disabled={busy === c.id} onClick={() => rpc(c.id, 'join_waitlist', { p_class: c.id })}>{busy === c.id ? 'Joining…' : tx('Join the waitlist')}</button>}
+                                  : <button className="btn btn-quiet" disabled={busy === c.id} onClick={() => rpc(c.id, 'join_waitlist', { p_class: c.id })}>{busy === c.id ? tx('Joining…') : tx('Join the waitlist')}</button>}
                           </div>
                         )}
                       </li>
@@ -280,7 +280,7 @@ export function ClassForm({ c, at, onClose, onDone }: { c: Cls | null; at?: Date
     const co = c ? null : await workingCompany();   // a new class goes to the company you work in now
     const { error } = c ? await supabase.from('group_classes').update(row).eq('id', c.id) : await supabase.from('group_classes').insert({ ...row, company_id: co ?? undefined });
     setPending(false);
-    if (error) return setError(error.message.includes('capacity') ? 'The number of places cannot be lower than the bookings.' : 'The class could not be saved. Check the fields and try again.');
+    if (error) return setError(error.message.includes('capacity') ? tx('The number of places cannot be lower than the bookings.') : tx('The class could not be saved. Check the fields and try again.'));
     onDone();
   }
 
@@ -297,18 +297,18 @@ export function ClassForm({ c, at, onClose, onDone }: { c: Cls | null; at?: Date
             ))}
           </div>
         </fieldset>
-        <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">{tx('Title')}{' '}<span className="text-muted">(optional)</span></span>
+        <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">{tx('Title')}{' '}<span className="text-muted">{tx('(optional)')}</span></span>
           <input name="title" maxLength={120} defaultValue={c?.title} placeholder={classFormats.find((f) => f.v === format)?.l} className="field" /></label>
         <div className="sm:col-span-2"><DateField name="day" value={day} onChange={setDay} required /></div>
         <label><span className="mb-1.5 block text-sm">{tx('Start')}</span><input name="start" type="time" required step={60} defaultValue={startAt} className="field" /></label>
         <label><span className="mb-1.5 block text-sm">{tx('End')}</span><input name="end" type="time" required step={60} defaultValue={endAt} className="field" /></label>
         <label><span className="mb-1.5 block text-sm">{tx('Location')}</span><input name="location" maxLength={120} defaultValue={c?.location} placeholder={tx('e.g. Studio 2')} className="field" /></label>
         <label><span className="mb-1.5 block text-sm">{tx('Places')}</span><input name="capacity" type="number" required min={Math.max(1, c?.booked ?? 1)} max={200} defaultValue={c?.capacity ?? 12} className="field" /></label>
-        <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">{tx('Extra information')}{' '}<span className="text-muted">(optional)</span></span>
+        <label className="sm:col-span-2"><span className="mb-1.5 block text-sm">{tx('Extra information')}{' '}<span className="text-muted">{tx('(optional)')}</span></span>
           <textarea name="info" maxLength={2000} rows={3} defaultValue={c?.info} placeholder={tx('What to bring, level, where to meet…')} className="field" /></label>
         {c && c.booked > 0 && <p className="text-sm text-muted sm:col-span-2">{c.booked} {tx('athletes booked. A new time moves the class in their calendars.')}</p>}
         {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
-        <SubmitButton className="btn btn-primary sm:col-span-2" busy={pending}>{pending ? 'Saving…' : c ? tx('Save changes') : tx('Publish class')}</SubmitButton>
+        <SubmitButton className="btn btn-primary sm:col-span-2" busy={pending}>{pending ? tx('Saving…') : c ? tx('Save changes') : tx('Publish class')}</SubmitButton>
       </form>
     </Modal>
   );

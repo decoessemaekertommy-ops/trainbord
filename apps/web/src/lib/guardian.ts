@@ -1,6 +1,7 @@
 'use client';
 // Minors and their parents. The database decides what is allowed (see the guardian_consent migration);
 // this only shows the state and makes the link a parent opens.
+import { t as tr } from '@/lib/i18n';
 import { basePath, supabase } from './supabase';
 
 export type GuardianStatus = {
@@ -19,7 +20,7 @@ export const parentUrl = (token: string) => `${location.origin}${basePath}/paren
 
 export async function makeParentLink(): Promise<{ url: string } | { error: string }> {
   const { data, error } = await supabase.rpc('request_guardian_consent');
-  if (error || !data) return { error: error?.message.includes('5 links') ? error.message : 'The link could not be made. Try again.' };
+  if (error || !data) return { error: error?.message.includes('5 links') ? error.message : tr('The link could not be made. Try again.') };
   return { url: parentUrl((data as { token: string }).token) };
 }
 

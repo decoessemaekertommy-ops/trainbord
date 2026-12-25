@@ -49,15 +49,14 @@ export function ConsentGate({ userId, again, onDone, askBirth }: { userId: strin
         <label className="flex cursor-pointer gap-3 rounded-lg border border-line bg-surface p-4 has-checked:border-ink">
           <input type="checkbox" checked={health} onChange={(e) => setHealth(e.target.checked)} className="mt-1 size-5 shrink-0 accent-[var(--ember)]" />
           <span>
-            {tx('I explicitly agree that Trainbord stores my')}{' '}<b>{tx('health data')}</b> (sleep, how I feel, soreness, stress, food, body weight and measurements)
-            and shares it with the coach I connect to, to guide my training.
+            {tx('I explicitly agree that Trainbord stores my')}{' '}<b>{tx('health data')}</b>{' '}{tx('(sleep, how I feel, soreness, stress, food, body weight and measurements) and shares it with the coach I connect to, to guide my training.')}
             <span className="mt-1 block text-sm text-muted">{tx('You can withdraw this at any time by deleting your account in Settings; everything is then removed.')}</span>
           </span>
         </label>
       </div>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{tx(error)}</p>}
       <div className="mt-6 flex flex-wrap gap-3">
-        <button onClick={go} disabled={!privacy || !health || busy || (askBirth && !birthOk)} className="btn btn-primary">{busy ? 'Saving…' : tx('Agree and continue')}</button>
+        <button onClick={go} disabled={!privacy || !health || busy || (askBirth && !birthOk)} className="btn btn-primary">{busy ? tx('Saving…') : tx('Agree and continue')}</button>
         <button onClick={() => supabase.auth.signOut()} className="btn btn-quiet">{tx('Not now, sign out')}</button>
       </div>
       <p className="mt-3 text-sm text-muted">{tx('Both are needed to use Trainbord: without your health data the app cannot coach you.')}</p>

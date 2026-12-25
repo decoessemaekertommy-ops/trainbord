@@ -59,7 +59,7 @@ export function TestResultField({ t, workoutId, athleteId, day }: { t: TestDef; 
   async function save() {
     const v = parseResult(t, text);
     if (v == null) return setState(tr('Not a valid result. {h}.', { h: tx(t.hint) }));
-    setState('Saving…');
+    setState(tx('Saving…'));
     const q = row
       ? supabase.from('test_results').update({ value: v }).eq('id', row.id).select(COLS).single()
       : supabase.from('test_results').insert({ athlete_id: athleteId, test: t.k, value: v, workout_id: workoutId, measured_on: day }).select(COLS).single();
@@ -108,7 +108,7 @@ export function TestsCard({ athleteId }: { athleteId: string }) {
       supabase.from('coach_assessments').select('answers').eq('athlete_id', athleteId).eq('kind', 'intake').order('held_on', { ascending: false }).limit(1).maybeSingle(),
     ]).then(([a, w, i]) => {
       if (!live) return;
-      const day = new Date().toISOString().slice(0, 10);
+      const day = isoDay(new Date());
       setWho({ sex: a.data?.sex ?? null, age: ageOn(a.data?.birth_date ?? null, day), weightKg: w.data?.weight_kg != null ? Number(w.data.weight_kg) : null, sporter: isSporter((i.data?.answers as Record<string, unknown> | null)?.sporter) });
     });
     return () => { live = false; };
@@ -196,7 +196,7 @@ function AddResult({ athleteId, onDone }: { athleteId: string; onDone: (test: st
     const v = parseResult(t, text);
     if (v == null) return setState(tr('Not a valid result. {h}.', { h: tx(t.hint) }));
     if (day > isoDay(new Date())) return setState(tx('The date cannot be in the future.'));
-    setState('Saving…');
+    setState(tx('Saving…'));
     const { data, error } = await supabase.from('test_results').insert({ athlete_id: athleteId, test: k, value: v, measured_on: day }).select('id').single();
     if (error || !data) return setState(tx('Not saved. Try again.'));
     setSaved({ id: data.id, photos: [] }); setState('');

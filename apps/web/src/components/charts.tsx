@@ -61,7 +61,7 @@ export function StackedColumns({ data, series, unit, title }: {
       {series.length > 1 && <Legend series={series} />}
       <div ref={ref} className="relative mt-3" onMouseLeave={() => setHover(null)}>
         {w > 0 && (
-          <svg width={w} height={H} role="img" aria-label={`${title}. Exact numbers are in the table below.`}>
+          <svg width={w} height={H} role="img" aria-label={tr('{a}. Exact numbers are in the table below.', { a: title })}>
             {t.map((v) => (
               <g key={v}>
                 <line x1={PAD.l} x2={w - PAD.r} y1={y(v)} y2={y(v)} stroke="var(--line)" strokeWidth={1} />
@@ -83,7 +83,7 @@ export function StackedColumns({ data, series, unit, title }: {
                     const p = `M${cx - bw / 2},${yTop + h} V${yTop + r} Q${cx - bw / 2},${yTop} ${cx - bw / 2 + r},${yTop} H${cx + bw / 2 - r} Q${cx + bw / 2},${yTop} ${cx + bw / 2},${yTop + r} V${yTop + h} Z`;
                     return <path key={s.key} d={p} fill={s.color} />;
                   })}
-                  {i % every === 0 && <text x={cx} y={H - 8} textAnchor="middle" fontSize={11} fill="var(--muted)">{d.label}</text>}
+                  {i % every === 0 && <text x={cx} y={H - 8} textAnchor="middle" fontSize={11} fill="var(--muted)">{tr(d.label)}</text>}
                   <rect x={PAD.l + band * i} y={PAD.t} width={band} height={ih} fill="transparent"
                     onMouseEnter={() => setHover(i)} onClick={() => setHover(hover === i ? null : i)} />
                 </g>
@@ -95,13 +95,13 @@ export function StackedColumns({ data, series, unit, title }: {
           <Tip x={PAD.l + band * hover + band / 2} w={w}>
             <p className="font-semibold">{data[hover].long}</p>
             {series.map((s) => (
-              <p key={s.key} className="flex items-center gap-2"><Swatch c={s.color} />{s.label}<span className="ml-auto pl-3 tabular-nums">{fmt(data[hover].values[s.key] ?? 0)}</span></p>
+              <p key={s.key} className="flex items-center gap-2"><Swatch c={s.color} />{tr(s.label)}<span className="ml-auto pl-3 tabular-nums">{fmt(data[hover].values[s.key] ?? 0)}</span></p>
             ))}
             {series.length > 1 && <p className="mt-1 border-t border-line pt-1 tabular-nums">Total {fmt(totals[hover])} {unit}</p>}
           </Tip>
         )}
       </div>
-      <Table head={['Week', ...series.map((s) => s.label)]} rows={data.map((d) => [d.long, ...series.map((s) => fmt(d.values[s.key] ?? 0))])} />
+      <Table head={[tr('Week'), ...series.map((s) => s.label)]} rows={data.map((d) => [d.long, ...series.map((s) => fmt(d.values[s.key] ?? 0))])} />
     </figure>
   );
 }
@@ -127,7 +127,7 @@ export function Line({ points, color, unit, title, lowerIsBetter, format = fmt }
     <figure>
       <div ref={ref} className="relative mt-3" onMouseLeave={() => setHover(null)}>
         {w > 0 && (
-          <svg width={w} height={H} role="img" aria-label={`${title}${lowerIsBetter ? ', lower is better' : ''}. Exact numbers are in the table below.`}
+          <svg width={w} height={H} role="img" aria-label={`${tr(title)}${lowerIsBetter ? tr(', lower is better') : ''}. Exact numbers are in the table below.`}
             onMouseMove={(e) => setHover(near(e.clientX - e.currentTarget.getBoundingClientRect().left))}
             onClick={(e) => setHover(near(e.clientX - e.currentTarget.getBoundingClientRect().left))}>
             {t.map((v) => (
@@ -149,7 +149,7 @@ export function Line({ points, color, unit, title, lowerIsBetter, format = fmt }
           <Tip x={x(hover)} w={w}><p className="font-semibold">{points[hover].long}</p><p className="tabular-nums">{format(points[hover].y)} {unit}</p></Tip>
         )}
       </div>
-      <Table head={['Date', title]} rows={points.map((p) => [p.long, `${format(p.y)} ${unit}`])} />
+      <Table head={[tr('Date'), title]} rows={points.map((p) => [p.long, `${format(p.y)} ${unit}`])} />
     </figure>
   );
 }
@@ -167,7 +167,7 @@ const Swatch = ({ c }: { c: string }) => <span className="inline-block size-2.5 
 function Legend({ series }: { series: Series[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-      {series.map((s) => <li key={s.key} className="flex items-center gap-2"><Swatch c={s.color} />{s.label}</li>)}
+      {series.map((s) => <li key={s.key} className="flex items-center gap-2"><Swatch c={s.color} />{tr(s.label)}</li>)}
     </ul>
   );
 }
@@ -178,7 +178,7 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
       <summary className="cursor-pointer text-muted underline-offset-4 hover:text-ink hover:underline">{tr('Show as table')}</summary>
       <div className="mt-2 max-h-64 overflow-auto rounded-md border border-line">
         <table className="w-full text-left">
-          <thead className="sticky top-0 bg-surface text-muted"><tr>{head.map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+          <thead className="sticky top-0 bg-surface text-muted"><tr>{head.map((h) => <th key={h} className="px-3 py-2 font-medium">{tr(h)}</th>)}</tr></thead>
           <tbody className="divide-y divide-line">{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className="px-3 py-1.5 tabular-nums">{c}</td>)}</tr>)}</tbody>
         </table>
       </div>
@@ -190,7 +190,7 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
 export function Stat({ value, label, note }: { value: string; label: string; note?: string }) {
   return (
     <div className="rounded-lg border border-line bg-surface p-5">
-      <p className="text-sm text-muted">{label}</p>
+      <p className="text-sm text-muted">{tr(label)}</p>
       <p className="figure mt-1 text-5xl">{value}</p>
       {note && <p className="mt-1 text-sm text-muted">{note}</p>}
     </div>

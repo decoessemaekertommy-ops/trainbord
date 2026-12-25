@@ -34,16 +34,16 @@ function Body({ term }: { term: Term }) {
   const tx = useT();
   if (term === 'zones') return (
     <>
-      <p>{tx('Your workouts tell you how hard to run with a')}{' '}<b>{tx('zone')}</b> (1 to 5) or a <b>{tx('pace word')}</b>{tx('. Each zone is a range of your heart rate, but you do not need a watch: the talk test works just as well.')}</p>
+      <p>{tx('Your workouts tell you how hard to run with a')}{' '}<b>{tx('zone')}</b>{' '}{tx('(1 to 5) or a')}{' '}<b>{tx('pace word')}</b>{tx('. Each zone is a range of your heart rate, but you do not need a watch: the talk test works just as well.')}</p>
       <ul className="mt-3 space-y-2">
         {ZONE_ROWS.map(([z, n, hr, rpe, talk]) => (
           <li key={z} className="flex gap-3">
             <span className="figure w-8 shrink-0 text-2xl leading-tight">Z{z}</span>
-            <span><b>{n}</b> <span className="text-sm text-muted">· {hr} {tx('of max heart rate ·')}{' '}{rpe}</span><br /><span className="text-sm">{talk}</span></span>
+            <span><b>{tx(n)}</b> <span className="text-sm text-muted">· {hr} {tx('of max heart rate ·')}{' '}{rpe}</span><br /><span className="text-sm">{tx(talk)}</span></span>
           </li>
         ))}
       </ul>
-      <p className="mt-4"><b>{tx('Rustig')}</b> {tx('means zone 1 to 2.')}{' '}<b>{tx('Vlot')}</b> {tx('means zone 3 to 4: faster, but you stay in control. A')}{' '}<b>{tx('race pace')}</b> (5 km-, 10 km-, marathontempo) is the speed you could hold in that race today, not the one you hope for.</p>
+      <p className="mt-4"><b>{tx('Rustig')}</b> {tx('means zone 1 to 2.')}{' '}<b>{tx('Vlot')}</b> {tx('means zone 3 to 4: faster, but you stay in control. A')}{' '}<b>{tx('race pace')}</b>{' '}{tx('(5 km, 10 km or marathon) is the speed you could hold in that race today, not the one you hope for.')}</p>
       <p className="mt-3"><b>{tx('Max heart rate:')}</b> {tx('the formula 220 minus your age is only a rough guess and can be 10 beats off. A better value is the highest heart rate your watch saw at the end of a hard race or test. When in doubt, go by the talk test.')}</p>
       <p className="mt-3">{tx('Easy days really should feel easy. Running them too fast is the most common mistake: it makes the hard sessions worse and slows down your progress.')}</p>
     </>
@@ -67,10 +67,10 @@ function Body({ term }: { term: Term }) {
       <table className="mt-3 w-full text-sm">
         <thead className="text-left text-muted"><tr><th className="py-1 pr-3 font-normal">{tx('RPE')}</th><th className="py-1 pr-3 font-normal">{tx('Feels')}</th><th className="py-1 font-normal">{tx('Reps left')}</th></tr></thead>
         <tbody className="divide-y divide-line">
-          {RPE_ROWS.map(([n, f, l]) => <tr key={n}><td className="figure py-1.5 pr-3 text-lg">{n}</td><td className="py-1.5 pr-3 font-semibold">{f}</td><td className="py-1.5">{l}</td></tr>)}
+          {RPE_ROWS.map(([n, f, l]) => <tr key={n}><td className="figure py-1.5 pr-3 text-lg">{n}</td><td className="py-1.5 pr-3 font-semibold">{tx(f)}</td><td className="py-1.5">{tx(l)}</td></tr>)}
         </tbody>
       </table>
-      <p className="mt-3"><b>{tx('As a target')}</b> (for example &ldquo;3 × 8 at RPE 8&rdquo;): pick a weight where you could still do about 2 more reps. Feels easier? Go a bit heavier next set. Harder? Go lighter.</p>
+      <p className="mt-3"><b>{tx('As a target')}</b>{' '}{tx('(for example “3 × 8 at RPE 8”): pick a weight where you could still do about 2 more reps. Feels easier? Go a bit heavier next set. Harder? Go lighter.')}</p>
       <p className="mt-3"><b>{tx('After a workout')}</b> {tx('you rate the whole session. Your coach uses it to see whether the training is too easy or too hard, and to adjust the next one.')}</p>
     </>
   );

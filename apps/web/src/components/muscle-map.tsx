@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/lib/i18n';
+import { t as tr, useT } from '@/lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { Muscle3D } from '@/lib/anatomy3d';
 // A small figure, front and back, with the muscles an exercise trains: the main ones in the accent colour (they pulse
@@ -56,7 +56,7 @@ const BODY = (
 
 function Figure({ shapes, title, main, help }: { shapes: Shape[]; title: string; main: Set<string>; help: Set<string> }) {
   return (
-    <svg viewBox="0 0 100 170" className="h-44 w-auto" role="img" aria-label={title}>
+    <svg viewBox="0 0 100 170" className="h-44 w-auto" role="img" aria-label={tr(title)}>
       {BODY}
       {shapes.map((s, i) => {
         const on = main.has(s.m), half = !on && help.has(s.m);

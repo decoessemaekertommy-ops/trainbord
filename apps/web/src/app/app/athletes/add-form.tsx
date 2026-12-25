@@ -14,13 +14,13 @@ export function AddAthlete({ onAdded, bare = false }: { onAdded: () => void; bar
     const first = String(form.get('first_name') ?? '').trim();
     const last = String(form.get('last_name') ?? '').trim();
     const email = String(form.get('email') ?? '').trim();
-    if (!first) return setMsg({ error: 'Enter a first name.' });
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setMsg({ error: 'That e-mail address does not look right.' });
+    if (!first) return setMsg({ error: tx('Enter a first name.') });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setMsg({ error: tx('That e-mail address does not look right.') });
     setPending(true);
     const co = await workingCompany();   // in more than one company: the one you work in now
     const { error } = await supabase.rpc('create_coached_athlete', { p_first_name: first, p_last_name: last, p_email: email, ...(co ? { p_company: co } : {}) });
     setPending(false);
-    if (error) return setMsg({ error: 'The athlete could not be saved. Try again.' });
+    if (error) return setMsg({ error: tx('The athlete could not be saved. Try again.') });
     setMsg({ added: first });
     onAdded();
   }

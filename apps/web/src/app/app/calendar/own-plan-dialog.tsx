@@ -49,7 +49,7 @@ export function OwnPlanDialog({ at, todo, todos, onClose, onDone }: { at: string
           <div className="sm:col-span-2"><DateField value={day} onChange={setDay} required /></div>
           <label><span className="mb-1.5 block text-sm">{tx('Time')}</span><input type="time" required step={60} value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
           {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
-          <button onClick={plan} disabled={busy || !t || !day || !time} className="btn btn-primary">{busy ? 'Saving…' : tx('Put in my calendar')}</button>
+          <button onClick={plan} disabled={busy || !t || !day || !time} className="btn btn-primary">{busy ? tx('Saving…') : tx('Put in my calendar')}</button>
           <button onClick={startNow} disabled={busy || !t} className="btn btn-quiet">{tx('Start now')}</button>
         </div>
       )}

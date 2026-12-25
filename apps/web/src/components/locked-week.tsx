@@ -16,7 +16,7 @@ export function LockedWeek({ week, list, lastWeek }: { week: number; list: Locke
         {list.map((w) => (
           <li key={`${w.day}-${w.position}-${tx(w.title)}`} className="flex items-center gap-4 px-5 py-4">
             <span className={`h-10 w-1 shrink-0 rounded-full ${kindBar[w.kind]}`} />
-            <span className="w-10 shrink-0 text-sm text-muted">{w.day ? DAY[w.day - 1] : ''}</span>
+            <span className="w-10 shrink-0 text-sm text-muted">{w.day ? tx(DAY[w.day - 1]) : ''}</span>
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{tx(w.title)}</span>
               <span className="block text-sm text-muted">{w.est_minutes ? `${w.est_minutes} min` : tx('Workout')}</span>

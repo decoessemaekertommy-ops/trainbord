@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/lib/i18n';
+import { t as tr, useT } from '@/lib/i18n';
 // After a session: how hard it was (RPE 1-10), how the athlete felt and whether anything hurt.
 // The athlete fills it in; the coach reads it here and in "Needs attention". Pain is a signal to talk, never a diagnosis.
 import { Explain } from '@/components/explain';
@@ -13,8 +13,8 @@ const chip = 'min-h-10 rounded-full border border-line px-3 text-sm hover:border
 
 /** One line for lists and the coach: "RPE 8 · Felt good · Pain: knee 5/10". */
 export function feedbackLine(f: FeedbackValues): string {
-  const parts = [f.rpe != null && `RPE ${String(f.rpe).replace('.', ',')}`, f.feeling != null && `Felt ${FEELING_LABEL[f.feeling - 1].toLowerCase()}`,
-    (f.pain_level ?? 0) > 0 && `Pain: ${f.pain_area.toLowerCase()} ${f.pain_level}/10`];
+  const parts = [f.rpe != null && `RPE ${String(f.rpe).replace('.', ',')}`, f.feeling != null && tr('Felt {a}', { a: FEELING_LABEL[f.feeling - 1].toLowerCase() }),
+    (f.pain_level ?? 0) > 0 && tr('Pain: {a} {b}/10', { a: f.pain_area.toLowerCase(), b: f.pain_level ?? 0 })];
   return parts.filter(Boolean).join(' · ');
 }
 
@@ -41,12 +41,12 @@ export function SessionFeedback({ id, initial, canEdit, asked }: { id: string; i
   async function save() {
     if (f.rpe == null) return setState(tx('Pick how hard it was first.'));
     if (hurt && (!f.pain_area || !f.pain_level)) return setState(tx('Pick where it hurt and how much.'));
-    setState('Saving…');
+    setState(tx('Saving…'));
     const row = { rpe: f.rpe, feeling: f.feeling, pain_area: hurt ? f.pain_area : '', pain_level: hurt ? f.pain_level : null };
     const res = await savePatch('workouts', id, row);
     if (res !== 'saved' && res !== 'waiting') return setState(tx('Not saved. Try again.'));
     const next = { ...f, ...row };
-    setF(next); setSaved(next); setState(res === 'waiting' ? 'Saved on this phone. It is sent as soon as you are online.' : 'Saved. Your coach can see it.'); setEditing(false);
+    setF(next); setSaved(next); setState(res === 'waiting' ? tx('Saved on this phone. It is sent as soon as you are online.') : tx('Saved. Your coach can see it.')); setEditing(false);
   }
 
   if (!editing) {

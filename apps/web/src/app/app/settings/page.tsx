@@ -1,6 +1,6 @@
 'use client';
 import { exText } from '@/lib/i18n/exercises';
-import { dateLocale, useT } from '@/lib/i18n';
+import { t as tr, dateLocale, useT } from '@/lib/i18n';
 import { MyCompanies } from '@/components/my-companies';
 import { CompanySwitcher } from '@/components/company-switcher';
 import { useCompanies } from '@/lib/company';
@@ -84,7 +84,7 @@ function AppearanceSection() {
   return (
     <Section id="appearance" title={tx('Appearance')} intro={tx("How Trainbord looks on this device.")}>
       <div role="radiogroup" aria-label={tx('Theme')} className="grid max-w-md grid-cols-3 gap-2">
-        {([['light', 'Light'], ['dark', 'Dark'], ['system', 'Same as device']] as const).map(([v, l]) => (
+        {([['light', tx('Light')], ['dark', tx('Dark')], ['system', tx('Same as device')]] as const).map(([v, l]) => (
           <label key={v} className="flex min-h-12 cursor-pointer items-center justify-center rounded-md border border-line bg-surface px-2 text-center text-sm font-semibold has-checked:border-ink has-checked:bg-raised has-focus-visible:ring-2 has-focus-visible:ring-ink">
             <input type="radio" name="theme" value={v} checked={t === v} onChange={() => { setT(v); setTheme(v); }} className="sr-only" />{tx(l)}
           </label>
@@ -105,7 +105,7 @@ function ParentSection() {
   return (
     <Section id="parent" title={tx('Your parent\'s agreement')} intro={tx("Under 18, a parent or guardian has to agree before Trainbord keeps your health data.")}>
       {c ? (
-        <p className="mb-4">{c.guardian_name} ({c.relation === 'parent' ? 'parent' : 'guardian'}) agreed on {new Date(c.granted_at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' })}, {c.health ? tx('with health data') : tx('without health data')}.</p>
+        <p className="mb-4">{tx(c.health ? '{n} ({r}) agreed on {d}, with health data.' : '{n} ({r}) agreed on {d}, without health data.', { n: c.guardian_name, r: tx(c.relation === 'parent' ? 'parent' : 'guardian'), d: new Date(c.granted_at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) })}</p>
       ) : <p className="mb-4">{tx('No parent has agreed yet. Until then, sleep, recovery and other health data are not kept.')}</p>}
       {(!c || !c.health) && <ParentLink status={g} onCheck={() => setV((x) => x + 1)} />}
     </Section>
@@ -131,7 +131,7 @@ function WorkSection() {
 function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
   return (
     <section id={id} aria-labelledby={`h-${id}`} className="scroll-mt-6">
-      <h2 id={`h-${id}`} className="text-[28px]">{title}</h2>
+      <h2 id={`h-${id}`} className="text-[28px]">{tr(title)}</h2>
       {intro && <p className="mt-1 max-w-[70ch] text-muted">{intro}</p>}
       <div className="mt-4 rounded-lg border border-line bg-surface p-5">{children}</div>
     </section>
@@ -141,7 +141,7 @@ function Section({ id, title, intro, children }: { id: string; title: string; in
 function Field({ label, ...input }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-semibold">{label}</span>
+      <span className="mb-1.5 block text-sm font-semibold">{tr(label)}</span>
       {input.type === 'password' ? <PasswordInput {...input} /> : <input className="field" {...input} />}
     </label>
   );
@@ -173,8 +173,8 @@ function ProfileSection({ coach }: { coach: boolean }) {
   async function save(f: FormData) {
     const v = (k: string) => String(f.get(k) ?? '').trim();
     const first = v('first_name'), last = v('last_name'), vat = v('vat').toUpperCase().replace(/\s+/g, '');
-    if (!first) return setMsg({ ok: false, t: 'Enter your first name.' });
-    if (vat && !/^(BE)?0?[01]\d{3}\.?\d{3}\.?\d{3}$/.test(vat)) return setMsg({ ok: false, t: 'The company number is not valid. Use the form BE0123.456.789, or leave it empty.' });
+    if (!first) return setMsg({ ok: false, t: tx('Enter your first name.') });
+    if (vat && !/^(BE)?0?[01]\d{3}\.?\d{3}\.?\d{3}$/.test(vat)) return setMsg({ ok: false, t: tx('The company number is not valid. Use the form BE0123.456.789, or leave it empty.') });
     const me = await userId();
     const results = await Promise.all([
       supabase.from('profiles').update({ first_name: first, last_name: last }).eq('id', me),
@@ -184,7 +184,7 @@ function ProfileSection({ coach }: { coach: boolean }) {
         onboarded_at: b?.onboarded_at ?? new Date().toISOString(),
       }, { onConflict: 'trainer_id' }) : Promise.resolve({ error: null }),
     ]);
-    setMsg(results.some((r) => r.error) ? { ok: false, t: 'Not everything was saved. Try again.' } : { ok: true, t: 'Profile saved' });
+    setMsg(results.some((r) => r.error) ? { ok: false, t: tx('Not everything was saved. Try again.') } : { ok: true, t: tx('Profile saved') });
   }
 
   return (
@@ -253,7 +253,7 @@ function MaterialSection() {
       onboarded_at: base.onboarded_at ?? new Date().toISOString(),
     }, { onConflict: 'trainer_id' });
     setPending(false);
-    setMsg(error ? { ok: false, t: 'The material could not be saved. Try again.' } : { ok: true, t: 'Material saved. The generator uses it from the next training you make.' });
+    setMsg(error ? { ok: false, t: tx('The material could not be saved. Try again.') } : { ok: true, t: tx('Material saved. The generator uses it from the next training you make.') });
   }
 
   const n = mats ? Object.keys(mats).length : 0;
@@ -283,7 +283,7 @@ function MaterialSection() {
                         {on && wc && (
                           <label className="mt-2 block">
                             <span className="mb-1 block text-xs text-muted">{tx(wc.l)}</span>
-                            <input value={weights[m.k] ?? ''} placeholder={wc.d} maxLength={300}
+                            <input value={weights[m.k] ?? ''} placeholder={tx(wc.d)} maxLength={300}
                               onChange={(e) => setWeights((x) => ({ ...x, [m.k]: e.target.value }))} className="field min-h-9 text-sm" />
                           </label>
                         )}
@@ -295,8 +295,8 @@ function MaterialSection() {
             ))}
           </div>
           <div className="sticky bottom-0 -mx-5 -mb-5 mt-6 flex flex-wrap items-center gap-4 border-t border-line bg-surface px-5 py-4">
-            <button onClick={save} disabled={pending} className="btn btn-primary">{pending ? 'Saving…' : tx('Save material')}</button>
-            <p className="text-sm text-muted">{n ? `${n} kinds of material ticked.` : tx('Nothing ticked: trainings use no material.')}</p>
+            <button onClick={save} disabled={pending} className="btn btn-primary">{pending ? tx('Saving…') : tx('Save material')}</button>
+            <p className="text-sm text-muted">{n ? tx('{a} kinds of material ticked.', { a: n }) : tx('Nothing ticked: trainings use no material.')}</p>
             {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{tx(msg.t)}</p>}
           </div>
         </>
@@ -310,9 +310,9 @@ function AccountSection() {
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   async function password(f: FormData) {
     const pw = String(f.get('password') ?? '');
-    if (pw.length < 10) return setMsg({ ok: false, t: 'Use a password of at least 10 characters.' });
+    if (pw.length < 10) return setMsg({ ok: false, t: tx('Use a password of at least 10 characters.') });
     const { error } = await supabase.auth.updateUser({ password: pw });
-    setMsg(error ? { ok: false, t: error.code === 'weak_password' ? 'This password is too easy to guess. Choose another.' : error.code === 'same_password' ? 'That is already your password.' : 'The password could not be changed. Sign in again and retry.' } : { ok: true, t: 'Password changed' });
+    setMsg(error ? { ok: false, t: error.code === 'weak_password' ? tx('This password is too easy to guess. Choose another.') : error.code === 'same_password' ? tx('That is already your password.') : tx('The password could not be changed. Sign in again and retry.') } : { ok: true, t: tx('Password changed') });
   }
   return (
     <Section id="account" title={tx('Account')}>
@@ -361,7 +361,7 @@ function DataSection({ coach }: { coach: boolean }) {
   async function remove() {
     setBusy('delete'); setMsg('');
     const { error } = await supabase.rpc('delete_my_account');
-    if (error) { setBusy(''); return setMsg(/only (platform )?admin/.test(error.message) ? error.message : 'Your account could not be deleted. Try again, or mail us.'); }
+    if (error) { setBusy(''); return setMsg(/only (platform )?admin/.test(error.message) ? error.message : tx('Your account could not be deleted. Try again, or mail us.')); }
     await supabase.auth.signOut();
   }
 
@@ -371,7 +371,7 @@ function DataSection({ coach }: { coach: boolean }) {
         <div className="rounded-lg border border-line bg-surface p-5">
           <p className="font-semibold">{tx('Download all your data')}</p>
           <p className="mt-1 text-sm text-muted">{tx('One file (JSON) with your account, profile, sessions, check-ins, recovery, nutrition, messages and bookings')}{coach ? tx(', and the programs, classes and sessions you made') : ''}.</p>
-          <button onClick={download} disabled={!!busy} className="btn btn-quiet mt-4">{busy === 'download' ? 'Collecting…' : tx('Download my data')}</button>
+          <button onClick={download} disabled={!!busy} className="btn btn-quiet mt-4">{busy === 'download' ? tx('Collecting…') : tx('Download my data')}</button>
         </div>
         <div className="rounded-lg border border-danger/40 bg-surface p-5">
           <p className="font-semibold">{tx('Delete my account')}</p>
@@ -379,7 +379,7 @@ function DataSection({ coach }: { coach: boolean }) {
           <label className="mt-4 block text-sm">{tx('Type')}{' '}<b>{tx('DELETE')}</b> {tx('to confirm')}
             <input value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" className="field mt-1" />
           </label>
-          <button onClick={remove} disabled={confirm !== 'DELETE' || !!busy} className="btn mt-3 bg-danger text-white hover:brightness-110">{busy === 'delete' ? 'Deleting…' : tx('Delete my account for good')}</button>
+          <button onClick={remove} disabled={confirm !== 'DELETE' || !!busy} className="btn mt-3 bg-danger text-white hover:brightness-110">{busy === 'delete' ? tx('Deleting…') : tx('Delete my account for good')}</button>
         </div>
       </div>
       {msg && <p role="alert" className="mt-3 text-sm text-danger">{msg}</p>}

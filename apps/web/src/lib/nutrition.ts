@@ -1,4 +1,5 @@
 'use client';
+import { dateLocale, t as tr } from '@/lib/i18n';
 import type { Database } from '@trainbord/db';
 import { supabase } from './supabase';
 import { shared } from './cache';
@@ -24,7 +25,7 @@ export async function lookup(params: { q?: string; barcode?: string }): Promise<
   const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]).toString();
   const { data, error } = await supabase.functions.invoke(`food-lookup?${qs}`, { method: 'GET' });
   if (error) {
-    let msg = 'The food database could not be reached. Try again in a moment.';
+    let msg = tr('The food database could not be reached. Try again in a moment.');
     try { const body = await (error as { context?: Response }).context?.json(); if (body?.error) msg = body.error; } catch {}
     return { foods: [], error: msg };
   }
@@ -54,13 +55,13 @@ export function myAthleteId(): Promise<string> {
 async function loadAthleteId(): Promise<string> {
   const { data: s } = await supabase.auth.getSession();
   const { data, error } = await supabase.from('athletes').select('id').eq('user_id', s.session?.user.id ?? '').single();
-  if (error || !data) throw new Error('Your profile could not be loaded. Reload the page or sign in again.');
+  if (error || !data) throw new Error(tr('Your profile could not be loaded. Reload the page or sign in again.'));
   return data.id;
 }
 
 /** 1234.5 → "1,235"; null → "–" */
 export const fmt = (n: number | null | undefined, decimals = 0) =>
-  n == null ? '–' : new Intl.NumberFormat('en-GB', { maximumFractionDigits: decimals }).format(n);
+  n == null ? '–' : new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: decimals }).format(n);
 
 /** Required wording of the NEVO conditions of use, plus the other sources. */
 export const ATTRIBUTION = 'Based on data from NEVO online version 2025/9.0, RIVM, Bilthoven and other data sources: Open Food Facts (ODbL) and USDA FoodData Central (public domain).';

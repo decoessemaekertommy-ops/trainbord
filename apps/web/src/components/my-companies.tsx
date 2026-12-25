@@ -34,7 +34,7 @@ export function MyCompanies() {
     const r = await redeemCode(code);
     setBusy(false);
     if ('error' in r) return setMsg({ ok: false, t: r.error });
-    setMsg({ ok: true, t: r.ok.joined ? `You joined ${r.ok.company}. ${r.ok.coach || 'Your coach'} sees you now.` : `You were already with ${r.ok.company}; you are now also connected to ${r.ok.coach || 'this coach'}.` });
+    setMsg({ ok: true, t: r.ok.joined ? tx('You joined {a}. {b} sees you now.', { a: r.ok.company, b: r.ok.coach || 'Your coach' }) : tx('You were already with {a}; you are now also connected to {b}.', { a: r.ok.company, b: r.ok.coach || 'this coach' }) });
     setCode(''); setV((x) => x + 1);
   }
 
@@ -53,7 +53,7 @@ export function MyCompanies() {
       <form onSubmit={join} className="mt-4 flex flex-wrap items-end gap-2">
         <label className="min-w-[14rem] flex-1 text-sm"><span className="mb-1 block font-semibold">{tx('Join a gym or coach')}</span>
           <input value={code} onChange={(e) => setCode(e.target.value)} placeholder={tx('Code from your coach')} autoCapitalize="characters" autoComplete="off" spellCheck={false} className="field w-full uppercase" /></label>
-        <SubmitButton busy={busy} disabled={!code.trim()} className="btn btn-primary">{busy ? 'Joining…' : tx('Join')}</SubmitButton>
+        <SubmitButton busy={busy} disabled={!code.trim()} className="btn btn-primary">{busy ? tx('Joining…') : tx('Join')}</SubmitButton>
       </form>
       <p className="mt-2 text-sm text-muted">{tx('Each gym only sees what you do with them. Your own workouts you share per gym, under your coaches.')}</p>
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={`mt-2 text-sm ${msg.ok ? 'text-turf' : 'text-danger'}`}>{tx(msg.t)}</p>}

@@ -36,7 +36,7 @@ export function ReviewWins({ athleteId, since, until }: { athleteId: string; sin
     <aside className="mt-6 rounded-lg border border-line bg-surface p-4 text-sm" aria-labelledby="h-wins">
       <p id="h-wins" className="font-semibold">{tx('Since the last talk')}</p>
       {lines.length
-        ? <ul className="mt-1 list-disc space-y-0.5 pl-5">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
+        ? <ul className="mt-1 list-disc space-y-0.5 pl-5">{lines.map((l) => <li key={l}>{tx(l)}</li>)}</ul>
         : <p className="mt-1 text-muted">{tx('No sessions or records logged in the app in this period. Ask what they did on their own.')}</p>}
     </aside>
   );

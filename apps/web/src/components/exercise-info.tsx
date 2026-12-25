@@ -49,7 +49,7 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
   const lang = useLang(), { steps, dutch } = stepsIn(db?.instructions, lang);
   const me = gen?.me;
   async function pick(to: GenExercise) {
-    setBusy(true); setState('Swapping…');
+    setBusy(true); setState(tx('Swapping…'));
     const found = await findExercise(to.n);
     const err = await onSwap(to.n, found?.id ?? null);
     setBusy(false);

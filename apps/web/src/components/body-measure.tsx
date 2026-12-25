@@ -1,5 +1,5 @@
 'use client';
-import { t as tr, useT } from '@/lib/i18n';
+import { dateLocale, t as tr, useT } from '@/lib/i18n';
 // Weight and girths inside the intake or a follow-up review: measure, see the change since last time and since the
 // start, and the line over time. One body_metrics row per talk (its id is kept in the answers as bm_id), so the
 // same numbers also show on their Progress page and earlier measurements stay where they are.
@@ -22,11 +22,11 @@ const H_LABEL: Record<HField, [string, string, string?]> = {
 };
 const COLS = 'id, measured_on, weight_kg, resting_hr, extra';
 const MAIN: Field[] = ['weight_kg', 'waist_cm', 'hips_cm', 'chest_cm', 'arm_cm', 'thigh_cm'];
-const label = (k: Field) => (k === 'weight_kg' ? 'Weight' : GIRTHS.find((g) => g.key === k)!.label);
+const label = (k: Field) => (k === 'weight_kg' ? tr('Weight') : GIRTHS.find((g) => g.key === k)!.label);
 const unit = (k: Field) => (k === 'weight_kg' ? 'kg' : 'cm');
 const num = (n: number) => String(n).replace('.', ',');
-const day = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-const dayLong = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const day = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
+const dayLong = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 export function BodyMeasure({ athleteId, heldOn, bmId, target, onLink, onTarget }: {
   athleteId: string; heldOn: string; bmId: string | null; target: string;
@@ -93,7 +93,7 @@ export function BodyMeasure({ athleteId, heldOn, bmId, target, onLink, onTarget 
     setHerr(hErrs);
     if (Object.keys(errs).length || Object.keys(hErrs).length) return setState(tx('Check the marked fields.'));
     if (!Object.keys(vals).length && !Object.keys(hv).length) return setState(tx('Fill in at least one measurement.'));
-    setState('Saving…');
+    setState(tx('Saving…'));
     const mine = bmId ? rows?.find((r) => r.id === bmId) : null;
     const extra: Record<string, unknown> = { ...(mine?.extra ?? {}) };
     for (const g of GIRTHS) { if (vals[g.key] != null) extra[g.key] = vals[g.key]; else delete extra[g.key]; }
@@ -102,7 +102,7 @@ export function BodyMeasure({ athleteId, heldOn, bmId, target, onLink, onTarget 
     const res = mine
       ? await supabase.from('body_metrics').update(row).eq('id', mine.id).select(COLS).single()
       : await supabase.from('body_metrics').insert(row).select(COLS).single();
-    if (res.error || !res.data) return setState(needsParent(res.error) ? 'A parent has to agree before this is kept.' : 'Not saved. Check your connection and try again.');
+    if (res.error || !res.data) return setState(needsParent(res.error) ? tx('A parent has to agree before this is kept.') : tx('Not saved. Check your connection and try again.'));
     const saved = res.data as Row;
     setRows((cur) => [...(cur ?? []).filter((r) => r.id !== saved.id), saved].sort((a, b) => a.measured_on.localeCompare(b.measured_on)));
     if (!mine) onLink(saved.id);
@@ -113,7 +113,7 @@ export function BodyMeasure({ athleteId, heldOn, bmId, target, onLink, onTarget 
     <label key={k} className="block">
       <span className="mb-1 block text-sm font-semibold">{label(k)} <span className="font-normal text-muted">({unit(k)})</span></span>
       <input value={text[k] ?? ''} inputMode="decimal" aria-invalid={!!errors[k]} aria-describedby={errors[k] ? `e-${k}` : undefined}
-        title={k === 'weight_kg' ? undefined : GIRTHS.find((g) => g.key === k)?.hint}
+        title={k === 'weight_kg' ? undefined : tx(GIRTHS.find((g) => g.key === k)?.hint ?? '')}
         onChange={(e) => { setText({ ...text, [k]: e.target.value }); setState(''); }} className="field min-h-10 w-full" />
       {errors[k] && <span id={`e-${k}`} className="field-error">{errors[k]}</span>}
     </label>
@@ -121,7 +121,7 @@ export function BodyMeasure({ athleteId, heldOn, bmId, target, onLink, onTarget 
 
   const hInput = (k: HField) => (
     <label key={k} className="block">
-      <span className="mb-1 block text-sm font-semibold">{tx(H_LABEL[k][0])} <span className="font-normal text-muted">({H_LABEL[k][1]})</span></span>
+      <span className="mb-1 block text-sm font-semibold">{tx(H_LABEL[k][0])} <span className="font-normal text-muted">({tx(H_LABEL[k][1])})</span></span>
       <input value={htext[k] ?? ''} inputMode="decimal" aria-invalid={!!herr[k]} aria-describedby={herr[k] ? `e-${k}` : undefined} title={H_LABEL[k][2] ? tx(H_LABEL[k][2]!) : undefined}
         onChange={(e) => { setHtext({ ...htext, [k]: e.target.value }); setState(''); }} className="field min-h-10 w-full" />
       {herr[k] && <span id={`e-${k}`} className="field-error">{herr[k]}</span>}
@@ -136,10 +136,10 @@ export function BodyMeasure({ athleteId, heldOn, bmId, target, onLink, onTarget 
   const week = restingAverage((rows ?? []).filter((r) => r.resting_hr != null).map((r) => ({ on: r.measured_on, bpm: Number(r.resting_hr) })), heldOn);
   const reads: { k: string; title: string; r: Read | null; text: string }[] = [
     { k: 'bmi', title: 'BMI', r: bmi(nowOf('weight_kg'), person.height), text: '' },
-    { k: 'waist', title: 'Waist', r: waistRisk(nowOf('waist_cm'), person.sex), text: '' },
-    { k: 'whr', title: 'Waist-to-hip ratio', r: whr(nowOf('waist_cm'), nowOf('hips_cm'), person.sex), text: '' },
-    { k: 'bp', title: 'Blood pressure', r: bloodPressure(ex('bp_sys'), ex('bp_dia')), text: ex('bp_sys') ? `${ex('bp_sys')}/${ex('bp_dia')} mmHg` : '' },
-    { k: 'rhr', title: 'Resting heart rate', r: restingRead(week?.avg ?? (mineRow?.resting_hr != null ? Number(mineRow.resting_hr) : null)), text: week ? tr('{n} bpm, average of {d} mornings', { n: week.avg, d: week.n }) : mineRow?.resting_hr != null ? tr('{n} bpm, one morning', { n: Number(mineRow.resting_hr) }) : '' },
+    { k: 'waist', title: tx('Waist'), r: waistRisk(nowOf('waist_cm'), person.sex), text: '' },
+    { k: 'whr', title: tx('Waist-to-hip ratio'), r: whr(nowOf('waist_cm'), nowOf('hips_cm'), person.sex), text: '' },
+    { k: 'bp', title: tx('Blood pressure'), r: bloodPressure(ex('bp_sys'), ex('bp_dia')), text: ex('bp_sys') ? `${ex('bp_sys')}/${ex('bp_dia')} mmHg` : '' },
+    { k: 'rhr', title: tx('Resting heart rate'), r: restingRead(week?.avg ?? (mineRow?.resting_hr != null ? Number(mineRow.resting_hr) : null)), text: week ? tr('{n} bpm, average of {d} mornings', { n: week.avg, d: week.n }) : mineRow?.resting_hr != null ? tr('{n} bpm, one morning', { n: Number(mineRow.resting_hr) }) : '' },
   ];
   const shown = reads.filter((x) => x.r);
   const series = (k: Field) => history.map((m) => ({ on: m.on, v: k === 'weight_kg' ? m.weight_kg : m.girths[k] ?? null })).filter((p): p is { on: string; v: number } => p.v != null);
@@ -180,7 +180,7 @@ export function BodyMeasure({ athleteId, heldOn, bmId, target, onLink, onTarget 
           <ul className="mt-2 grid gap-2 sm:grid-cols-2">
             {shown.map(({ k, title, r, text }) => (
               <li key={k} className="rounded-md border border-line p-3 text-sm">
-                <p><span className="font-semibold">{tx(title)}</span> <span className="tabular-nums">{text || num(r!.value)}</span></p>
+                <p><span className="font-semibold">{tx(title)}</span> <span className="tabular-nums">{tx(text) || num(r!.value)}</span></p>
                 <p className={r!.flag === 'doctor' ? 'font-semibold text-danger' : r!.flag === 'watch' ? 'font-semibold' : 'text-muted'}>{tx(r!.label)}{r!.flag === 'doctor' ? ` · ${tx('see their doctor')}` : ''}</p>
                 {r!.note && <p className="mt-1 text-muted">{tx(r!.note)}</p>}
               </li>

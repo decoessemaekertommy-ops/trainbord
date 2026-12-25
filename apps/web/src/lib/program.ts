@@ -1,4 +1,5 @@
 'use client';
+import { t as tr } from '@/lib/i18n';
 import { describe, weekOf } from '@trainbord/core/adapt';
 import { ADJUSTED, adapted, readAdjust } from './adapt';
 import { type Kind, isoDay } from './data';
@@ -26,10 +27,10 @@ export async function startProgramWorkout(a: Assignment, pw: PlanWorkout, existi
 export async function planProgramWorkout(a: Assignment, pw: PlanWorkout, when: Date, existing?: Linked): Promise<string> {
   if (existing && existing.status === 'planned') {
     const { error } = await supabase.from('workouts').update({ scheduled_at: when.toISOString() }).eq('id', existing.id);
-    if (error) throw new Error('The workout could not be moved. Check your connection and try again.');
+    if (error) throw new Error(tr('The workout could not be moved. Check your connection and try again.'));
     return existing.id;
   }
-  if (existing && existing.status !== 'skipped') throw new Error('This workout is already started or done.');
+  if (existing && existing.status !== 'skipped') throw new Error(tr('This workout is already started or done.'));
   return createProgramSession(a, pw, when);
 }
 
@@ -39,7 +40,7 @@ export async function planProgramWorkout(a: Assignment, pw: PlanWorkout, when: D
  */
 export async function skipSession(id: string): Promise<() => Promise<void>> {
   const { error } = await supabase.from('workouts').update({ status: 'skipped' }).eq('id', id).in('status', ['planned', 'in_progress']);
-  if (error) throw new Error('This could not be saved. Check your connection and try again.');
+  if (error) throw new Error(tr('This could not be saved. Check your connection and try again.'));
   return async () => { await supabase.from('workouts').update({ status: 'planned' }).eq('id', id).eq('status', 'skipped'); };
 }
 
@@ -49,7 +50,7 @@ export async function skipProgramWorkout(a: Assignment, pw: PlanWorkout, existin
   if (existing?.status === 'skipped') return async () => {};
   const me = await userId();
   const { data: athlete } = await supabase.from('athletes').select('id').eq('user_id', me).single();
-  if (!athlete) throw new Error('Your athlete profile was not found. Sign out and in again.');
+  if (!athlete) throw new Error(tr('Your athlete profile was not found. Sign out and in again.'));
   const day = suggestedDay(a.start_date, pw); day.setHours(12, 0, 0, 0);
   const { data: wo, error } = await supabase.from('workouts').insert({
     athlete_id: athlete.id, coach_id: a.assigned_by && a.assigned_by !== me ? a.assigned_by : null,
@@ -57,20 +58,20 @@ export async function skipProgramWorkout(a: Assignment, pw: PlanWorkout, existin
     scheduled_at: (day > new Date() ? new Date() : day).toISOString(),
     planned_minutes: pw.est_minutes ?? 45, plan_workout_id: pw.id, assignment_id: a.id,
   }).select('id').single();
-  if (error || !wo) throw new Error('This could not be saved. Check your connection and try again.');
+  if (error || !wo) throw new Error(tr('This could not be saved. Check your connection and try again.'));
   return async () => { await supabase.from('workouts').delete().eq('id', wo.id); };
 }
 
 async function createProgramSession(a: Assignment, pw: PlanWorkout, when: Date): Promise<string> {
   const me = await userId();
   const { data: athlete } = await supabase.from('athletes').select('id').eq('user_id', me).single();
-  if (!athlete) throw new Error('Your athlete profile was not found. Sign out and in again.');
+  if (!athlete) throw new Error(tr('Your athlete profile was not found. Sign out and in again.'));
   const { data: wo, error } = await supabase.from('workouts').insert({
     athlete_id: athlete.id, coach_id: a.assigned_by && a.assigned_by !== me ? a.assigned_by : null,
     title: pw.title, kind: pw.kind, format: 'self', source: 'coach', scheduled_at: when.toISOString(),
     planned_minutes: pw.est_minutes ?? 45, plan_workout_id: pw.id, assignment_id: a.id,
   }).select('id').single();
-  if (error || !wo) throw new Error('The workout could not be saved. Check your connection and try again.');
+  if (error || !wo) throw new Error(tr('The workout could not be saved. Check your connection and try again.'));
   const [{ data: items }, { data: pa }] = await Promise.all([
     supabase.from('plan_items').select('*').eq('plan_workout_id', pw.id).order('position'),
     supabase.from('plan_assignments').select('block_adjust').eq('id', a.id).maybeSingle(),
@@ -84,7 +85,7 @@ async function createProgramSession(a: Assignment, pw: PlanWorkout, when: Date):
     }));
     if (exErr) {
       await supabase.from('workouts').delete().eq('id', wo.id);   // no half-made session left behind
-      throw new Error('The workout could not be saved. Check your connection and try again.');
+      throw new Error(tr('The workout could not be saved. Check your connection and try again.'));
     }
   }
   if (on) await supabase.from('workouts').update({ coach_feedback: `${ADJUSTED}${describe(adj!)}.` }).eq('id', wo.id);

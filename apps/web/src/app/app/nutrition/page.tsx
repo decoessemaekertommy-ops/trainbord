@@ -80,7 +80,7 @@ function Dashboard() {
     <>
       <title>{tx('Nutrition · Trainbord')}</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="min-w-0 max-w-full">
           <h1 className="text-[clamp(40px,5vw,56px)]">{tx('Nutrition')}</h1>
           <NutritionNav current="diary" />
         </div>
@@ -93,7 +93,7 @@ function Dashboard() {
         </div>
       </div>
       {firstTime ? <GoalSetup athleteId={athleteId} onDone={() => { setFirstTime(false); reload(); }} /> : <>
-      <p className="mt-4 text-lg font-semibold">{label}</p>
+      <p className="mt-4 text-lg font-semibold">{tx(label)}</p>
       {error && <p role="alert" className="mt-2 text-danger">{error}</p>}
       {day === today && <TodayFuel athleteId={athleteId || null} />}
 
@@ -110,14 +110,14 @@ function Dashboard() {
 
         <section className="space-y-4 rounded-lg border border-line bg-surface p-5" aria-label={tx('Macronutrients')}>
           <h2 className="text-2xl">{tx('Macros')}</h2>
-          <Progress label="Protein" value={t('protein_g').value} missing={t('protein_g').missing} goal={goals?.protein_g} unit="g" color="bg-ember" />
-          <Progress label="Carbohydrates" value={t('carbs_g').value} missing={t('carbs_g').missing} goal={goals?.carbs_g} unit="g" color="bg-lane" />
-          <Progress label="Fat" value={t('fat_g').value} missing={t('fat_g').missing} goal={goals?.fat_g} unit="g" color="bg-turf" />
+          <Progress label={tx('Protein')} value={t('protein_g').value} missing={t('protein_g').missing} goal={goals?.protein_g} unit="g" color="bg-ember" />
+          <Progress label={tx('Carbohydrates')} value={t('carbs_g').value} missing={t('carbs_g').missing} goal={goals?.carbs_g} unit="g" color="bg-lane" />
+          <Progress label={tx('Fat')} value={t('fat_g').value} missing={t('fat_g').missing} goal={goals?.fat_g} unit="g" color="bg-turf" />
           <div className="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-4">
-            <Progress label="Fibre" value={t('fiber_g').value} missing={t('fiber_g').missing} unit="g" decimals={1} />
-            <Progress label="Sugars" value={t('sugars_g').value} missing={t('sugars_g').missing} unit="g" decimals={1} />
-            <Progress label="Saturated fat" value={t('sat_fat_g').value} missing={t('sat_fat_g').missing} unit="g" decimals={1} />
-            <Progress label="Salt" value={t('salt_g').value} missing={t('salt_g').missing} unit="g" decimals={2} />
+            <Progress label={tx('Fibre')} value={t('fiber_g').value} missing={t('fiber_g').missing} unit="g" decimals={1} />
+            <Progress label={tx('Sugars')} value={t('sugars_g').value} missing={t('sugars_g').missing} unit="g" decimals={1} />
+            <Progress label={tx('Saturated fat')} value={t('sat_fat_g').value} missing={t('sat_fat_g').missing} unit="g" decimals={1} />
+            <Progress label={tx('Salt')} value={t('salt_g').value} missing={t('salt_g').missing} unit="g" decimals={2} />
           </div>
           {all.some((i) => i.kcal == null || i.protein_g == null) && <p className="text-xs text-muted">{tx('* Some foods have no value for this nutrient; the total counts only known values.')}</p>}
         </section>
@@ -143,11 +143,11 @@ function Dashboard() {
           const list = all.filter((i) => i.meal === meal.k);
           const mt = (k: Parameters<typeof total>[1]) => total(list, k).value;
           return (
-            <section key={meal.k} className="rounded-lg border border-line bg-surface" aria-label={meal.n}>
-              <header className="flex items-center justify-between gap-3 px-5 pt-4">
+            <section key={meal.k} className="rounded-lg border border-line bg-surface" aria-label={tx(meal.n)}>
+              <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
                 <div>
-                  <h2 className="text-2xl">{meal.n}</h2>
-                  <p className="text-sm tabular-nums text-muted">{fmt(mt('kcal'))} {tx('kcal · P')}{' '}{fmt(mt('protein_g'))} g · C {fmt(mt('carbs_g'))} g · F {fmt(mt('fat_g'))} g</p>
+                  <h2 className="text-2xl">{tx(meal.n)}</h2>
+                  <p className="text-sm tabular-nums text-muted">{tx('{k} kcal · P {p} g · C {c} g · F {f} g', { k: fmt(mt('kcal')), p: fmt(mt('protein_g')), c: fmt(mt('carbs_g')), f: fmt(mt('fat_g')) })}</p>
                 </div>
                 <button onClick={() => setAdding(meal.k)} disabled={!athleteId} className="btn btn-primary min-h-9 px-3 text-sm">{tx('Add food')}</button>
               </header>
@@ -158,14 +158,14 @@ function Dashboard() {
                       <button onClick={() => openItem(i)} className="flex w-full items-center justify-between gap-3 px-5 py-2.5 text-left hover:bg-raised/60">
                         <span className="min-w-0">
                           <span className="block truncate font-medium">{i.foods?.name ?? tx('Food')}</span>
-                          <span className="block text-xs tabular-nums text-muted">{fmt(i.amount)} {i.unit} · P {fmt(i.protein_g, 1)} · C {fmt(i.carbs_g, 1)} · F {fmt(i.fat_g, 1)}</span>
+                          <span className="block text-xs tabular-nums text-muted">{fmt(i.amount)} {i.unit} · {tx('P {p} · C {c} · F {f}', { p: fmt(i.protein_g, 1), c: fmt(i.carbs_g, 1), f: fmt(i.fat_g, 1) })}</span>
                         </span>
                         <span className="shrink-0 tabular-nums"><b>{fmt(i.kcal)}</b> <span className="text-sm text-muted">{tx('kcal')}</span></span>
                       </button>
                     </li>
                   ))}
                 </ul>
-              ) : <p className="px-5 pb-4 pt-2 text-sm text-muted">{items ? tx('Nothing logged yet.') : 'Loading…'}</p>}
+              ) : <p className="px-5 pb-4 pt-2 text-sm text-muted">{items ? tx('Nothing logged yet.') : tx('Loading…')}</p>}
               {list.length > 0 && <div className="h-2" />}
             </section>
           );
@@ -176,7 +176,7 @@ function Dashboard() {
         <p className="font-semibold">{tx('Day total')}</p>
         <p className="tabular-nums"><b className="figure text-2xl">{fmt(kcal.value)}</b> {tx('kcal · Protein')}{' '}{fmt(t('protein_g').value)} {tx('g · Carbs')}{' '}{fmt(t('carbs_g').value)} {tx('g · Fat')}{' '}{fmt(t('fat_g').value)} g</p>
       </section>
-      <p className="mt-4 text-xs text-muted">{ATTRIBUTION}</p>
+      <p className="mt-4 text-xs text-muted">{tx(ATTRIBUTION)}</p>
 
       {adding && <AddFood day={day} meal={adding} athleteId={athleteId} onClose={() => setAdding(null)} onAdded={() => { setAdding(null); reload(); }} />}
       {editing && (

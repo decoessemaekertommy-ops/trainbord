@@ -28,15 +28,15 @@ export function AddFood({ day, meal, athleteId, onClose, onAdded }: { day: strin
   const mealName = MEALS.find((m) => m.k === meal)?.n ?? '';
 
   return (
-    <Modal title={food ? food.name : `Add to ${mealName.toLowerCase()}`} onClose={onClose}>
+    <Modal title={food ? food.name : tx('Add to {a}', { a: mealName.toLowerCase() })} onClose={onClose}>
       {food ? (
         <Amount food={food} day={day} meal={meal} athleteId={athleteId} onBack={() => setFood(null)} onDone={onAdded} />
       ) : (
         <>
           <div role="tablist" aria-label={tx('How to find the food')} className="-mx-1 flex gap-1 overflow-x-auto pb-1">
-            {([['search', 'Search'], ['recent', 'Recent'], ['favorites', 'Favourites'], ['scan', 'Scan barcode'], ['own', 'Own food']] as [Tab, string][]).map(([k, l]) => (
+            {([['search', tx('Search')], ['recent', tx('Recent')], ['favorites', tx('Favourites')], ['scan', tx('Scan barcode')], ['own', tx('Own food')]] as [Tab, string][]).map(([k, l]) => (
               <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-                className={`min-h-10 whitespace-nowrap rounded-md px-3 text-sm ${tab === k ? 'bg-raised font-semibold' : 'text-muted hover:text-ink'}`}>{l}</button>
+                className={`min-h-10 whitespace-nowrap rounded-md px-3 text-sm ${tab === k ? 'bg-raised font-semibold' : 'text-muted hover:text-ink'}`}>{tx(l)}</button>
             ))}
           </div>
           <div className="mt-4">
@@ -46,7 +46,7 @@ export function AddFood({ day, meal, athleteId, onClose, onAdded }: { day: strin
             {tab === 'scan' && <Scan onFound={setFood} onMissing={(code) => { setBarcode(code); setTab('own'); }} />}
             {tab === 'own' && <OwnFood barcode={barcode} onCreated={setFood} />}
           </div>
-          <p className="mt-5 text-xs text-muted">{ATTRIBUTION}</p>
+          <p className="mt-5 text-xs text-muted">{tx(ATTRIBUTION)}</p>
         </>
       )}
     </Modal>
@@ -84,21 +84,21 @@ function Search({ onPick }: { onPick: (f: Food) => void }) {
   async function run(e: React.FormEvent) {
     e.preventDefault();
     const term = q.trim();
-    if (term.length < 2) return setState({ error: 'Type at least 2 letters.' });
+    if (term.length < 2) return setState({ error: tx('Type at least 2 letters.') });
     setState({ loading: true });
     const local = await searchLocal(term);
     setFoods(local);
     const res = await lookup({ q: term });
     const byId = new Map([...local, ...(res.foods ?? [])].map((f) => [f.id, f]));
     setFoods([...byId.values()]);
-    setState({ error: res.error && !local.length ? res.error : undefined, note: res.warnings?.length ? 'Some sources did not answer; results may be incomplete.' : undefined });
+    setState({ error: res.error && !local.length ? res.error : undefined, note: res.warnings?.length ? tx('Some sources did not answer; results may be incomplete.') : undefined });
   }
 
   return (
     <>
       <form onSubmit={run} className="flex gap-2" role="search">
         <input value={q} onChange={(e) => setQ(e.target.value)} autoFocus maxLength={80} placeholder={tx('e.g. oats, banana, skyr')} aria-label={tx('Search foods')} className="field flex-1" />
-        <SubmitButton className="btn btn-primary" busy={state.loading}>{state.loading ? 'Searching…' : tx('Search')}</SubmitButton>
+        <SubmitButton className="btn btn-primary" busy={state.loading}>{state.loading ? tx('Searching…') : tx('Search')}</SubmitButton>
       </form>
       {state.error && <p role="alert" className="mt-3 text-sm text-danger">{state.error}</p>}
       {state.note && <p className="mt-3 text-sm text-muted">{state.note}</p>}
@@ -139,7 +139,7 @@ function Scan({ onFound, onMissing }: { onFound: (f: Food) => void; onMissing: (
 
   async function find(c: string) {
     const digits = c.replace(/\D/g, '');
-    if (digits.length < 6) return setState({ error: 'A barcode has at least 6 digits.' });
+    if (digits.length < 6) return setState({ error: tx('A barcode has at least 6 digits.') });
     setState({ busy: true });
     const { data: cached } = await supabase.from('foods').select(FOOD_COLS).eq('barcode', digits).limit(1).maybeSingle();
     if (cached) return onFound(cached);
@@ -174,7 +174,7 @@ function Scan({ onFound, onMissing }: { onFound: (f: Food) => void; onMissing: (
           stop = () => { ctl.stop(); stream.getTracks().forEach((x) => x.stop()); };
         }
       } catch {
-        setState((s) => ({ ...s, error: 'The camera could not be opened. Allow camera access, or type the barcode below.' }));
+        setState((s) => ({ ...s, error: tx('The camera could not be opened. Allow camera access, or type the barcode below.') }));
       }
     })();
     return () => stop();
@@ -232,11 +232,11 @@ function OwnFood({ barcode, onCreated }: { barcode: string; onCreated: (f: Food)
     setBusy(true);
     const { data, error } = await supabase.from('foods').insert(row).select(FOOD_COLS).single();
     setBusy(false);
-    if (error) return setError(error.code === '23505' ? 'You already have a food with this name and brand.' : 'The food could not be saved.');
+    if (error) return setError(error.code === '23505' ? tx('You already have a food with this name and brand.') : tx('The food could not be saved.'));
     onCreated(data);
   }
   const field = (name: string, label: string) => (
-    <label key={name}><span className="mb-1 block text-xs text-muted">{label}</span><input name={name} inputMode="decimal" className="field min-h-10" /></label>
+    <label key={name}><span className="mb-1 block text-xs text-muted">{tx(label)}</span><input name={name} inputMode="decimal" className="field min-h-10" /></label>
   );
   return (
     <form action={save} className="space-y-4">
@@ -248,13 +248,13 @@ function OwnFood({ barcode, onCreated }: { barcode: string; onCreated: (f: Food)
       <fieldset>
         <legend className="mb-2 text-sm">{tx('Values per 100')}{' '}<select name="basis" className="field ml-1 inline-block min-h-8 w-auto px-2 py-0 text-sm"><option value="g">g</option><option value="ml">{tx('ml')}</option></select> {tx('— leave empty what the label does not say')}</legend>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {field('kcal', 'Calories (kcal)')}{field('protein_g', 'Protein (g)')}{field('carbs_g', 'Carbohydrates (g)')}{field('fat_g', 'Fat (g)')}
-          {field('sat_fat_g', 'Saturated fat (g)')}{field('sugars_g', 'Sugars (g)')}{field('fiber_g', 'Fibre (g)')}{field('salt_g', 'Salt (g)')}
-          {field('serving_size', 'One portion (g/ml)')}
+          {field('kcal', tx('Calories (kcal)'))}{field('protein_g', tx('Protein (g)'))}{field('carbs_g', tx('Carbohydrates (g)'))}{field('fat_g', tx('Fat (g)'))}
+          {field('sat_fat_g', tx('Saturated fat (g)'))}{field('sugars_g', tx('Sugars (g)'))}{field('fiber_g', tx('Fibre (g)'))}{field('salt_g', tx('Salt (g)'))}
+          {field('serving_size', tx('One portion (g/ml)'))}
         </div>
       </fieldset>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      <SubmitButton className="btn btn-primary" busy={busy}>{busy ? 'Saving…' : tx('Save and continue')}</SubmitButton>
+      <SubmitButton className="btn btn-primary" busy={busy}>{busy ? tx('Saving…') : tx('Save and continue')}</SubmitButton>
     </form>
   );
 }
@@ -296,7 +296,7 @@ export function Amount({ food, day, meal, athleteId, item, onBack, onDone }: {
   }
 
   async function submit() {
-    if (!base || base > 10000) return setError(`Enter an amount between 0 and 10,000 ${food.basis}.`);
+    if (!base || base > 10000) return setError(tx('Enter an amount between 0 and 10,000 {a}.', { a: food.basis }));
     setBusy(true); setError('');
     const { error } = item
       ? await supabase.from('food_diary_items').update({ amount: base, unit: food.basis, meal: m }).eq('id', item.id)
@@ -315,7 +315,7 @@ export function Amount({ food, day, meal, athleteId, item, onBack, onDone }: {
     onDone();
   }
 
-  const quick = [...(food.serving_size && !portions.length ? [{ label: food.serving_label || 'One portion', amount: Number(food.serving_size) }] : []), ...portions,
+  const quick = [...(food.serving_size && !portions.length ? [{ label: food.serving_label || tx('One portion'), amount: Number(food.serving_size) }] : []), ...portions,
     { label: `100 ${food.basis}`, amount: 100 }];
 
   return (
@@ -344,7 +344,7 @@ export function Amount({ food, day, meal, athleteId, item, onBack, onDone }: {
           <select value={unit} onChange={(e) => setUnit(e.target.value as InputUnit)} className="field">{unitsFor(food.basis as 'g' | 'ml').map((u) => <option key={u}>{u}</option>)}</select>
         </label>
         <label className="col-span-2 sm:col-span-1"><span className="mb-1 block text-sm">{tx('Meal')}</span>
-          <select value={m} onChange={(e) => setM(e.target.value as Meal)} className="field">{MEALS.map((x) => <option key={x.k} value={x.k}>{x.n}</option>)}</select>
+          <select value={m} onChange={(e) => setM(e.target.value as Meal)} className="field">{MEALS.map((x) => <option key={x.k} value={x.k}>{tx(x.n)}</option>)}</select>
         </label>
       </div>
 
@@ -354,8 +354,8 @@ export function Amount({ food, day, meal, athleteId, item, onBack, onDone }: {
           {NUTRIENTS.map((k) => (
             <tr key={k}>
               <td className="py-1.5">{tr(LABEL[k][0])}</td>
-              <td className="py-1.5 text-right text-muted">{fmt(food[k] as number | null, 2)}{food[k] != null ? ` ${LABEL[k][1]}` : ''}</td>
-              <td className="py-1.5 text-right font-semibold">{values ? fmt(values[k], k === 'salt_g' ? 2 : 1) : '–'}{values?.[k] != null ? ` ${LABEL[k][1]}` : ''}</td>
+              <td className="py-1.5 text-right text-muted">{fmt(food[k] as number | null, 2)}{food[k] != null ? ` ${tx(LABEL[k][1])}` : ''}</td>
+              <td className="py-1.5 text-right font-semibold">{values ? fmt(values[k], k === 'salt_g' ? 2 : 1) : '–'}{values?.[k] != null ? ` ${tx(LABEL[k][1])}` : ''}</td>
             </tr>
           ))}
         </tbody>
@@ -370,7 +370,7 @@ export function Amount({ food, day, meal, athleteId, item, onBack, onDone }: {
 
       {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <button onClick={submit} disabled={busy || !base} className="btn btn-primary">{busy ? 'Saving…' : item ? tx('Save changes') : `Add to ${MEALS.find((x) => x.k === m)?.n.toLowerCase()}`}</button>
+        <button onClick={submit} disabled={busy || !base} className="btn btn-primary">{busy ? tx('Saving…') : item ? tx('Save changes') : tx('Add to {a}', { a: tx(MEALS.find((x) => x.k === m)?.n ?? '').toLowerCase() })}</button>
         {onBack && <button onClick={onBack} className="btn btn-quiet">{tx('Back')}</button>}
         {item && <button onClick={remove} disabled={busy} className="btn btn-quiet ml-auto text-danger">{tx('Remove')}</button>}
       </div>

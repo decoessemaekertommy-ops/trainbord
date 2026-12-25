@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/lib/i18n';
+import { dateLocale, t as tr, useT } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
@@ -13,10 +13,10 @@ const PAGE = 24;   // only articles with a picture are shown (news_mix and the t
 
 function ago(iso: string, now: number) {
   const m = Math.round((now - new Date(iso).getTime()) / 60e3);
-  if (m < 60) return `${Math.max(1, m)} min ago`;
-  if (m < 24 * 60) return `${Math.round(m / 60)} h ago`;
-  if (m < 48 * 60) return 'Yesterday';
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  if (m < 60) return tr('{a} min ago', { a: Math.max(1, m) });
+  if (m < 24 * 60) return tr('{a} h ago', { a: Math.round(m / 60) });
+  if (m < 48 * 60) return tr('Yesterday');
+  return new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
 }
 
 export function NewsFeed() {
@@ -46,7 +46,7 @@ export function NewsFeed() {
     let live = true;
     load(0).then(({ rows, error }) => {
       if (!live) return;
-      setError(error ? 'The news could not be loaded. Reload the page to try again.' : '');
+      setError(error ? tx('The news could not be loaded. Reload the page to try again.') : '');
       setList(rows); setMore(rows.length === PAGE);
     });
     return () => { live = false; };
@@ -66,10 +66,10 @@ export function NewsFeed() {
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={tx('Topic')}>
         {CATS.map(([v, l]) => (
           <button key={v} onClick={() => { setCat(v); setList(null); }} aria-pressed={cat === v}
-            className="min-h-10 rounded-md border border-line bg-surface px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ground">{l}</button>
+            className="min-h-10 rounded-md border border-line bg-surface px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ground">{tx(l)}</button>
         ))}
         <select aria-label={tx('Language')} value={lang} onChange={(e) => { setLang(e.target.value); setList(null); }} className="field ml-auto w-auto min-h-10 py-0 text-sm">
-          {LANGS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          {LANGS.map(([v, l]) => <option key={v} value={v}>{tx(l)}</option>)}
         </select>
       </div>
       {error && <p role="alert" className="mt-6 text-danger">{error}</p>}
@@ -105,7 +105,7 @@ export function NewsFeed() {
                 </li>
               ))}
             </ul>
-            {more && <button onClick={loadMore} disabled={busy} className="btn btn-quiet mt-10">{busy ? 'Loading…' : tx('More news')}</button>}
+            {more && <button onClick={loadMore} disabled={busy} className="btn btn-quiet mt-10">{busy ? tx('Loading…') : tx('More news')}</button>}
           </>
         )}
       <p className="mt-10 text-sm text-muted">{tx('Headlines and short intros from the sites listed; each article opens on the site that wrote it. Updated every three hours.')}</p>

@@ -96,7 +96,7 @@ function Program() {
   const busyDays = new Set(d.linked.filter((l) => l.status === 'planned' && l.scheduled_at).map((l) => isoDay(new Date(l.scheduled_at!))));
 
   async function stop() {
-    if (!confirm(`Stop "${d!.plan.title}"? Its workouts leave your calendar. What you already did stays in your progress.`)) return;
+    if (!confirm(tx('Stop "{a}"? Its workouts leave your calendar. What you already did stays in your progress.', { a: d!.plan.title }))) return;
     const { error } = await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', d!.a.id);
     if (error) return setError(tx('The program could not be stopped. Try again.'));
     router.push('/app');
@@ -116,8 +116,8 @@ function Program() {
       </div>
       <h1 className="mt-4 text-[clamp(36px,5vw,56px)]">{tx(d.plan.title)}</h1>
       <p className="mt-1 text-muted">
-        {d.plan.duration_weeks ? `${d.plan.duration_weeks} weeks · ` : ''}{perWeek}{tx('× per week')}
-        {nowWeek >= 1 && d.plan.duration_weeks && nowWeek <= d.plan.duration_weeks ? ` · you are in week ${nowWeek}` : ''}
+        {d.plan.duration_weeks ? `${tx('{n} weeks', { n: d.plan.duration_weeks })} · ` : ''}{perWeek}{tx('× per week')}
+        {nowWeek >= 1 && d.plan.duration_weeks && nowWeek <= d.plan.duration_weeks ? tx(' · you are in week {a}', { a: nowWeek }) : ''}
       </p>
       <div className="mt-4 max-w-md">
         <div className="h-2 rounded-full bg-raised" aria-hidden="true"><div className="h-full rounded-full bg-turf" style={{ width: `${d.workouts.length ? (done / d.workouts.length) * 100 : 0}%` }} /></div>
@@ -134,7 +134,7 @@ function Program() {
               </button>
             )}
             <button onClick={() => start(next)} disabled={!!busy} className="btn btn-volt">
-              {busy === next.id ? 'Starting…' : by.get(next.id) ? tx('Continue') : tx('Start workout')}
+              {busy === next.id ? tx('Starting…') : by.get(next.id) ? tx('Continue') : tx('Start workout')}
             </button>
           </span>
         </div>
@@ -163,14 +163,14 @@ function Program() {
         })}
       </div>
       {lockedWeeks.has(shown) ? <LockedWeek week={shown} lastWeek={weeks[weeks.length - 1]} list={d.locked.filter((w) => w.week === shown)} /> : (
-      <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface" role="tabpanel" aria-label={`Week ${shown}`}>
+      <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface" role="tabpanel" aria-label={tx('Week {a}', { a: shown })}>
         {d.workouts.filter((w) => w.week === shown).map((w) => {
           const s = by.get(w.id);
-          const label = s?.status === 'completed' ? 'Done' : s?.status === 'in_progress' ? 'In progress' : s?.status === 'planned' ? 'Planned' : s?.status === 'skipped' ? 'Skipped' : '';
+          const label = s?.status === 'completed' ? tx('Done') : s?.status === 'in_progress' ? tx('In progress') : s?.status === 'planned' ? tx('Planned') : s?.status === 'skipped' ? tx('Skipped') : '';
           return (
             <li key={w.id} className="px-5 py-4"><div className="flex flex-wrap items-center gap-4">
               <span className={`h-10 w-1 shrink-0 rounded-full ${kindBar[w.kind]}`} aria-hidden="true" />
-              <span className="w-10 shrink-0 text-sm text-muted">{w.day ? DAY[w.day - 1] : ''}</span>
+              <span className="w-10 shrink-0 text-sm text-muted">{w.day ? tx(DAY[w.day - 1]) : ''}</span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{exText(w.title)}</span>
                 <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, label, s?.status === 'planned' && s.scheduled_at && new Date(s.scheduled_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ')}</span>
@@ -180,7 +180,7 @@ function Program() {
               )}
               {s?.status === 'completed'
                 ? <Link href={`/app/workout?id=${s.id}`} className="btn btn-quiet">{tx('View')}</Link>
-                : <button onClick={() => start(w)} disabled={!!busy} className="btn btn-quiet">{busy === w.id ? 'Starting…' : s && s.status !== 'skipped' ? tx('Continue') : tx('Start')}</button>}
+                : <button onClick={() => start(w)} disabled={!!busy} className="btn btn-quiet">{busy === w.id ? tx('Starting…') : s && s.status !== 'skipped' ? tx('Continue') : tx('Start')}</button>}
               </div>
               <button onClick={() => toggleItems(w.id)} aria-expanded={shownItems === w.id} className="mt-2 ml-[5.5rem] text-sm text-muted underline underline-offset-4 hover:text-ink">
                 {shownItems === w.id ? tx('Hide exercises') : tx('Show exercises')}
@@ -196,7 +196,7 @@ function Program() {
         const s = by.get(planning.id);
         const sug = suggestedDay(d.a.start_date, planning); sug.setHours(18, 0, 0, 0);
         const initial = s?.status === 'planned' && s.scheduled_at ? new Date(s.scheduled_at) : sug < new Date() ? new Date(new Date().setHours(18, 0, 0, 0)) : sug;
-        return <PlanTimeDialog title={tx(planning.title)} sub={`Week ${planning.week}${planning.est_minutes ? ` · about ${planning.est_minutes} min` : ''}`} initial={initial}
+        return <PlanTimeDialog title={tx(planning.title)} sub={planning.est_minutes ? tx('Week {a} · about {b} min', { a: planning.week, b: planning.est_minutes }) : tx('Week {a}', { a: planning.week })} initial={initial}
           onClose={() => setPlanning(null)} onSave={async (when) => { await planProgramWorkout(d.a, planning, when, s); setPlanning(null); setV((x) => x + 1); }} />;
       })()}
     </div>
@@ -205,7 +205,7 @@ function Program() {
 
 function amount(i: Item) {
   const reps = i.reps_min && i.reps_max && i.reps_max !== i.reps_min ? `${i.reps_min}–${i.reps_max}` : i.reps_min ?? i.reps_max;
-  const what = reps ? `${reps} reps` : i.duration_s ? `${i.duration_s >= 60 && i.duration_s % 60 === 0 ? `${i.duration_s / 60} min` : `${i.duration_s} s`}` : i.distance_m ? `${i.distance_m} m` : '';
+  const what = reps ? tr('{n} reps', { n: reps }) : i.duration_s ? `${i.duration_s >= 60 && i.duration_s % 60 === 0 ? `${i.duration_s / 60} min` : `${i.duration_s} s`}` : i.distance_m ? `${i.distance_m} m` : '';
   return [i.sets && i.sets > 1 ? `${i.sets} ×` : '', what, i.tempo ? `· tempo ${i.tempo}` : ''].filter(Boolean).join(' ');
 }
 

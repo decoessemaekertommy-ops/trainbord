@@ -32,11 +32,11 @@ export async function myAthletes(): Promise<AthleteOption[]> {
   return (data ?? []).map((r) => ({
     link: r.id,
     athlete: r.athlete_id,
-    name: r.athletes ? `${r.athletes.first_name} ${r.athletes.last_name}`.trim() : 'Athlete',
+    name: r.athletes ? `${r.athletes.first_name} ${r.athletes.last_name}`.trim() : t('Athlete'),
   }));
 }
 
-export const fullName = (a: { first_name: string; last_name: string } | null) => (a ? `${a.first_name} ${a.last_name}`.trim() : 'Athlete');
+export const fullName = (a: { first_name: string; last_name: string } | null) => (a ? `${a.first_name} ${a.last_name}`.trim() : t('Athlete'));
 
 /** Local date as YYYY-MM-DD (not UTC). */
 export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -60,14 +60,14 @@ export const formats: { v: Format; l: string; short: string }[] = [
   { v: 'boxing', l: 'Boxing', short: 'Boxing' },
   { v: 'jumpless', l: 'Jumpless', short: 'Jumpless' },
 ];
-export const formatLabel = (f: string) => (f === 'self' ? 'Own training' : formats.find((x) => x.v === f)?.l ?? 'Personal training');
+export const formatLabel = (f: string) => (f === 'self' ? t('Own training') : formats.find((x) => x.v === f)?.l ?? t('Personal training'));
 
 /** Group classes a coach publishes and athletes book themselves. */
 export type ClassFormat = 'group' | 'spinning' | 'swissjump' | 'boxing';
 export const classFormats: { v: ClassFormat; l: string }[] = [
   { v: 'group', l: 'Group training' }, { v: 'spinning', l: 'Spinning' }, { v: 'swissjump', l: 'Swiss Jump' }, { v: 'boxing', l: 'Boxing' },
 ];
-export const classTitle = (c: { format: string; title: string }) => c.title.trim() || (classFormats.find((f) => f.v === c.format)?.l ?? 'Group training');
+export const classTitle = (c: { format: string; title: string }) => c.title.trim() || (classFormats.find((f) => f.v === c.format)?.l ?? t('Group training'));
 
 /** What a program is for, for search and filters on Programs. */
 export const GOALS = [

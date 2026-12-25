@@ -41,7 +41,7 @@ function lastDays(n: number): string[] {
 }
 
 function ago(iso: string | null): string {
-  if (!iso) return 'No sessions yet';
+  if (!iso) return tr('No sessions yet');
   const days = Math.floor((new Date(isoDay(new Date())).getTime() - new Date(isoDay(new Date(iso))).getTime()) / 864e5);
   return days <= 0 ? tr('Trained today') : days === 1 ? tr('Trained yesterday') : tr('Trained {n} days ago', { n: days });
 }
@@ -95,7 +95,7 @@ export function CoachOverview() {
           const st = programStatus(current.start_date, pws.filter((p) => p.plan_id === current.plan_id).map((p) => ({ id: p.id, week: p.week ?? 1, day: p.day })),
             linked.filter((l) => l.assignment_id === current.id) as Linked[], new Date());
           const weeks = current.plans?.duration_weeks;
-          program = { title: current.plans?.title ?? 'Program', ...st, left: weeks ? daysLeft(current.start_date, weeks) : null };
+          program = { title: current.plans?.title ?? tx('Program'), ...st, left: weeks ? daysLeft(current.start_date, weeks) : null };
         }
         const done = (sessions.data ?? []).filter((s) => s.athlete_id === a.athlete);
         const last = done[0];
@@ -182,11 +182,11 @@ export function CoachOverview() {
                   )}
                   {r.watch && (
                     <p className="text-xs text-muted" title={tx('From the athlete\'s watch')}>
-                      {[r.watch.sleep_minutes && `Sleep ${hm(r.watch.sleep_minutes)}`, r.watch.resting_hr && `RHR ${r.watch.resting_hr}`, r.watch.hrv_ms && `HRV ${r.watch.hrv_ms} ms`].filter(Boolean).join(' · ')}
+                      {[r.watch.sleep_minutes && tx('Sleep {a}', { a: hm(r.watch.sleep_minutes) }), r.watch.resting_hr && `RHR ${r.watch.resting_hr}`, r.watch.hrv_ms && `HRV ${r.watch.hrv_ms} ms`].filter(Boolean).join(' · ')}
                     </p>
                   )}
                 </div>
-                <div className="flex items-center gap-1" aria-label={`Readiness last 7 days: ${r.days.map((d) => d.score ?? 'none').join(', ')}`}>
+                <div className="flex items-center gap-1" aria-label={tr('Readiness last 7 days: {a}', { a: r.days.map((d) => d.score ?? '–').join(', ') })}>
                   {r.days.map((d, i) => (
                     <span key={d.day} title={`${new Date(`${d.day}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric' })}: ${d.score ?? tx('no check')}`}
                       className={`block rounded-full ${tone(d.score)} ${i === r.days.length - 1 ? 'size-4' : 'size-3'}`} />
@@ -223,23 +223,26 @@ export function CoachOverview() {
 /** Days since the last completed session, or null when there is none. */
 const idleDays = (r: Row) => (r.last ? Math.floor((Date.now() - new Date(r.last).getTime()) / 864e5) : null);
 
+const endsSoon = (left: number | null) => (left == null || left < 0 || left > 7 ? null : left === 0 ? tr('Program ends today: plan what comes next')
+  : left === 1 ? tr('Program ends tomorrow: plan what comes next') : tr('Program ends in {n} days: plan what comes next', { n: left }));
+
 /** Why this athlete needs a look this week; empty when all is well. */
 function flagsOf(r: Row): string[] {
   const today = r.days[r.days.length - 1].score, idle = idleDays(r);
   return [
-    today != null && today < LOW && 'Low readiness today',
-    r.program && r.program.behind > 0 && `${r.program.behind} workout${r.program.behind === 1 ? '' : 's'} behind`,
-    idle != null && idle >= 7 && `No training for ${idle} days`,
-    r.screenYes && 'Health check: a yes, no doctor\u2019s OK yet',
-    r.review === 'due' && 'Follow-up review due: plan it',
-    r.review === 'none' && 'No intake yet',
-    r.food && 'Nutrition check due',
+    today != null && today < LOW && tr('Low readiness today'),
+    r.program && r.program.behind > 0 && (r.program.behind === 1 ? tr('1 workout behind') : tr('{n} workouts behind', { n: r.program.behind })),
+    idle != null && idle >= 7 && tr('No training for {a} days', { a: idle }),
+    r.screenYes && tr('Health check: a yes, no doctor’s OK yet'),
+    r.review === 'due' && tr('Follow-up review due: plan it'),
+    r.review === 'none' && tr('No intake yet'),
+    r.food && tr('Nutrition check due'),
     r.videos > 0 && tr(r.videos === 1 ? '{n} technique video to watch' : '{n} technique videos to watch', { n: r.videos }),
     r.pass,
-    r.fb.pain && `Pain: ${r.fb.pain.area.toLowerCase()} ${r.fb.pain.level}/10`,
+    r.fb.pain && tr('Pain: {a} {b}/10', { a: r.fb.pain.area.toLowerCase(), b: r.fb.pain.level }),
     r.fb.lighterWeek && tr('Very hard {n}× in a row: plan a lighter week?', { n: r.fb.hardStreak }),
     r.fb.lowFeeling >= 2 && tr('Felt bad {n}× this week', { n: r.fb.lowFeeling }),
-    r.program && r.program.left != null && r.program.left >= 0 && r.program.left <= 7 && `Program ends ${r.program.left === 0 ? 'today' : `in ${r.program.left} day${r.program.left === 1 ? '' : 's'}`}: plan what comes next`,
+    r.program && endsSoon(r.program.left),
   ].filter(Boolean) as string[];
 }
 
@@ -259,11 +262,11 @@ function passFlag(list: { kind: string; total: number; used: number; valid_until
   for (const p of list) {
     if (seen.has(p.kind)) continue;
     seen.add(p.kind);
-    const left = p.total - p.used, label = p.kind === 'group' ? 'class pass' : p.kind === 'pt' ? 'PT pass' : 'pass';
+    const left = p.total - p.used, label = p.kind === 'group' ? tr('class pass') : p.kind === 'pt' ? tr('PT pass') : tr('pass');
     if (p.valid_until && p.valid_until < today) continue;
-    if (left === 0) return `${label[0].toUpperCase()}${label.slice(1)} used up`;
+    if (left === 0) return tr('{p} used up', { p: label[0].toUpperCase() + label.slice(1) });
     if (left === 1) return tr('1 session left on the {p}', { p: label });
-    if (p.valid_until && p.valid_until <= soon) return `${label[0].toUpperCase()}${label.slice(1)} ends ${new Date(`${p.valid_until}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })} with ${left} left`;
+    if (p.valid_until && p.valid_until <= soon) return tr('{p} ends {d} with {n} left', { p: label[0].toUpperCase() + label.slice(1), d: new Date(`${p.valid_until}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' }), n: left });
   }
   return null;
 }

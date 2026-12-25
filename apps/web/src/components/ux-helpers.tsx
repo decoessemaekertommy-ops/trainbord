@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/lib/i18n';
+import { t as tr, useT } from '@/lib/i18n';
 // App-wide behaviour that every page gets without code of its own (mounted once, in the root layout):
 //  - fields are checked when the person leaves them, with the message under the field (never before they typed)
 //  - a form cannot be sent twice (see also <SubmitButton>)
@@ -21,15 +21,15 @@ function messageFor(el: Field): string {
   const v = el.validity;
   if (el.dataset.error) return el.dataset.error;
   const type = el instanceof HTMLInputElement ? el.type : '';
-  if (v.valueMissing) return type === 'email' ? 'Enter your e-mail address.' : type === 'password' ? 'Enter a password.' : el instanceof HTMLSelectElement ? 'Choose one.' : 'Fill this in.';
-  if (v.typeMismatch) return type === 'email' ? 'Enter an e-mail address like name@example.com.' : type === 'url' ? 'Enter a web address that starts with https://.' : 'This does not have the right format.';
-  if (v.tooShort) return `Use at least ${(el as HTMLInputElement).minLength} characters (now ${el.value.length}).`;
-  if (v.tooLong) return `Use at most ${(el as HTMLInputElement).maxLength} characters.`;
-  if (v.badInput) return type === 'date' || type === 'time' ? 'Enter a complete date or time.' : 'Enter a number.';
-  if (v.rangeUnderflow) return `Use ${(el as HTMLInputElement).min} or more.`;
-  if (v.rangeOverflow) return `Use ${(el as HTMLInputElement).max} or less.`;
-  if (v.stepMismatch) return `Use steps of ${(el as HTMLInputElement).step}.`;
-  if (v.patternMismatch) return el.title || 'This does not have the right format.';
+  if (v.valueMissing) return type === 'email' ? tr('Enter your e-mail address.') : type === 'password' ? tr('Enter a password.') : el instanceof HTMLSelectElement ? tr('Choose one.') : tr('Fill this in.');
+  if (v.typeMismatch) return type === 'email' ? 'Enter an e-mail address like name@example.com.' : type === 'url' ? tr('Enter a web address that starts with https://.') : tr('This does not have the right format.');
+  if (v.tooShort) return tr('Use at least {a} characters (now {b}).', { a: (el as HTMLInputElement).minLength, b: el.value.length });
+  if (v.tooLong) return tr('Use at most {a} characters.', { a: (el as HTMLInputElement).maxLength });
+  if (v.badInput) return type === 'date' || type === 'time' ? tr('Enter a complete date or time.') : tr('Enter a number.');
+  if (v.rangeUnderflow) return tr('Use {a} or more.', { a: (el as HTMLInputElement).min });
+  if (v.rangeOverflow) return tr('Use {a} or less.', { a: (el as HTMLInputElement).max });
+  if (v.stepMismatch) return tr('Use steps of {a}.', { a: (el as HTMLInputElement).step });
+  if (v.patternMismatch) return el.title || tr('This does not have the right format.');
   return el.validationMessage;
 }
 

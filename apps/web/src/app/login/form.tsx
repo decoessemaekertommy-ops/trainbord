@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/lib/i18n';
+import { t as tr, useT } from '@/lib/i18n';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -61,7 +61,7 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setPending(false);
       if (error?.code === 'email_not_confirmed') { setUnconfirmed(email); return setError(tx('Confirm your e-mail address first. The link is in your inbox.')); }
-      if (error) return setError(offline(error) ? OFFLINE_MSG : 'That e-mail address and password do not match.');
+      if (error) return setError(offline(error) ? OFFLINE_MSG : tx('That e-mail address and password do not match.'));
       return router.replace(next);
     }
     const firstName = String(form.get('first_name') ?? '').trim();
@@ -81,9 +81,9 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
       return setError(tx('An account with this e-mail address already exists. Sign in instead, or reset your password if you forgot it.'));
     }
     if (error && offline(error)) return setError(OFFLINE_MSG);
-    if (error) return setError(error.code === 'weak_password' ? 'This password is too easy to guess or appeared in a data breach. Choose another.'
-      : error.code === 'over_email_send_rate_limit' || error.status === 429 ? 'Too many attempts. Wait a few minutes and try again.'
-      : 'Your account could not be created. Check your connection and try again.');
+    if (error) return setError(error.code === 'weak_password' ? tx('This password is too easy to guess or appeared in a data breach. Choose another.')
+      : error.code === 'over_email_send_rate_limit' || error.status === 429 ? tx('Too many attempts. Wait a few minutes and try again.')
+      : tx('Your account could not be created. Check your connection and try again.'));
     if (data.session) return router.replace(next);
     setSent(email);
   }
@@ -153,7 +153,7 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
 function Field({ label, ...input }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="block">
-      <span className="mb-2 block text-sm font-semibold">{label}</span>
+      <span className="mb-2 block text-sm font-semibold">{tr(label)}</span>
       {input.type === 'password' ? <PasswordInput required {...input} /> : <input required className="field" {...input} />}
     </label>
   );
@@ -173,16 +173,16 @@ function Resend({ email, redirect }: { email: string; redirect: string }) {
   async function send() {
     setMsg(null); setWait(60);
     const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirect } });
-    if (!error) return setMsg({ ok: true, t: `A new link is on its way to ${email}. Use the newest e-mail: older links no longer work.` });
-    if (error.code === 'over_email_send_rate_limit' || error.status === 429) return setMsg({ ok: false, t: 'Too many e-mails in a short time. Wait a minute and try again.' });
+    if (!error) return setMsg({ ok: true, t: tx('A new link is on its way to {a}. Use the newest e-mail: older links no longer work.', { a: email }) });
+    if (error.code === 'over_email_send_rate_limit' || error.status === 429) return setMsg({ ok: false, t: tx('Too many e-mails in a short time. Wait a minute and try again.') });
     setWait(0);
-    setMsg({ ok: false, t: 'The e-mail could not be sent. Check the address and try again.' });
+    setMsg({ ok: false, t: tx('The e-mail could not be sent. Check the address and try again.') });
   }
 
   return (
     <div className="mt-3">
       <button type="button" onClick={send} disabled={wait > 0} className="btn btn-quiet w-full">
-        {wait > 0 ? `Send again in ${wait} s` : tx('Send the confirmation e-mail again')}
+        {wait > 0 ? tx('Send again in {a} s', { a: wait }) : tx('Send the confirmation e-mail again')}
       </button>
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={`mt-2 text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{tx(msg.t)}</p>}
     </div>
@@ -218,7 +218,7 @@ function Forgot({ onBack }: { onBack: () => void }) {
       <form action={send} className="mt-8 space-y-5">
         <Field label={tx("E-mail address")} name="email" type="email" autoComplete="email" />
         {error && <p role="alert" className="text-sm font-medium text-danger">{tx(error)}</p>}
-        <SubmitButton className="btn btn-primary w-full" busy={pending}>{pending ? 'Sending…' : tx('Send reset link')}</SubmitButton>
+        <SubmitButton className="btn btn-primary w-full" busy={pending}>{pending ? tx('Sending…') : tx('Send reset link')}</SubmitButton>
       </form>
       <button type="button" onClick={onBack} className="mt-6 text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Back to sign in')}</button>
     </>
@@ -228,7 +228,7 @@ function Forgot({ onBack }: { onBack: () => void }) {
 /** Athlete or trainer: the first choice on the sign-in page, kept in the URL so links and reloads keep it. */
 function RoleTabs({ role, signup, keep }: { role: 'athlete' | 'coach'; signup: boolean; keep: string }) {
   const tx = useT();
-  const tabs = [['athlete', 'Athlete'], ['coach', 'Trainer']] as const;
+  const tabs = [['athlete', tx('Athlete')], ['coach', tx('Trainer')]] as const;
   return (
     <nav aria-label={tx('I am')} className="mb-8 grid grid-cols-2 gap-1 rounded-lg border border-line bg-raised p-1">
       {tabs.map(([v, l]) => (

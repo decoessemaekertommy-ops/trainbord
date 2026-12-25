@@ -15,10 +15,10 @@ const chip = 'min-h-10 w-16 rounded-full border border-line text-sm hover:border
 
 /** One line for the coach. */
 export function screeningLine(s: Screening): { text: string; warn: boolean } {
-  if (!s) return { text: 'Not filled in yet', warn: false };
+  if (!s) return { text: tr('Not filled in yet'), warn: false };
   const yes = SCREENING.filter((q) => s.answers[q.k]).length;
   if (!yes) return { text: tr('All answers no ({d})', { d: new Date(s.completed_at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) }), warn: false };
-  return { text: `${yes} × yes · ${s.doctor_ok ? 'doctor said they may train' : 'no doctor’s OK yet'}`, warn: !s.doctor_ok };
+  return { text: `${yes} × yes · ${s.doctor_ok ? tr('doctor said they may train') : tr('no doctor’s OK yet')}`, warn: !s.doctor_ok };
 }
 
 export function ScreeningSummary({ s }: { s: Screening }) {
@@ -104,9 +104,9 @@ export function HealthScreening({ athleteId, initial, onSaved, coach = false }: 
 
 /** What the coach reads after the screening. */
 export function coachAdvice(yes: boolean, doctorOk: boolean): string {
-  if (!yes) return 'All no: they can start. Build up gradually and ask again if anything changes.';
-  if (doctorOk) return 'Their doctor said they may train. Note what the doctor advised and keep it in mind in the program.';
-  return 'Ask the client to see their doctor before they start or train harder. Start gently or wait for the doctor\u2019s OK.';
+  if (!yes) return tr('All no: they can start. Build up gradually and ask again if anything changes.');
+  if (doctorOk) return tr('Their doctor said they may train. Note what the doctor advised and keep it in mind in the program.');
+  return tr('Ask the client to see their doctor before they start or train harder. Start gently or wait for the doctor’s OK.');
 }
 
 /**

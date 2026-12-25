@@ -6,7 +6,7 @@ import { supabase, userId } from '@/lib/supabase';
 import { InviteDialog } from './invite';
 import { NewAthlete } from '@/components/new-athlete';
 import { useCompanies } from '@/lib/company';
-import { useT, dateLocale } from '@/lib/i18n';
+import { t as tr, useT, dateLocale } from '@/lib/i18n';
 
 const statusLabel = { active: 'Active', invited: 'Invited', paused: 'Paused', ended: 'Ended' } as const;
 type Row = { id: string; athlete_id: string; status: keyof typeof statusLabel; started_on: string; athletes: { first_name: string; last_name: string; email: string; phone: string; user_id: string | null; sport: string; level: string; goal: string } | null };
@@ -43,10 +43,10 @@ async function loadSignals(rows: Row[], me: string): Promise<Signals> {
 function reasons(r: Row, s: Signals | null): string[] {
   if (!s) return [];
   const out: string[] = [];
-  if (s.pain.has(r.athlete_id)) out.push('reported pain');
-  if (s.checkin.has(r.id)) out.push('check-in to review');
-  if (s.unread.has(r.id)) out.push('unread message');
-  if (s.idle.has(r.athlete_id)) out.push('no session in 14 days');
+  if (s.pain.has(r.athlete_id)) out.push(tr('reported pain'));
+  if (s.checkin.has(r.id)) out.push(tr('check-in to review'));
+  if (s.unread.has(r.id)) out.push(tr('unread message'));
+  if (s.idle.has(r.athlete_id)) out.push(tr('no session in 14 days'));
   return out;
 }
 
@@ -102,7 +102,7 @@ export default function AthletesPage() {
     const a = r.athletes;
     return pass[filter](r) && (!t || [a?.first_name, a?.last_name, a?.email, a && sportsLabel(a), a?.goal].some((x) => x?.toLowerCase().includes(t)));
   });
-  const FILTERS: [Filter, string][] = [['all', 'All'], ['active', 'Active'], ['attention', 'Needs attention'], ['noprogram', 'No program'], ['new', 'New']];
+  const FILTERS: [Filter, string][] = [['all', tx('All')], ['active', tx('Active')], ['attention', tx('Needs attention')], ['noprogram', tx('No program')], ['new', tx('New')]];
 
   return (
     <>

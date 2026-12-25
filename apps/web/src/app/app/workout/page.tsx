@@ -1,6 +1,6 @@
 'use client';
 import { exName, exText } from '@/lib/i18n/exercises';
-import { dateLocale, useT } from '@/lib/i18n';
+import { t as tr, dateLocale, useT } from '@/lib/i18n';
 import { Photo } from '@/components/photo';
 import { ProgramStretchPart } from '@/components/program-stretch';
 import { Explain, mentionsZones } from '@/components/explain';
@@ -81,8 +81,8 @@ function Workout() {
       }
       if (first && isOffline(got.error)) return setCopy(true);
       setError(isOffline(got.error)
-        ? 'No connection, and this workout is not saved on this phone yet. Open it once with a connection; the workouts of the coming week are kept automatically.'
-        : 'This workout could not be found. It may have been deleted.');
+        ? tx('No connection, and this workout is not saved on this phone yet. Open it once with a connection; the workouts of the coming week are kept automatically.')
+        : tx('This workout could not be found. It may have been deleted.'));
     })();
     return () => { live = false; };
   }, [id, v]);
@@ -118,7 +118,7 @@ function Workout() {
   async function swapExercise(e: Ex, to: string, exerciseId: string | null): Promise<string | null> {
     if (!w) return tx('Not saved.');
     if (!online) return tx('Swapping an exercise needs a connection. Skip it for now, or do it when you are online.');
-    const note = [`Instead of ${e.exercise_name}`, e.notes].filter(Boolean).join('. ').slice(0, 2000);
+    const note = [tx('Instead of {a}', { a: e.exercise_name }), e.notes].filter(Boolean).join('. ').slice(0, 2000);
     const { error } = await supabase.from('workout_exercises').update({ exercise_name: to, exercise_id: exerciseId, notes: note }).eq('id', e.id);
     if (error) return tx('The exercise could not be swapped. Try again.');
     const next = { ...w, workout_exercises: w.workout_exercises.map((x) => (x.id === e.id ? { ...x, exercise_name: to, notes: note } : x)) };
@@ -359,9 +359,9 @@ function Row({ mark, e, rest = true, onInfo, children }: { mark: string; e: Ex; 
 function Stat({ value, label }: { value: number; label: string }) {
   return (
     <div className="flex items-baseline gap-2">
-      <dt className="sr-only">{label}</dt>
+      <dt className="sr-only">{tr(label)}</dt>
       <dd className="figure text-4xl">{value}</dd>
-      <dd aria-hidden className="text-sm text-muted">{label}</dd>
+      <dd aria-hidden className="text-sm text-muted">{tr(label)}</dd>
     </div>
   );
 }
@@ -380,10 +380,10 @@ function Notes({ id, initial }: { id: string; initial: string }) {
   const [state, setState] = useState('');
   async function save() {
     if (text === saved) return;
-    setState('Saving…');
+    setState(tx('Saving…'));
     const res = await savePatch('workouts', id, { notes: text.slice(0, 2000) });
     if (res !== 'saved' && res !== 'waiting') return setState(tx('Not saved. Try again.'));
-    setSaved(text); setState(res === 'waiting' ? 'Saved on this phone' : 'Saved');
+    setSaved(text); setState(res === 'waiting' ? tx('Saved on this phone') : tx('Saved'));
   }
   return (
     <label className="mt-10 block print:hidden">

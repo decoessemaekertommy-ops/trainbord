@@ -36,7 +36,7 @@ export function ClientCoaches({ link, athleteId }: { link: string; athleteId: st
   return (
     <p className="mt-2 text-sm text-muted">
       {d.name}{tx('. Coach')}{d.coaches.length === 1 ? '' : 'es'}: {d.coaches.length ? d.coaches.map((c) => (c.coach_id === d.me ? 'you' : c.name)).join(', ') : tx('none yet')}.{' '}
-      {!mine && <button onClick={async () => { const { error } = await supabase.rpc('assign_client', { p_company: d.company, p_athlete: athleteId }); setMsg(error ? ' Could not link. Try again.' : ''); setV((x) => x + 1); }} className="font-semibold text-ink underline underline-offset-4">{tx('Link to me')}</button>}
+      {!mine && <button onClick={async () => { const { error } = await supabase.rpc('assign_client', { p_company: d.company, p_athlete: athleteId }); setMsg(error ? tx(' Could not link. Try again.') : ''); setV((x) => x + 1); }} className="font-semibold text-ink underline underline-offset-4">{tx('Link to me')}</button>}
       {' '}<Link href="/app/team" className="underline underline-offset-4">{tx('Team')}</Link>{msg}
       {minor?.minor && (
         <span className={`mt-1 block ${minor.health_ok ? '' : 'font-semibold text-danger'}`}>

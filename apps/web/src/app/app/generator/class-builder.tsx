@@ -79,15 +79,15 @@ export function ClassBuilder({ kind }: { kind: Kind }) {
             <div className="flex flex-wrap gap-1.5">
               {(Object.entries(LEVEL_LABEL) as [Level, string][]).map(([v, l]) => (
                 <button key={v} type="button" aria-pressed={o.level === v} onClick={() => set({ level: v })}
-                  className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
+                  className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{tx(l)}</button>
               ))}
             </div>
           </fieldset>
           <fieldset>
             <legend className="mb-1.5 text-sm font-semibold">{tx('Time')}{' '}<span className="font-normal text-muted">· {o.warmup + o.core + o.cooldown} {tx('min')}</span></legend>
             <div className="grid grid-cols-3 gap-2">
-              {([['warmup', 'Warm-up'], ['core', 'Main part'], ['cooldown', 'Cool-down']] as const).map(([k, l]) => (
-                <label key={k}><span className="mb-1 block text-xs text-muted">{l}</span>
+              {([['warmup', tx('Warm-up')], ['core', tx('Main part')], ['cooldown', tx('Cool-down')]] as const).map(([k, l]) => (
+                <label key={k}><span className="mb-1 block text-xs text-muted">{tx(l)}</span>
                   <input type="number" min={k === 'core' ? 5 : 0} max={k === 'core' ? 90 : 20} value={o[k]} onChange={(e) => set({ [k]: Math.max(0, Math.min(90, Number(e.target.value) || 0)) })} className="field" /></label>
               ))}
             </div>

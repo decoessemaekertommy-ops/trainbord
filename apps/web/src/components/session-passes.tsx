@@ -75,19 +75,19 @@ export function CoachPasses({ athleteId, name }: { athleteId: string; name: stri
   }, [athleteId, v]);
 
   async function spendOne(p: Pass) {
-    const note = `By hand, ${fmt(isoDay(new Date()))}`;
+    const note = tx('By hand, {a}', { a: fmt(isoDay(new Date())) });
     const { error } = await supabase.rpc('use_pass_credit', { p_pass: p.id, p_note: note });
-    setMsg(error ? (error.message.includes('used_up') ? 'This pass is used up.' : 'The credit could not be used. Try again.') : '');
+    setMsg(error ? (error.message.includes('used_up') ? tx('This pass is used up.') : tx('The credit could not be used. Try again.')) : '');
     setV((x) => x + 1);
   }
   async function giveBack(u: Use) {
     const { error } = await supabase.rpc('return_pass_credit', { p_use: u.id });
-    setMsg(error ? 'The credit could not be given back. Try again.' : '');
+    setMsg(error ? tx('The credit could not be given back. Try again.') : '');
     setV((x) => x + 1);
   }
   async function remove(p: Pass) {
     const { error } = await supabase.from('session_passes').delete().eq('id', p.id);
-    setMsg(error ? 'The pass could not be deleted. Try again.' : '');
+    setMsg(error ? tx('The pass could not be deleted. Try again.') : '');
     setV((x) => x + 1);
   }
 
@@ -102,13 +102,13 @@ export function CoachPasses({ athleteId, name }: { athleteId: string; name: stri
             <li key={p.id} className="rounded-lg border border-line bg-surface p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-semibold">{tx(KIND_LABEL[p.kind])}</p>
-                <p className={`text-sm ${s.expired || !s.left ? 'text-danger' : 'text-muted'}`}>{s.expired ? tx('Expired') : !s.left ? tx('Used up') : `${s.left} of ${p.total} left`}</p>
+                <p className={`text-sm ${s.expired || !s.left ? 'text-danger' : 'text-muted'}`}>{s.expired ? tx('Expired') : !s.left ? tx('Used up') : tx('{a} of {b} left', { a: s.left, b: p.total })}</p>
               </div>
               <Bar used={p.used} total={p.total} />
               <p className="mt-1 text-xs text-muted">{tx('Given')}{' '}{fmt(p.created_at)}{p.valid_until ? ` · ${tr('valid until {d}', { d: fmt(p.valid_until) })}` : ''}{p.note ? ` · ${p.note}` : ''}</p>
               <div className="mt-3 flex flex-wrap gap-3 text-sm">
                 {s.active && <button onClick={() => spendOne(p)} className="underline underline-offset-4">{tx('Use one by hand')}</button>}
-                <button onClick={() => setOpen(open === p.id ? null : p.id)} className="underline underline-offset-4" aria-expanded={open === p.id}>{open === p.id ? tx('Hide history') : `History (${mine.length})`}</button>
+                <button onClick={() => setOpen(open === p.id ? null : p.id)} className="underline underline-offset-4" aria-expanded={open === p.id}>{open === p.id ? tx('Hide history') : tx('History ({a})', { a: mine.length })}</button>
                 {!mine.length && <button onClick={() => remove(p)} className="text-muted underline underline-offset-4 hover:text-ink">{tx('Delete')}</button>}
               </div>
               {open === p.id && (
@@ -146,7 +146,7 @@ function NewPass({ athleteId, onDone }: { athleteId: string; onDone: (ok: boolea
     const n = Number(total);
     if (!Number.isInteger(n) || n < 1 || n > 500) return setState(tx('A pass has 1 to 500 sessions.'));
     if (until && until < isoDay(new Date())) return setState(tx('The end date is in the past.'));
-    setState('Saving…');
+    setState(tx('Saving…'));
     const { error } = await supabase.from('session_passes').insert({ athlete_id: athleteId, kind, total: n, valid_until: until || null, note: note.trim().slice(0, 300) });
     if (error) return setState(tx('The pass could not be saved. Try again.'));
     onDone(true);

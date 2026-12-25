@@ -152,7 +152,7 @@ function ExerciseDetail({ ex, onClose }: { ex: Ex; onClose: () => void }) {
     return () => { live = false; };
   }, [ex.id, ex.name]);
   const { steps, dutch } = stepsIn(how, lang);
-  const row = (label: string, value: string) => (value ? <div className="grid grid-cols-[110px_1fr] gap-3 py-2"><dt className="text-muted">{label}</dt><dd>{value}</dd></div> : null);
+  const row = (label: string, value: string) => (value ? <div className="grid grid-cols-[110px_1fr] gap-3 py-2"><dt className="text-muted">{tx(label)}</dt><dd>{value}</dd></div> : null);
   return (
     <Modal title={exName(ex.name)} onClose={onClose}>
       <ExerciseVideo media={media} name={exName(ex.name)} />

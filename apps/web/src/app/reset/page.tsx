@@ -34,8 +34,8 @@ export default function ResetPage() {
     setPending(true); setError('');
     const { error } = await supabase.auth.updateUser({ password: pw });
     setPending(false);
-    if (error) return setError(error.code === 'weak_password' ? 'This password is too easy to guess or appeared in a data breach. Choose another.'
-      : error.code === 'same_password' ? 'Choose a password that differs from your old one.' : 'The password could not be saved. Open the link from the e-mail again.');
+    if (error) return setError(error.code === 'weak_password' ? tx('This password is too easy to guess or appeared in a data breach. Choose another.')
+      : error.code === 'same_password' ? tx('Choose a password that differs from your old one.') : tx('The password could not be saved. Open the link from the e-mail again.'));
     const invite = pendingInvite();
     router.replace(invite ? `/join?t=${invite}` : '/app');
   }
@@ -61,7 +61,7 @@ export default function ResetPage() {
               <label className="block"><span className="mb-2 block text-sm font-semibold">{tx('Repeat the new password')}</span>
                 <PasswordInput name="again" required minLength={10} autoComplete="new-password" /></label>
               {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
-              <SubmitButton className="btn btn-primary w-full" busy={pending}>{pending ? 'Saving…' : tx('Save and sign in')}</SubmitButton>
+              <SubmitButton className="btn btn-primary w-full" busy={pending}>{pending ? tx('Saving…') : tx('Save and sign in')}</SubmitButton>
             </form>
           </>
         )}

@@ -35,7 +35,7 @@ export function LightenNext({ athleteId, name, className = 'btn btn-quiet', onDo
             placeholder={tx('Your knee hurt last time: take it easy and stop when it hurts.')} className="mt-1 w-full rounded-md border border-line bg-ground p-3" />
           {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
           <div className="mt-4 flex gap-2">
-            <button onClick={save} disabled={busy} className="btn btn-primary">{busy ? 'Saving…' : tx('Make it lighter')}</button>
+            <button onClick={save} disabled={busy} className="btn btn-primary">{busy ? tx('Saving…') : tx('Make it lighter')}</button>
             <button onClick={() => setOpen(false)} className="btn btn-quiet">{tx('Cancel')}</button>
           </div>
         </Modal>
@@ -68,7 +68,7 @@ export function ShiftProgram({ assignmentId, startDate, onDone }: { assignmentId
       const was = startDate;
       const start = await shiftProgram(assignmentId, startDate, weeks);
       setUndo(weeks > 0 ? was : null);
-      setMsg(weeks > 0 ? 'Moved a week later: what is not done yet falls a week later.' : 'Moved back.');
+      setMsg(weeks > 0 ? tx('Moved a week later: what is not done yet falls a week later.') : tx('Moved back.'));
       onDone(start);
     } catch (e) { setMsg(friendly(e)); }
     setBusy(false);
@@ -106,10 +106,10 @@ export function CoachNotes({ athleteId }: { athleteId: string }) {
     if (error) return setError(tx('The note could not be saved. Try again.'));
     setText(''); setError(''); setV((x) => x + 1);
   }
-  async function pin(n: Note) { await supabase.from('coach_notes').update({ pinned: !n.pinned }).eq('id', n.id); setV((x) => x + 1); }
+  async function pin(n: Note) { const { error } = await supabase.from('coach_notes').update({ pinned: !n.pinned }).eq('id', n.id); setError(error ? tx('That could not be saved. Try again.') : ''); setV((x) => x + 1); }
   async function remove(n: Note) {
-    if (!confirm('Delete this note?')) return;
-    await supabase.from('coach_notes').delete().eq('id', n.id); setV((x) => x + 1);
+    if (!confirm(tx('Delete this note?'))) return;
+    const { error } = await supabase.from('coach_notes').delete().eq('id', n.id); setError(error ? tx('The note could not be deleted. Try again.') : ''); setV((x) => x + 1);
   }
 
   return (

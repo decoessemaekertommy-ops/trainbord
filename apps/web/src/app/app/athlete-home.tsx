@@ -126,7 +126,7 @@ export function AthleteHome() {
           me, first: self.data?.first_name ?? '', noProfile: !self.data?.sport,
           coaches: (links.data ?? []).map((l) => {
             const p = names.find((n) => n.id === l.coach_id);
-            return { link: l.id, name: p ? `${p.first_name} ${p.last_name}`.trim() || 'Your coach' : 'Your coach' };
+            return { link: l.id, name: p ? `${p.first_name} ${p.last_name}`.trim() || tx('Your coach') : tx('Your coach') };
           }),
           sessions: (sessions.data ?? []) as Session[], records: best.slice(0, 4),
           programs: assigns.map((a, i) => ({ ...a, phases: phases[i] ?? [], workouts: ((pws.data ?? []) as (PlanWorkout & { plan_id: string })[]).filter((w) => w.plan_id === a.plan_id).sort(byProgramOrder),
@@ -136,7 +136,7 @@ export function AthleteHome() {
           history: doneRows.map((w) => w.day),
         }));
       } catch (e) {
-        if (live) setError(friendly(e, 'Your home screen could not be loaded.'));
+        if (live) setError(friendly(e, tx('Your home screen could not be loaded.')));
       }
     })();
     return () => { live = false; };
@@ -162,7 +162,7 @@ export function AthleteHome() {
     if (s && s.status !== 'planned') return false;
     if (s) return !!s.scheduled_at && isoDay(new Date(s.scheduled_at)) < todayKey;
     return isoDay(suggestedDay(p.start_date, w)) < todayKey;
-  }).map((w) => ({ a: p, w, existing: by.get(w.id), program: p.plans?.title ?? 'your program' })));
+  }).map((w) => ({ a: p, w, existing: by.get(w.id), program: p.plans?.title ?? tx('your program') })));
   const showCatchUp = missed.length >= 2 || missed.some((m) => m.existing);
   const busyDays = new Set(d.sessions.map((s) => isoDay(new Date(s.scheduled_at))));
 
@@ -177,7 +177,7 @@ export function AthleteHome() {
       .filter((w) => !by.get(w.id) && w.id !== firstProg?.next?.id)
       .map((w) => ({ w, dayKey: isoDay(suggestedDay(p.start_date, w)) }))
       .filter(({ dayKey }) => dayKey > todayKey && dayKey <= horizon)
-      .map(({ w, dayKey }) => ({ key: `todo-${w.id}`, day: dayKey, at: null, title: w.title, meta: p.plans?.title ?? 'Program', bar: kindBar[w.kind as Kind] ?? 'bg-line', todo: { p, w, by } }))),
+      .map(({ w, dayKey }) => ({ key: `todo-${w.id}`, day: dayKey, at: null, title: w.title, meta: p.plans?.title ?? tx('Program'), bar: kindBar[w.kind as Kind] ?? 'bg-line', todo: { p, w, by } }))),
   ].sort((a, b) => a.day.localeCompare(b.day) || (a.at ?? '9').localeCompare(b.at ?? '9')).slice(0, 6);
   const dayOnly = (key: string) => new Date(`${key}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
   async function start(p: Program, w: PlanWorkout, by: Map<string, Linked>) {
@@ -188,7 +188,7 @@ export function AthleteHome() {
 
   // "Couldn't do it": marks it skipped and offers an undo for a moment
   async function skip(title: string, run: () => Promise<() => Promise<void>>) {
-    if (!confirm(`Mark "${title}" as not done? It leaves your to-do list; your coach sees it was skipped.`)) return;
+    if (!confirm(tx('Mark "{a}" as not done? It leaves your to-do list; your coach sees it was skipped.', { a: title }))) return;
     try { const undo = await run(); setSkipped({ title, undo }); setV((x) => x + 1); }
     catch (e) { setStartErr(friendly(e)); }
   }
@@ -203,7 +203,7 @@ export function AthleteHome() {
       key: s.id, when: time(s.scheduled_at), title: s.title, meta: `${formatLabel(s.format)} · ${s.planned_minutes} min`, bar: kindBar[s.kind],
       action: <span className="flex flex-wrap gap-2">
         {s.format === 'self' && s.status === 'planned' && (
-          <button onClick={() => setTiming({ title: s.title, sub: 'Your own training', initial: new Date(s.scheduled_at), save: async (when) => {
+          <button onClick={() => setTiming({ title: s.title, sub: tx('Your own training'), initial: new Date(s.scheduled_at), save: async (when) => {
             const { error } = await supabase.from('workouts').update({ scheduled_at: when.toISOString() }).eq('id', s.id);
             if (error) throw new Error(tr('The time could not be changed. Try again.'));
           } })} className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('Change time')}</button>
@@ -298,7 +298,7 @@ export function AthleteHome() {
         onSave={async (when) => { await timing.save(when); setTiming(null); setV((x) => x + 1); }} />}
 
       {d.meal && (
-        <Link href={`/app/nutrition/recipe?id=${d.meal.id}`} aria-label={`Meal of the day: ${tx(d.meal.title)}`}
+        <Link href={`/app/nutrition/recipe?id=${d.meal.id}`} aria-label={tx('Meal of the day: {a}', { a: tx(d.meal.title) })}
           className="group mt-4 grid overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-muted sm:grid-cols-[12rem_1fr]">
           {MEAL_PHOTO[d.meal.meal] && (
             <span className="block aspect-[2/1] overflow-hidden bg-raised sm:aspect-auto">
@@ -375,7 +375,7 @@ export function AthleteHome() {
                       {u.session ? <Link href={`/app/workout?id=${u.session.id}`} className={cls}>{inner}</Link> : (
                         <button type="button" className={cls} onClick={() => {
                           const { p, w, by } = u.todo!;
-                          setTiming({ title: w.title, sub: `${p.plans?.title ?? 'Program'} · week ${w.week}`, initial: new Date(`${u.day}T18:00`),
+                          setTiming({ title: w.title, sub: `${p.plans?.title ?? tx('Program')} · week ${w.week}`, initial: new Date(`${u.day}T18:00`),
                             save: async (when) => { await planProgramWorkout(p, w, when, by.get(w.id)); } });
                         }}>{inner}</button>
                       )}
@@ -613,7 +613,7 @@ function CheckIn({ link, athlete, coach, open, onOpen }: { link: string; athlete
       wins: String(f.get('wins') ?? ''), struggles: String(f.get('struggles') ?? ''), questions: String(f.get('questions') ?? ''),
     }, { onConflict: 'coach_athlete_id,week_start' });
     if (error && needsParent(error)) return setMsg(tx('A parent has to agree before this is kept. Ask them in Settings.'));
-    if (error) return setMsg(error.message.includes('bodyweight') ? 'Enter your bodyweight in kg, between 20 and 400.' : 'Your check-in was not sent. Try again.');
+    if (error) return setMsg(error.message.includes('bodyweight') ? tx('Enter your bodyweight in kg, between 20 and 400.') : tx('Your check-in was not sent. Try again.'));
     setEditing(false); setV((x) => x + 1);
   }
 
@@ -631,7 +631,7 @@ function CheckIn({ link, athlete, coach, open, onOpen }: { link: string; athlete
   if (row?.submitted_at && !editing) return (
     <div className="mt-4 rounded-lg border border-line bg-surface p-5">
       <p className="font-semibold">{tx('Sent for the week of')}{' '}{day(week)}</p>
-      <p className="mt-1 text-sm text-muted">{row.reviewed_at ? `${coach} replied.` : `${coach} has not replied yet.`}</p>
+      <p className="mt-1 text-sm text-muted">{row.reviewed_at ? `${coach} replied.` : tx('{a} has not replied yet.', { a: coach })}</p>
       {row.coach_response && <p className="mt-4 whitespace-pre-wrap rounded-md bg-raised p-4">{row.coach_response}</p>}
       {!row.reviewed_at && <button onClick={() => setEditing(true)} className="btn btn-quiet mt-4">{tx('Change answers')}</button>}
     </div>
@@ -658,9 +658,9 @@ function CheckIn({ link, athlete, coach, open, onOpen }: { link: string; athlete
         <span className="mb-2 block text-sm font-semibold">{tx('Bodyweight (kg, optional)')}</span>
         <input name="bodyweight" inputMode="decimal" defaultValue={row?.bodyweight_kg ?? ''} className="field w-32" />
       </label>
-      {([['wins', 'What went well?'], ['struggles', 'What was hard?'], ['questions', 'Questions for your coach']] as const).map(([k, l]) => (
+      {([['wins', tx('What went well?')], ['struggles', tx('What was hard?')], ['questions', tx('Questions for your coach')]] as const).map(([k, l]) => (
         <label key={k} className="block">
-          <span className="mb-2 block text-sm font-semibold">{l}</span>
+          <span className="mb-2 block text-sm font-semibold">{tx(l)}</span>
           <textarea name={k} rows={2} maxLength={2000} defaultValue={row?.[k] ?? ''} className="field py-2.5" />
         </label>
       ))}

@@ -2,6 +2,7 @@
 // What happened with a coach's clients lately, for the dashboard: finished sessions, check-ins sent, messages and new
 // clients, newest first. Everything is read through the normal tables, so the database rules decide what a coach may
 // see (only their own clients, in the company they work in now); nothing here widens that.
+import { t } from '@/lib/i18n';
 import { type AthleteOption, myAthletes } from '@/lib/data';
 import { supabase, userId } from '@/lib/supabase';
 
@@ -60,7 +61,7 @@ export async function coachActivity(days = 14): Promise<{ figures: CoachFigures;
     const a = byLink.get(c.coach_athlete_id);
     if (!a || !c.submitted_at) continue;
     feed.push({ id: `c-${c.id}`, at: c.submitted_at, kind: 'checkin', athlete: a.name, athleteId: a.link, link: a.link,
-      what: c.reviewed_at ? 'reviewed' : 'to review', href: '/app/check-ins' });
+      what: t(c.reviewed_at ? 'reviewed' : 'to review'), href: '/app/check-ins' });
   }
   for (const m of messages.data ?? []) {
     const a = byLink.get(m.coach_athlete_id);

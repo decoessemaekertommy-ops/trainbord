@@ -30,7 +30,7 @@ export function AdaptProgram({ athleteId, name, answers, heldOn, nextReview }: {
     (async () => {
       const { data } = await supabase.from('plan_assignments').select('id, plan_id, block_adjust, plans(title)').eq('athlete_id', athleteId).eq('status', 'active');
       const out: Assign[] = [];
-      for (const a of data ?? []) out.push({ id: a.id, plan_id: a.plan_id, title: (a.plans as { title: string } | null)?.title ?? 'Program', adjust: readAdjust(a.block_adjust), names: await programExercises(a.plan_id) });
+      for (const a of data ?? []) out.push({ id: a.id, plan_id: a.plan_id, title: (a.plans as { title: string } | null)?.title ?? tx('Program'), adjust: readAdjust(a.block_adjust), names: await programExercises(a.plan_id) });
       if (live) setList(out);
     })();
     return () => { live = false; };
@@ -46,7 +46,7 @@ export function AdaptProgram({ athleteId, name, answers, heldOn, nextReview }: {
       toast(adj ? tr(n === 1 ? '{p} adapted until {d}: {n} planned session updated, the rest follow when planned.' : '{p} adapted until {d}: {n} planned sessions updated, the rest follow when planned.', { p: tx(a.title), d: day(adj.until), n }) : tr('{p} is back as written.', { p: tx(a.title) }));
       setEdit((e) => { const x = { ...e }; delete x[a.id]; return x; });
       setV((x) => x + 1);
-    } catch (e) { toast(e instanceof Error ? e.message : 'Not saved.', 'error'); }
+    } catch (e) { toast(e instanceof Error ? e.message : tx('Not saved.'), 'error'); }
     setBusy('');
   }
 
@@ -96,7 +96,7 @@ export function AdaptProgram({ athleteId, name, answers, heldOn, nextReview }: {
             )}
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <button type="button" disabled={busy === a.id || !cur} onClick={() => cur && apply(a, { ...cur, source: 'coach', from, until })} className="btn btn-primary">
-                {busy === a.id ? 'Applying…' : active?.source === 'coach' ? tx('Update the adjustment') : tx('Apply to the program')}</button>
+                {busy === a.id ? tx('Applying…') : active?.source === 'coach' ? tx('Update the adjustment') : tx('Apply to the program')}</button>
               {active && <button type="button" disabled={busy === a.id} onClick={() => apply(a, null)} className="btn btn-quiet">{tx('Undo: back to the program as written')}</button>}
               {cur && <span className="text-sm text-muted">{describe({ ...cur, from, until }) || tx('No changes')}</span>}
             </div>

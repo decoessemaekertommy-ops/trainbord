@@ -10,7 +10,7 @@ export function CalorieRing({ eaten, goal, incomplete }: { eaten: number; goal: 
   const share = goal ? Math.min(1, eaten / goal) : 0;
   const over = goal != null && eaten > goal;
   return (
-    <figure className="relative mx-auto grid size-[220px] place-items-center" aria-label={`${fmt(eaten)} kcal eaten${goal ? ` of ${fmt(goal)}` : ''}`}>
+    <figure className="relative mx-auto grid size-[220px] place-items-center" aria-label={goal ? tr('{a} of {b} kcal eaten', { a: fmt(eaten), b: fmt(goal) }) : tr('{a} kcal eaten', { a: fmt(eaten) })}>
       <svg viewBox="0 0 200 200" className="absolute inset-0 -rotate-90" aria-hidden="true">
         <circle cx="100" cy="100" r={r} fill="none" stroke="var(--line)" strokeWidth="14" />
         {goal != null && (
@@ -52,7 +52,7 @@ export function Progress({ label, value, goal, unit, color = 'bg-ember', missing
         </span>
       </div>
       {goal ? (
-        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={goal}>
+        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-label={tx(label)} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={goal}>
           <div className={`h-full rounded-full ${value > goal ? 'bg-danger' : color}`} style={{ width: `${pct}%`, transition: 'width .5s ease' }} />
         </div>
       ) : null}
@@ -79,7 +79,7 @@ export function Bars({ data, series, goal, unit, height = 220 }: {
         </ul>
       )}
       <div className="relative" style={{ height }}>
-        <svg viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" role="img" aria-label={`Chart in ${unit}`}>
+        <svg viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" role="img" aria-label={tr('Chart in {a}', { a: unit })}>
           {data.map((d, i) => {
             let y = height;
             return (
@@ -104,12 +104,12 @@ export function Bars({ data, series, goal, unit, height = 220 }: {
         )}
       </div>
       <div className="mt-2 flex text-[11px] text-muted">
-        {data.map((d, i) => <span key={i} className="text-center" style={{ width: `${W}%` }}>{i % step === 0 ? d.label : ''}</span>)}
+        {data.map((d, i) => <span key={i} className="text-center" style={{ width: `${W}%` }}>{i % step === 0 ? tr(d.label) : ''}</span>)}
       </div>
       {/* the same numbers as a table, for screen readers */}
-      <table className="sr-only">
-        <tbody>{data.map((d) => <tr key={d.title}><th>{d.title}</th>{d.values.map((v, j) => <td key={j}>{fmt(v, 1)} {unit}</td>)}</tr>)}</tbody>
-      </table>
+      <div className="sr-only"><table>
+        <tbody>{data.map((d) => <tr key={d.title}><th>{tr(d.title)}</th>{d.values.map((v, j) => <td key={j}>{fmt(v, 1)} {unit}</td>)}</tr>)}</tbody>
+      </table></div>
     </div>
   );
 }

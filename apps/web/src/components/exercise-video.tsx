@@ -1,4 +1,5 @@
 'use client';
+import { t as tr } from '@/lib/i18n';
 import { basePath } from '@/lib/supabase';
 
 export type Media = { video?: string; poster?: string } | null;
@@ -9,6 +10,6 @@ export function ExerciseVideo({ media, name }: { media: Media; name: string }) {
   const src = (p: string) => (/^https?:/.test(p) ? p : `${basePath}/${p.replace(/^\//, '')}`);
   return (
     <video src={src(media.video)} poster={media.poster ? src(media.poster) : undefined} controls loop muted playsInline preload="metadata"
-      aria-label={`Demo: ${name}`} className="mb-4 aspect-video w-full rounded-md bg-ink object-cover" />
+      aria-label={tr('Demo: {a}', { a: name })} className="mb-4 aspect-video w-full rounded-md bg-ink object-cover" />
   );
 }

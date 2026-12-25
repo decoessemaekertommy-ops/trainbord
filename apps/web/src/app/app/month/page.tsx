@@ -8,7 +8,7 @@ import { duration, kg } from '@trainbord/core';
 import { Medal, useBadges } from '@/components/badges';
 import { ErrorNote } from '@/components/states';
 import { isoDay } from '@/lib/data';
-import { useT } from '@/lib/i18n';
+import { t as tr, useT } from '@/lib/i18n';
 import { exName } from '@/lib/i18n/exercises';
 import { monthName, monthRange, shiftMonth, thisMonth } from '@/lib/month';
 import { myAthleteId } from '@/lib/nutrition';
@@ -57,7 +57,7 @@ function Month() {
         let athlete: string, name = '';
         if (link) {
           const { data } = await supabase.from('coach_athletes').select('athlete_id, athletes(first_name)').eq('id', link).single();
-          if (!data) throw new Error('not found');
+          if (!data) throw new Error(tx('not found'));
           athlete = data.athlete_id; name = data.athletes?.first_name ?? '';
         } else athlete = await myAthleteId();
         const [from, to] = monthRange(m), [before] = monthRange(shiftMonth(m, -1));
@@ -113,7 +113,7 @@ function Month() {
         </nav>
       </header>
 
-      {failed === key && !data ? <div className="mt-8"><ErrorNote message="This month could not be loaded. Check your connection." retry={() => { setFailed(''); setAgain((x) => x + 1); }} /></div>
+      {failed === key && !data ? <div className="mt-8"><ErrorNote message={tx('This month could not be loaded. Check your connection.')} retry={() => { setFailed(''); setAgain((x) => x + 1); }} /></div>
         : !data ? <p className="mt-8 text-muted">{tx('Loading…')}</p>
         : !data.now.n ? <p className="mt-8 rounded-md border border-dashed border-line px-5 py-10 text-center text-muted">{tx('No finished trainings in this month.')}</p> : (
         <>
@@ -171,7 +171,7 @@ function Month() {
 
 function Big({ v, l, diff = 0, show = false }: { v: string; l: string; diff?: number; show?: boolean }) {
   return (
-    <div><dd className="figure text-4xl">{v}{show && diff !== 0 && <span className="ml-2 text-base text-gold">{diff > 0 ? `+${diff}` : `−${-diff}`}</span>}</dd><dt className="mt-1 text-sm text-ground/70">{l}</dt></div>
+    <div><dd className="figure text-4xl">{v}{show && diff !== 0 && <span className="ml-2 text-base text-gold">{diff > 0 ? `+${diff}` : `−${-diff}`}</span>}</dd><dt className="mt-1 text-sm text-ground/70">{tr(l)}</dt></div>
   );
 }
 

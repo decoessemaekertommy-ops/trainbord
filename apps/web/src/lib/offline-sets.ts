@@ -2,6 +2,7 @@
 // Logging without signal (a gym in a basement): a set gets its id on the phone, so it can be saved later.
 // When sending fails because there is no connection, the set waits on the phone (latest version per set)
 // and is sent when the connection is back. Other errors (no access, a wrong value) are shown, never hidden.
+import { t as tr } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
@@ -42,7 +43,7 @@ export async function savePatch(table: PatchTable, id: string, patch: Record<str
   const { error } = await supabase.from(table).update(patch as never).eq('id', id);
   if (!error) return 'saved';
   if (isOffline(error)) return queue();
-  return 'Not saved. Try again, or tell your coach if it keeps happening.';
+  return tr('Not saved. Try again, or tell your coach if it keeps happening.');
 }
 
 function read(): Record<string, SetRow> {
@@ -69,7 +70,7 @@ export async function saveSet(row: SetRow): Promise<'saved' | 'waiting' | string
   const { error } = await supabase.from('workout_sets').upsert(row, { onConflict: 'id' });
   if (!error) return 'saved';
   if (isOffline(error)) { write({ ...read(), [row.id]: row }); return 'waiting'; }
-  return 'This set could not be saved. Try again, or tell your coach if it keeps happening.';
+  return tr('This set could not be saved. Try again, or tell your coach if it keeps happening.');
 }
 
 let flushing: Promise<void> | null = null;

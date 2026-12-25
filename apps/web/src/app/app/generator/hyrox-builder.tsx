@@ -1,6 +1,6 @@
 'use client';
 import { exText } from '@/lib/i18n/exercises';
-import { useT } from '@/lib/i18n';
+import { t as tr, useT } from '@/lib/i18n';
 import { type Level, type Mode, type Session, type Space } from '@trainbord/core/generator';
 import { HYROX_TYPES, type HyroxOptions, type HyroxType, addRound, generateHyrox, hyroxStations, removeRound, roundsOf, swapHyrox } from '@trainbord/core/hyrox';
 import { MATERIALS } from '@trainbord/core/materials';
@@ -79,7 +79,7 @@ export function HyroxBuilder() {
               ))}
             </ul>
           </fieldset>
-          <Seg label="Who" value={o.mode} options={WHO} set={(m) => set({ mode: m, people: m === 'pt' ? 1 : m === 'duo' ? 2 : Math.max(3, o.people) })} />
+          <Seg label={tx('Who')} value={o.mode} options={WHO} set={(m) => set({ mode: m, people: m === 'pt' ? 1 : m === 'duo' ? 2 : Math.max(3, o.people) })} />
           {o.mode === 'group' && (
             <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('People')}</span>
               <input type="number" min={3} max={60} value={o.people} onChange={(e) => set({ people: Math.max(3, Math.min(60, Number(e.target.value) || 3)) })} className="field w-28" /></label>
@@ -87,14 +87,14 @@ export function HyroxBuilder() {
           <fieldset>
             <legend className="mb-1.5 text-sm font-semibold">{tx('Time')}{' '}<span className="font-normal text-muted">· {o.warmup + o.core + o.cooldown} {tx('min')}</span></legend>
             <div className="grid grid-cols-3 gap-2">
-              {([['warmup', 'Warm-up'], ['core', 'Main part'], ['cooldown', 'Cool-down']] as const).map(([k, l]) => (
-                <label key={k}><span className="mb-1 block text-xs text-muted">{l}</span>
+              {([['warmup', tx('Warm-up')], ['core', tx('Main part')], ['cooldown', tx('Cool-down')]] as const).map(([k, l]) => (
+                <label key={k}><span className="mb-1 block text-xs text-muted">{tx(l)}</span>
                   <input type="number" min={k === 'core' ? 10 : 0} max={k === 'core' ? 150 : 30} value={o[k]} onChange={(e) => set({ [k]: Math.max(0, Math.min(150, Number(e.target.value) || 0)) })} className="field" /></label>
               ))}
             </div>
           </fieldset>
-          <Seg label="Space" value={o.space} options={Object.entries(SPACE_LABEL) as [Space, string][]} set={(v) => set({ space: v })} />
-          <Seg label="Level" value={o.level} options={Object.entries(LEVEL_LABEL) as [Level, string][]} set={(v) => set({ level: v })} />
+          <Seg label={tx('Space')} value={o.space} options={Object.entries(SPACE_LABEL) as [Space, string][]} set={(v) => set({ space: v })} />
+          <Seg label={tx('Level')} value={o.level} options={Object.entries(LEVEL_LABEL) as [Level, string][]} set={(v) => set({ level: v })} />
           <div>
             <p className="mb-1.5 text-sm font-semibold">{tx('Material')}</p>
             <p className="text-sm text-muted">{Object.keys(o.mats).length ? Object.keys(o.mats).map((k) => MAT_NAME[k] && `${exText(MAT_NAME[k])}${o.must?.includes(k) ? ' ★' : ''}`).filter(Boolean).join(', ') : tx('No material: bodyweight only')}</p>
@@ -110,7 +110,7 @@ export function HyroxBuilder() {
             <div className="flex flex-wrap gap-1.5">
               {INJURIES.map(([k, l]) => (
                 <button key={k} type="button" aria-pressed={o.injuries.includes(k)} onClick={() => set({ injuries: o.injuries.includes(k) ? o.injuries.replace(k, '') : o.injuries + k })}
-                  className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
+                  className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{tx(l)}</button>
               ))}
             </div>
           </fieldset>
@@ -137,11 +137,11 @@ export function HyroxBuilder() {
 function Seg<T extends string>({ label, value, set, options }: { label: string; value: T; set: (v: T) => void; options: [T, string][] }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-semibold">{label}</legend>
+      <legend className="mb-1.5 text-sm font-semibold">{tr(label)}</legend>
       <div className="flex flex-wrap gap-1.5">
         {options.map(([v, l]) => (
           <button key={v} type="button" aria-pressed={v === value} onClick={() => set(v)}
-            className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
+            className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{tr(l)}</button>
         ))}
       </div>
     </fieldset>

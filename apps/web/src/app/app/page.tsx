@@ -14,12 +14,12 @@ import { ActivityFeed } from '@/components/activity-feed';
 import { Stat, StatRow } from '@/components/stat';
 import { ErrorNote, Loading } from '@/components/states';
 import { type Activity, type CoachFigures, coachActivity } from '@/lib/activity';
-import { dateLocale, useT } from '@/lib/i18n';
+import { t as tr, dateLocale, useT } from '@/lib/i18n';
 
 type Next = { title: string; scheduled_at: string; athletes: { first_name: string; last_name: string } | null } | null;
 type Counts = { name: string; athletes: number; today: number; next: Next; programs: number; checkIns: number; unread: number };
 
-const greeting = (h: number) => (h < 6 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening');
+const greeting = (h: number) => (h < 6 ? tr('Good night') : h < 12 ? tr('Good morning') : h < 18 ? tr('Good afternoon') : tr('Good evening'));
 
 export default function Home() {
   return useRole() === 'athlete' ? <AthleteHome /> : <CoachHome />;
@@ -104,11 +104,11 @@ function CoachHome() {
       </div>
 
       {/* the week in four numbers */}
-      <StatRow label="This week">
-        <Stat label="Active clients" value={act ? act.figures.active : null} href="/app/athletes" />
-        <Stat label="New clients" value={act ? act.figures.added : null} sub={tx('last 30 days')} href="/app/athletes" />
-        <Stat label="Planned this week" value={act ? act.figures.planned : null} sub={tx('your sessions')} href="/app/calendar" />
-        <Stat label="Done this week" value={act ? act.figures.done : null} sub={tx('by your clients')} />
+      <StatRow label={tx('This week')}>
+        <Stat label={tx('Active clients')} value={act ? act.figures.active : null} href="/app/athletes" />
+        <Stat label={tx('New clients')} value={act ? act.figures.added : null} sub={tx('last 30 days')} href="/app/athletes" />
+        <Stat label={tx('Planned this week')} value={act ? act.figures.planned : null} sub={tx('your sessions')} href="/app/calendar" />
+        <Stat label={tx('Done this week')} value={act ? act.figures.done : null} sub={tx('by your clients')} />
       </StatRow>
 
       <CoachOverview />
@@ -116,7 +116,7 @@ function CoachHome() {
       <section aria-labelledby="h-activity" className="mt-12">
         <h2 id="h-activity" className="text-[28px]">{tx('Recent activity')}</h2>
         <p className="mt-1 text-muted">{tx('What your clients did in the last two weeks.')}</p>
-        {actError ? <ErrorNote message="The activity could not be loaded. Check your connection." retry={() => setAv((x) => x + 1)} />
+        {actError ? <ErrorNote message={tx('The activity could not be loaded. Check your connection.')} retry={() => setAv((x) => x + 1)} />
           : !act ? <Loading rows={3} /> : <ActivityFeed items={act.feed} />}
       </section>
 
@@ -127,7 +127,7 @@ function CoachHome() {
             <Link href={t.href} className="relative flex h-full min-h-[128px] sm:min-h-[152px] flex-col justify-between rounded-lg border border-line bg-surface p-5 transition-colors hover:border-muted">
               <ModeIcon k={t.k} size={36} />
               <span>
-                <span className="block text-lg font-semibold sm:text-xl">{t.t}</span>
+                <span className="block text-lg font-semibold sm:text-xl">{tx(t.t)}</span>
                 <span className="mt-0.5 block min-h-5 text-sm text-muted">{t.s}</span>
               </span>
               {t.badge > 0 && <span className="absolute right-4 top-4 grid min-w-7 place-items-center rounded-full bg-ember px-2 py-0.5 text-sm font-semibold text-surface" aria-label={`${t.badge} new`}>{t.badge}</span>}
@@ -145,7 +145,7 @@ function CoachHome() {
               <ModeIcon k={m.k} size={44} />
               <span>
                 <span className="block text-lg font-semibold sm:text-xl">{tx(m.n)}</span>
-                <span className="mt-0.5 block text-sm text-muted max-sm:hidden">{m.d}</span>
+                <span className="mt-0.5 block text-sm text-muted max-sm:hidden">{tx(m.d)}</span>
               </span>
             </Link>
           </li>

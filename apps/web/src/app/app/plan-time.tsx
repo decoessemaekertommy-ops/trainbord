@@ -32,16 +32,16 @@ export function PlanTimeDialog({ title, sub, initial, onSave, onClose }:
 
   return (
     <Modal title={tx('When do you train?')} onClose={onClose}>
-      <p className="font-semibold">{title}</p>
+      <p className="font-semibold">{tx(title)}</p>
       {sub && <p className="text-sm text-muted">{sub}</p>}
-      <div className="mt-4"><DateField label="Day" value={day} min={today} onChange={setDay} /></div>
+      <div className="mt-4"><DateField label={tx('Day')} value={day} min={today} onChange={setDay} /></div>
       <fieldset className="mt-4">
         <legend className="mb-1.5 text-sm font-semibold">{tx('Time')}</legend>
         <div className="flex flex-wrap gap-2">
           {SLOTS.map(([t, l]) => (
             <button key={t} type="button" aria-pressed={time === t} onClick={() => setTime(t)}
               className="min-h-11 rounded-md border border-line bg-surface px-3 text-sm font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ground">
-              {l} <span className="font-normal opacity-75">{t}</span>
+              {tx(l)} <span className="font-normal opacity-75">{tx(t)}</span>
             </button>
           ))}
           <label className="flex items-center gap-2 text-sm">{tx('or')}
@@ -50,7 +50,7 @@ export function PlanTimeDialog({ title, sub, initial, onSave, onClose }:
         </div>
       </fieldset>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
-      <button onClick={save} disabled={busy || !day || !time} className="btn btn-primary mt-5 w-full">{busy ? 'Saving…' : tx('Put in my calendar')}</button>
+      <button onClick={save} disabled={busy || !day || !time} className="btn btn-primary mt-5 w-full">{busy ? tx('Saving…') : tx('Put in my calendar')}</button>
       <p className="mt-2 text-xs text-muted">{tx('You get a reminder on that day if reminders are on. You can move it later in your calendar.')}</p>
     </Modal>
   );

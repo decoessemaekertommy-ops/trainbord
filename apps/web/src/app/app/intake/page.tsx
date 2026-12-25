@@ -41,7 +41,7 @@ function Intake() {
         supabase.from('company_clients').select('company_id, companies(name)').eq('athlete_id', id).neq('status', 'ended').order('started_on'),
       ]);
       if (!live) return;
-      setCos((cc ?? []).map((x) => ({ company_id: x.company_id, name: (x.companies as unknown as { name: string } | null)?.name ?? 'Your gym' })));
+      setCos((cc ?? []).map((x) => ({ company_id: x.company_id, name: (x.companies as unknown as { name: string } | null)?.name ?? tx('Your gym') })));
       setD({ id, p, s: (s as unknown as Screening) ?? null });
     })();
     return () => { live = false; };
@@ -52,7 +52,7 @@ function Intake() {
   const co = cos?.find((c) => c.company_id === asked) ?? cos?.[0];
   if (co) return (
     <article className="max-w-[760px] pb-24">
-      <title>{`Intake · ${co.name} · Trainbord`}</title>
+      <title>{tx('Intake · {a} · Trainbord', { a: co.name })}</title>
       <Link href="/app" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Home')}</Link>
       <h1 className="mt-4 text-[clamp(40px,5vw,56px)]">{tx('Intake')}{' '}{co.name}</h1>
       {cos!.length > 1 && (
@@ -76,7 +76,7 @@ function Intake() {
       </section>
 
       <div className="mt-12 rounded-lg bg-ink p-5 text-ground">
-        <p className="font-semibold">{left === 0 ? tx('Thank you, your coach has what they need.') : left ? `${left} question${left === 1 ? '' : 's'} still needed.` : tx('Answer what you can.')}</p>
+        <p className="font-semibold">{left === 0 ? tx('Thank you, your coach has what they need.') : left ? left === 1 ? tx('1 question still needed.') : tx('{n} questions still needed.', { n: left }) : tx('Answer what you can.')}</p>
         <Link href="/app" className="btn btn-volt mt-3">{left === 0 ? tx('To my home screen') : tx('Continue later')}</Link>
       </div>
     </article>

@@ -50,7 +50,7 @@ export default function IntakeQuestions() {
   async function save(q: Partial<Q> & { id?: string }) {
     const { error } = q.id ? await supabase.from('intake_questions').update(q).eq('id', q.id)
       : await supabase.from('intake_questions').insert({ ...q, template_id: c!.template, company_id: c!.company } as never);
-    if (error) setMsg(tx('That could not be saved. Try again.')); else { setMsg(''); toast('Saved.'); }
+    if (error) setMsg(tx('That could not be saved. Try again.')); else { setMsg(''); toast(tx('Saved.')); }
     setV((x) => x + 1);
   }
   async function move(list: Q[], i: number, d: -1 | 1) {
@@ -124,7 +124,7 @@ function NewQuestion({ onAdd }: { onAdd: (q: Partial<Q>) => void }) {
       const label = String(f.get('label') ?? '').trim();
       if (!label) return;
       const options = kind === 'choice' ? String(f.get('options') ?? '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 20)
-        : kind === 'scale' ? [String(f.get('low') || 'Low'), String(f.get('high') || 'High')] : [];
+        : kind === 'scale' ? [String(f.get('low') || tx('Low')), String(f.get('high') || tx('High'))] : [];
       onAdd({ label, hint: String(f.get('hint') ?? '').trim(), section: String(f.get('section') ?? '').trim(), kind, options, required: f.get('required') === 'on', sensitive: f.get('sensitive') === 'on' });
       setOpen(false);
     }}>

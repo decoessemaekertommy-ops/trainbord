@@ -41,7 +41,7 @@ export function OwnWorkoutsDialog({ title, intro, list, athleteId, onClose }:
   const tx = useT();
   const { busy, error, start } = useStartOwn(athleteId);
   return (
-    <Modal title={title} onClose={onClose}>
+    <Modal title={tx(title)} onClose={onClose}>
       <p className="text-sm text-muted">{intro}</p>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{tx(error)}</p>}
       <ul className="mt-4 divide-y divide-line rounded-lg border border-line">
@@ -50,9 +50,9 @@ export function OwnWorkoutsDialog({ title, intro, list, athleteId, onClose }:
             <span className={`w-1 shrink-0 rounded-full ${kindBar[w.kind]}`} aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{tx(w.title)}</p>
-              <p className="text-sm text-muted">{w.minutes} {tx('min ·')}{' '}{w.level} · {w.needs}</p>
+              <p className="text-sm text-muted">{w.minutes} {tx('min ·')}{' '}{tx(w.level)} · {w.needs}</p>
               <details className="mt-1 text-sm">
-                <summary className="cursor-pointer text-muted underline-offset-4 hover:text-ink hover:underline">{w.about ? tx('More') : `${w.exercises.length} exercises`}</summary>
+                <summary className="cursor-pointer text-muted underline-offset-4 hover:text-ink hover:underline">{w.about ? tx('More') : tx('{n} exercises', { n: w.exercises.length })}</summary>
                 {w.about && <p className="mt-2">{w.about}</p>}
                 <ol className="mt-2 space-y-1">
                   {w.exercises.map((e) => (
@@ -65,7 +65,7 @@ export function OwnWorkoutsDialog({ title, intro, list, athleteId, onClose }:
               </details>
             </div>
             <button onClick={() => start(w)} disabled={!!busy} className="btn btn-primary min-h-10 self-start px-4">
-              {busy === w.id ? 'Starting…' : tx('Start')}
+              {busy === w.id ? tx('Starting…') : tx('Start')}
             </button>
           </li>
         ))}

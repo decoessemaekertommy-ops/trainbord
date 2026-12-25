@@ -37,11 +37,11 @@ export function HealthConnect({ compact = false }: { compact?: boolean }) {
       } else if (what === 'sync') {
         setMsg((await syncHealth(true, 7)) ?? '');
       } else {
-        if (!confirm(`Stop syncing with ${providerName()} and remove the data it sent to Trainbord? Sessions it ticked off stay done.`)) return;
-        setMsg((await disconnectHealth()) ?? `Disconnected. To revoke access completely, turn Trainbord off in ${providerName()} too.`);
+        if (!confirm(tx('Stop syncing with {a} and remove the data it sent to Trainbord? Sessions it ticked off stay done.', { a: providerName() }))) return;
+        setMsg((await disconnectHealth()) ?? tx('Disconnected. To revoke access completely, turn Trainbord off in {a} too.', { a: providerName() }));
       }
     } catch {
-      setMsg(`${providerName()} did not respond. Try again.`);
+      setMsg(tx('{a} did not respond. Try again.', { a: providerName() }));
     } finally {
       setState(healthState()); setBusy(null);
     }
@@ -52,10 +52,10 @@ export function HealthConnect({ compact = false }: { compact?: boolean }) {
       {state.connected ? (
         <>
           <span className="text-sm"><span className="font-semibold text-turf">{providerName()} {tx('connected')}</span>{state.last ? <span className="text-muted"> {tx('· synced')}{' '}{new Date(state.last).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}</span> : null}</span>
-          <button className="btn btn-quiet min-h-10 px-3 text-sm" disabled={!!busy} onClick={() => run('sync')}>{busy === 'sync' ? 'Syncing…' : tx('Sync now')}</button>
+          <button className="btn btn-quiet min-h-10 px-3 text-sm" disabled={!!busy} onClick={() => run('sync')}>{busy === 'sync' ? tx('Syncing…') : tx('Sync now')}</button>
         </>
       ) : (
-        <button className="btn btn-primary" disabled={!!busy} onClick={() => run('connect')}>{busy === 'connect' ? 'Connecting…' : `Connect ${providerName()}`}</button>
+        <button className="btn btn-primary" disabled={!!busy} onClick={() => run('connect')}>{busy === 'connect' ? tx('Connecting…') : tx('Connect {a}', { a: providerName() })}</button>
       )}
       {msg && <p role="status" className="w-full text-sm">{msg}</p>}
     </div>
@@ -68,14 +68,14 @@ export function HealthConnect({ compact = false }: { compact?: boolean }) {
           <p><span className="font-semibold text-turf">{tx('Connected to')}{' '}{providerName()}.</span> {tx('Trainbord reads sleep, resting heart rate, HRV, steps, active calories and workouts each time you open the app.')}</p>
           {state.last ? <p className="text-sm text-muted">{tx('Last sync')}{' '}{new Date(state.last).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })}{state.result ? `: ${state.result}` : ''}</p> : null}
           <div className="flex flex-wrap gap-3">
-            <button className="btn btn-primary" disabled={!!busy} onClick={() => run('sync')}>{busy === 'sync' ? 'Syncing…' : tx('Sync now')}</button>
-            <button className="btn btn-quiet" disabled={!!busy} onClick={() => run('off')}>{busy === 'off' ? 'Disconnecting…' : tx('Disconnect')}</button>
+            <button className="btn btn-primary" disabled={!!busy} onClick={() => run('sync')}>{busy === 'sync' ? tx('Syncing…') : tx('Sync now')}</button>
+            <button className="btn btn-quiet" disabled={!!busy} onClick={() => run('off')}>{busy === 'off' ? tx('Disconnecting…') : tx('Disconnect')}</button>
           </div>
         </>
       ) : (
         <>
           <p>{tx('Connect')}{' '}{providerName()} {tx('so your watch data comes in by itself. Trainbord only reads: sleep, resting heart rate, HRV, steps, active calories and workouts. Your coach sees them next to your check-ins.')}</p>
-          <button className="btn btn-primary" disabled={!!busy} onClick={() => run('connect')}>{busy === 'connect' ? 'Connecting…' : `Connect ${providerName()}`}</button>
+          <button className="btn btn-primary" disabled={!!busy} onClick={() => run('connect')}>{busy === 'connect' ? tx('Connecting…') : tx('Connect {a}', { a: providerName() })}</button>
         </>
       )}
       {msg && <p role="status" className="text-sm">{msg}</p>}

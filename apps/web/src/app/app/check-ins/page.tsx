@@ -62,9 +62,9 @@ function Card({ c, onSaved }: { c: CheckIn; onSaved: () => void }) {
   const [reply, setReply] = useState(c.coach_response);
   const [state, setState] = useState('');
   async function send() {
-    setState('Saving…');
+    setState(tx('Saving…'));
     const { error } = await supabase.from('check_ins').update({ coach_response: reply.trim(), reviewed_at: new Date().toISOString() }).eq('id', c.id);
-    setState(error ? 'Not saved. Try again.' : 'Reply sent');
+    setState(error ? tx('Not saved. Try again.') : tx('Reply sent'));
     if (!error) onSaved();
   }
   const week = new Date(c.week_start).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
@@ -77,7 +77,7 @@ function Card({ c, onSaved }: { c: CheckIn; onSaved: () => void }) {
       <dl className="mt-4 grid grid-cols-4 gap-px overflow-hidden rounded-md bg-line sm:grid-cols-8">
         {scores.map(([k, l]) => (
           <div key={k} className="bg-raised px-3 py-2.5">
-            <dt className="text-xs text-muted">{l}</dt>
+            <dt className="text-xs text-muted">{tx(l)}</dt>
             <dd className={`figure mt-1 text-3xl ${c[k] != null ? tone(k, c[k]!) : ''}`}>{c[k] ?? '–'}<span className="text-sm text-muted">/5</span></dd>
           </div>
         ))}
@@ -86,8 +86,8 @@ function Card({ c, onSaved }: { c: CheckIn; onSaved: () => void }) {
           <dd className="figure mt-1 text-3xl">{c.bodyweight_kg ?? '–'}<span className="text-sm text-muted"> {tx('kg')}</span></dd>
         </div>
       </dl>
-      {[['Wins', c.wins], ['Struggles', c.struggles], ['Questions', c.questions]].filter(([, t]) => t).map(([l, t]) => (
-        <p key={l} className="mt-3 max-w-[70ch]"><span className="font-semibold">{l}: </span><span className="text-muted">{t}</span></p>
+      {[[tx('Wins'), c.wins], [tx('Struggles'), c.struggles], [tx('Questions'), c.questions]].filter(([, t]) => t).map(([l, t]) => (
+        <p key={l} className="mt-3 max-w-[70ch]"><span className="font-semibold">{tx(l)}: </span><span className="text-muted">{tx(t)}</span></p>
       ))}
       <label className="mt-4 block">
         <span className="mb-1.5 block text-sm font-semibold">{tx('Your reply')}</span>

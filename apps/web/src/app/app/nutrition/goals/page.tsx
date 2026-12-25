@@ -46,12 +46,12 @@ export default function GoalsPage() {
       const raw = form[k].trim();
       if (!raw) { row[k] = null; continue; }
       const n = Math.round(Number(raw));
-      if (!Number.isFinite(n) || n < lo || n > hi) return setMsg({ error: `${l}: enter a number between ${lo} and ${hi}.` });
+      if (!Number.isFinite(n) || n < lo || n > hi) return setMsg({ error: tx('{a}: enter a number between {b} and {c}.', { a: l, b: lo, c: hi }) });
       row[k] = n;
     }
     const { error } = await supabase.from('daily_nutrition_goals')
       .upsert({ athlete_id: athleteId, valid_from: isoDay(new Date()), ...row }, { onConflict: 'athlete_id,valid_from' });
-    setMsg(error ? { error: 'Your goals could not be saved. Try again.' } : { ok: 'Goals saved. They apply from today; earlier days keep their old goals.' });
+    setMsg(error ? { error: tx('Your goals could not be saved. Try again.') } : { ok: tx('Goals saved. They apply from today; earlier days keep their old goals.') });
   }
 
   const ready = Number(calc.age) >= 14 && Number(calc.age) <= 100 && Number(calc.cm) >= 120 && Number(calc.cm) <= 230 && Number(calc.kg) >= 30 && Number(calc.kg) <= 300;

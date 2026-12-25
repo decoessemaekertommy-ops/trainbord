@@ -17,11 +17,11 @@ const TITLE = (q: Quick) => `${tr(FOCUS_LABEL[q.focus])}: ${tr(GOAL_LABEL[q.goal
 function Choice<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
     <fieldset className="mt-4">
-      <legend className="text-sm font-semibold">{label}</legend>
+      <legend className="text-sm font-semibold">{tr(label)}</legend>
       <div className="mt-1.5 flex flex-wrap gap-2">
         {options.map(([v, l]) => (
           <button key={String(v)} type="button" aria-pressed={v === value} onClick={() => onChange(v)}
-            className="btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
+            className="btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{tr(l)}</button>
         ))}
       </div>
     </fieldset>

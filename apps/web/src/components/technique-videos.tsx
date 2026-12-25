@@ -51,12 +51,12 @@ function Item({ x, coach, onChange }: { x: V; coach: boolean; onChange: () => vo
   const [text, setText] = useState(x.coach_comment);
   const [state, setState] = useState('');
   async function saveComment() {
-    setState('Saving…');
+    setState(tx('Saving…'));
     const { error } = await supabase.from('workout_videos').update({ coach_comment: text.trim().slice(0, 2000) }).eq('id', x.id);
-    setState(error ? 'Not saved. Try again.' : 'Saved. The athlete can read it.');
+    setState(error ? tx('Not saved. Try again.') : tx('Saved. The athlete can read it.'));
   }
   async function remove() {
-    setState('Deleting…');
+    setState(tx('Deleting…'));
     const { error } = await supabase.storage.from(BUCKET).remove([x.path]);
     if (error) return setState(tx('The video could not be deleted. Try again.'));
     const { error: e2 } = await supabase.from('workout_videos').delete().eq('id', x.id);
@@ -97,7 +97,7 @@ function Upload({ workoutId, athleteId, exercises, onDone }: { workoutId: string
     if (!file) return setState(tx('Choose a video first.'));
     if (!TYPES.includes(file.type)) return setState(tx('Use an MP4, MOV or WebM video.'));
     if (file.size > MAX) return setState(tx('The video is larger than 50 MB. Film a shorter clip (one set is enough).'));
-    setBusy(true); setState('Uploading…');
+    setBusy(true); setState(tx('Uploading…'));
     const ext = file.type === 'video/quicktime' ? 'mov' : file.type === 'video/webm' ? 'webm' : 'mp4';
     const path = `${athleteId}/${workoutId}/${crypto.randomUUID()}.${ext}`;
     const up = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type });
@@ -121,7 +121,7 @@ function Upload({ workoutId, athleteId, exercises, onDone }: { workoutId: string
         <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} className="field min-h-10" placeholder={tx('For example: do my knees go in on the last reps?')} />
       </label>
       <div className="flex flex-wrap items-center gap-3">
-        <SubmitButton busy={busy} className="btn btn-primary">{busy ? 'Uploading…' : tx('Upload')}</SubmitButton>
+        <SubmitButton busy={busy} className="btn btn-primary">{busy ? tx('Uploading…') : tx('Upload')}</SubmitButton>
         <button type="button" onClick={() => onDone(false)} className="btn btn-quiet">{tx('Cancel')}</button>
         <span className="text-sm text-muted" aria-live="polite">{state}</span>
       </div>

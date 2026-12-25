@@ -58,14 +58,14 @@ export function ActivityFeed({ items }: { items: Activity[] }) {
           <div className="min-w-0 flex-1 basis-60">
             <p className="text-sm">
               <Link href={`/app/athletes/view?id=${a.athleteId}`} className="font-semibold hover:underline hover:underline-offset-4">{a.athlete}</Link>{' '}
-              {a.kind === 'session' && <>{tx('finished')} <span className="font-medium">{a.what}</span></>}
+              {a.kind === 'session' && <>{tx('finished')} <span className="font-medium">{tx(a.what)}</span></>}
               {a.kind === 'checkin' && tx('sent the weekly check-in')}
               {a.kind === 'message' && tx('sent a message')}
               {a.kind === 'client' && tx('became your client')}
               {a.kind === 'badge' && <>{tx(badgesOf(a).length === 1 ? 'earned the badge' : 'earned the badges')} <span className="font-medium">{badgesOf(a).map((b) => tx(b.name)).join(', ')}</span></>}
             </p>
             {a.kind === 'badge' && <p className="mt-0.5 text-sm text-muted">{badgesOf(a).map((b) => tx(b.note)).join(' ')}</p>}
-            {a.kind === 'message' && <p className="mt-0.5 truncate text-sm text-muted">{a.what}</p>}
+            {a.kind === 'message' && <p className="mt-0.5 truncate text-sm text-muted">{tx(a.what)}</p>}
             {a.kind === 'session' && (a.feel || a.pain) && (
               <p className="mt-0.5 text-xs text-muted">
                 {a.feel ? tx('Felt {f}', { f: tx(FEELING_LABEL[a.feel - 1] ?? '').toLowerCase() }) : ''}{a.feel && a.pain ? ' · ' : ''}

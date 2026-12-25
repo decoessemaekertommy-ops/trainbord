@@ -211,7 +211,7 @@ function Card({ id, title, sub, info, action, children }: { id?: string; title: 
   return (
     <section id={id} className="min-w-0 scroll-mt-4 rounded-lg border border-line bg-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><h2 className="text-[26px]">{title}{info && <Explain term={info} className="text-base" />}</h2><p className="text-sm text-muted">{sub}</p></div>
+        <div><h2 className="text-[26px]">{tr(title)}{info && <Explain term={info} className="text-base" />}</h2><p className="text-sm text-muted">{sub}</p></div>
         {action}
       </div>
       {children}
@@ -261,7 +261,7 @@ function Measure({ athleteId, onSaved }: { athleteId: string; onSaved: () => voi
     setVals({}); setOpen(false); setState(''); onSaved();
   }
   const box = (k: string, l: string, u: string) => (
-    <label key={k} className="block"><span className="mb-1 block text-sm font-semibold">{l} ({u})</span>
+    <label key={k} className="block"><span className="mb-1 block text-sm font-semibold">{tx(l)} ({u})</span>
       <input value={vals[k] ?? ''} onChange={(e) => setVals({ ...vals, [k]: e.target.value })} inputMode="decimal" className="field min-h-10 w-28" /></label>
   );
   if (!open) return <button onClick={() => setOpen(true)} className="mt-5 text-sm font-semibold underline underline-offset-4">{tx('Add a measurement')}</button>;

@@ -1,6 +1,7 @@
 // Apple Health (iPhone) and Health Connect (Android), read through the Trainbord phone app.
 // In a browser none of this runs: `inApp()` is false and the plugin is never loaded.
 // The phone reads, summarises per day and sends it to import_health(); Supabase decides what to store.
+import { t } from '@/lib/i18n';
 import { needsParent } from './guardian';
 import { Capacitor } from '@capacitor/core';
 import type { HealthDataType } from '@capgo/capacitor-health';
@@ -33,8 +34,8 @@ export async function connectHealth(): Promise<string | null> {
   const av = await Health.isAvailable();
   if (!av.available) {
     return provider() === 'health_connect'
-      ? 'Health Connect is not on this phone. Install "Health Connect" from the Play Store, then try again.'
-      : `Apple Health is not available on this device${av.reason ? ` (${av.reason})` : ''}.`;
+      ? t('Health Connect is not on this phone. Install "Health Connect" from the Play Store, then try again.')
+      : t('Apple Health is not available on this device.');
   }
   await Health.requestAuthorization({ read: READ, write: [], requestHistoryAccess: false });
   // iOS never says which types were refused (privacy); Android does. Either way a sync shows what came in.
@@ -99,13 +100,13 @@ export async function syncHealth(force = false, days = 7): Promise<string | null
   const { data, error } = await supabase.rpc('import_health', {
     p_provider: provider(), p_days: out, p_workouts: workouts, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
-  if (error && needsParent(error)) { store({ ...st, result: 'Waiting for a parent to agree' }); return 'Under 18, a parent has to agree first. Ask them in Settings.'; }
-  if (error) { store({ ...st, result: 'Last sync failed' }); return `${providerName()} could not be synced. Try again later.`; }
+  if (error && needsParent(error)) { store({ ...st, result: t('Waiting for a parent to agree') }); return t('Under 18, a parent has to agree first. Ask them in Settings.'); }
+  if (error) { store({ ...st, result: t('Last sync failed') }); return t('{a} could not be synced. Try again later.', { a: providerName() }); }
   const r = data as { days: number; new: number; matched: number };
-  const parts = [`${r.days} day${r.days === 1 ? '' : 's'}`];
-  if (r.matched) parts.push(`${r.matched} planned session${r.matched === 1 ? '' : 's'} ticked off`);
-  if (r.new) parts.push(`${r.new} new workout${r.new === 1 ? '' : 's'}`);
-  const line = `Synced ${parts.join(', ')}.`;
+  const parts = [r.days === 1 ? t('1 day') : t('{n} days', { n: r.days })];
+  if (r.matched) parts.push(t('planned sessions ticked off: {n}', { n: r.matched }));
+  if (r.new) parts.push(t('new workouts: {n}', { n: r.new }));
+  const line = t('Synced: {a}.', { a: parts.join(', ') });
   store({ connected: true, last: Date.now(), result: line });
   window.dispatchEvent(new Event(HEALTH_EVENT));
   return line;
