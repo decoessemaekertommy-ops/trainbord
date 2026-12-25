@@ -575,6 +575,7 @@ export type Database = {
           status: Database["public"]["Enums"]["coach_link_status"]
           tags: string[]
           updated_at: string
+          welcomed_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -590,6 +591,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["coach_link_status"]
           tags?: string[]
           updated_at?: string
+          welcomed_at?: string | null
         }
         Update: {
           athlete_id?: string
@@ -604,6 +606,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["coach_link_status"]
           tags?: string[]
           updated_at?: string
+          welcomed_at?: string | null
         }
         Relationships: [
           {
@@ -3166,6 +3169,7 @@ export type Database = {
           updated_at: string
           vat: string
           weights: NonNullable<Json>
+          welcome_message: string
         }
         ComputedFields: never
         Insert: {
@@ -3182,6 +3186,7 @@ export type Database = {
           updated_at?: string
           vat?: string
           weights?: NonNullable<Json>
+          welcome_message?: string
         }
         Update: {
           business?: string
@@ -3197,6 +3202,7 @@ export type Database = {
           updated_at?: string
           vat?: string
           weights?: NonNullable<Json>
+          welcome_message?: string
         }
         Relationships: []
       }
@@ -3879,6 +3885,7 @@ export type Database = {
           week: number
         }[]
       }
+      broadcast_message: { Args: { p_links: string[]; p_body: string }; Returns: string[] }
       copy_week: { Args: { p_plan: string; p_from: number; p_first: number; p_last: number }; Returns: number[] }
       log_app_error: { Args: { p_message: string; p_place: string; p_page: string; p_device: string }; Returns: undefined }
       admin_app_errors: { Args: never; Returns: { message: string; page: string; place: string; device: string; times: number; people: number; last_at: string }[] }

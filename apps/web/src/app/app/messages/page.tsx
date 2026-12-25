@@ -3,6 +3,7 @@ import { useT, dateLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
+import { MessageTools } from '@/components/message-tools';
 import { Thread } from '@/components/thread';
 import { type AthleteOption, myAthletes } from '@/lib/data';
 import { supabase, userId } from '@/lib/supabase';
@@ -39,7 +40,8 @@ function Messages() {
     <>
       <title>{tx('Messages · Trainbord')}</title>
       <h1 className="text-[clamp(40px,5vw,56px)]">{tx('Messages')}</h1>
-      <div className="mt-8 grid min-h-[60dvh] overflow-hidden rounded-lg border border-line md:grid-cols-[260px_1fr]">
+      <div className={current ? 'max-md:hidden' : ''}><MessageTools onSent={bump} /></div>
+      <div className="mt-6 grid min-h-[60dvh] overflow-hidden rounded-lg border border-line md:grid-cols-[260px_1fr]">
         <nav aria-label={tx('Conversations')} className={`border-line bg-surface md:border-r ${current ? 'max-md:hidden' : ''}`}>
           {!threads ? <p className="p-4 text-muted">{tx('Loading…')}</p> : !threads.length ? (
             <p className="p-4 text-sm text-muted">{tx('Add an athlete to start a conversation.')}{' '}<Link className="underline" href="/app/athletes">{tx('Go to athletes')}</Link></p>

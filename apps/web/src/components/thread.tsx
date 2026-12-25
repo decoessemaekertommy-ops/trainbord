@@ -24,13 +24,13 @@ export function Thread({ link, name, onRead, back, empty = 'No messages yet. Say
     (async () => {
       const uid = await userId();
       const { data, error } = await supabase.from('messages').select('id, sender_id, body, created_at, read_at')
-        .eq('coach_athlete_id', link).order('created_at').limit(500);
+        .eq('coach_athlete_id', link).order('created_at', { ascending: false }).limit(500);
       if (!live) return;
       setMe(uid);
       if (error) return setError(tr('Messages could not be loaded.'));
-      setMsgs(data);
+      setMsgs([...data].reverse());   // the newest 500, oldest on top
       const unread = data.filter((m) => m.sender_id !== uid && !m.read_at).map((m) => m.id);
-      if (unread.length) { await supabase.from('messages').update({ read_at: new Date().toISOString() }).in('id', unread); onRead?.(); }
+      if (unread.length) { await supabase.from('messages').update({ read_at: new Date().toISOString() }).in('id', unread); await supabase.rpc('mark_notifications_read', { p_kind_prefix: 'message' }); onRead?.(); }
     })();
     return () => { live = false; };
   }, [link, tick, onRead]);
@@ -61,13 +61,13 @@ export function Thread({ link, name, onRead, back, empty = 'No messages yet. Say
         <p className="font-semibold">{name}</p>
       </header>
       <div className="flex-1 space-y-2 overflow-y-auto p-5">
-        {msgs?.length === 0 && <p className="text-muted">{empty}</p>}
+        {msgs?.length === 0 && <p className="text-muted">{tx(empty)}</p>}
         {msgs?.map((m) => {
           const mine = m.sender_id === me;
           return (
             <div key={m.id} className={`flex ${mine ? 'justify-end' : ''}`}>
               <p className={`max-w-[75%] whitespace-pre-wrap rounded-lg px-4 py-2.5 ${mine ? 'bg-ember text-surface' : 'bg-raised'}`}>
-                {tx(m.body)}
+                {m.body}
                 <span className={`mt-1 block text-[11px] ${mine ? 'text-surface/70' : 'text-muted'}`}>
                   {new Date(m.created_at).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                   {mine && m.read_at ? tx(' · read') : ''}

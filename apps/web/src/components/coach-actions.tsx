@@ -127,7 +127,7 @@ export function CoachNotes({ athleteId }: { athleteId: string }) {
         <ul className="mt-4 space-y-2">
           {list.map((n) => (
             <li key={n.id} className={`rounded-lg border bg-surface p-3 ${n.pinned ? 'border-ink' : 'border-line'}`}>
-              <p className="whitespace-pre-wrap">{tx(n.body)}</p>
+              <p className="whitespace-pre-wrap">{n.body}</p>
               <p className="mt-2 flex flex-wrap gap-x-4 text-xs text-muted">
                 <span>{new Date(n.updated_at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                 <button onClick={() => pin(n)} className="underline underline-offset-4">{n.pinned ? tx('Unpin') : tx('Pin to top')}</button>
