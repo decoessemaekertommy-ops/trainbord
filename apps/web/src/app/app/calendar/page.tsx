@@ -9,7 +9,7 @@ import { ClassForm, ClassesView } from '@/components/classes-view';
 import { CatchUp } from '@/components/catch-up';
 import { Modal } from '@/components/modal';
 import { type AthleteOption, formatLabel, fullName, isoDay, kindBorder, myAthletes, waNumber } from '@/lib/data';
-import { type PlanWorkout, planProgramWorkout, sessionFor, suggestedDay } from '@/lib/program';
+import { type PlanWorkout, planProgramWorkout, sessionFor, suggestedDay, withDates } from '@/lib/program';
 import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
 import { readCache, writeCache } from '@/lib/cache';
@@ -117,7 +117,7 @@ function Calendar() {
     (async () => {
       const had = readCache<Mine>('cal:mine');
       if (had) setMine(had);
-      const { data: assigns } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, plans(title, duration_weeks)').eq('status', 'active');
+      const { data: assigns } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, plans(title, duration_weeks)').eq('status', 'active');
       const list = (assigns ?? []) as Mine['assigns'];
       if (!list.length) { if (live) setMine({ assigns: [], workouts: [], linked: [] }); return; }
       const [w, l] = await Promise.all([
@@ -174,7 +174,7 @@ function Calendar() {
   // athlete: program workouts not planned yet, on the day they fall on by default
   const todos: Todo[] = [];
   for (const a of mine?.assigns ?? []) {
-    const ws = (mine!.workouts as (PlanWorkout & { plan_id: string })[]).filter((w) => w.plan_id === a.plan_id);
+    const ws = withDates(a, (mine!.workouts as (PlanWorkout & { plan_id: string })[]).filter((w) => w.plan_id === a.plan_id));
     const by = sessionFor(mine!.linked.filter((l) => l.assignment_id === a.id));
     // a workout to plan never sits on or before the day an earlier workout of the program is planned or done:
     // planning last week's strength session for today pushes this week's one to tomorrow, so the same title

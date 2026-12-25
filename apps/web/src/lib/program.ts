@@ -1,14 +1,15 @@
 'use client';
 import { t as tr } from '@/lib/i18n';
 import { describe, weekOf } from '@trainbord/core/adapt';
+import { programDates } from '@trainbord/core/schedule';
 import { ADJUSTED, adapted, readAdjust } from './adapt';
 import { type Kind, isoDay } from './data';
 import { supabase, userId } from './supabase';
 
 // Athletes doing an assigned program on their own: start a program workout as a session they can log.
 
-export type PlanWorkout = { id: string; week: number; day: number | null; position: number; title: string; kind: Kind; est_minutes: number | null; notes: string };
-export type Assignment = { id: string; plan_id: string; start_date: string; assigned_by: string | null };
+export type PlanWorkout = { id: string; week: number; day: number | null; position: number; title: string; kind: Kind; est_minutes: number | null; notes: string; on?: string };   // on: its date for this athlete (withDates)
+export type Assignment = { id: string; plan_id: string; start_date: string; assigned_by: string | null; days?: number[] | null };   // days: weekdays the athlete trains it, 1 = Monday
 export type Linked = { id: string; plan_workout_id: string | null; status: string; scheduled_at: string | null };
 
 /**
@@ -93,8 +94,15 @@ async function createProgramSession(a: Assignment, pw: PlanWorkout, when: Date):
   return wo.id;
 }
 
-/** The day a program workout falls on by default: its week and weekday counted from the program's start. */
-export function suggestedDay(startDate: string, pw: { week: number; day: number | null }): Date {
+/** Every workout with its own date, on the days the athlete chose. */
+export function withDates<T extends { id: string; week: number; day: number | null; position?: number }>(a: { start_date: string; days?: number[] | null }, list: T[]): (T & { on?: string })[] {
+  const on = programDates(a.start_date, list, a.days ?? []);
+  return list.map((w) => ({ ...w, on: on.get(w.id) }));
+}
+
+/** The day a program workout falls on by default; the athlete can plan it on another day themselves. */
+export function suggestedDay(startDate: string, pw: { week: number; day: number | null; on?: string }): Date {
+  if (pw.on) return new Date(`${pw.on}T12:00`);
   const d = new Date(`${startDate}T12:00`);
   const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));   // monday of the start week
   const out = new Date(mon); out.setDate(mon.getDate() + (pw.week - 1) * 7 + ((pw.day ?? 1) - 1));
@@ -114,7 +122,7 @@ export function sessionFor(linked: Linked[]): Map<string, Linked> {
 }
 
 /** Where an athlete stands in a program: workouts done, workouts due by today that are not done, and the total. */
-export function programStatus(startDate: string, pws: { id: string; week: number; day: number | null }[], linked: Linked[], today: Date): { done: number; behind: number; total: number } {
+export function programStatus(startDate: string, pws: { id: string; week: number; day: number | null; on?: string }[], linked: Linked[], today: Date): { done: number; behind: number; total: number } {
   const best = sessionFor(linked);
   let done = 0, behind = 0;
   for (const pw of pws) {

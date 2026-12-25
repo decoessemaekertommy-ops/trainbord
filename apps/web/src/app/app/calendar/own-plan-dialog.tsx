@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { workoutLabel } from '@trainbord/core/progress';
 import { Modal } from '@/components/modal';
+import { isoDay } from '@/lib/data';
 import { planProgramWorkout, startProgramWorkout } from '@/lib/program';
 import { friendly } from '@/lib/errors';
 import { Todo } from './shared';
@@ -50,7 +51,7 @@ export function OwnPlanDialog({ at, todo, todos, onClose, onDone }: { at: string
           <label><span className="mb-1.5 block text-sm">{tx('Time')}</span><input type="time" required step={60} value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
           {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
           <button onClick={plan} disabled={busy || !t || !day || !time} className="btn btn-primary">{busy ? tx('Saving…') : tx('Put in my calendar')}</button>
-          <button onClick={startNow} disabled={busy || !t} className="btn btn-quiet">{tx('Start now')}</button>
+          {t && t.day <= isoDay(new Date()) && <button onClick={startNow} disabled={busy} className="btn btn-quiet">{tx('Start now')}</button>}
         </div>
       )}
     </Modal>

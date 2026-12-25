@@ -5,6 +5,7 @@ import { PHASE_SHORT } from '@trainbord/core/phases';
 import { DateField } from '@/components/date-field';
 import { ProgramStretch } from '@/components/program-stretch';
 import type { Database } from '@trainbord/db';
+import { programStart } from '@trainbord/core/schedule';
 import Link from 'next/link';
 import { toast } from '@/lib/toast';
 import { DuplicateProgram } from '@/components/duplicate-program';
@@ -79,7 +80,12 @@ function Editor() {
   async function assign(form: FormData) {
     const athlete = String(form.get('athlete') ?? '');
     if (!athlete) return;
-    const { error } = await supabase.from('plan_assignments').insert({ plan_id: id, athlete_id: athlete, start_date: String(form.get('start')) });
+    // on the days the client chose in their profile; a week that no longer fits starts on the Monday after
+    const { data: who } = await supabase.from('athletes').select('training_days').eq('id', athlete).maybeSingle();
+    const days = who?.training_days ?? [];
+    const slots = workouts.filter((w) => w.week).map((w) => ({ id: w.id, week: w.week!, day: w.day, position: w.position }));
+    const start = programStart(String(form.get('start')), slots, days);
+    const { error } = await supabase.from('plan_assignments').insert({ plan_id: id, athlete_id: athlete, start_date: start, days: days.length ? days : null });
     fail(error); load();
   }
 
@@ -167,6 +173,7 @@ function Editor() {
               <select name="athlete" className="field">{unassigned.map((a) => <option key={a.athlete} value={a.athlete}>{a.name}</option>)}</select>
             </label>
             <StartDate />
+            <p className="text-sm text-muted">{tx('The workouts go on the training days from the client\'s intake, one day each. If this week no longer fits, the program starts next Monday.')}</p>
             <SubmitButton className="btn btn-quiet">{tx('Assign program')}</SubmitButton>
           </form>
         )}

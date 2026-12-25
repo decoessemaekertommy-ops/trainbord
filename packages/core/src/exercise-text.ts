@@ -141,6 +141,8 @@ const RULES: Rule[] = [
   [/^Groepstraining voor (\d+): (.+)$/, ([, n, g]) => [`Group training for ${n}: ${goals(g)[0]}`, `Cours collectif pour ${n} : ${goals(g)[1]}`]],
   [/^Blok (\d+)(?:: (.+))?$/, ([, n, r], t) => [`Block ${n}${r ? `: ${t(r)}` : ''}`, `Bloc ${n}${r ? ` : ${t(r)}` : ''}`]],
   [/^Opwarming (\d+) min$/, ([, n]) => [`Warm-up ${n} min`, `Échauffement ${n} min`]],
+  [/^Rustig fietsen of wandelen (\d+) min$/, ([, n]) => [`Easy cycling or walking ${n} min`, `Vélo léger ou marche ${n} min`]],
+  [/^Inlopen \+ dynamisch (\d+) min$/, ([, n]) => [`Easy run + dynamic warm-up ${n} min`, `Course légère + échauffement dynamique ${n} min`]],
   [/^Cooldown (\d+) min$/, ([, n]) => [`Cool-down ${n} min`, `Retour au calme ${n} min`]],
   // warnings
   [/^De kern duurt (\d+) min in plaats van (\d+) min$/, ([, a, b]) => [`The main part takes ${a} min instead of ${b} min`, `La partie principale dure ${a} min au lieu de ${b} min`]],

@@ -10,7 +10,7 @@ import { type WatchDay, watchReadiness } from '@trainbord/core/recovery';
 import { reviewDue } from '@trainbord/core/assessment';
 import { isoDay, myAthletes } from '@/lib/data';
 import { hm } from '@/lib/health';
-import { type Linked, programStatus } from '@/lib/program';
+import { type Linked, programStatus, withDates } from '@/lib/program';
 import { readCache, writeCache } from '@/lib/cache';
 import { supabase } from '@/lib/supabase';
 import { LightenNext, ShiftProgram } from '@/components/coach-actions';
@@ -64,7 +64,7 @@ export function CoachOverview() {
       const [ready, assigns, checks, sessions, watch, screens, vids, passes] = await Promise.all([
         // readiness comes from the watch: 5 weeks of days, so each athlete is compared with their own normal
         supabase.from('health_daily').select('athlete_id, day, sleep_minutes, resting_hr, hrv_ms').in('athlete_id', ids).gte('day', isoDay(new Date(Date.now() - 35 * 864e5))).order('day', { ascending: false }).limit(5000),
-        supabase.from('plan_assignments').select('id, athlete_id, plan_id, start_date, plans(title, duration_weeks)').in('athlete_id', ids).eq('status', 'active').order('start_date', { ascending: false }),
+        supabase.from('plan_assignments').select('id, athlete_id, plan_id, start_date, days, plans(title, duration_weeks)').in('athlete_id', ids).eq('status', 'active').order('start_date', { ascending: false }),
         supabase.from('check_ins').select('coach_athlete_id').in('coach_athlete_id', athletes.map((a) => a.link)).eq('week_start', weekStart(new Date())).not('submitted_at', 'is', null),
         supabase.from('workouts').select('athlete_id, scheduled_at, ended_at, rpe, feeling, pain_area, pain_level').in('athlete_id', ids).eq('status', 'completed').order('scheduled_at', { ascending: false }).limit(500),
         supabase.from('health_daily').select('athlete_id, day, sleep_minutes, resting_hr, hrv_ms').in('athlete_id', ids).gte('day', days[5]).order('day', { ascending: false }),
@@ -82,7 +82,7 @@ export function CoachOverview() {
       const todayKey = isoDay(new Date());
       const as = assigns.data ?? [];
       const [pws, linked] = as.length ? await Promise.all([
-        supabase.from('plan_workouts').select('id, plan_id, week, day').in('plan_id', as.map((a) => a.plan_id)).then((r) => r.data ?? []),
+        supabase.from('plan_workouts').select('id, plan_id, week, day, position').in('plan_id', as.map((a) => a.plan_id)).then((r) => r.data ?? []),
         supabase.from('workouts').select('id, plan_workout_id, status, scheduled_at, assignment_id').in('assignment_id', as.map((a) => a.id)).then((r) => r.data ?? []),
       ]) : [[], []];
 
@@ -92,7 +92,7 @@ export function CoachOverview() {
         const current = as.find((x) => x.athlete_id === a.athlete);   // newest active program
         let program: Row['program'] = null;
         if (current) {
-          const st = programStatus(current.start_date, pws.filter((p) => p.plan_id === current.plan_id).map((p) => ({ id: p.id, week: p.week ?? 1, day: p.day })),
+          const st = programStatus(current.start_date, withDates(current, pws.filter((p) => p.plan_id === current.plan_id).map((p) => ({ id: p.id, week: p.week ?? 1, day: p.day, position: p.position }))),
             linked.filter((l) => l.assignment_id === current.id) as Linked[], new Date());
           const weeks = current.plans?.duration_weeks;
           program = { title: current.plans?.title ?? tx('Program'), ...st, left: weeks ? daysLeft(current.start_date, weeks) : null };

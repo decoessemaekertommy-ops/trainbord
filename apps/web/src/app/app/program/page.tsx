@@ -3,11 +3,13 @@ import { exName, exText } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
 import { ProgramStretch } from '@/components/program-stretch';
 import { byProgramOrder, programWeek } from '@trainbord/core/progress';
+import { fitDays } from '@trainbord/core/schedule';
+import { DayChips, daysNeeded } from '@/components/program-days';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { isoDay, kindBar } from '@/lib/data';
-import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, sessionFor, startProgramWorkout, suggestedDay } from '@/lib/program';
+import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, sessionFor, startProgramWorkout, suggestedDay, withDates } from '@/lib/program';
 import { PlanTimeDialog } from '../plan-time';
 import { PhasePlan } from '@/components/phase-plan';
 import { LockIcon, LockedWeek, type LockedWorkout } from '@/components/locked-week';
@@ -24,7 +26,6 @@ import { CheckIcon } from '@/components/icons';
 type Item = { id: string; exercise_name: string; notes: string | null; sets: number | null; reps_min: number | null; reps_max: number | null; duration_s: number | null; distance_m: number | null; group_label: string | null; tempo: string | null };
 type Plan = { title: string; description: string; duration_weeks: number | null };
 type Data = { today: string; me: string; a: Assignment; plan: Plan; workouts: PlanWorkout[]; linked: Linked[]; locked: LockedWorkout[]; phases?: { week: number; phase: number }[] };
-const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function Page() {
   const tx = useT();
@@ -56,7 +57,7 @@ function Program() {
   useEffect(() => {
     let live = true;
     (async () => {
-      const { data: a } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, plans(title, description, duration_weeks)').eq('id', id).maybeSingle();
+      const { data: a } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, plans(title, description, duration_weeks)').eq('id', id).maybeSingle();
       if (!a?.plans) { if (live) setError(tr('This program was not found or is no longer assigned to you.')); return; }
       const [w, l, lk, me, ph] = await Promise.all([
         supabase.from('plan_workouts').select('id, week, day, position, title, kind, est_minutes, notes').eq('plan_id', a.plan_id),
@@ -67,7 +68,7 @@ function Program() {
       ]);
       if (!live) return;
       const { plans, ...rest } = a;
-      const fresh: Data = { today: isoDay(new Date()), me, locked: (lk.data ?? []) as LockedWorkout[], a: rest as Assignment, plan: plans as Plan, workouts: ((w.data ?? []) as PlanWorkout[]).sort(byProgramOrder), linked: (l.data ?? []) as Linked[], phases: ph.data ?? [] };
+      const fresh: Data = { today: isoDay(new Date()), me, locked: (lk.data ?? []) as LockedWorkout[], a: rest as Assignment, plan: plans as Plan, workouts: withDates(a, ((w.data ?? []) as PlanWorkout[]).sort(byProgramOrder)), linked: (l.data ?? []) as Linked[], phases: ph.data ?? [] };
       writeCache(`program:${id}`, fresh);
       setD(fresh);
     })();
@@ -86,6 +87,11 @@ function Program() {
   const nowWeek = programWeek(d.a.start_date, d.today, d.plan.duration_weeks);
   const shown = open ?? (next?.week ?? nowWeek ?? 1);
   const perWeek = d.workouts.filter((w) => w.week === weeks[0]).length;
+
+  // each workout has its own day; it can be started from that day on, or moved to another day
+  const dayOf = (w: PlanWorkout) => { const s = by.get(w.id); return s?.scheduled_at && s.status !== 'skipped' ? isoDay(new Date(s.scheduled_at)) : isoDay(suggestedDay(d.a.start_date, w)); };
+  const canStart = (w: PlanWorkout) => by.get(w.id)?.status === 'in_progress' || dayOf(w) <= d.today;
+  const dayText = (key: string) => (key === d.today ? tx('Today') : new Date(`${key}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' }));
 
   const missed = d.workouts.filter((w) => {
     const s = by.get(w.id);
@@ -126,16 +132,16 @@ function Program() {
 
       {next ? (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ink px-6 py-5 text-ground">
-          <p className="text-lg"><span className="font-semibold">{tx('Next:')}</span> {tx('week')}{' '}{next.week}{next.day ? `, ${tx(DAY[next.day - 1])}` : ''} · {tx(next.title)}{next.est_minutes ? ` · ${next.est_minutes} min` : ''}</p>
+          <p className="text-lg"><span className="font-semibold">{tx('Next:')}</span> {dayText(dayOf(next))} · {tx(next.title)}{next.est_minutes ? ` · ${next.est_minutes} min` : ''}</p>
           <span className="flex gap-2">
             {(!by.get(next.id) || by.get(next.id)?.status === 'planned') && (
               <button onClick={() => setPlanning(next)} className="btn border border-ground/30 text-ground hover:bg-ground/10">
-                {by.get(next.id)?.status === 'planned' ? tx('Change time') : tx('Choose a time')}
+                {tx('Another day')}
               </button>
             )}
-            <button onClick={() => start(next)} disabled={!!busy} className="btn btn-volt">
-              {busy === next.id ? tx('Starting…') : by.get(next.id) ? tx('Continue') : tx('Start workout')}
-            </button>
+            {canStart(next) && <button onClick={() => start(next)} disabled={!!busy} className="btn btn-volt">
+              {busy === next.id ? tx('Starting…') : by.get(next.id)?.status === 'in_progress' ? tx('Continue') : tx('Start workout')}
+            </button>}
           </span>
         </div>
       ) : lockedWeeks.size ? (
@@ -149,7 +155,8 @@ function Program() {
       <PhasePlan plain weeks={d.phases ?? []} week={shown} onWeek={setOpen} />
 
       <h2 className="mt-10 text-[28px]">{tx('Weeks')}</h2>
-      <p className="mt-1 text-sm text-muted">{tx('Your program is in your')}{' '}<Link href="/app/calendar" className="underline underline-offset-4">{tx('calendar')}</Link>{tx(': choose a day and time for each workout with Plan, or start it right away. Doing them in order works best.')}</p>
+      <p className="mt-1 text-sm text-muted">{tx('Every workout stands on its own day, also in your')}{' '}<Link href="/app/calendar" className="underline underline-offset-4">{tx('calendar')}</Link>{tx('. Does a day not suit you? Choose Another day.')}</p>
+      <MyDays a={d.a} slots={d.workouts} onDone={() => setV((x) => x + 1)} />
       <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label={tx('Week')}>
         {weeks.map((wk) => {
           const list = d.workouts.filter((w) => w.week === wk);
@@ -170,20 +177,20 @@ function Program() {
           return (
             <li key={w.id} className="px-4 py-4 sm:px-5"><div className="flex flex-wrap items-center gap-x-4 gap-y-3">
               <span className={`h-10 w-1 shrink-0 rounded-full ${kindBar[w.kind]}`} aria-hidden="true" />
-              <span className="shrink-0 text-sm text-muted sm:w-10">{w.day ? tx(DAY[w.day - 1]) : ''}</span>
+              <span className="shrink-0 text-sm text-muted sm:w-24">{dayText(dayOf(w))}</span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{exText(w.title)}</span>
                 <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, label, s?.status === 'planned' && s.scheduled_at && new Date(s.scheduled_at).toLocaleString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ')}</span>
               </span>
               <span className="flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
               {(!s || s.status === 'skipped' || s.status === 'planned') && (
-                <button onClick={() => setPlanning(w)} className="btn btn-quiet">{s?.status === 'planned' ? tx('Change time') : tx('Plan')}</button>
+                <button onClick={() => setPlanning(w)} className="btn btn-quiet">{tx('Another day')}</button>
               )}
               {s?.status === 'completed'
                 ? <Link href={`/app/workout?id=${s.id}`} className="btn btn-quiet">{tx('View')}</Link>
-                : <button onClick={() => start(w)} disabled={!!busy} className="btn btn-quiet">{busy === w.id ? tx('Starting…') : s && s.status !== 'skipped' ? tx('Continue') : tx('Start')}</button>}
+                : canStart(w) && <button onClick={() => start(w)} disabled={!!busy} className="btn btn-quiet">{busy === w.id ? tx('Starting…') : s?.status === 'in_progress' ? tx('Continue') : tx('Start')}</button>}
               </span></div>
-              <button onClick={() => toggleItems(w.id)} aria-expanded={shownItems === w.id} className="mt-2 min-h-10 text-sm text-muted underline underline-offset-4 hover:text-ink sm:ml-[5.5rem]">
+              <button onClick={() => toggleItems(w.id)} aria-expanded={shownItems === w.id} className="mt-2 min-h-10 text-sm text-muted underline underline-offset-4 hover:text-ink sm:ml-36">
                 {shownItems === w.id ? tx('Hide exercises') : tx('Show exercises')}
               </button>
               {shownItems === w.id && <ItemList list={items[w.id]} onInfo={setInfo} />}
@@ -200,6 +207,35 @@ function Program() {
         return <PlanTimeDialog title={tx(planning.title)} sub={planning.est_minutes ? tx('Week {a} · about {b} min', { a: planning.week, b: planning.est_minutes }) : tx('Week {a}', { a: planning.week })} initial={initial}
           onClose={() => setPlanning(null)} onSave={async (when) => { await planProgramWorkout(d.a, planning, when, s); setPlanning(null); setV((x) => x + 1); }} />;
       })()}
+    </div>
+  );
+}
+
+/** The fixed days of this program, and changing them: everything not done yet moves along. */
+function MyDays({ a, slots, onDone }: { a: Assignment; slots: PlanWorkout[]; onDone: () => void }) {
+  const tx = useT();
+  const now = a.days?.length ? a.days : [...fitDays(slots.map((s) => s.day ?? 1)).values()];
+  const [pick, setPick] = useState<number[] | null>(null);
+  const [error, setError] = useState('');
+  const names = now.map((n) => tx(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][n - 1])).join(', ');
+  async function save() {
+    if (!pick?.length) return setError(tx('Choose at least one day.'));
+    const { error } = await supabase.from('plan_assignments').update({ days: pick }).eq('id', a.id);
+    if (error) return setError(tx('This could not be saved. Check your connection and try again.'));
+    setPick(null); setError(''); onDone();
+  }
+  return (
+    <div className="mt-3">
+      <p className="text-sm">{tx('Training days:')} <span className="font-semibold">{names}</span> · <button onClick={() => setPick(pick ? null : now)} aria-expanded={!!pick} className="min-h-10 underline underline-offset-4">{pick ? tx('Cancel') : tx('Change')}</button></p>
+      {pick && (
+        <div className="mt-2 rounded-lg border border-line bg-surface p-4">
+          <DayChips value={pick} onChange={setPick} />
+          <p className="mt-2 text-sm text-muted">{tx('Workouts you did or planned yourself stay where they are.')}</p>
+          {pick.length > 0 && pick.length < daysNeeded(slots) && <p className="mt-1 text-sm">{tx('This program needs {n} days a week. You chose {m}, so we add the days that fit best.', { n: daysNeeded(slots), m: pick.length })}</p>}
+          <button onClick={save} className="btn btn-primary mt-3">{tx('Save these days')}</button>
+        </div>
+      )}
+      {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
     </div>
   );
 }
@@ -226,11 +262,11 @@ function amount(i: Item) {
 /** The exercises of one workout; tap a name for how it is done and which muscles it trains. */
 function ItemList({ list, onInfo }: { list: Item[] | 'error' | undefined; onInfo: (name: string) => void }) {
   const tx = useT();
-  if (!list) return <p className="mt-2 text-sm text-muted sm:ml-[5.5rem]">{tx('Loading exercises…')}</p>;
-  if (list === 'error') return <p role="alert" className="mt-2 text-sm text-danger sm:ml-[5.5rem]">{tx('The exercises could not be loaded. Try again.')}</p>;
-  if (!list.length) return <p className="mt-2 text-sm text-muted sm:ml-[5.5rem]">{tx('No exercises in this workout.')}</p>;
+  if (!list) return <p className="mt-2 text-sm text-muted sm:ml-36">{tx('Loading exercises…')}</p>;
+  if (list === 'error') return <p role="alert" className="mt-2 text-sm text-danger sm:ml-36">{tx('The exercises could not be loaded. Try again.')}</p>;
+  if (!list.length) return <p className="mt-2 text-sm text-muted sm:ml-36">{tx('No exercises in this workout.')}</p>;
   return (
-    <ol className="mt-2 space-y-1 sm:ml-[5.5rem]">
+    <ol className="mt-2 space-y-1 sm:ml-36">
       {list.map((i) => (
         <li key={i.id} className="flex flex-wrap items-baseline gap-x-3 text-sm">
           <button onClick={() => onInfo(i.exercise_name)} className="text-left font-medium underline decoration-line underline-offset-4 hover:decoration-ink">{exName(i.exercise_name)}</button>

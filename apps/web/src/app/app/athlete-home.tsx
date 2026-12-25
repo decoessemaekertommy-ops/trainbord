@@ -21,7 +21,7 @@ import { Recovery, useWatchReadiness } from './recovery';
 import { MEAL_LABEL, type Recipe, TAG_LABEL, loadRecipes, recipeOfDay } from '@/lib/recipes';
 import { type Kind, formatLabel, isoDay, kindBar } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
-import { type Linked, type PlanWorkout, planProgramWorkout, sessionFor, skipProgramWorkout, skipSession, startProgramWorkout, suggestedDay } from '@/lib/program';
+import { type Linked, type PlanWorkout, planProgramWorkout, sessionFor, skipProgramWorkout, skipSession, startProgramWorkout, suggestedDay, withDates } from '@/lib/program';
 import { PlanTimeDialog } from './plan-time';
 import { readCache, writeCache } from '@/lib/cache';
 import { supabase, userId } from '@/lib/supabase';
@@ -39,7 +39,7 @@ import { Fold } from '@/components/fold';
 
 type Coach = { link: string; name: string };
 type Session = { id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number; status: string };
-type Program = { id: string; plan_id: string; start_date: string; assigned_by: string | null; plans: { title: string; description: string; duration_weeks: number | null } | null;
+type Program = { id: string; plan_id: string; start_date: string; assigned_by: string | null; days?: number[] | null; plans: { title: string; description: string; duration_weeks: number | null } | null;
   workouts: PlanWorkout[]; linked: Linked[]; phases?: { week: number; phase: number }[] };
 type Record = RecordWithStart;
 type Data = { me: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[];
@@ -102,7 +102,7 @@ export function AthleteHome() {
           supabase.from('coach_athletes').select('id, coach_id').eq('athlete_id', me).neq('status', 'ended').order('created_at'),
           supabase.from('workouts').select('id, title, format, kind, scheduled_at, planned_minutes, status').eq('athlete_id', me).in('status', ['planned', 'in_progress'])
             .gte('scheduled_at', today.toISOString()).order('scheduled_at').limit(10),
-          supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, plans(title, description, duration_weeks)').eq('athlete_id', me).eq('status', 'active').order('start_date', { ascending: false }),
+          supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, plans(title, description, duration_weeks)').eq('athlete_id', me).eq('status', 'active').order('start_date', { ascending: false }),
           supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', me).order('achieved_at', { ascending: false }).limit(300),
           // 12 weeks: the last two for the load, all of them for the streak of weeks
           supabase.from('workouts').select('started_at, ended_at, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'completed').gte('scheduled_at', twelveWeeks.toISOString()).limit(500),
@@ -134,7 +134,7 @@ export function AthleteHome() {
             return { link: l.id, name: p ? `${p.first_name} ${p.last_name}`.trim() || tx('Your coach') : tx('Your coach') };
           }),
           sessions: (sessions.data ?? []) as Session[], records: best.slice(0, 4),
-          programs: assigns.map((a, i) => ({ ...a, phases: phases[i] ?? [], workouts: ((pws.data ?? []) as (PlanWorkout & { plan_id: string })[]).filter((w) => w.plan_id === a.plan_id).sort(byProgramOrder),
+          programs: assigns.map((a, i) => ({ ...a, phases: phases[i] ?? [], workouts: withDates(a, ((pws.data ?? []) as (PlanWorkout & { plan_id: string })[]).filter((w) => w.plan_id === a.plan_id).sort(byProgramOrder)),
             linked: ((linked.data ?? []) as (Linked & { assignment_id: string })[]).filter((l) => l.assignment_id === a.id) })) as Program[],
           checkinSent: sent, meal: recipeOfDay(recipes),
           done: doneRows.filter((w) => w.at >= twoWeeks).map(({ day: dd, minutes }) => ({ day: dd, minutes })),
@@ -162,7 +162,8 @@ export function AthleteHome() {
   });
   // what the program asks to do at home on the other days
   const athome = prog.map((x) => noteParts(x.next?.notes).home).find((h) => h.length) ?? [];
-  const firstProg = prog.find((x) => x.next && !x.by.get(x.next.id));
+  // only when its day has come: the next one waits for its own day, so a week is never done in one go
+  const firstProg = prog.find((x) => x.next && !x.by.get(x.next.id) && isoDay(suggestedDay(x.p.start_date, x.next)) <= todayKey);
 
   // behind: program workouts whose day has passed that are not done, including ones planned in the past and not done
   const missed: Missed[] = prog.flatMap(({ p, by }) => p.workouts.filter((w) => {
@@ -221,7 +222,7 @@ export function AthleteHome() {
       </span>,
     })),
     ...(!today.length && firstProg?.next ? [{
-      key: 'prog', when: tx('Flexible'), title: firstProg.next.title, bar: kindBar[firstProg.next.kind],
+      key: 'prog', when: isoDay(suggestedDay(firstProg.p.start_date, firstProg.next)) === todayKey ? tx('Today') : dayOnly(isoDay(suggestedDay(firstProg.p.start_date, firstProg.next))), title: firstProg.next.title, bar: kindBar[firstProg.next.kind],
       meta: `${tx(firstProg.p.plans?.title ?? 'Program')} · ${tx('week {n}', { n: firstProg.next.week })}${firstProg.next.est_minutes ? ` · ${firstProg.next.est_minutes} min` : ''}`,
       action: <span className="flex flex-wrap gap-2">
         <button onClick={() => start(firstProg.p, firstProg.next!, firstProg.by)} disabled={!!busy} className="btn btn-volt">{busy ? tx('Starting…') : tx('Start')}</button>
@@ -229,7 +230,7 @@ export function AthleteHome() {
           const fp = firstProg, w = fp.next!, at = new Date(); at.setHours(Math.max(at.getHours() + 1, 18), 0, 0, 0);
           setTiming({ title: w.title, sub: `${fp.p.plans?.title ? tx(fp.p.plans.title) : tx('Program')} · ${tx('week {n}', { n: w.week })}`, initial: at,
             save: async (when) => { await planProgramWorkout(fp.p, w, when, fp.by.get(w.id)); } });
-        }} className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('Choose a time')}</button>
+        }} className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('Another day')}</button>
         {skipBtn(() => { const fp = firstProg, w = fp.next!; skip(w.title, () => skipProgramWorkout(fp.p, w, fp.by.get(w.id))); })}
       </span>,
     }] : []),
@@ -393,7 +394,7 @@ export function AthleteHome() {
                       <span className="w-24 shrink-0 text-sm tabular-nums text-muted sm:w-28">{u.at ? `${day(u.at)} · ${time(u.at)}` : dayOnly(u.day)}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold">{exText(u.title)}</span>
-                        {u.todo && <span className="block truncate text-sm text-muted"><span className="max-sm:hidden">{tx('No time yet ·')}{' '}</span><span className="font-semibold text-ink underline underline-offset-4">{tx('Choose a time')}</span></span>}
+                        {u.todo && <span className="block truncate text-sm text-muted"><span className="font-semibold text-ink underline underline-offset-4">{tx('Another day')}</span></span>}
                       </span>
                       {!u.todo && <span className="shrink-0 text-sm tabular-nums text-muted">{u.meta}</span>}
                     </>

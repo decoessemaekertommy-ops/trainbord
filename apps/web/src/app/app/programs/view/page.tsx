@@ -5,6 +5,8 @@ import { DateField } from '@/components/date-field';
 import { byProgramOrder } from '@trainbord/core/progress';
 import { prescription } from '@trainbord/core/workout';
 import { PhasePlan } from '@/components/phase-plan';
+import { DayChips, FirstWeek } from '@/components/program-days';
+import { fitDays, programStart } from '@trainbord/core/schedule';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -24,7 +26,7 @@ type Item = { position: number; exercise_name: string; notes: string; sets: numb
 type Workout = { id: string; week: number; day: number | null; position: number; title: string; kind: Kind; est_minutes: number | null; notes: string; plan_items: Item[] };
 type Plan = { id: string; title: string; description: string; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null };
 type Mine = { id: string; plan_id: string; assigned_by: string | null; plans: { title: string } | null };
-type Data = { plan: Plan; open: Workout[]; locked: LockedWorkout[]; me: string; athlete: string; mine: Mine[]; phases: { week: number; phase: number }[] };
+type Data = { training: number[]; plan: Plan; open: Workout[]; locked: LockedWorkout[]; me: string; athlete: string; mine: Mine[]; phases: { week: number; phase: number }[] };
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function Page() {
@@ -40,6 +42,7 @@ function View() {
   const [error, setError] = useState('');
   const [week, setWeek] = useState(1);
   const [start, setStart] = useState(isoDay(new Date()));
+  const [days, setDays] = useState<number[] | null>(null);   // null: the days of the profile
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -47,16 +50,17 @@ function View() {
     (async () => {
       try {
         const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
-        const [p, w, l, m, ph] = await Promise.all([
+        const [p, w, l, m, ph, self] = await Promise.all([
           supabase.from('plans').select('id, title, description, goal, level, sessions_per_week, duration_weeks').eq('id', id).maybeSingle(),
           supabase.from('plan_workouts').select('id, week, day, position, title, kind, est_minutes, notes, plan_items(position, exercise_name, notes, sets, reps_min, reps_max, load_kg, load_pct_1rm, rpe, rest_s, duration_s, distance_m, pace_s_per_km, tempo)').eq('plan_id', id),
           supabase.rpc('locked_preview', { p_plan: id }),
           supabase.from('plan_assignments').select('id, plan_id, assigned_by, plans(title)').eq('athlete_id', athlete).eq('status', 'active'),
           supabase.rpc('plan_phases', { p_plan: id }),
+          supabase.from('athletes').select('training_days').eq('id', athlete).single(),
         ]);
         if (!live) return;
         if (!p.data) return setError(tr('This program was not found.'));
-        setD({ plan: p.data as Plan, open: ((w.data ?? []) as Workout[]).sort(byProgramOrder), locked: (l.data ?? []) as LockedWorkout[], me, athlete, mine: (m.data ?? []) as Mine[], phases: ph.data ?? [] });
+        setD({ training: self.data?.training_days ?? [], plan: p.data as Plan, open: ((w.data ?? []) as Workout[]).sort(byProgramOrder), locked: (l.data ?? []) as LockedWorkout[], me, athlete, mine: (m.data ?? []) as Mine[], phases: ph.data ?? [] });
       } catch (e) {
         if (live) setError(friendly(e));
       }
@@ -73,10 +77,15 @@ function View() {
   const following = d.mine.find((a) => a.plan_id === d.plan.id);
   const replaces = d.mine.filter((a) => a.plan_id !== d.plan.id && a.assigned_by === d.me);   // programs they started themselves
 
+  const slots = [...d.open, ...d.locked].map((w, i) => ({ id: 'id' in w ? String(w.id) : `l${i}`, week: w.week, day: w.day, position: w.position }));
+  const chosen = days ?? (d.training.length ? d.training : [...fitDays(slots.filter((s) => s.week === (weeks[0] ?? 1)).map((s) => s.day ?? 1)).values()]);
+
   async function begin() {
     setBusy(true); setError('');
+    // the first time the days are chosen here, they become the training days of the profile
+    if (!d!.training.length && chosen.length) await supabase.from('athletes').update({ training_days: chosen }).eq('id', d!.athlete);
     for (const a of replaces) await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', a.id);
-    const { data, error } = await supabase.from('plan_assignments').insert({ plan_id: d!.plan.id, athlete_id: d!.athlete, start_date: start }).select('id').single();
+    const { data, error } = await supabase.from('plan_assignments').insert({ plan_id: d!.plan.id, athlete_id: d!.athlete, start_date: programStart(start, slots, chosen), days: chosen.length ? chosen : null }).select('id').single();
     if (error || !data) { setBusy(false); return setError(tx('The program could not be started. Check your connection and try again.')); }
     router.push(`/app/program?a=${data.id}`);
   }
@@ -104,11 +113,16 @@ function View() {
         ) : (
           <div className="flex flex-wrap items-end gap-4">
             <div className="w-full"><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark /></div>
+            <div className="w-full">
+              <p className="mb-1.5 text-sm">{tx('On these days')}</p>
+              <DayChips dark value={chosen} onChange={setDays} />
+              <FirstWeek start={start} slots={slots} days={chosen} className="mt-3" />
+            </div>
             <button onClick={begin} disabled={busy} className="btn btn-volt">{busy ? tx('Starting…') : tx('Start this program')}</button>
             <p className="w-full text-sm text-ground/70">
               {lockedWeeks.size ? tx('Week 1 is free. ') : ''}
               {replaces.length ? `${tx('This replaces {a}.', { a: replaces.map((a) => a.plans?.title ?? tx('your program')).join(' + ') })} ` : ''}
-              {tx('The workouts appear in your calendar on their days.')}
+              {tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}
             </p>
           </div>
         )}

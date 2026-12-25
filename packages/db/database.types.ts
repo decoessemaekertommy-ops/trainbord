@@ -2186,6 +2186,7 @@ export type Database = {
           assigned_by: string | null
           athlete_id: string
           company_id: string | null
+          days: number[] | null
           created_at: string
           id: string
           block_adjust: Json | null
@@ -2200,6 +2201,7 @@ export type Database = {
           assigned_by?: string | null
           athlete_id: string
           company_id?: string | null
+          days?: number[] | null
           created_at?: string
           id?: string
           block_adjust?: Json | null
@@ -2213,6 +2215,7 @@ export type Database = {
           assigned_by?: string | null
           athlete_id?: string
           company_id?: string | null
+          days?: number[] | null
           created_at?: string
           id?: string
           block_adjust?: Json | null
