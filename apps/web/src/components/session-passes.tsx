@@ -154,7 +154,7 @@ function NewPass({ athleteId, onDone }: { athleteId: string; onDone: (ok: boolea
   return (
     <form action={save} className="grid gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2">
       <label className="block"><span className="mb-1 block text-sm font-semibold">{tx('For')}</span>
-        <select value={kind} onChange={(e) => setKind(e.target.value)} className="field min-h-10">{Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <select value={kind} onChange={(e) => setKind(e.target.value)} className="field min-h-10">{Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</select>
       </label>
       <label className="block"><span className="mb-1 block text-sm font-semibold">{tx('Sessions')}</span>
         <input value={total} onChange={(e) => setTotal(e.target.value)} inputMode="numeric" className="field min-h-10" />

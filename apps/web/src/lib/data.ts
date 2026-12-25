@@ -1,6 +1,7 @@
 'use client';
 import { workingCompany } from './company';
 import type { Database } from '@trainbord/db';
+import { t } from './i18n';
 import { supabase, userId } from './supabase';
 
 export type Kind = Database['public']['Enums']['workout_kind'];
@@ -75,8 +76,8 @@ export const GOALS = [
   ['triathlon', 'Triathlon'],
   ['speed', 'Speed & jumping'], ['stretching', 'Stretching & flexibility'], ['boxing', 'Boxing'],
 ] as const;
-export const goalLabel = (g: string) => GOALS.find(([k]) => k === g)?.[1] ?? '';
+export const goalLabel = (g: string) => t(GOALS.find(([k]) => k === g)?.[1] ?? '');
 
 /** Program level, from beginner to expert; lists are sorted on it. */
 export const LEVELS = [[1, 'Beginner'], [2, 'Novice'], [3, 'Intermediate'], [4, 'Advanced'], [5, 'Expert']] as const;
-export const levelLabel = (l: number | null | undefined) => LEVELS.find(([k]) => k === l)?.[1] ?? '';
+export const levelLabel = (l: number | null | undefined) => t(LEVELS.find(([k]) => k === l)?.[1] ?? '');

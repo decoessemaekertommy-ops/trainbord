@@ -72,13 +72,13 @@ export function AdaptProgram({ athleteId, name, answers, heldOn, nextReview }: {
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <label className="text-sm"><span className="mb-1 block font-semibold">{tx('First week')}</span>
                 <select className="field" value={cur?.weeks[0] ?? 'same'} onChange={(e) => set({ weeks: [e.target.value as WeekKind, ...(cur?.weeks.slice(1) ?? [])] })}>
-                  {WEEK.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+                  {WEEK.map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</select></label>
               <label className="text-sm"><span className="mb-1 block font-semibold">{tx('After that')}</span>
                 <select className="field" value={cur?.weeks[1] ?? cur?.weeks[0] ?? 'same'} onChange={(e) => set({ weeks: [cur?.weeks[0] ?? 'same', e.target.value as WeekKind] })}>
-                  {WEEK.filter(([k]) => k === 'same' || k === 'progress').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+                  {WEEK.filter(([k]) => k === 'same' || k === 'progress').map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</select></label>
               <label className="text-sm"><span className="mb-1 block font-semibold">{tx('Runs and intervals')}</span>
                 <select className="field" value={cur?.conditioning ?? 'same'} onChange={(e) => set({ conditioning: e.target.value as Adjust['conditioning'] })}>
-                  {COND.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+                  {COND.map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</select></label>
             </div>
             {all.length > 0 && (
               <fieldset className="mt-4 text-sm"><legend className="mb-1 font-semibold">{tx('Swap because of pain')}</legend>

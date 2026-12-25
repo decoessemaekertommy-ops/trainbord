@@ -61,6 +61,7 @@ export default function AthletesPage() {
   const tx = useT();
 
   const [v, setV] = useState(0);
+  const [adding, setAdding] = useState(false);
   const { list: companies, current } = useCompanies();
   // with more than one company, the list shows the clients of the company you work in now
   const only = companies && companies.length > 1 ? current?.company_id : undefined;
@@ -113,7 +114,9 @@ export default function AthletesPage() {
           <Link href="/app/intake-questions" className="underline underline-offset-4">{tx('Intake questions')}</Link>
         </span>
       </div>
-      <div className="mt-8"><NewAthlete onAdded={() => setV((x) => x + 1)} /></div>
+      {/* the list comes first; the form opens from the button, or by itself while there is nobody yet */}
+      {!!rows?.length && <button onClick={() => setAdding((x) => !x)} aria-expanded={adding} className={`btn mt-5 ${adding ? 'btn-quiet' : 'btn-primary'}`}>{adding ? tx('Close') : tx('New athlete')}</button>}
+      {(adding || (rows && !rows.length)) && <div className="mt-5"><NewAthlete onAdded={() => setV((x) => x + 1)} /></div>}
       {error ? (
         <p role="alert" className="mt-8 text-danger">{tx('Your athletes could not be loaded. Reload the page to try again.')}</p>
       ) : !rows ? (
@@ -142,8 +145,9 @@ export default function AthletesPage() {
         </div>
         {!shown.length && <p className="mt-6 text-muted">{tx('No athletes match this search or filter.')}</p>}
         {!!shown.length && <div className="mt-4 overflow-x-auto rounded-lg border border-line">
-          <table className="w-full min-w-[720px] text-left">
-            <thead className="border-b border-line bg-surface text-sm text-muted">
+          {/* on a phone every client is a block of its own */}
+          <table className="w-full text-left max-md:block md:min-w-[720px]">
+            <thead className="border-b max-md:hidden border-line bg-surface text-sm text-muted">
               <tr>
                 <th className="px-5 py-3 font-medium">{tx('Name')}</th>
                 <th className="px-5 py-3 font-medium">{tx('Sport and goal')}</th>
@@ -152,29 +156,29 @@ export default function AthletesPage() {
                 <th className="px-5 py-3 font-medium">{tx('Since')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="divide-y divide-line max-md:block">
               {shown.map((r) => (
-                <tr key={r.id}>
-                  <td className="px-5 py-4">
-                    <Link href={`/app/athletes/view?id=${r.id}`} className="block font-semibold underline-offset-4 hover:underline">{r.athletes ? `${r.athletes.first_name} ${r.athletes.last_name}`.trim() : '—'}</Link>
+                <tr key={r.id} className="max-md:grid max-md:grid-cols-[1fr_auto] max-md:items-start max-md:gap-x-4 max-md:px-4 max-md:py-4">
+                  <td className="md:px-5 md:py-4">
+                    <Link href={`/app/athletes/view?id=${r.id}`} className="block font-semibold underline-offset-4 hover:underline max-md:text-lg">{r.athletes ? `${r.athletes.first_name} ${r.athletes.last_name}`.trim() : '—'}</Link>
                     {r.athletes?.email && <span className="block text-sm text-muted">{r.athletes.email}</span>}
                     {reasons(r, sig).length > 0 && <span className="mt-1 block text-sm font-semibold text-danger">{reasons(r, sig).map((x) => tx(x)).join(' · ')}</span>}
                   </td>
-                  <td className="max-w-[280px] px-5 py-4 text-sm">
+                  <td className="text-sm max-md:col-start-1 max-md:mt-1 max-md:text-muted md:max-w-[280px] md:px-5 md:py-4">
                     {r.athletes?.sport ? <span className="block">{sportsLabel(r.athletes)}{r.athletes.level ? ` · ${levelLabel(r.athletes.level)}` : ''}</span> : <span className="text-muted">{tx('No sport profile')}</span>}
                     {r.athletes?.goal && <span className="block truncate text-muted">{r.athletes.goal}</span>}
                   </td>
-                  <td className="px-5 py-4 text-sm text-muted">
+                  <td className="text-sm text-muted max-md:col-start-2 max-md:row-start-1 max-md:row-end-3 md:px-5 md:py-4">
                     {r.athletes?.user_id ? tx('Connected') : (
                       <button onClick={() => setInviting(r)} className="btn btn-quiet min-h-9 px-3 text-sm">{tx('Invite')}</button>
                     )}
                   </td>
-                  <td className="px-5 py-4 text-sm">
-                    {statusLabel[r.status]}
+                  <td className="px-5 py-4 text-sm max-md:hidden">
+                    {tx(statusLabel[r.status])}
                     {sig && !sig.program.has(r.athlete_id) && <span className="block text-muted">{tx('No program')}</span>}
                     {isNew(r) && <span className="block text-muted">{tx('New')}</span>}
                   </td>
-                  <td className="px-5 py-4 text-sm tabular-nums text-muted">
+                  <td className="px-5 py-4 text-sm tabular-nums text-muted max-md:hidden">
                     {new Date(r.started_on).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}
                   </td>
                 </tr>

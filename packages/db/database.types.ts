@@ -3879,6 +3879,9 @@ export type Database = {
           week: number
         }[]
       }
+      copy_week: { Args: { p_plan: string; p_from: number; p_first: number; p_last: number }; Returns: number[] }
+      log_app_error: { Args: { p_message: string; p_place: string; p_page: string; p_device: string }; Returns: undefined }
+      admin_app_errors: { Args: never; Returns: { message: string; page: string; place: string; device: string; times: number; people: number; last_at: string }[] }
       mark_notification_read: { Args: { p_id: string }; Returns: undefined }
       mark_notifications_read: {
         Args: { p_kind_prefix?: string }

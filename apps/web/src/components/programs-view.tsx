@@ -132,11 +132,11 @@ export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
 
 export function Chips<T extends string | number>({ label, value, set, options }: { label: string; value: T; set: (v: T) => void; options: readonly (readonly [T, string])[] }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
-      <span className="mr-1 w-36 text-sm text-muted max-sm:w-full">{label}</span>
+    <div role="group" aria-label={tr(label)} className="flex flex-wrap items-center gap-1.5">
+      <span className="mr-1 w-36 text-sm text-muted max-sm:w-full">{tr(label)}</span>
       {options.map(([v, l]) => (
         <button key={String(v)} type="button" aria-pressed={v === value} onClick={() => set(v)}
-          className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
+          className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{tr(l)}</button>
       ))}
     </div>
   );

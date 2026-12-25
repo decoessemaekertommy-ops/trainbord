@@ -35,10 +35,10 @@ export function AddAthlete({ onAdded, bare = false }: { onAdded: () => void; bar
         <label><span className="mb-1.5 block text-sm">{tx('First name')}</span><input name="first_name" required autoComplete="off" className="field" /></label>
         <label><span className="mb-1.5 block text-sm">{tx('Last name')}</span><input name="last_name" autoComplete="off" className="field" /></label>
         <label><span className="mb-1.5 block text-sm">{tx('E-mail (optional)')}</span><input name="email" type="email" autoComplete="off" className="field" /></label>
-        <SubmitButton className="btn btn-primary" busy={pending}>{pending ? 'Adding…' : tx('Add athlete')}</SubmitButton>
+        <SubmitButton className="btn btn-primary" busy={pending}>{pending ? tx('Adding…') : tx('Add athlete')}</SubmitButton>
       </div>
       <p aria-live="polite" className={`mt-3 text-sm ${msg.error ? 'text-danger' : 'text-muted'}`}>
-        {msg.error ?? (msg.added ? `${msg.added} was added.` : '')}
+        {msg.error ? tx(msg.error) : msg.added ? tx('{n} was added.', { n: msg.added }) : ''}
       </p>
     </form>
   );

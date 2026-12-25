@@ -132,7 +132,7 @@ function NewQuestion({ onAdd }: { onAdd: (q: Partial<Q>) => void }) {
       <label className="text-sm sm:col-span-2"><span className="mb-1 block font-semibold">{tx('Help text (optional)')}</span><input name="hint" maxLength={300} className="field w-full" /></label>
       <label className="text-sm"><span className="mb-1 block font-semibold">{tx('Section')}</span><input name="section" maxLength={60} placeholder={tx('Your goal, Health check…')} className="field w-full" /></label>
       <label className="text-sm"><span className="mb-1 block font-semibold">{tx('Answer')}</span>
-        <select value={kind} onChange={(e) => setKind(e.target.value)} className="field w-full">{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <select value={kind} onChange={(e) => setKind(e.target.value)} className="field w-full">{KINDS.map(([v, l]) => <option key={v} value={v}>{tx(l)}</option>)}</select></label>
       {kind === 'choice' && <label className="text-sm sm:col-span-2"><span className="mb-1 block font-semibold">{tx('Options, separated by commas')}</span><input name="options" required className="field w-full" placeholder={tx('Morning, Afternoon, Evening')} /></label>}
       {kind === 'scale' && <>
         <label className="text-sm"><span className="mb-1 block font-semibold">{tx('Word at 1')}</span><input name="low" maxLength={20} placeholder={tx('Low')} className="field w-full" /></label>

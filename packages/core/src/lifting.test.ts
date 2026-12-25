@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { badges } from './badges.ts';
-import { blocks, isBarbell, platesPerSide, toggleSuperset, warmupSets } from './lifting.ts';
+import { blocks, isBarbell, platesPerSide, moveUp, toggleSuperset, warmupSets } from './lifting.ts';
 
 const it = (id: string, group_label: string | null = null) => ({ id, group_label });
 
@@ -47,4 +47,18 @@ test('the database gives notice of the same badges as the app shows', () => {
     const g = new RegExp(`'${f}-' \\|\\| g(?: k)? from unnest\\(array\\[([^\\]]+)\\]`).exec(sql)![1].split(',').map(Number);
     assert.deepEqual(g, badges([]).list.filter((b) => b.family === f).map((b) => b.goal), f);
   }
+});
+
+test('moving an exercise up never splits a superset', () => {
+  const at = (...l: [string, string | null][]) => l.map(([id, group_label], position) => ({ id, group_label, position }));
+  const after = (items: ReturnType<typeof at>, i: number) => {
+    const c = new Map(moveUp(items, i).map((x) => [x.id, x]));
+    return items.map((x) => ({ ...x, ...c.get(x.id) })).sort((a, b) => a.position - b.position).map((x) => x.id + (x.group_label ?? '')).join(' ');
+  };
+  const w = at(['s', null], ['p', 'A1'], ['r', 'A2'], ['k', null]);
+  assert.equal(after(w, 3), 's k pA1 rA2');
+  assert.equal(after(w, 2), 's rA1 pA2 k');
+  assert.equal(after(w, 1), 'pA1 rA2 s k');
+  assert.equal(after(at(['p', 'A1'], ['r', 'A2'], ['x', 'B1'], ['y', 'B2']), 2), 'xA1 yA2 pB1 rB2');
+  assert.deepEqual(moveUp(w, 0), []);
 });

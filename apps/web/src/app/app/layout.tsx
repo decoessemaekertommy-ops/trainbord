@@ -2,6 +2,7 @@
 import { useT } from '@/lib/i18n';
 import type { Session } from '@supabase/supabase-js';
 import Link from 'next/link';
+import { watchErrors } from '@/lib/report-error';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ConsentGate } from '@/components/consent';
@@ -49,6 +50,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((_e, s) => (s ? signedIn(s) : away()));
     return () => data.subscription.unsubscribe();
   }, [router]);
+
+  const inside = !!session;
+  useEffect(() => (inside ? watchErrors() : undefined), [inside]);
 
   useEffect(() => {
     if (!session) return;

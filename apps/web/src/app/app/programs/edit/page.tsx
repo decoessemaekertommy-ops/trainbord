@@ -1,11 +1,12 @@
 'use client';
-import { blocks, toggleSuperset } from '@trainbord/core/lifting';
+import { blocks, moveUp, toggleSuperset } from '@trainbord/core/lifting';
 import { exFind, exName } from '@/lib/i18n/exercises';
 import { PHASE_SHORT } from '@trainbord/core/phases';
 import { DateField } from '@/components/date-field';
 import { ProgramStretch } from '@/components/program-stretch';
 import type { Database } from '@trainbord/db';
 import Link from 'next/link';
+import { toast } from '@/lib/toast';
 import { DuplicateProgram } from '@/components/duplicate-program';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -83,7 +84,7 @@ function Editor() {
   }
 
   async function archive() {
-    if (!confirm('Archive this program? Athletes who follow it keep their history.')) return;
+    if (!confirm(tr('Archive this program? Athletes who follow it keep their history.'))) return;
     const { error } = await supabase.from('plans').update({ archived_at: new Date().toISOString() }).eq('id', id);
     if (!error) router.push('/app/library?tab=programs'); else fail(error);
   }
@@ -118,11 +119,11 @@ function Editor() {
         </select>
         <select aria-label={tx('Goal')} value={plan.goal} onChange={(e) => savePlan({ goal: e.target.value })} className="field">
           <option value="">{tx('Goal: not set')}</option>
-          {GOALS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          {GOALS.map(([v, l]) => <option key={v} value={v}>{tx(l)}</option>)}
         </select>
         <select aria-label={tx('Level')} value={plan.level ?? ''} onChange={(e) => savePlan({ level: e.target.value ? Number(e.target.value) : null })} className="field">
           <option value="">{tx('Level: not set')}</option>
-          {LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          {LEVELS.map(([v, l]) => <option key={v} value={v}>{tx(l)}</option>)}
         </select>
         <input aria-label={tx('Weeks')} type="number" min={1} max={104} defaultValue={plan.duration_weeks ?? ''} placeholder={tx('Weeks')}
           onBlur={(e) => savePlan({ duration_weeks: Number(e.target.value) || null })} className="field" />
@@ -130,7 +131,7 @@ function Editor() {
       </fieldset>
       {mine && canShare.length > 0 && (
         <label className="mt-4 flex max-w-xl items-start gap-3 text-sm">
-          <input type="checkbox" checked={!!plan.company_id} className="mt-0.5 size-5 shrink-0"
+          <input type="checkbox" checked={!!plan.company_id} className="mt-0.5 size-5 shrink-0 accent-ink"
             onChange={(e) => savePlan({ company_id: e.target.checked ? (canShare.find((c) => c.company_id === plan.company_id) ?? canShare[0]).company_id : null })} />
           <span>
             {tx('Share with the coaches of')}
@@ -180,6 +181,7 @@ function Editor() {
             <h3 className="text-xl text-muted">{wk ? tr('Week {w}', { w: wk }) : tx('Any week')}</h3>
             {wk > 0 && <WeekPhase planId={id} week={wk} value={workouts.find((w) => w.week === wk && w.phase)?.phase ?? null} onChange={load} onError={fail} />}
           </div>
+          {mine && wk > 0 && <CopyWeek planId={id} week={wk} taken={weeks} last={Math.max(plan.duration_weeks ?? 0, wk + 1)} onDone={load} />}
           <div className="mt-3 space-y-4">
             {workouts.filter((w) => (w.week ?? 0) === wk).map((w) => <WorkoutCard key={w.id} w={w} onChange={load} onError={fail} />)}
           </div>
@@ -190,7 +192,7 @@ function Editor() {
         <label><span className="mb-1.5 block text-sm">{tx('New workout')}</span><input name="title" required maxLength={120} placeholder={tx('e.g. Lower body A')} className="field" /></label>
         <label><span className="mb-1.5 block text-sm">{tx('Week')}</span><input name="week" type="number" min={1} max={104} defaultValue={weeks.filter(Boolean).at(-1) || 1} className="field" /></label>
         <label><span className="mb-1.5 block text-sm">{tx('Day')}</span>
-          <select name="day" className="field"><option value="">{tx('Any')}</option>{DAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select>
+          <select name="day" className="field"><option value="">{tx('Any')}</option>{DAYS.map((d, i) => <option key={d} value={i + 1}>{tx(d)}</option>)}</select>
         </label>
         <label><span className="mb-1.5 block text-sm">{tx('Type')}</span>
           <select name="kind" defaultValue={plan.kind} className="field">{kinds.map((k) => <option key={k.v} value={k.v}>{tx(k.l)}</option>)}</select>
@@ -229,7 +231,12 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
     onError(res.find((r) => r.error)?.error ?? null); onChange();
   }
 
-  const cell = 'field min-h-9 px-2 text-sm tabular-nums';
+  async function up(i: number) {
+    const res = await Promise.all(moveUp(w.plan_items, i).map(({ id, ...c }) => supabase.from('plan_items').update(c).eq('id', id)));
+    onError(res.find((r) => r.error)?.error ?? null); onChange();
+  }
+
+  const cell = 'field min-h-9 w-full px-2 text-sm tabular-nums';
   return (
     <article className={`rounded-lg border border-line border-t-[3px] bg-surface ${kindBorder[w.kind]}`}>
       <header className="flex items-center justify-between gap-4 px-5 pt-4">
@@ -243,9 +250,10 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
         <button onClick={async () => { if (confirm(tr('Delete "{w}"?', { w: tx(w.title) }))) { onError((await supabase.from('plan_workouts').delete().eq('id', w.id)).error); onChange(); } }}
           className="text-sm text-muted hover:text-danger">{tx('Delete')}</button>
       </header>
-      <div className="overflow-x-auto px-5 pb-4">
-        <table className="mt-3 w-full min-w-[620px] text-left text-sm">
-          <thead className="text-muted">
+      <div className="px-5 pb-4 md:overflow-x-auto">
+        {/* on a phone each exercise is a block with its fields under each other, so nothing falls off the screen */}
+        <table className="mt-3 w-full text-left text-sm max-md:block md:min-w-[620px]">
+          <thead className="text-muted max-md:hidden">
             <tr>
               <th className="pb-2 font-medium">{tx('Exercise')}</th>
               {run ? (<><th className="w-28 pb-2 font-medium">{tx('Distance (km)')}</th><th className="w-28 pb-2 font-medium">{tx('Time (min)')}</th><th className="w-28 pb-2 font-medium">{tx('Pace (s/km)')}</th></>)
@@ -253,10 +261,10 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
               <th className="pb-2 font-medium">{tx('Notes')}</th><th className="w-8" />
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-md:block">
             {w.plan_items.map((it, i) => (
-              <tr key={it.id} className="border-t border-line">
-                <td className="py-2 pr-2 font-medium">
+              <tr key={it.id} className="border-t border-line max-md:grid max-md:grid-cols-6 max-md:gap-x-2 max-md:gap-y-2 max-md:py-4">
+                <td className="font-medium max-md:col-span-4 max-md:text-base md:py-2 md:pr-2">
                   {group.get(it.id) && <span className="mr-2 text-muted">{it.group_label}</span>}{exName(it.exercise_name)}
                   {!run && i > 0 && (
                     <label className="mt-0.5 flex items-center gap-1.5 text-xs font-normal text-muted">
@@ -266,31 +274,34 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
                 </td>
                 {run ? (
                   <>
-                    <td className="py-2 pr-2"><input aria-label={tx('Distance in km')} className={cell} defaultValue={it.distance_m != null ? it.distance_m / 1000 : ''} onBlur={(e) => { const v = num(e.target.value); save(it.id, { distance_m: v == null ? null : v * 1000 }); }} /></td>
-                    <td className="py-2 pr-2"><input aria-label={tx('Time in minutes')} className={cell} defaultValue={it.duration_s != null ? it.duration_s / 60 : ''} onBlur={(e) => { const v = num(e.target.value); save(it.id, { duration_s: v == null ? null : Math.round(v * 60) }); }} /></td>
-                    <td className="py-2 pr-2"><input aria-label={tx('Pace in seconds per km')} className={cell} defaultValue={it.pace_s_per_km ?? ''} onBlur={(e) => save(it.id, { pace_s_per_km: num(e.target.value) })} /></td>
+                    <td className="max-md:col-span-2 md:py-2 md:pr-2"><span className="mb-1 block text-xs text-muted md:hidden">{tx('Distance (km)')}</span><input aria-label={tx('Distance in km')} className={cell} defaultValue={it.distance_m != null ? it.distance_m / 1000 : ''} onBlur={(e) => { const v = num(e.target.value); save(it.id, { distance_m: v == null ? null : v * 1000 }); }} /></td>
+                    <td className="max-md:col-span-2 md:py-2 md:pr-2"><span className="mb-1 block text-xs text-muted md:hidden">{tx('Time (min)')}</span><input aria-label={tx('Time in minutes')} className={cell} defaultValue={it.duration_s != null ? it.duration_s / 60 : ''} onBlur={(e) => { const v = num(e.target.value); save(it.id, { duration_s: v == null ? null : Math.round(v * 60) }); }} /></td>
+                    <td className="max-md:col-span-2 md:py-2 md:pr-2"><span className="mb-1 block text-xs text-muted md:hidden">{tx('Pace (s/km)')}</span><input aria-label={tx('Pace in seconds per km')} className={cell} defaultValue={it.pace_s_per_km ?? ''} onBlur={(e) => save(it.id, { pace_s_per_km: num(e.target.value) })} /></td>
                   </>
                 ) : (
                   <>
-                    <td className="py-2 pr-2"><input aria-label={tx('Sets')} className={cell} defaultValue={it.sets ?? ''} onBlur={(e) => save(it.id, { sets: num(e.target.value) })} /></td>
-                    <td className="py-2 pr-2"><input aria-label={tx('Reps, e.g. 8-12')} className={cell} defaultValue={it.reps_min == null ? '' : it.reps_max && it.reps_max !== it.reps_min ? `${it.reps_min}-${it.reps_max}` : String(it.reps_min)}
+                    <td className="max-md:col-span-2 md:py-2 md:pr-2"><span className="mb-1 block text-xs text-muted md:hidden">{tx('Sets')}</span><input aria-label={tx('Sets')} className={cell} defaultValue={it.sets ?? ''} onBlur={(e) => save(it.id, { sets: num(e.target.value) })} /></td>
+                    <td className="max-md:col-span-2 md:py-2 md:pr-2"><span className="mb-1 block text-xs text-muted md:hidden">{tx('Reps')}</span><input aria-label={tx('Reps, e.g. 8-12')} className={cell} defaultValue={it.reps_min == null ? '' : it.reps_max && it.reps_max !== it.reps_min ? `${it.reps_min}-${it.reps_max}` : String(it.reps_min)}
                       onBlur={(e) => { const [a, b] = e.target.value.split(/[-–]/).map((x) => num(x)); save(it.id, { reps_min: a ?? null, reps_max: b ?? a ?? null }); }} /></td>
-                    <td className="py-2 pr-2"><input aria-label={tx('Load in kg')} className={cell} defaultValue={it.load_kg ?? ''} onBlur={(e) => save(it.id, { load_kg: num(e.target.value) })} /></td>
-                    <td className="py-2 pr-2"><input aria-label={tx('Rest in seconds')} className={cell} defaultValue={it.rest_s ?? ''} onBlur={(e) => save(it.id, { rest_s: num(e.target.value) })} /></td>
-                    <td className="py-2 pr-2"><input aria-label={tx('Tempo, e.g. 4/2/1')} placeholder="4/2/1" className={cell} defaultValue={it.tempo ?? ''}
+                    <td className="max-md:col-span-2 md:py-2 md:pr-2"><span className="mb-1 block text-xs text-muted md:hidden">{tx('Load (kg)')}</span><input aria-label={tx('Load in kg')} className={cell} defaultValue={it.load_kg ?? ''} onBlur={(e) => save(it.id, { load_kg: num(e.target.value) })} /></td>
+                    <td className="max-md:col-span-3 md:py-2 md:pr-2"><span className="mb-1 block text-xs text-muted md:hidden">{tx('Rest (s)')}</span><input aria-label={tx('Rest in seconds')} className={cell} defaultValue={it.rest_s ?? ''} onBlur={(e) => save(it.id, { rest_s: num(e.target.value) })} /></td>
+                    <td className="max-md:col-span-3 md:py-2 md:pr-2"><span className="mb-1 block text-xs text-muted md:hidden">{tx('Tempo')}</span><input aria-label={tx('Tempo, e.g. 4/2/1')} placeholder="4/2/1" className={cell} defaultValue={it.tempo ?? ''}
                       onBlur={(e) => { const t = tempoOf(e.target.value); if (t === undefined) { e.target.value = it.tempo ?? ''; onError(new Error(tr('A tempo is three numbers like 4/2/1, or X for explosive.'))); return; } e.target.value = t ?? ''; if (t !== (it.tempo ?? null)) save(it.id, { tempo: t }); }} /></td>
                   </>
                 )}
-                <td className="py-2 pr-2"><input aria-label={tx('Notes')} className={`${cell} w-full`} defaultValue={it.notes} maxLength={1000} onBlur={(e) => e.target.value !== it.notes && save(it.id, { notes: e.target.value })} /></td>
-                <td className="py-2 text-right">
-                  <button aria-label={tx('Remove {x}', { x: exName(it.exercise_name) })} className="text-muted hover:text-danger"
+                <td className="max-md:col-span-6 md:py-2 md:pr-2"><span className="mb-1 block text-xs text-muted md:hidden">{tx('Notes')}</span><input aria-label={tx('Notes')} className={cell} defaultValue={it.notes} maxLength={1000} onBlur={(e) => e.target.value !== it.notes && save(it.id, { notes: e.target.value })} /></td>
+                <td className="text-right max-md:col-span-2 max-md:col-start-5 max-md:row-start-1 md:py-2">
+                  <span className="inline-flex items-center gap-1">
+                  {i > 0 && <button type="button" aria-label={tx('Move {x} up', { x: exName(it.exercise_name) })} title={tx('Move up')} onClick={() => up(i)} className="grid size-9 place-items-center rounded text-muted hover:bg-raised hover:text-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg></button>}
+                  <button aria-label={tx('Remove {x}', { x: exName(it.exercise_name) })} className="grid size-9 place-items-center rounded text-muted hover:text-danger"
                     onClick={async () => { onError((await supabase.from('plan_items').delete().eq('id', it.id)).error); onChange(); }}><XIcon /></button>
+                  </span>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        <form action={addItem} className="mt-3 flex gap-2">
+        <form action={addItem} className="mt-3 flex gap-2 max-sm:flex-col">
           <ExerciseInput key={w.plan_items.length} />
           <SubmitButton className="btn btn-quiet min-h-9 px-3 text-sm">{tx('Add exercise')}</SubmitButton>
         </form>
@@ -353,4 +364,41 @@ function ExerciseInput() {
 function StartDate() {
   const [d, setD] = useState(isoDay(new Date()));
   return <DateField name="start" label="Starts on" value={d} onChange={setD} />;
+}
+
+/** Copy this week to the weeks after it. Weeks that already have workouts stay as they are. */
+function CopyWeek({ planId, week, taken, last, onDone }: { planId: string; week: number; taken: number[]; last: number; onDone: () => void }) {
+  const tx = useT();
+  const free = Array.from({ length: 104 - week }, (_, i) => week + 1 + i).find((n) => !taken.includes(n)) ?? null;
+  const [open, setOpen] = useState(false);
+  const [from, setFrom] = useState(''), [to, setTo] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  if (!free) return null;
+  async function copy() {
+    const a = Number(from), b = Number(to);
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 1 || b < a || b > 104) return setMsg(tx('Fill in two weeks, for example 2 to 8.'));
+    setBusy(true); setMsg('');
+    const { data, error } = await supabase.rpc('copy_week', { p_plan: planId, p_from: week, p_first: a, p_last: b });
+    setBusy(false);
+    if (error) return setMsg(tx('The week could not be copied. Try again.'));
+    if (!data?.length) return setMsg(tx('Those weeks already have workouts. Pick empty weeks.'));
+    const full = Array.from({ length: b - a + 1 }, (_, i) => a + i).filter((n) => n !== week && !data.includes(n));
+    toast(full.length ? tx('Copied to week {w}. Week {f} already had workouts and stayed as it was.', { w: data.join(', '), f: full.join(', ') }) : tx('Copied to week {w}.', { w: data.join(', ') }));
+    setOpen(false); onDone();
+  }
+  if (!open) return <button type="button" onClick={() => { setFrom(String(free)); setTo(String(Math.max(free, last))); setMsg(''); setOpen(true); }} className="mt-2 text-sm font-semibold underline underline-offset-4">{tx('Copy week {n}', { n: week })}</button>;
+  return (
+    <div className="mt-3 rounded-lg border border-line bg-surface p-4">
+      <p className="font-semibold">{tx('Copy week {n} to', { n: week })}</p>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <label className="text-sm"><span className="mb-1 block text-muted">{tx('From week')}</span><input inputMode="numeric" value={from} onChange={(e) => setFrom(e.target.value)} className="field w-20 tabular-nums" /></label>
+        <label className="text-sm"><span className="mb-1 block text-muted">{tx('To week')}</span><input inputMode="numeric" value={to} onChange={(e) => setTo(e.target.value)} className="field w-20 tabular-nums" /></label>
+        <button type="button" onClick={copy} disabled={busy} className="btn btn-primary">{busy ? tx('Copying…') : tx('Copy')}</button>
+        <button type="button" onClick={() => setOpen(false)} className="btn btn-quiet">{tx('Cancel')}</button>
+      </div>
+      <p className="mt-2 text-xs text-muted">{tx('Everything goes along: exercises, sets, reps, rest and supersets. Change a week afterwards as you like.')}</p>
+      {msg && <p role="alert" className="mt-2 text-sm text-danger">{msg}</p>}
+    </div>
+  );
 }

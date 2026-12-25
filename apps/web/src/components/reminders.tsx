@@ -94,7 +94,7 @@ export function Reminders() {
           <div className="mt-3 flex flex-wrap gap-3">
             <label className="block"><span className="block text-xs text-muted">{tx('Check-in day')}</span>
               <select className="field mt-1 w-40" value={s.checkin_dow} onChange={(e) => save({ checkin_dow: Number(e.target.value) })}>
-                {DAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
+                {DAYS.map((d, i) => <option key={d} value={i + 1}>{tx(d)}</option>)}
               </select></label>
             <label className="block"><span className="block text-xs text-muted">{tx('Time')}</span>
               <select className="field mt-1 w-28" value={s.checkin_hour} onChange={(e) => save({ checkin_hour: Number(e.target.value) })}>

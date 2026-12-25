@@ -83,6 +83,7 @@ export default function PrivacyPage() {
           <li>Pogingen om een code van een bedrijf te gebruiken bewaren we 6 maanden, om misbruik tegen te gaan.</li>
           <li>Ben je jonger dan 18, dan vragen we je geboortedatum. Onder 13 moet een ouder of voogd akkoord gaan voor je Trainbord gebruikt; tot 18 jaar moet een ouder of voogd akkoord gaan voor we gezondheidsgegevens bewaren. Je ouder doet dat via een link die je zelf deelt, en kan het via dezelfde link weer intrekken.</li>
           <li>Nieuwsberichten (alleen titel, inleiding en link) blijven 90 dagen staan.</li>
+          <li>Loopt de app vast, dan krijgen we een technische foutmelding: wat er misging, op welke pagina en op welk soort toestel. Je naam, je antwoorden en je trainingen staan er niet in. We bewaren ze 90 dagen, om de fout te herstellen.</li>
           <li>Technische logbestanden van onze dienstverleners worden na een beperkte periode automatisch gewist.</li>
           <li>Een account dat langer dan 2 jaar niet gebruikt werd, mogen we na een waarschuwing per mail verwijderen.</li>
         </ul>

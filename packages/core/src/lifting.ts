@@ -57,3 +57,19 @@ export function warmupSets(name: string, kg: number, bar = 20): { kg: number; re
   for (const [p, reps] of plan) { const w = at(p); if (w < kg && w > (out.at(-1)?.kg ?? 0)) out.push({ kg: w, reps }); }
   return out;
 }
+
+/** One step up in the workout: inside a superset the two swap, otherwise the exercise (with its whole superset) goes above
+ *  the exercise or superset before it, so a superset is never split. Returns the place and label of each exercise that changes. */
+export function moveUp<T extends Labelled & { id: string; position: number }>(items: T[], index: number): { id: string; position: number; group_label: string | null }[] {
+  if (index < 1 || index >= items.length) return [];
+  const bs = blocks(items), at = bs.findIndex((b) => b.items.includes(items[index])), k = bs[at].items.indexOf(items[index]);
+  const swap = <U,>(list: U[], i: number) => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; };
+  if (k > 0) swap(bs[at].items, k); else swap(bs, at);
+  let n = 0;
+  return bs.flatMap((b) => {
+    const l = b.superset && String.fromCharCode(65 + (n++ % 26));
+    return b.items.map((x, i) => ({ x, group_label: l ? `${l}${Math.min(9, i + 1)}` : letter(x) ? null : x.group_label ?? null }));
+  }).map(({ x, group_label }, position) => ({ x, id: x.id, position, group_label }))
+    .filter((c) => c.x.position !== c.position || (c.x.group_label ?? null) !== c.group_label)
+    .map(({ id, position, group_label }) => ({ id, position, group_label }));
+}

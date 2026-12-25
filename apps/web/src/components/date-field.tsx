@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/lib/i18n';
+import { dateLocale, t, useT } from '@/lib/i18n';
 // A date in one tap: the coming days (or, for things that already happened, the last days) as buttons, and the
 // calendar field for any other date. Used wherever a session, class, program or talk gets a date.
 import { useId } from 'react';
@@ -7,10 +7,10 @@ import { isoDay } from '@/lib/data';
 
 const shift = (iso: string, n: number) => { const d = new Date(`${iso}T12:00`); d.setDate(d.getDate() + n); return isoDay(d); };
 function chip(iso: string, today: string): string {
-  if (iso === today) return 'Today';
-  if (iso === shift(today, 1)) return 'Tomorrow';
-  if (iso === shift(today, -1)) return 'Yesterday';
-  return new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' });
+  if (iso === today) return t('Today');
+  if (iso === shift(today, 1)) return t('Tomorrow');
+  if (iso === shift(today, -1)) return t('Yesterday');
+  return new Date(`${iso}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric' });
 }
 
 export function DateField({ value, onChange, label = 'Date', name, min, max, past = false, days = 7, dark = false, required = false }: {
@@ -24,7 +24,7 @@ export function DateField({ value, onChange, label = 'Date', name, min, max, pas
   const listed = list.includes(value);
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-1.5 text-sm">{label}</legend>
+      <legend className="mb-1.5 text-sm">{tx(label)}</legend>
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
         {list.map((d) => (
           <button key={d} type="button" aria-pressed={value === d} onClick={() => onChange(d)}
