@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useCompanies } from '@/lib/company';
 import { myAthletes } from '@/lib/data';
+import { readLasting, writeLasting } from '@/lib/cache';
 import { myCoaches } from '@/lib/my-coaches';
 import type { Role } from '@/lib/role';
 import { supabase, userId } from '@/lib/supabase';
@@ -106,16 +107,17 @@ export function useCoachCounts(on: boolean, path: string) {
   return c;
 }
 
-/** Unread messages from their coaches, for the client's own badge. */
-export function useMyUnread(on: boolean, path: string) {
-  const [n, setN] = useState(0);
+/** With a coach or on their own, and the unread messages: it decides the last tab (Messages or Programs). */
+export function useMyCoaching(on: boolean, path: string) {
+  const [c, setC] = useState<{ unread: number; coached: boolean }>(() => ({ unread: 0, coached: readLasting<boolean>('coached') ?? false }));
   useEffect(() => {
     if (!on) return;
     let live = true;
     const load = async () => {
       const links = await myCoaches();
       const { count } = links.length ? await supabase.from('messages').select('id', { count: 'exact', head: true }).in('coach_athlete_id', links.map((l) => l.link)).neq('sender_id', await userId()).is('read_at', null) : { count: 0 };
-      if (live) setN(count ?? 0);
+      writeLasting('coached', links.length > 0);
+      if (live) setC({ unread: count ?? 0, coached: links.length > 0 });
     };
     const run = () => { load().catch(() => { /* a badge is a bonus */ }); };
     run();
@@ -123,7 +125,7 @@ export function useMyUnread(on: boolean, path: string) {
     window.addEventListener('tb-messages-read', run);
     return () => { live = false; clearInterval(t); window.removeEventListener('tb-messages-read', run); };
   }, [on, path]);
-  return n;
+  return c;
 }
 
 const Badge = ({ n, label }: { n: number; label: string }) => (n > 0
@@ -138,12 +140,12 @@ export function TabBar({ role }: { role: Role }) {
   const tx = useT();
   const path = usePathname().replace(/\/$/, '');
   const coach = role === 'coach';
-  const own = useMyUnread(!coach, path), all = useCoachCounts(coach, path);
-  const counts = coach ? all : { unread: own, checkIns: 0 };
+  const own = useMyCoaching(!coach, path), all = useCoachCounts(coach, path);
+  const counts = coach ? all : { unread: own.unread, checkIns: 0 };
   const [more, setMore] = useState(false);
   const isOn = (href: string) => (href === '/app' ? path === '/app'
     : href === '/app/library' ? path.startsWith('/app/library') || path.startsWith('/app/programs') : path.startsWith(href));
-  const tabs: Tab[] = coach ? COACH_TABS : TABS;
+  const tabs: Tab[] = coach ? COACH_TABS : own.coached ? TABS : TABS.map((t) => (t.href === '/app/messages' ? { href: '/app/programs', label: 'Programs', icon: I.library } : t));
   const moreOn = coach && COACH_MORE.some((m) => isOn(m.href));
   return (
     <>

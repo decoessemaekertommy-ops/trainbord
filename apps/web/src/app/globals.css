@@ -45,6 +45,10 @@
   ::selection { background: var(--gold-soft); color: var(--ink); }
   :focus-visible { outline: 1.5px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
   a, button { -webkit-tap-highlight-color: transparent; }
+  /* the page itself never moves sideways; wide tables scroll in their own box */
+  html, body { overflow-x: clip; overscroll-behavior-x: none; }
+  /* an iPhone zooms in on a field with letters under 16 px, and stays zoomed: then the page slides left and right */
+  @media (pointer: coarse) { input, select, textarea { font-size: max(16px, 1em) !important; } }
 
   /* anchors, focused fields and scrollIntoView stay clear of the sticky header and the phone's tab bar */
   html { scroll-padding-top: 5rem; scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }

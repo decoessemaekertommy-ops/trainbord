@@ -13,7 +13,7 @@ export function NewsView() {
           <Link href="/" aria-label="Trainbord"><Logo size={30} /></Link>
           <div className="flex items-center gap-2">
             <Link href="/login" className="whitespace-nowrap px-1 text-[15px] text-muted transition-colors hover:text-ink sm:px-3">{tx('Sign in')}</Link>
-            <Link href="/login?mode=signup" className="btn btn-primary whitespace-nowrap max-sm:px-3 max-sm:text-sm">{tx('Create account')}</Link>
+            <Link href="/login?mode=signup" className="btn btn-primary whitespace-nowrap max-sm:hidden">{tx('Create account')}</Link>
           </div>
         </nav>
       </header>

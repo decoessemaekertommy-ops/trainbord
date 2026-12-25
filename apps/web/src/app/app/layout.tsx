@@ -2,6 +2,7 @@
 import { useT } from '@/lib/i18n';
 import type { Session } from '@supabase/supabase-js';
 import Link from 'next/link';
+import { inApp } from '@/lib/health';
 import { watchErrors } from '@/lib/report-error';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -45,7 +46,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     // someone who never signed in on this device lands on the welcome page first; a returning user goes straight to sign-in
     const SEEN = 'trainbord.signedInBefore';
     const signedIn = (s: Session) => { try { localStorage.setItem(SEEN, '1'); } catch { /* storage blocked: no harm */ } setSession(s); };
-    const away = () => { let seen = false; try { seen = localStorage.getItem(SEEN) === '1'; } catch { /* storage blocked */ } router.replace(seen ? '/login' : '/'); };
+    const away = () => { let seen = false; try { seen = localStorage.getItem(SEEN) === '1'; } catch { /* storage blocked */ } router.replace(seen ? '/login' : inApp() || window.matchMedia('(display-mode: standalone)').matches ? '/login?mode=signup' : '/'); };
     supabase.auth.getSession().then(({ data }) => (data.session ? signedIn(data.session) : away()));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => (s ? signedIn(s) : away()));
     return () => data.subscription.unsubscribe();

@@ -31,11 +31,15 @@ async function athleteSteps(uid: string, athleteId: string): Promise<Step[]> {
   // with a gym the intake is its own questions (the health questions are among them): done when none is still needed
   const left = await Promise.all((gyms.data ?? []).map((g) => supabase.rpc('intake_status', { p_company: g.company_id }).then((r) => Number((r.data as { required_left?: number } | null)?.required_left ?? 1))));
   const intakeDone = left.length ? left.every((n) => n === 0) : !!screening.data;
+  const { data: auth } = await supabase.auth.getSession();
+  const waiting = !!auth.session?.user.user_metadata?.with_coach && !(coaches.count ?? 0);   // has a coach, not connected yet
   return [
     { key: 'lang', title: 'Choose your language', text: 'Nederlands, English or Français. You can change it later in Settings.', action: '', done: langChosen() || (profile.data?.locale ?? 'en') !== 'en' },
     { key: 'intake', title: 'Fill in your intake', text: 'Your sport, your goal, the days you can train and a short health check. About 3 minutes.', href: '/app/intake', action: 'Start the intake', done: intakeDone },
-    { key: 'plan', title: 'Choose a program or connect your coach', text: 'Train on your own with a ready-made program, or enter the code of your coach or gym.', href: '/app/programs', action: 'Choose a program',
-      second: { href: '/app/settings#gyms', label: 'Enter a code' }, done: (programs.count ?? 0) > 0 || (coaches.count ?? 0) > 0 },
+    waiting
+      ? { key: 'plan', title: 'Connect your coach', text: 'Enter the code of your coach, or open the link they sent you. Your program and your messages then appear here.', href: '/join', action: 'Enter the code', done: false }
+      : { key: 'plan', title: 'Choose a program', text: 'Ready-made programs, week by week. Train with a coach after all? Enter their code.', href: '/app/programs', action: 'Choose a program',
+        second: { href: '/join', label: 'Enter a code' }, done: (programs.count ?? 0) > 0 || (coaches.count ?? 0) > 0 },
     { key: 'how', title: 'See how a workout works', text: 'Logging a set, the rest timer, swapping an exercise, training without signal. Two minutes of reading.', href: '/app/start', action: 'How it works', done: guideRead() },
     { key: 'first', title: 'Do your first workout', text: 'Open today\'s session, tick off your sets and tap Finish workout at the end.', href: '/app/calendar', action: 'Open my calendar', done: (done.count ?? 0) > 0 },
     { key: 'remind', title: 'Turn on reminders', text: 'A notification on training days and for your weekly check-in. On iPhone, first add Trainbord to your home screen.', href: '/app/settings#reminders', action: 'Reminders', done: inApp() || (push.count ?? 0) > 0 },

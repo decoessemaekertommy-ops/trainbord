@@ -137,6 +137,13 @@ function JoinCompany({ code: fromLink }: { code: string }) {
           placeholder={tx('TOMMY-7K4Q or X8F2-M9QP-T3LD')} className="field w-full uppercase tracking-wide" /></label>
       {state.k === 'failed' && <p role="alert" className="mt-3 text-sm text-danger">{state.msg}</p>}
       <SubmitButton className="btn btn-primary mt-6 w-full" disabled={!typed.trim()}>{tx('Join')}</SubmitButton>
+      <p className="mt-6 text-sm text-muted">{tx('Got a link from your coach? Then just open that link: it connects you straight away.')}</p>
+      {!session && (
+        <ul className="mt-6 space-y-3 border-t border-line pt-6 text-sm">
+          <li><Link href="/login?mode=signup&as=client" className="font-semibold underline underline-offset-4">{tx('No code yet: make my account first')}</Link></li>
+          <li><Link href="/login?mode=signup" className="text-muted underline underline-offset-4">{tx('I do not have a coach')}</Link></li>
+        </ul>
+      )}
     </form>
   );
 

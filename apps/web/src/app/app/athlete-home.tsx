@@ -14,7 +14,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ExerciseInfo } from '@/components/exercise-info';
 import { noteParts } from '@trainbord/core/plain';
-import { useMyUnread } from './nav';
+import { useMyCoaching } from './nav';
 import { HOME_WORKOUTS } from '@trainbord/core/home-workouts';
 import { OwnWorkoutsDialog } from './home-workouts';
 import { Recovery, useWatchReadiness } from './recovery';
@@ -44,6 +44,7 @@ type Program = { id: string; plan_id: string; start_date: string; assigned_by: s
 type Record = RecordWithStart;
 type Data = { me: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[];
   done: { day: string; minutes: number }[]; checkinSent: boolean; meal: Recipe | null;
+  withCoach?: boolean;   // said at sign-up that they train with a coach
   history?: string[];   // days with a completed session, last 12 weeks (for the streak and the count)
 };
 
@@ -85,7 +86,7 @@ export function AthleteHome() {
   const [timing, setTiming] = useState<{ title: string; sub: string; initial: Date; save: (d: Date) => Promise<void> } | null>(null);
   const [skipped, setSkipped] = useState<{ title: string; undo: () => Promise<void> } | null>(null);   // the last thing marked as not done
   const [v, setV] = useState(0);   // the weekly check-in form, opened from Today or its own card
-  const unread = useMyUnread(true, 'home');
+  const { unread } = useMyCoaching(true, 'home');
   const [caught, setCaught] = useState('');   // what the catch-up did
 
   useEffect(() => {
@@ -93,6 +94,7 @@ export function AthleteHome() {
     (async () => {
       try {
         const me = await myAthleteId();
+        const { data: auth } = await supabase.auth.getSession();
         const today = new Date(); today.setHours(0, 0, 0, 0);
         const twoWeeks = new Date(today.getTime() - 14 * 864e5), twelveWeeks = new Date(today.getTime() - 84 * 864e5);
         const [self, links, sessions, programs, records, done, recipes] = await Promise.all([
@@ -126,7 +128,7 @@ export function AthleteHome() {
         });
         if (!live) return;
         setD(cacheHome({
-          me, first: self.data?.first_name ?? '', noProfile: !self.data?.sport,
+          me, withCoach: !!auth.session?.user.user_metadata?.with_coach, first: self.data?.first_name ?? '', noProfile: !self.data?.sport,
           coaches: (links.data ?? []).map((l) => {
             const p = names.find((n) => n.id === l.coach_id);
             return { link: l.id, name: p ? `${p.first_name} ${p.last_name}`.trim() || tx('Your coach') : tx('Your coach') };
@@ -243,6 +245,16 @@ export function AthleteHome() {
       <title>{tx('Trainbord')}</title>
       <p className="text-muted">{new Date().toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <h1 className="mt-1 text-[clamp(40px,5.5vw,64px)]">{tx('Hi')}{d.first ? `, ${d.first}` : ''}</h1>
+      <p className="mt-2 text-muted">
+        {coach ? tx('You train with {a}', { a: d.coaches.map((c) => c.name).join(' + ') }) : d.withCoach ? tx('Not connected to your coach yet') : <>{tx('You train on your own')} · <Link href="/join" className="underline underline-offset-4">{tx('Add a coach')}</Link></>}
+      </p>
+      {!coach && d.withCoach && (
+        <section className="mt-6 rounded-lg border border-gold bg-surface p-5">
+          <h2 className="text-[26px] leading-tight">{tx('Connect your coach')}</h2>
+          <p className="mt-1 text-muted">{tx('Enter the code of your coach, or open the link they sent you. Your program and your messages then appear here.')}</p>
+          <Link href="/join" className="btn btn-primary mt-4">{tx('Enter the code')}</Link>
+        </section>
+      )}
 
       {/* today: everything to do, in one place */}
       <section aria-labelledby="h-today" className="mt-6 rounded-lg bg-ink p-5 text-ground sm:p-7">
@@ -262,7 +274,7 @@ export function AthleteHome() {
               </li>
             ))}
           </ul>
-        ) : <p className="mt-3 text-lg">{tx('Nothing left for today. Rest well: recovery is part of training.')}</p>}
+        ) : (coach || prog.length || d.history?.length) ? <p className="mt-3 text-lg">{tx('Nothing left for today. Rest well: recovery is part of training.')}</p> : <p className="mt-3 text-lg">{d.withCoach ? tx('Your training appears here once your coach plans it.') : tx('No training yet. Choose a program and your first training appears here.')}</p>}
         {showCatchUp && <CatchUp missed={missed} busyDays={busyDays} dark onDone={(m) => { setCaught(m); setV((x) => x + 1); }} />}
         {caught && <p role="status" className="mt-2 text-sm text-ground/80">{caught}</p>}
         {startErr && <p role="alert" className="mt-2 text-sm text-volt">{startErr}</p>}
@@ -273,7 +285,7 @@ export function AthleteHome() {
           </p>
         )}
         {!today.length && upcoming[0] && <p className="mt-2 text-sm text-ground/70">{tx('Next up:')}{' '}{exText(upcoming[0].title)}, {upcoming[0].at ? tx('{d} at {t}', { d: day(upcoming[0].at), t: time(upcoming[0].at) }) : dayOnly(upcoming[0].day)}</p>}
-        {!coach && !prog.length && <p className="mt-2 text-sm text-ground/70">{tx('No program yet.')}{' '}<Link href="/app/programs" className="font-semibold text-volt underline underline-offset-4">{tx('Choose a program')}</Link> {tx('to train on your own, or open the invite link from your coach.')}</p>}
+        {!coach && !d.withCoach && !prog.length && <p className="mt-2 text-sm text-ground/70"><Link href="/app/programs" className="btn btn-volt mt-2">{tx('Choose a program')}</Link></p>}
       </section>
 
       {unread > 0 && coach && (
@@ -300,7 +312,7 @@ export function AthleteHome() {
       )}
 
       {!d.coaches.length && <AutoAdapt athleteId={d.me} />}
-      {!coach && !prog.length && (
+      {!coach && !d.withCoach && !prog.length && (
         <Link href="/app/programs" className="group mt-6 grid overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-muted sm:grid-cols-[2fr_3fr]">
           <span className="block aspect-[3/2] overflow-hidden bg-raised sm:aspect-auto"><Photo name="looking-ahead" alt="" position="30% center" sizes="(min-width: 640px) 40vw, 100vw" /></span>
           <span className="flex flex-col justify-center p-5 sm:p-6">

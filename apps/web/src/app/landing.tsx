@@ -1,6 +1,7 @@
 'use client';
 import { useT } from '@/lib/i18n';
 import { Photo } from '@/components/photo';
+import { StartChoice } from '@/components/start-choice';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { LanguagePicker } from '@/components/language-picker';
@@ -29,7 +30,7 @@ export function Landing() {
           <div className="flex items-center gap-2">
             <LanguagePicker compact />
             <Link href="/login" className="whitespace-nowrap px-1 text-[15px] text-muted transition-colors hover:text-ink sm:px-3">{tx('Sign in')}</Link>
-            <Link href="/login?mode=signup" className="btn btn-primary max-sm:px-3.5 max-sm:text-sm">{tx('Create account')}</Link>
+            <Link href="/login?mode=signup" className="btn btn-primary max-sm:hidden">{tx('Create account')}</Link>
           </div>
         </nav>
       </header>
@@ -39,14 +40,11 @@ export function Landing() {
         <section className="overflow-hidden">
           <div className={`${wrap} grid items-center gap-12 pb-20 pt-14 lg:grid-cols-[minmax(0,11fr)_minmax(0,13fr)] lg:pt-20`}>
             <div className="enter">
-              <h1 className="text-[clamp(40px,4.4vw,64px)]">{tx('Coaching software for personal trainers and the athletes they train')}</h1>
+              <h1 className="text-[clamp(40px,4.4vw,64px)]">{tx('Train with your coach, or on your own')}</h1>
               <p className="mt-6 max-w-[34rem] text-lg text-muted">
-                {tx('Plan strength, running and hybrid training, log every set and every split, and see progress the moment it happens. Coaches work on the web, athletes train from their phone.')}
+                {tx('One app for strength, running and hybrid training. Trainers plan and follow up, clients train from their phone, and without a coach you follow a ready-made program.')}
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/login?mode=signup" className="btn btn-primary">{tx('Create your coach account')}</Link>
-                <a href="#athletes" className="btn btn-quiet">{tx('See the athlete app')}</a>
-              </div>
+              <StartChoice className="mt-8 max-w-[34rem]" />
             </div>
             <div className="enter-late relative">
               <CoachFrame />
@@ -60,8 +58,8 @@ export function Landing() {
             {([['personal', 'Personal training', 'A coach spotting a client on a dumbbell press', 'center'], ['duo-box', 'Duo training', 'Two people training together, one on a box jump', 'center'], ['group-circuit', 'Group training', 'A group resting between rounds of a circuit in a gym', 'center 60%']] as const).map(([n, label, alt, pos]) => (
               <li key={n}>
                 <figure>
-                  <div className="aspect-[4/5] overflow-hidden rounded-lg bg-raised sm:aspect-[5/6]"><Photo name={n} alt={alt} position={pos} sizes="33vw" /></div>
-                  <figcaption className="mt-2 text-xs text-muted sm:text-sm">{label}</figcaption>
+                  <div className="aspect-[4/5] overflow-hidden rounded-lg bg-raised sm:aspect-[5/6]"><Photo name={n} alt={tx(alt)} position={pos} sizes="33vw" /></div>
+                  <figcaption className="mt-2 text-xs text-muted sm:text-sm">{tx(label)}</figcaption>
                 </figure>
               </li>
             ))}
@@ -78,7 +76,7 @@ export function Landing() {
               </p>
               <ul className="mt-6 flex flex-wrap gap-2" aria-label={tx('Kinds of training')}>
                 {['Personal training', 'Duo training', 'Group training', 'Hyrox', 'Spinning'].map((k) => (
-                  <li key={k} className="rounded-full border border-line px-3 py-1 text-sm">{k}</li>
+                  <li key={k} className="rounded-full border border-line px-3 py-1 text-sm">{tx(k)}</li>
                 ))}
               </ul>
               <div className="mt-8 flex flex-wrap gap-3">
@@ -106,8 +104,8 @@ export function Landing() {
                   ['Messages', 'One thread per athlete, next to their training instead of in your phone.'],
                 ].map(([t, d]) => (
                   <li key={t}>
-                    <p className="font-semibold">{t}</p>
-                    <p className="mt-1 text-muted">{d}</p>
+                    <p className="font-semibold">{tx(t)}</p>
+                    <p className="mt-1 text-muted">{tx(d)}</p>
                   </li>
                 ))}
               </ul>
@@ -162,8 +160,8 @@ export function Landing() {
               ].map(([t, d], i) => (
                 <li key={t} className="border-t-2 border-ink pt-5">
                   <p className="figure text-[56px] text-ember">{i + 1}</p>
-                  <p className="mt-4 text-xl font-semibold">{t}</p>
-                  <p className="mt-2 text-muted">{d}</p>
+                  <p className="mt-4 text-xl font-semibold">{tx(t)}</p>
+                  <p className="mt-2 text-muted">{tx(d)}</p>
                 </li>
               ))}
             </ol>
@@ -199,10 +197,10 @@ export function Landing() {
               ].map(([q, a]) => (
                 <details key={q} className="group py-5">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-lg font-semibold">
-                    {q}
+                    {tx(q)}
                     <span className="text-2xl text-muted transition-transform group-open:rotate-45" aria-hidden="true">+</span>
                   </summary>
-                  <p className="mt-3 max-w-[60ch] text-muted">{a}</p>
+                  <p className="mt-3 max-w-[60ch] text-muted">{tx(a)}</p>
                 </details>
               ))}
             </div>
@@ -213,7 +211,7 @@ export function Landing() {
         <section data-theme="dark" className="bg-ground py-24 text-ink">
           <div className={`${wrap} flex flex-wrap items-end justify-between gap-8`}>
             <h2 className="max-w-[14ch] text-[clamp(44px,6vw,80px)]">{tx('Put your next session on the board')}</h2>
-            <Link href="/login?mode=signup" className="btn btn-primary">{tx('Create your coach account')}</Link>
+            <Link href="/login?mode=signup&as=trainer" className="btn btn-primary">{tx('Create your coach account')}</Link>
           </div>
         </section>
       </main>
