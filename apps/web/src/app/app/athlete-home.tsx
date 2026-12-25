@@ -22,7 +22,7 @@ import { myAthleteId } from '@/lib/nutrition';
 import { type Linked, type PlanWorkout, planProgramWorkout, sessionFor, skipProgramWorkout, skipSession, startProgramWorkout, suggestedDay } from '@/lib/program';
 import { PlanTimeDialog } from './plan-time';
 import { readCache, writeCache } from '@/lib/cache';
-import { supabase } from '@/lib/supabase';
+import { supabase, userId } from '@/lib/supabase';
 import { IntakeCard } from '@/components/intake-card';
 import { GettingStarted } from '@/components/getting-started';
 import { MyPasses } from '@/components/session-passes';
@@ -31,6 +31,8 @@ import { QuickWorkout } from '@/components/quick-workout';
 import { IntakeReminder } from '@/components/intake-reminder';
 import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
+import { BadgeStrip } from '@/components/badges';
+import { Fold } from '@/components/fold';
 
 type Coach = { link: string; name: string };
 type Session = { id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number; status: string };
@@ -216,14 +218,14 @@ export function AthleteHome() {
         <button onClick={() => start(firstProg.p, firstProg.next!, firstProg.by)} disabled={!!busy} className="btn btn-volt">{busy ? tx('Starting…') : tx('Start')}</button>
         <button onClick={() => {
           const fp = firstProg, w = fp.next!, at = new Date(); at.setHours(Math.max(at.getHours() + 1, 18), 0, 0, 0);
-          setTiming({ title: w.title, sub: `${fp.p.plans?.title ?? 'Program'} · week ${w.week}`, initial: at,
+          setTiming({ title: w.title, sub: `${fp.p.plans?.title ? tx(fp.p.plans.title) : tx('Program')} · ${tx('week {n}', { n: w.week })}`, initial: at,
             save: async (when) => { await planProgramWorkout(fp.p, w, when, fp.by.get(w.id)); } });
         }} className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('Choose a time')}</button>
         {skipBtn(() => { const fp = firstProg, w = fp.next!; skip(w.title, () => skipProgramWorkout(fp.p, w, fp.by.get(w.id))); })}
       </span>,
     }] : []),
     ...(coach && !d.checkinSent ? [{
-      key: 'checkin', when: tx('This week'), title: 'Weekly check-in', meta: tx('{name} reads it to adjust your training', { name: d.coaches[0].name }), bar: 'bg-ember',
+      key: 'checkin', when: tx('This week'), title: tx('Weekly check-in'), meta: tx('{name} reads it to adjust your training', { name: d.coaches[0].name }), bar: 'bg-ember',
       action: <button onClick={() => { setCheckin(true); setTimeout(() => document.getElementById('checkin')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
         className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('Fill in')}</button>,
     }] : []),
@@ -270,6 +272,7 @@ export function AthleteHome() {
       </section>
 
       <YourProgress d={d} prog={prog} today={todayKey} />
+      <BadgeStrip />
 
       {!d.coaches.length && <AutoAdapt athleteId={d.me} />}
       {!coach && !prog.length && (
@@ -328,7 +331,6 @@ export function AthleteHome() {
             </section>
           )}
 
-          <Recovery athleteId={d.me} done={d.done} />
           <MyPasses athleteId={d.me} />
           <IntakeReminder athleteId={d.me} />
 
@@ -347,7 +349,7 @@ export function AthleteHome() {
             </div>
             {!upcoming.length ? <p className="mt-3 text-muted">{tx('Nothing else planned for the coming days.')}</p> : (
               <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
-                {upcoming.map((u) => {
+                {upcoming.map((u, i) => {
                   const inner = (
                     <>
                       <span className={`h-8 w-1 shrink-0 rounded-full ${u.bar}`} aria-hidden="true" />
@@ -361,7 +363,7 @@ export function AthleteHome() {
                   );
                   const cls = 'flex w-full items-center gap-4 px-5 py-3 text-left hover:bg-raised';
                   return (
-                    <li key={u.key}>
+                    <li key={u.key} className={i > 2 ? 'max-lg:hidden' : ''}>
                       {u.session ? <Link href={`/app/workout?id=${u.session.id}`} className={cls}>{inner}</Link> : (
                         <button type="button" className={cls} onClick={() => {
                           const { p, w, by } = u.todo!;
@@ -375,6 +377,8 @@ export function AthleteHome() {
               </ul>
             )}
           </section>
+
+          <Fold id="recovery" label={tx('Recovery')}><Recovery athleteId={d.me} done={d.done} /></Fold>
 
           {/* one program: its tile in Your progress is enough */}
           {(prog.length > 1 || (prog.length === 1 && programWeek(prog[0].p.start_date, todayKey, prog[0].p.plans?.duration_weeks ?? null) < 1)) && (
@@ -401,22 +405,16 @@ export function AthleteHome() {
             </section>
           )}
 
-          <section aria-labelledby="h-quick" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-surface p-5">
-            <div>
-              <h2 id="h-quick" className="text-[24px]">{tx('Quick workout')}</h2>
-              <p className="mt-1 text-sm text-muted">{tx('Your time, your place, your focus: a workout made for you on the spot.')}</p>
+          <section aria-labelledby="h-quick" className="rounded-lg border border-line bg-surface p-5">
+            <h2 id="h-quick" className="text-[24px]">{tx('Train something else')}</h2>
+            <p className="mt-1 text-sm text-muted">{tx('A workout made for you on the spot, or a ready-made one for at home, without a gym.')}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button onClick={() => setQuick(true)} className="btn btn-primary">{tx('Quick workout')}</button>
+              <button onClick={() => setHome(true)} className="btn btn-quiet">{tx('Workouts at home')}</button>
             </div>
-            <button onClick={() => setQuick(true)} className="btn btn-primary">{tx('Make one')}</button>
           </section>
           {quick && <QuickWorkout athleteId={d.me} onClose={() => { setQuick(false); setV((x) => x + 1); }} />}
 
-          <section aria-labelledby="h-home" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-surface p-5">
-            <div>
-              <h2 id="h-home" className="text-[24px]">{tx('Workouts at home')}</h2>
-              <p className="mt-1 text-sm text-muted">{HOME_WORKOUTS.length} {tx('ready-made workouts, no gym needed,')}{' '}{Math.min(...HOME_WORKOUTS.map((w) => w.minutes))}–{Math.max(...HOME_WORKOUTS.map((w) => w.minutes))} {tx('min')}</p>
-            </div>
-            <button onClick={() => setHome(true)} className="btn btn-primary">{tx('Choose a workout')}</button>
-          </section>
           {home && <OwnWorkoutsDialog title={tx('Workouts at home')} list={HOME_WORKOUTS} athleteId={d.me} onClose={() => setHome(false)}
             intro={tx("No gym needed. Start one and log it like any session.")} />}
 
@@ -432,12 +430,12 @@ export function AthleteHome() {
                   <CheckIn key={coach.link} link={coach.link} athlete={d.me} coach={coach.name} open={checkin} onOpen={() => setCheckin(true)} />
                 </section>
               )}
-              <section aria-labelledby="h-messages">
+              <Fold label={tx('Messages')} sub={coach.name} open={() => unread(coach.link)}><section aria-labelledby="h-messages">
                 <h2 id="h-messages" className="text-[28px]">{tx('Messages')}</h2>
                 <div className="mt-4 overflow-hidden rounded-lg border border-line">
                   <Thread key={coach.link} link={coach.link} name={coach.name} empty={tx('No messages yet. Ask {name} anything here.', { name: coach.name.split(' ')[0] })} />
                 </div>
-              </section>
+              </section></Fold>
             </>
           ) : (
             <section className="rounded-lg border border-line bg-surface p-5">
@@ -447,7 +445,7 @@ export function AthleteHome() {
             </section>
           )}
           {d.records.length > 0 && (
-            <section aria-labelledby="h-records">
+            <section aria-labelledby="h-records" className="max-lg:hidden">
               <div className="flex items-baseline justify-between gap-4">
                 <h2 id="h-records" className="text-[28px]">{tx('Records')}</h2>
                 <Link href="/app/progress" className="text-sm font-semibold underline underline-offset-4">{tx('All progress')}</Link>
@@ -562,6 +560,12 @@ function YourProgress({ d, prog, today }: { d: Data; prog: Prog[]; today: string
       </div>
     </section>
   );
+}
+
+/** Is there a message from the coach that was not read yet? Then the conversation opens by itself. */
+async function unread(link: string): Promise<boolean> {
+  const { count } = await supabase.from('messages').select('id', { count: 'exact', head: true }).eq('coach_athlete_id', link).neq('sender_id', await userId()).is('read_at', null);
+  return !!count;
 }
 
 type Row = Database['public']['Tables']['check_ins']['Row'];

@@ -48,6 +48,7 @@ function Workout() {
   const [rest, setRest] = useState<{ end: number; total: number } | null>(null);
   const [v, setV] = useState(0);   // bumped after a 1RM is saved: reload and recompute the weights
   const [finishing, setFinishing] = useState(false);
+  const [justDone, setJustDone] = useState(false);
   const [loads, setLoads] = useState(0);
   const [info, setInfo] = useState<Ex | null>(null);   // the exercise whose explanation is open
   const [swapping, setSwapping] = useState<Ex | null>(null);   // choosing another exercise for this one
@@ -101,6 +102,7 @@ function Workout() {
     if (res !== 'saved' && res !== 'waiting') return setError(tx('The workout could not be finished. Try again.'));
     const next = { ...w, status: 'completed', started_at: start };
     setW(next);
+    setJustDone(true);
     keepWorkout(next, sugg, people);
   }
   async function skip(e: Ex, on: boolean) {
@@ -159,8 +161,8 @@ function Workout() {
         <h1 className="mt-2 text-[clamp(2.25rem,6vw,3.75rem)]">{exText(w.title)}</h1>
         {w.purpose && (
           <div className="mt-4 rounded-md border border-line bg-surface p-4">
-            <p>{coach ? TALK[w.purpose].coach : TALK[w.purpose].athlete}</p>
-            {coach && <Link href={`/app/athletes/assess?athlete=${w.athlete_id}&w=${w.id}&kind=${w.purpose}`} className="btn btn-primary mt-3">{TALK[w.purpose].fill}</Link>}
+            <p>{tx(coach ? TALK[w.purpose].coach : TALK[w.purpose].athlete)}</p>
+            {coach && <Link href={`/app/athletes/assess?athlete=${w.athlete_id}&w=${w.id}&kind=${w.purpose}`} className="btn btn-primary mt-3">{tx(TALK[w.purpose].fill)}</Link>}
           </div>
         )}
         {(w.kind === 'run' || mentionsZones(w.title) || mentionsZones(pw?.notes) || ex.some((e) => mentionsZones(e.notes) || mentionsZones(e.exercise_name))) && (
@@ -176,7 +178,7 @@ function Workout() {
         {pw?.plans && (
           <p className="mt-3 text-sm">
             {coach ? <Link href={`/app/programs/edit?id=${pw.plan_id}`} className="font-semibold underline-offset-4 hover:underline">{tx(pw.plans.title)}</Link> : <span className="font-semibold">{tx(pw.plans.title)}</span>}
-            <span className="text-muted"> {tx('· Week')}{' '}{pw.week}{pw.plans.duration_weeks ? ` of ${pw.plans.duration_weeks}` : ''}{pw.day ? ` · ${tx(DAYS[pw.day - 1])}` : ''}</span>
+            <span className="text-muted"> {tx('· Week')}{' '}{pw.week}{pw.plans.duration_weeks ? ` ${tx('of {n}', { n: pw.plans.duration_weeks })}` : ''}{pw.day ? ` · ${tx(DAYS[pw.day - 1])}` : ''}</span>
           </p>
         )}
       </header>
@@ -221,7 +223,7 @@ function Workout() {
                     ? <SetLogger workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets}
                         suggestion={sugg.get(e.id)?.sug ?? null} last={sugg.get(e.id)?.last} onLogged={started} onOneRm={saveOneRm}
                         onRest={(sec) => setRest({ end: Date.now() + sec * 1000, total: sec })} />
-                    : <DoneToggle workoutId={w.id} exId={e.id} target={e.target} sets={e.workout_sets} onLogged={started} />}
+                    : <DoneToggle workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets} onLogged={started} />}
                   {!e.skipped && online && testFor(e.exercise_name) && (
                     <TestResultField t={testFor(e.exercise_name)!} workoutId={w.id} athleteId={w.athlete_id} day={isoDay(new Date(w.started_at ?? w.scheduled_at ?? Date.now()))} />
                   )}
@@ -251,7 +253,7 @@ function Workout() {
       )}
       {w.status === 'completed' && online && !copy && pending === 0 && ex.some((e) => e.workout_sets.some((x) => x.completed)) && (
         <WorkoutSummary key={`sum-${w.id}-${loads}`} id={w.id} athleteId={w.athlete_id} title={tx(w.title)} planWorkoutId={w.plan_workout_id} startedAt={w.started_at}
-          exercises={ex} coach={coach} />
+          exercises={ex} coach={coach} show={justDone} />
       )}
       {w.status === 'completed' && (
         <SessionFeedback key={`fb-${w.id}-${loads}`} id={w.id} canEdit={!coach} asked
@@ -273,8 +275,8 @@ function Workout() {
       {ex.length > 0 && (
         <div className="mt-10 flex flex-wrap items-center gap-4 print:hidden">
           {w.status === 'completed'
-            ? <p className="text-turf">{tx('Workout finished.')}{pending > 0 ? tx(' It is sent to the app as soon as you have a connection.') : ` The weights for next time are worked out from what was logged${coach ? '' : tx(' and from how hard it felt')}.`}</p>
-            : <button onClick={finish} disabled={finishing} className="btn btn-primary">{finishing ? 'Saving…' : tx('Finish workout')}</button>}
+            ? <p className="text-turf">{tx('Workout finished.')}{pending > 0 ? tx(' It is sent to the app as soon as you have a connection.') : ` ${tx(coach ? 'The weights for next time are worked out from what was logged.' : 'The weights for next time are worked out from what you logged and how hard it felt.')}`}</p>
+            : <button onClick={finish} disabled={finishing} className="btn btn-primary">{finishing ? tx('Saving…') : tx('Finish workout')}</button>}
         </div>
       )}
       {info && (
@@ -303,7 +305,6 @@ function Row({ n, e, onInfo, children }: { n: number; e: Ex; onInfo: () => void;
         </h3>
         {e.skipped && <p className="mt-1 text-sm text-muted">{tx('Skipped')}</p>}
         {e.notes && <p className="mt-1 max-w-[60ch] text-sm text-muted">{exText(e.notes)}{mentionsZones(e.notes) && <Explain term="zones" />}</p>}
-        {children}
       </div>
       {figs.length > 0 && (
         <dl className="col-start-2 mt-3 flex flex-wrap gap-x-6 gap-y-2 sm:col-start-3 sm:mt-0 sm:justify-end sm:text-right">
@@ -316,6 +317,8 @@ function Row({ n, e, onInfo, children }: { n: number; e: Ex; onInfo: () => void;
           ))}
         </dl>
       )}
+      {/* the target comes first, then what to fill in */}
+      <div className="col-start-2 min-w-0">{children}</div>
     </li>
   );
 }

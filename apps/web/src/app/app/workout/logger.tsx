@@ -1,9 +1,10 @@
 'use client';
+import { exName } from '@/lib/i18n/exercises';
 import { useT } from '@/lib/i18n';
 import { saveSet } from '@/lib/offline-sets';
 import { useState } from 'react';
 import type { Suggestion } from '@trainbord/core/progression';
-import type { Target } from '@trainbord/core/workout';
+import { type Target, clock, isBodyweight, isCardio, parseClock } from '@trainbord/core/workout';
 import { CheckIcon } from '@/components/icons';
 
 // Logging under one exercise: a row per set (kg, reps, tick) with the suggested weight filled in,
@@ -30,6 +31,20 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
   const [error, setError] = useState('');
   const [oneRm, setOneRm] = useState('');
 
+  // push-ups and the like: only reps, unless they used weight before or want to add some
+  const [weight, setWeight] = useState(() => !isBodyweight(name) || suggestion?.kg != null || !!target.load_kg || sets.some((s) => (s.load_kg ?? 0) > 0));
+
+  /** A weight typed in one set goes to the sets after it, as long as those were not changed themselves. */
+  const typeKg = (i: number, kg: string) => setRows((r) => {
+    const was = r[i].kg;
+    let same = true;
+    return r.map((x, j) => {
+      if (j === i) return { ...x, kg };
+      if (j < i || x.completed) return x;
+      same = same && x.kg === was;
+      return same ? { ...x, kg } : x;
+    });
+  });
   const patch = (i: number, p: Partial<Row>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...p } : x)));
 
   async function tick(i: number) {
@@ -58,16 +73,16 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
 
   return (
     <div className="mt-4">
-      {last && <p className="text-sm text-muted">{tx('Last time:')}{' '}<span className="font-semibold text-ink">{last}</span></p>}
-      {suggestion && suggestion.kind !== 'need1rm' && (
+      {last && <p className="text-sm text-muted">{tx('Last time:')}{' '}<span className="font-semibold text-ink">{last.replace(/ reps\b/g, ` ${tx('reps')}`)}</span></p>}
+      {suggestion && suggestion.kind !== 'need1rm' && (weight || suggestion.kind !== 'first') && (
         <p className={`text-sm ${suggestion.kind === 'up' ? 'text-turf' : suggestion.kind === 'down' ? 'text-ember' : 'text-muted'}`}>
-          {suggestion.kg != null && <span className="font-semibold">{suggestion.kind === 'up' ? '↑ ' : suggestion.kind === 'down' ? '↓ ' : ''}{kgText(suggestion.kg)} {tx('kg ·')}{' '}</span>}{tx(suggestion.why)}
+          {suggestion.kg != null && <span className="font-semibold">{suggestion.kind === 'up' ? '↑ ' : suggestion.kind === 'down' ? '↓ ' : ''}{kgText(suggestion.kg)} {tx('kg ·')}{' '}</span>}{suggestion.say ? tx(suggestion.say.k, suggestion.say.v) : tx(suggestion.why)}
         </p>
       )}
       {suggestion?.kind === 'need1rm' && (
         <div className="flex flex-wrap items-end gap-2 rounded-md bg-raised px-3 py-3 print:hidden">
           <label className="text-sm">
-            <span className="mb-1 block text-muted">{tx('1RM for')}{' '}{name} (kg)</span>
+            <span className="mb-1 block text-muted">{tx('1RM for')}{' '}{exName(name)} (kg)</span>
             <input inputMode="decimal" enterKeyHint="done" value={oneRm} onChange={(e) => setOneRm(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveOneRm(); } }} className="field min-h-10 w-28" placeholder="100" />
           </label>
           <button onClick={saveOneRm} className="btn btn-quiet min-h-10 px-3 text-sm">{tx('Save 1RM')}</button>
@@ -76,22 +91,22 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
       )}
       <table className="mt-3 w-full max-w-md text-sm">
         <thead className="text-left text-xs text-muted">
-          <tr><th className="w-12 pb-1 font-medium">{tx('Set')}</th><th className="pb-1 font-medium">{tx('kg')}</th><th className="pb-1 font-medium">{tx('Reps')}</th><th className="w-14" /></tr>
+          <tr><th className="w-12 pb-1 font-medium">{tx('Set')}</th>{weight && <th className="pb-1 font-medium">{tx('kg')}</th>}<th className="pb-1 font-medium">{tx('Reps')}</th><th className="w-14" /></tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={i} className={r.completed ? 'text-muted' : ''}>
               <td className="figure py-1 text-lg">{i + 1}</td>
+              {weight && <td className="py-1 pr-2">
+                <input aria-label={tx('Set {n}, weight in kg', { n: i + 1 })} inputMode="decimal" value={r.kg} disabled={r.completed}
+                  onChange={(e) => typeKg(i, e.target.value)} className="field min-h-10 w-full tabular-nums" placeholder={tx('kg')} />
+              </td>}
               <td className="py-1 pr-2">
-                <input aria-label={`Set ${i + 1} weight in kg`} inputMode="decimal" value={r.kg} disabled={r.completed}
-                  onChange={(e) => patch(i, { kg: e.target.value })} className="field min-h-10 w-full tabular-nums" placeholder={tx('kg')} />
-              </td>
-              <td className="py-1 pr-2">
-                <input aria-label={`Set ${i + 1} reps`} inputMode="numeric" value={r.reps} disabled={r.completed}
-                  onChange={(e) => patch(i, { reps: e.target.value })} className="field min-h-10 w-full tabular-nums" placeholder={repsTarget ? String(repsTarget) : 'reps'} />
+                <input aria-label={tx('Set {n}, reps', { n: i + 1 })} inputMode="numeric" value={r.reps} disabled={r.completed}
+                  onChange={(e) => patch(i, { reps: e.target.value })} className="field min-h-10 w-full tabular-nums" placeholder={repsTarget ? String(repsTarget) : tx('reps')} />
               </td>
               <td className="py-1 text-right">
-                <button onClick={() => tick(i)} disabled={r.saving} aria-pressed={r.completed} aria-label={r.completed ? `Set ${i + 1} done, tap to undo` : `Mark set ${i + 1} done`}
+                <button onClick={() => tick(i)} disabled={r.saving} aria-pressed={r.completed} aria-label={tx(r.completed ? 'Set {n} done, tap to undo' : 'Mark set {n} done', { n: i + 1 })}
                   className={`inline-flex size-10 items-center justify-center rounded-md border ${r.completed ? 'border-turf bg-turf-soft text-turf' : 'border-line text-muted/50 hover:border-ink hover:text-ink'}`}>
                   <CheckIcon size={18} />
                 </button>
@@ -101,27 +116,51 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
         </tbody>
       </table>
       <button onClick={addSet} className="mt-1 text-sm text-muted underline underline-offset-4 hover:text-ink print:hidden">{tx('+ Add a set')}</button>
+      {!weight && <button onClick={() => setWeight(true)} className="ml-6 mt-1 text-sm text-muted underline underline-offset-4 hover:text-ink print:hidden">{tx('+ Add weight')}</button>}
       {error && <p role="alert" className="mt-2 text-sm text-danger">{tx(error)}</p>}
     </div>
   );
 }
 
-/** Time, distance or round-based work: one tap marks it done (saved as one completed set with the target). */
-export function DoneToggle({ workoutId, exId, target, sets, onLogged }: { workoutId: string; exId: string; target: Target; sets: LoggedSet[]; onLogged: () => void }) {
+const km = (m: number | null | undefined) => (m ? String(Math.round(m / 10) / 100).replace('.', ',') : '');
+
+/** Time, distance or round-based work: one tap marks it done. A run, ride, row or swim also takes the real distance and time. */
+export function DoneToggle({ workoutId, exId, name, target, sets, onLogged }: { workoutId: string; exId: string; name: string; target: Target; sets: LoggedSet[]; onLogged: () => void }) {
   const tx = useT();
   const first = sets[0];
+  const cardio = isCardio(name, target);
   const [done, setDone] = useState(!!first?.completed);
   const [id, setId] = useState(first?.id);
+  const [dist, setDist] = useState(km(first?.completed ? first.distance_m : target.distance_m));
+  const [time, setTime] = useState(first?.completed && first.duration_s ? clock(first.duration_s) : '');
   const [error, setError] = useState('');
+  const secs = parseClock(time), metres = parse(dist) == null ? null : Math.round(parse(dist)! * 1000);
+  // per km for running and cycling, per 100 m for swimming, per 500 m for rowing
+  const per = /zwem|crawl|slag|pull buoy|benen met|aan één stuk/i.test(name) ? 100 : /roei|\brow|ski ?erg/i.test(name) ? 500 : 1000;
   async function toggle() {
+    let duration = target.distance_m ? null : target.duration_s ?? null, distance = target.distance_m ?? null;
+    if (!done && cardio) {
+      if (time.trim() && !secs) return setError(tx('Fill in the time as minutes:seconds, for example 27:30.'));
+      if (dist.trim() && (!metres || metres < 0 || metres > 400000)) return setError(tx('Fill in the distance in km, for example 5,2.'));
+      duration = secs ?? duration; distance = metres;
+    }
     const sid = id ?? crypto.randomUUID();
     const res = await saveSet({ id: sid, workout_id: workoutId, workout_exercise_id: exId, position: 0, kind: 'working',
-      completed: !done, completed_at: !done ? new Date().toISOString() : null, duration_s: target.duration_s ?? null, distance_m: target.distance_m ?? null });
-    if (res !== 'saved' && res !== 'waiting') return setError(res);
+      completed: !done, completed_at: !done ? new Date().toISOString() : null, duration_s: duration, distance_m: distance });
+    if (res !== 'saved' && res !== 'waiting') return setError(tx(res));
     setId(sid); setDone(!done); setError(''); onLogged();
   }
   return (
     <div className="mt-3 print:hidden">
+      {cardio && (
+        <div className="mb-3 flex flex-wrap items-end gap-3">
+          <label className="text-xs text-muted"><span className="mb-1 block font-medium">{tx('Distance (km)')}</span>
+            <input inputMode="decimal" value={dist} disabled={done} onChange={(e) => setDist(e.target.value)} className="field min-h-10 w-24 tabular-nums" /></label>
+          <label className="text-xs text-muted"><span className="mb-1 block font-medium">{tx('Time (min:sec)')}</span>
+            <input inputMode="text" value={time} disabled={done} onChange={(e) => setTime(e.target.value)} placeholder={target.duration_s ? clock(target.duration_s) : '27:30'} className="field min-h-10 w-28 tabular-nums" /></label>
+          {secs && metres ? <p className="pb-2 text-sm"><span className="font-semibold tabular-nums">{clock(Math.round(secs / (metres / per)))}</span> <span className="text-muted">{per === 1000 ? '/km' : `/${per} m`}</span></p> : null}
+        </div>
+      )}
       <button onClick={toggle} aria-pressed={done}
         className={`inline-flex min-h-10 items-center gap-2 rounded-md border px-3 text-sm font-semibold ${done ? 'border-turf bg-turf-soft text-turf' : 'border-line hover:border-ink'}`}>
         <CheckIcon /> {done ? tx('Done') : tx('Mark done')}

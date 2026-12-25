@@ -45,3 +45,22 @@ export function sections<T extends { exercise_name: string; position: number }>(
     .map((k) => ({ key: k, items: sorted.filter((x) => key(x.exercise_name) === k) }))
     .filter((s) => s.items.length);
 }
+
+const WEIGHTED = /met gewicht|weighted|dumbbell|kettlebell|barbell|langhalter|\bstang\b|sandbag|kabel|cable|machine|vest\b|landmine|lat pulldown|superset|\btas\b/i;
+const BODY = /push-?ups?\b|pull-?ups?\b|chin-?ups?\b|\bdips?\b|sit-?ups?\b|curl-up|crunch|burpee|plank|dead bug|bird dog|superman|mountain climber|jumping jack|nordic|inverted row|\btrx\b|glute bridge|knee raise|leg raise|jumps?\b|\bbounds?\b|sprongen|verspringen|cat-camel|\bcars\b|heel taps|hollow|wall slides|donkey kick|fire hydrant|clamshell|rotat|downward dog|open book|thread the needle|stretch|knee-to-wall|hip switch|rock-back|opstaan uit een stoel|lichaamsgewicht|bodyweight|sissy|pistol|rollout|tibialis|y-t-w|bandwalk|band pull/i;
+/** Done with your own body: no weight to fill in, unless the name says otherwise. */
+export const isBodyweight = (name: string) => BODY.test(name) && !WEIGHTED.test(name);
+
+const CARDIO = /lopen|loop|joggen|tempo|\brun|fiets|bike|roei|row(er|ing)?\b|ski ?erg|zwem|crawl|wandel|walk|aan één stuk|\bkm\b/i;
+const NOT_CARDIO = /amrap|emom|tabata|for time|opwarm|opwarming|inlopen|inzwemmen|uitlopen|uitzwemmen|cooldown|cool-down|loopscholing|stretch|yoga|walking lunge|bandwalk|farmers/i;
+/** A run, ride, row or swim: worth writing down the real distance and time. */
+export const isCardio = (name: string, t: Target) => !NOT_CARDIO.test(name) && ((t.distance_m ?? 0) >= 200 || ((t.duration_s ?? 0) >= 300 && CARDIO.test(name)));
+
+/** "27:30", "1:05:10" or "27" (minutes) in seconds; null when it is not a time. */
+export function parseClock(v: string): number | null {
+  const p = v.trim().split(/[:.]/);
+  if (!v.trim() || p.length > 3 || p.some((x) => !/^\d{1,3}$/.test(x)) || p.slice(1).some((x) => Number(x) > 59)) return null;
+  const n = p.map(Number);
+  const s = p.length === 1 ? n[0] * 60 : p.length === 2 ? n[0] * 60 + n[1] : n[0] * 3600 + n[1] * 60 + n[2];
+  return s > 0 && s < 86400 ? s : null;
+}

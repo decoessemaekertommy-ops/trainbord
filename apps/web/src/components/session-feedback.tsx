@@ -75,14 +75,14 @@ export function SessionFeedback({ id, initial, canEdit, asked }: { id: string; i
             <button key={n} type="button" aria-pressed={f.rpe === n} onClick={() => setF({ ...f, rpe: n })} className={`${chip} w-10 px-0`} aria-label={`${n}: ${tx(RPE_LABEL[n])}`}>{n}</button>
           ))}
         </div>
-        <p className="mt-1 h-5 text-sm text-muted">{f.rpe != null ? RPE_LABEL[f.rpe] : tx('1 is very easy, 10 is everything you had.')}</p>
+        <p className="mt-1 h-5 text-sm text-muted">{f.rpe != null ? tx(RPE_LABEL[f.rpe]) : tx('1 is very easy, 10 is everything you had.')}</p>
       </fieldset>
 
       <fieldset className="mt-4">
         <legend className="text-sm font-semibold">{tx('How did you feel?')}</legend>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {FEELING_LABEL.map((l, i) => (
-            <button key={l} type="button" aria-pressed={f.feeling === i + 1} onClick={() => setF({ ...f, feeling: i + 1 })} className={chip}>{l}</button>
+            <button key={l} type="button" aria-pressed={f.feeling === i + 1} onClick={() => setF({ ...f, feeling: i + 1 })} className={chip}>{tx(l)}</button>
           ))}
         </div>
       </fieldset>
@@ -96,7 +96,7 @@ export function SessionFeedback({ id, initial, canEdit, asked }: { id: string; i
         {hurt && (
           <div className="mt-3 space-y-3">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={tx('Where')}>
-              {PAIN_AREAS.map((a) => <button key={a} type="button" aria-pressed={f.pain_area === a} onClick={() => setF({ ...f, pain_area: a })} className={chip}>{a}</button>)}
+              {PAIN_AREAS.map((a) => <button key={a} type="button" aria-pressed={f.pain_area === a} onClick={() => setF({ ...f, pain_area: a })} className={chip}>{tx(a)}</button>)}
             </div>
             <div>
               <p className="text-sm">{tx('How much?')}{' '}<span className="text-muted">{tx('1 is barely, 10 is the worst you can imagine.')}</span></p>
@@ -106,7 +106,7 @@ export function SessionFeedback({ id, initial, canEdit, asked }: { id: string; i
                 ))}
               </div>
             </div>
-            {f.pain_level != null && <p className={`text-sm ${f.pain_level >= 7 ? 'font-semibold text-danger' : 'text-muted'}`}>{painAdvice(f.pain_level)}</p>}
+            {f.pain_level != null && <p className={`text-sm ${f.pain_level >= 7 ? 'font-semibold text-danger' : 'text-muted'}`}>{tx(painAdvice(f.pain_level))}</p>}
           </div>
         )}
       </fieldset>

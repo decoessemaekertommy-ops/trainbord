@@ -40,3 +40,13 @@ test('exercises are split into warm-up, main part and cool-down by name', () => 
 test('a tempo is shown with the target', () => {
   assert.deepEqual(txt({ sets: 2, reps_min: 12, reps_max: 20, tempo: '4/2/1', rest_s: 60 }), ['2 × 12–20 sets × reps', '4/2/1 tempo', '1:00 rest']);
 });
+
+test('bodyweight, cardio and typed times', async () => {
+  const { isBodyweight, isCardio, parseClock } = await import('./workout.ts');
+  for (const n of ['Push-ups', 'Pull-ups', 'Dead bug', 'Box jumps', 'Bird dog', 'Nordic hamstring curls', 'Glute bridge op één been', 'Triceps dips']) assert.ok(isBodyweight(n), n);
+  for (const n of ['Back squat', 'Pull-ups met gewicht', 'Dead bug met gewicht', 'Pull-ups of lat pulldown', 'Cable crunch', 'Glute bridge met dumbbell', 'Walking lunges', 'Hip thrust', 'Step-ups', 'Jump squats met lichte dumbbells', 'Superset: push-ups + inverted rows']) assert.ok(!isBodyweight(n), n);
+  assert.ok(isCardio('1 km lopen', { distance_m: 1000 })); assert.ok(isCardio('29 min tempo', { duration_s: 1740 })); assert.ok(isCardio('4× 100 m borstcrawl', { distance_m: 400 }));
+  for (const [n, t] of [['Opwarming 10 min', { duration_s: 600 }], ['EMOM 20 min: roeien', { duration_s: 1200 }], ['Sprint 40 m', { distance_m: 40 }], ['Savasana 3 min', { duration_s: 180 }]] as const) assert.ok(!isCardio(n, t), n);
+  assert.equal(parseClock('27:30'), 1650); assert.equal(parseClock('1:05:10'), 3910); assert.equal(parseClock('27'), 1620);
+  for (const x of ['', 'abc', '27:75', '0', '1:2:3:4']) assert.equal(parseClock(x), null);
+});

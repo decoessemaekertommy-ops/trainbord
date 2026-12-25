@@ -10,7 +10,10 @@ import type { Target } from './workout.ts';
 
 export type DoneSet = { load_kg: number | null; reps: number | null; completed: boolean; kind?: string };
 export type LastTime = { target: Target; sets: DoneSet[]; sessionRpe?: number | null };   // sessionRpe: how hard the whole session felt (1-10)
-export type Suggestion = { kind: 'pct' | 'up' | 'same' | 'down' | 'first' | 'need1rm'; kg: number | null; why: string };
+export type Suggestion = { kind: 'pct' | 'up' | 'same' | 'down' | 'first' | 'need1rm'; kg: number | null; why: string; say?: Say };
+/** The same reason as a text with {placeholders}, so the app can say it in every language. */
+export type Say = { k: string; v: Record<string, string | number> };
+const fill = (k: string, v: Say['v']) => ({ why: Object.entries(v).reduce((s, [x, y]) => s.split(`{${x}}`).join(String(y)), k), say: { k, v } });
 
 const DUMBBELL = /dumbbell|\bdb\b|kettlebell|goblet|farmers|suitcase/i;
 const BIG_LOWER = /squat|deadlift|leg press|hip thrust|lunge|step-up|sled/i;
@@ -27,7 +30,7 @@ export function suggestLoad(name: string, t: Target, last: LastTime | null, oneR
   if (!hi) return null;                                    // time, distance or rounds: nothing to load
   if (t.load_pct_1rm) {
     if (!oneRm) return { kind: 'need1rm', kg: null, why: 'Enter the 1RM for this exercise to get the weights.' };
-    return { kind: 'pct', kg: roundTo((oneRm * t.load_pct_1rm) / 100, plate(name)), why: `${t.load_pct_1rm}% of 1RM ${kgs(oneRm)}` };
+    return { kind: 'pct', kg: roundTo((oneRm * t.load_pct_1rm) / 100, plate(name)), ...fill('{p}% of 1RM {kg}', { p: t.load_pct_1rm, kg: kgs(oneRm) }) };
   }
   const work = (last?.sets ?? []).filter((s) => s.completed && s.kind !== 'warmup' && (s.load_kg ?? 0) > 0 && (s.reps ?? 0) > 0);
   if (!last || !work.length) {
@@ -43,22 +46,23 @@ export function suggestLoad(name: string, t: Target, last: LastTime | null, oneR
   if (hi + rir(t) === lastHi + rir(last.target)) {
     if (atTop.every((s) => s.reps! >= lastHi) && atTop.length >= Math.min(last.target.sets ?? 1, t.sets ?? 1)) {
       // all reps done, but the session as a whole was (almost) maximal: first make the same weight feel easier
-      if ((last.sessionRpe ?? 0) >= 9) return { kind: 'same', kg: top, why: `All reps done, but the session felt very hard (RPE ${last.sessionRpe}): same weight once more` };
+      if ((last.sessionRpe ?? 0) >= 9) return { kind: 'same', kg: top, ...fill('All reps done, but the session felt very hard (RPE {r}): same weight once more', { r: last.sessionRpe! }) };
       const kg = top + step(name, top);
-      return { kind: 'up', kg, why: `All reps done last time (${atTop.length} × ${lastHi} at ${kgs(top)}): +${kgs(kg - top)}` };
+      return { kind: 'up', kg, ...fill('All reps done last time ({n} × {r} at {kg}): +{more}', { n: atTop.length, r: lastHi, kg: kgs(top), more: kgs(kg - top) }) };
     }
     if (atTop.filter((s) => s.reps! < lastLo).length > atTop.length / 2) {
       const kg = Math.min(roundTo(top * 0.95, plate(name)), top - plate(name));
-      return { kind: 'down', kg, why: `Too few reps last time at ${kgs(top)}: 5% lighter` };
+      return { kind: 'down', kg, ...fill('Too few reps last time at {kg}: 5% lighter', { kg: kgs(top) }) };
     }
-    return { kind: 'same', kg: top, why: `Same weight as last time: aim for ${hi} reps in every set` };
+    return { kind: 'same', kg: top, ...fill('Same weight as last time: aim for {r} reps in every set', { r: hi }) };
   }
   const e1 = Math.max(...work.map((s) => s.load_kg! * (1 + (s.reps! + rir(last.target)) / 30)));
   const kg = roundTo(e1 / (1 + (hi + rir(t)) / 30), plate(name), 'down');
   const kind = kg > top ? 'up' : kg < top ? 'down' : 'same';
-  const why = kind === 'same' ? `Same weight as last time (${kgs(top)})`
-    : `${kind === 'up' ? 'Heavier' : 'Lighter'} than last time (${kgs(top)}): ${hi} reps${t.rpe ? ` at RPE ${t.rpe}` : ''} instead of ${lastHi}${last.target.rpe ? ` at RPE ${last.target.rpe}` : ''}`;
-  return { kind, kg, why };
+  if (kind === 'same') return { kind, kg, ...fill('Same weight as last time ({kg})', { kg: kgs(top) }) };
+  const effort = (n: number, rpe?: number | null) => (rpe ? `${n} (RPE ${rpe})` : String(n));
+  return { kind, kg, ...fill(kind === 'up' ? 'Heavier than last time ({kg}). Reps: {a} instead of {b}' : 'Lighter than last time ({kg}). Reps: {a} instead of {b}',
+    { kg: kgs(top), a: effort(hi, t.rpe), b: effort(lastHi, last.target.rpe) }) };
 }
 
 /** Last time, readable: "60 kg × 10, 10, 9" (sets at the same load grouped), or "12, 10, 8 reps" without load. */

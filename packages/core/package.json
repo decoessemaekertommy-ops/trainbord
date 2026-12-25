@@ -32,7 +32,8 @@
     "./adapt": "./src/adapt.ts",
     "./exercise-key": "./src/exercise-key.ts",
     "./phases": "./src/phases.ts",
-    "./posture": "./src/posture.ts"
+    "./posture": "./src/posture.ts",
+    "./badges": "./src/badges.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

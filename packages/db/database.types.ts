@@ -3883,6 +3883,7 @@ export type Database = {
         Args: { p_kind_prefix?: string }
         Returns: undefined
       }
+      my_badge_sessions: { Args: never; Returns: Json }
       my_guardian_status: { Args: Record<PropertyKey, never>; Returns: Json }
       my_recovery_flag: {
         Args: Record<PropertyKey, never>

@@ -17,6 +17,7 @@ import { TestsCard } from '@/components/test-results';
 import { isoDay } from '@/lib/data';
 import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
+import { BadgeWall } from '@/components/badges';
 
 // Progress of one athlete: the athlete's own (no parameter) or, for a coach, ?c=<coach-athlete link>.
 // Each chart answers one question and keeps its own unit; nothing from different sports is mixed.
@@ -70,7 +71,7 @@ function Progress() {
         const workouts = ((wo.data ?? []) as unknown as WRow[]).map((w) => {
           const done = w.workout_sets.filter((s) => s.completed);
           const setDist = done.reduce((n, s) => n + Number(s.distance_m ?? 0), 0);
-          return { id: w.id, kind: w.kind, at: w.started_at ?? w.scheduled_at ?? '', dist: w.run_metrics ? Number(w.run_metrics.distance_m) : setDist || null, time: w.run_metrics?.moving_time_s ?? null };
+          return { id: w.id, kind: w.kind, at: w.started_at ?? w.scheduled_at ?? '', dist: w.run_metrics ? Number(w.run_metrics.distance_m) : setDist || null, time: w.run_metrics?.moving_time_s ?? (setDist && done.filter((s) => s.distance_m).every((s) => s.duration_s) ? done.filter((s) => s.distance_m).reduce((n, s) => n + Number(s.duration_s), 0) : null) };
         }).filter((w) => w.at);
         type SRow = { e1rm_kg: number; completed_at: string | null; workout_exercises: { exercise_name: string }; workouts: { started_at: string | null; scheduled_at: string | null } };
         const e1rm = ((sets.data ?? []) as unknown as SRow[]).map((s) => ({ name: s.workout_exercises.exercise_name, value: Number(s.e1rm_kg), at: s.workouts.started_at ?? s.workouts.scheduled_at ?? s.completed_at ?? '' })).filter((p) => p.at);
@@ -118,14 +119,14 @@ function Progress() {
 
   return (
     <>
-      <title>{`Progress${d.name ? ` · ${d.name}` : ''} · Trainbord`}</title>
+      <title>{`${tx('Progress')}${d.name ? ` · ${d.name}` : ''} · Trainbord`}</title>
       {link && coach && <Link href={`/app/athletes/view?id=${link}`} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← {d.name}</Link>}
-      <h1 className="mt-2 text-[clamp(40px,5vw,56px)]">{d.name ? `${d.name.split(' ')[0]}'s progress` : tx('Progress')}</h1>
+      <h1 className="mt-2 text-[clamp(40px,5vw,56px)]">{d.name ? tx('Progress of {n}', { n: d.name.split(' ')[0] }) : tx('Progress')}</h1>
 
       <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat value={String(v.last4)} label={tx("Sessions, last 4 weeks")} />
         <Stat value={String(v.streak)} label={tx("Weeks in a row")} note={v.streak ? tx('with at least one session') : tx('Train this week to start a streak')} />
-        <Stat value={best ? `${String(Math.round(best * 10) / 10).replace('.', ',')} kg` : '–'} label={shown ? `Best estimated 1RM, ${shown}` : tx('Best estimated 1RM')} />
+        <Stat value={best ? `${String(Math.round(best * 10) / 10).replace('.', ',')} kg` : '–'} label={shown ? `${tx('Best estimated 1RM')}, ${exName(shown)}` : tx('Best estimated 1RM')} />
       </div>
 
       {v.tiles.length > 0 && (
@@ -137,7 +138,7 @@ function Progress() {
               <li key={t.name}>
                 <button onClick={() => { setLift(t.name); document.getElementById('h-strength')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
                   aria-pressed={t.name === shown} className="w-full rounded-lg border border-line bg-surface p-4 text-left hover:border-muted aria-pressed:border-ink">
-                  <span className="block truncate text-sm font-semibold">{t.name}</span>
+                  <span className="block truncate text-sm font-semibold">{exName(t.name)}</span>
                   <span className="figure mt-1 block text-3xl">{kgs(t.best)} {tx('kg')}</span>
                   <span className={`block text-sm ${t.change && t.change > 0 ? 'text-turf' : 'text-muted'}`}>
                     {t.change == null ? tx('One session so far') : t.change > 0 ? `+${kgs(t.change)} kg` : t.change < 0 ? `${kgs(t.change)} kg` : tx('Same as 8 weeks ago')}
@@ -149,31 +150,32 @@ function Progress() {
         </section>
       )}
 
+      {!link && <BadgeWall />}
       <Records list={d.prs} now={d.now} />
 
       <div className="mt-10 grid grid-cols-1 gap-10 xl:grid-cols-2">
-        <Card title={tx('Sessions per week')} sub={`Finished sessions over the last ${WEEKS} weeks, by discipline.`}>
+        <Card title={tx('Sessions per week')} sub={tx('Finished sessions over the last {n} weeks, by discipline.', { n: WEEKS })}>
           {d.workouts.length ? (
             <StackedColumns title={tx('Sessions per week')} unit="sessions"
-              series={[{ key: 'strength', label: 'Strength', color: 'var(--ember)' }, { key: 'run', label: 'Running', color: 'var(--lane)' }, { key: 'other', label: 'Hybrid and other', color: 'var(--turf)' }]}
-              data={v.perWeek.map((r) => ({ label: short(r.week), long: `Week of ${long(r.week)}`, values: { strength: r.strength, run: r.run, other: r.other } }))} />
+              series={[{ key: 'strength', label: tx('Strength'), color: 'var(--ember)' }, { key: 'run', label: tx('Running'), color: 'var(--lane)' }, { key: 'other', label: tx('Hybrid and other'), color: 'var(--turf)' }]}
+              data={v.perWeek.map((r) => ({ label: short(r.week), long: tx('Week of {d}', { d: long(r.week) }), values: { strength: r.strength, run: r.run, other: r.other } }))} />
           ) : <Empty>{tx('Finish a session to see your weeks fill up.')}</Empty>}
         </Card>
 
         <Card id="h-strength" title={tx('Strength')} info="e1rm" sub={tx("Estimated 1RM per session, from the heaviest logged set.")} action={v.lifts.length > 1 && (
           <label className="text-sm"><span className="sr-only">{tx('Exercise')}</span>
-            <select value={shown} onChange={(e) => setLift(e.target.value)} className="field min-h-9 py-1">{v.lifts.map((l) => <option key={l}>{l}</option>)}</select>
+            <select value={shown} onChange={(e) => setLift(e.target.value)} className="field min-h-9 py-1">{v.lifts.map((l) => <option key={l} value={l}>{exName(l)}</option>)}</select>
           </label>
         )}>
           {liftPts.length ? (
-            <Line title={`Estimated 1RM, ${shown}`} unit="kg" color="var(--ember)" points={liftPts.map((p) => ({ x: short(p.day), long: long(p.day), y: p.value }))} />
+            <Line title={`${tx('estimated 1RM')}, ${exName(shown)}`} unit="kg" color="var(--ember)" points={liftPts.map((p) => ({ x: short(p.day), long: long(p.day), y: p.value }))} />
           ) : <Empty>{tx('Log weights and reps on the workout page; the estimated 1RM appears here.')}</Empty>}
         </Card>
 
         {v.hasRuns && (
-          <Card title={tx('Running distance')} sub={`Kilometres per week over the last ${WEEKS} weeks.`}>
-            <StackedColumns title={tx('Running distance per week')} unit="km" series={[{ key: 'km', label: 'Kilometres', color: 'var(--lane)' }]}
-              data={v.km.map((r) => ({ label: short(r.week), long: `Week of ${long(r.week)}`, values: { km: r.km } }))} />
+          <Card title={tx('Running distance')} sub={tx('Kilometres per week over the last {n} weeks.', { n: WEEKS })}>
+            <StackedColumns title={tx('Running distance per week')} unit="km" series={[{ key: 'km', label: tx('Kilometres'), color: 'var(--lane)' }]}
+              data={v.km.map((r) => ({ label: short(r.week), long: tx('Week of {d}', { d: long(r.week) }), values: { km: r.km } }))} />
           </Card>
         )}
         {v.paces.length > 0 && (
@@ -287,7 +289,7 @@ const mainRank = (n: string) => { const i = MAIN.indexOf(n.toLowerCase()); retur
 const METRIC: Record<string, string> = { e1rm: 'estimated 1RM', max_reps: 'most reps', max_load: 'heaviest', fastest_time: 'fastest' };
 function recValue(r: Rec): string {
   if (r.metric === 'e1rm' || r.metric === 'max_load') return `${kgs(Number(r.value))} kg`;
-  if (r.metric === 'max_reps') return `${r.value} reps`;
+  if (r.metric === 'max_reps') return `${r.value} ${tr('reps')}`;
   const s = Math.round(Number(r.value)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
@@ -302,7 +304,7 @@ function Records({ list, now }: { list: Rec[]; now: number }) {
   return (
     <section aria-labelledby="h-recs" className="mt-10">
       <h2 id="h-recs" className="text-[26px]">{tx('Records')}<Explain term="pr" className="text-base" /></h2>
-      <p className="text-sm text-muted">{fresh ? `${fresh} new this week. Well done!` : tx('Your best so far. Beat one and it shows up here as new.')}</p>
+      <p className="text-sm text-muted">{fresh ? tx('{n} new this week. Well done!', { n: fresh }) : tx('Your best so far. Beat one and it shows up here as new.')}</p>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {best.map((r) => {
           const isNew = r.achieved_at >= week;
