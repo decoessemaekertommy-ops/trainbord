@@ -131,7 +131,7 @@ function View() {
             <button onClick={begin} disabled={busy} className="btn btn-volt">{busy ? tx('Starting…') : tx('Start this program')}</button>
             <p className="w-full text-sm text-ground/70">
               {lockedWeeks.size ? tx('Week 1 is free. ') : ''}
-              {replaces.length ? `${tx('This replaces {a}.', { a: replaces.map((a) => a.plans?.title ?? tx('your program')).join(' + ') })} ` : ''}
+              {replaces.length ? `${tx('This replaces {a}.', { a: replaces.map((a) => tx(a.plans?.title ?? 'your program')).join(' + ') })} ` : ''}
               {tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}
             </p>
           </div>

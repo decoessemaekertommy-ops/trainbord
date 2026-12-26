@@ -102,11 +102,11 @@ function Program() {
     if (s && s.status !== 'planned') return false;
     if (s) return !!s.scheduled_at && isoDay(new Date(s.scheduled_at)) < d.today;
     return isoDay(suggestedDay(d.a.start_date, w)) < d.today;
-  }).map((w) => ({ a: d.a, w, existing: by.get(w.id), program: d.plan.title }));
+  }).map((w) => ({ a: d.a, w, existing: by.get(w.id), program: tx(d.plan.title) }));
   const busyDays = new Set(d.linked.filter((l) => l.status === 'planned' && l.scheduled_at).map((l) => isoDay(new Date(l.scheduled_at!))));
 
   async function stop() {
-    if (!confirm(tx('Stop "{a}"? Its workouts leave your calendar. What you already did stays in your progress.', { a: d!.plan.title }))) return;
+    if (!confirm(tx('Stop "{a}"? Its workouts leave your calendar. What you already did stays in your progress.', { a: tx(d!.plan.title) }))) return;
     const { error } = await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', d!.a.id);
     if (error) return setError(tx('The program could not be stopped. Try again.'));
     router.push('/app');

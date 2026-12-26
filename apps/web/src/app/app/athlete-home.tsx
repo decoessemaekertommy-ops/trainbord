@@ -182,7 +182,7 @@ export function AthleteHome() {
     if (s && s.status !== 'planned') return false;
     if (s) return !!s.scheduled_at && isoDay(new Date(s.scheduled_at)) < todayKey;
     return isoDay(suggestedDay(p.start_date, w)) < todayKey;
-  }).map((w) => ({ a: p, w, existing: by.get(w.id), program: p.plans?.title ?? tx('your program') })));
+  }).map((w) => ({ a: p, w, existing: by.get(w.id), program: tx(p.plans?.title ?? 'your program') })));
   const showCatchUp = missed.length >= 2 || missed.some((m) => m.existing);
   const busyDays = new Set(d.sessions.map((s) => isoDay(new Date(s.scheduled_at))));
 
@@ -197,7 +197,7 @@ export function AthleteHome() {
       .filter((w) => !by.get(w.id) && w.id !== firstProg?.next?.id)
       .map((w) => ({ w, dayKey: isoDay(suggestedDay(p.start_date, w)) }))
       .filter(({ dayKey }) => dayKey > todayKey && dayKey <= horizon)
-      .map(({ w, dayKey }) => ({ key: `todo-${w.id}`, day: dayKey, at: null, title: w.title, meta: p.plans?.title ?? tx('Program'), bar: kindBar[w.kind as Kind] ?? 'bg-line', todo: { p, w, by } }))),
+      .map(({ w, dayKey }) => ({ key: `todo-${w.id}`, day: dayKey, at: null, title: w.title, meta: tx(p.plans?.title ?? 'Program'), bar: kindBar[w.kind as Kind] ?? 'bg-line', todo: { p, w, by } }))),
   ].sort((a, b) => a.day.localeCompare(b.day) || (a.at ?? '9').localeCompare(b.at ?? '9')).slice(0, 6);
   const dayOnly = (key: string) => new Date(`${key}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
   async function start(p: Program, w: PlanWorkout, by: Map<string, Linked>) {
@@ -443,7 +443,7 @@ export function AthleteHome() {
                       {u.session ? <Link href={`/app/workout?id=${u.session.id}`} className={cls}>{inner}</Link> : (
                         <button type="button" className={cls} onClick={() => {
                           const { p, w, by } = u.todo!;
-                          setTiming({ title: w.title, sub: `${p.plans?.title ?? tx('Program')} · week ${w.week}`, initial: new Date(`${u.day}T18:00`),
+                          setTiming({ title: w.title, sub: `${tx(p.plans?.title ?? 'Program')} · ${tx('week {n}', { n: w.week })}`, initial: new Date(`${u.day}T18:00`),
                             save: async (when) => { await planProgramWorkout(p, w, when, by.get(w.id)); } });
                         }}>{inner}</button>
                       )}
@@ -469,7 +469,7 @@ export function AthleteHome() {
                   <article key={p.id} className="mt-4 flex flex-wrap items-center gap-4 rounded-lg border border-line bg-surface p-5">
                     <ProgressRing value={done} max={p.workouts.length} label={tx("Workouts done")} size={64} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-lg font-semibold">{p.plans?.title ?? tx('Program')}</p>
+                      <p className="text-lg font-semibold">{tx(p.plans?.title ?? 'Program')}</p>
                       <p className="text-sm text-muted">{done} {tx('of')}{' '}{p.workouts.length} {tx('done')}{next ? ` · ${tx('next: {w} (week {n})', { w: tx(next.title), n: next.week })}` : locked ? tx(' · week 1 done') : tx(' · finished, well done!')}</p>
                       {phaseNow(p, todayKey) && <p className="text-sm">{phaseNow(p, todayKey)}</p>}
                       {locked && <p className="text-sm text-muted">{tx('Week 1 is free. Weeks 2 to')}{' '}{p.plans!.duration_weeks} {tx('come with Trainbord Premium, coming soon.')}</p>}

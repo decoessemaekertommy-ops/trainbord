@@ -189,7 +189,7 @@ function Calendar() {
       }
       let day = isoDay(suggestedDay(a.start_date, pw));
       if (floor && day <= floor) day = isoDay(addDays(new Date(`${floor}T12:00`), 1));
-      todos.push({ a, pw, plan: a.plans?.title ?? tx('Program'), day });
+      todos.push({ a, pw, plan: tx(a.plans?.title ?? 'Program'), day });
       floor = day;
     }
   }
@@ -446,7 +446,7 @@ function Calendar() {
               return (
                 <li key={a.id}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Link href={`/app/program?a=${a.id}`} className="font-semibold underline-offset-4 hover:underline">{a.plans?.title ?? tx('Program')}</Link>
+                    <Link href={`/app/program?a=${a.id}`} className="font-semibold underline-offset-4 hover:underline">{tx(a.plans?.title ?? 'Program')}</Link>
                     <span className="text-sm text-muted">{p.done} {tx('of')}{' '}{p.total} {tx('done')}{p.planned ? ` · ${tr('{n} planned', { n: p.planned })}` : ''}{p.skipped ? ` · ${tr('{n} skipped', { n: p.skipped })}` : ''} · {p.total - p.done - p.planned - p.skipped} {tx('still to plan')}</span>
                   </div>
                   <div className="mt-1.5 h-1.5 rounded-full bg-raised" aria-hidden="true"><div className="h-full rounded-full bg-turf" style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} /></div>

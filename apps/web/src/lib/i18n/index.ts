@@ -5,11 +5,12 @@
 import { useSyncExternalStore } from 'react';
 import { NL } from './nl';
 import { FR } from './fr';
+import { PROGRAMS_EN, PROGRAMS_FR } from './programs';
 
 export type Lang = 'en' | 'nl' | 'fr';
 export const LANGS: { v: Lang; l: string }[] = [{ v: 'nl', l: 'Nederlands' }, { v: 'en', l: 'English' }, { v: 'fr', l: 'Français' }];
 const KEY = 'tb-lang';
-const DICT: Record<Lang, Record<string, string>> = { en: {}, nl: NL, fr: FR };
+const DICT: Record<Lang, Record<string, string>> = { en: PROGRAMS_EN, nl: NL, fr: { ...PROGRAMS_FR, ...FR } };
 
 function fromDevice(): Lang {
   try { const n = navigator.language.slice(0, 2).toLowerCase(); return n === 'fr' ? 'fr' : n === 'en' ? 'en' : 'nl'; } catch { return 'nl'; }

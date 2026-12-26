@@ -116,7 +116,7 @@ function Editor() {
       {!mine && <p className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">{tx('A colleague shared this program with')}{' '}{sharedIn?.name ?? tx('your company')}{tx('. You can give it to your clients; only the coach who made it can change it.')}</p>}
       <fieldset disabled={!mine} className="contents">
       <input aria-label={tx('Program name')} defaultValue={tx(plan.title)} maxLength={120}
-        onBlur={(e) => e.target.value.trim() && e.target.value !== plan.title && savePlan({ title: e.target.value.trim() })}
+        onBlur={(e) => e.target.value.trim() && e.target.value !== tx(plan.title) && savePlan({ title: e.target.value.trim() })}
         className="mt-3 w-full rounded-md bg-transparent font-display text-[clamp(36px,4.5vw,52px)] font-normal leading-tight tracking-[-0.02em] outline-none focus:bg-surface" />
       <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_150px_150px_140px_100px]">
         <textarea aria-label={tx('Description')} defaultValue={plan.description} rows={2} maxLength={2000} placeholder={tx('What this program is for, who it suits')}

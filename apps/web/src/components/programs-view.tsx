@@ -39,7 +39,7 @@ export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
     if (per && (per === 5 ? p.sessions_per_week < 5 : p.sessions_per_week !== per)) return false;
     if (goal && p.goal !== goal) return false;
     if (level && p.level !== level) return false;
-    const hay = words(`${tr(p.title)} ${p.description} ${goalLabel(p.goal)}`);
+    const hay = words(`${tr(p.title)} ${p.title} ${p.description} ${goalLabel(p.goal)}`);
     return words(q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
   }).sort(byLevel), [plans, q, per, goal, level]);
 
