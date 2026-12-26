@@ -3847,4 +3847,5 @@ export const NL: Record<string, string> = {
   "Muscular, explosive and fit, like an athlete. Heavy lifts, jumps, throws, carries and short conditioning. No machines.": "Gespierd, explosief en fit, zoals een atleet. Zware basisoefeningen, sprongen, worpen, dragen en korte conditie. Zonder toestellen.",
   "Takes 20 seconds. Your next weights take it into account.": "Duurt 20 seconden. Je volgende gewichten houden er rekening mee.",
   "How did it go? Anything to remember for next time?": "Hoe ging het? Iets om te onthouden voor de volgende keer?",
+  "The sets and reps stay the same.": "De sets en herhalingen blijven hetzelfde.",
 };
