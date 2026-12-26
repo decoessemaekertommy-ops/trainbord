@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/lib/i18n';
+import { comma, useT } from '@/lib/i18n';
 import { MEAL_PHOTO, Photo } from '@/components/photo';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -128,7 +128,7 @@ function RecipeView() {
             <div className="mt-3 flex flex-wrap items-end gap-3">
               <label className="flex flex-col text-sm">{tx('Portions')}
                 <select value={portions} onChange={(e) => setPortions(Number(e.target.value))} className="field mt-1 w-auto text-ink">
-                  {[0.5, 1, 1.5, 2].map((x) => <option key={x} value={x}>{String(x).replace('.', ',')}</option>)}
+                  {[0.5, 1, 1.5, 2].map((x) => <option key={x} value={x}>{comma(x)}</option>)}
                 </select>
               </label>
               <label className="flex flex-col text-sm">{tx('Meal')}

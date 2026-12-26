@@ -8,7 +8,7 @@ import { duration, kg } from '@trainbord/core';
 import { Medal, useBadges } from '@/components/badges';
 import { ErrorNote } from '@/components/states';
 import { isoDay } from '@/lib/data';
-import { t as tr, useT } from '@/lib/i18n';
+import { comma, t as tr, useT } from '@/lib/i18n';
 import { exName } from '@/lib/i18n/exercises';
 import { monthName, monthRange, shiftMonth, thisMonth } from '@/lib/month';
 import { myAthleteId } from '@/lib/nutrition';
@@ -91,7 +91,7 @@ function Month() {
   const to = (x: string) => `/app/month?m=${x}${link ? `&c=${link}` : ''}`;
   const data = d?.key === key ? d : null;
   const won = link ? [] : (badges?.list ?? []).filter((b) => b.day?.startsWith(m));
-  const nice = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+  const nice = (n: number) => comma(Math.round(n * 10) / 10);
   const hours = (min: number) => `${Math.floor(Math.round(min) / 60)}:${String(Math.round(min) % 60).padStart(2, '0')}`;
   const val = (r: Rec, v: number) => (r.metric === 'fastest_time' ? duration(v) : r.metric === 'max_reps' ? `${v} ${tx('reps')}` : `${kg(v)} kg`);
 

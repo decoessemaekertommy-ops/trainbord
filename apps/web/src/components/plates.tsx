@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import { platesPerSide } from '@trainbord/core/lifting';
 import { Modal } from '@/components/modal';
-import { useT } from '@/lib/i18n';
+import { comma, useT } from '@/lib/i18n';
 
 const KEY = 'tb-bar', BARS = [20, 15, 10];
-const num = (n: number) => String(n).replace('.', ',');
+const num = (n: number) => comma(n);
 export function readBar(): number { try { const n = Number(localStorage.getItem(KEY)); return BARS.includes(n) ? n : 20; } catch { return 20; } }
 
 // height and width of each plate, and its shade: the heavier, the darker

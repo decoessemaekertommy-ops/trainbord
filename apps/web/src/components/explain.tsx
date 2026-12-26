@@ -13,10 +13,10 @@ export const mentionsZones = (t: string | null | undefined) => !!t && ZONE_WORDS
 
 const ZONE_ROWS: [string, string, string, string, string][] = [
   ['1', 'Very easy', '50–60%', 'RPE 2–3', 'Full sentences, easily. Warm-up, cool-down, recovery.'],
-  ['2', 'Easy (praattempo)', '60–70%', 'RPE 3–4', 'You can still chat. Most of your running belongs here: it builds your engine.'],
-  ['3', 'Steady (marathontempo)', '70–80%', 'RPE 5–6', 'Short sentences. Comfortable but you notice the effort.'],
-  ['4', 'Threshold (drempeltempo, 10 km-tempo)', '80–90%', 'RPE 7–8', 'A few words at a time. Hard but controlled; you could hold it for about an hour.'],
-  ['5', 'Very hard (5 km-tempo and faster)', '90–100%', 'RPE 9–10', 'No talking. Short intervals only.'],
+  ['2', 'Easy (talking pace)', '60–70%', 'RPE 3–4', 'You can still chat. Most of your running belongs here: it builds your engine.'],
+  ['3', 'Steady (marathon pace)', '70–80%', 'RPE 5–6', 'Short sentences. Comfortable but you notice the effort.'],
+  ['4', 'Threshold (10 km pace)', '80–90%', 'RPE 7–8', 'A few words at a time. Hard but controlled; you could hold it for about an hour.'],
+  ['5', 'Very hard (5 km pace and faster)', '90–100%', 'RPE 9–10', 'No talking. Short intervals only.'],
 ];
 
 const RPE_ROWS: [string, string, string][] = [

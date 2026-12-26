@@ -1,5 +1,5 @@
 'use client';
-import { dateLocale, t as tr, useT } from '@/lib/i18n';
+import { comma, dateLocale, t as tr, useT } from '@/lib/i18n';
 // Weight and girths inside the intake or a follow-up review: measure, see the change since last time and since the
 // start, and the line over time. One body_metrics row per talk (its id is kept in the answers as bm_id), so the
 // same numbers also show on their Progress page and earlier measurements stay where they are.
@@ -24,7 +24,7 @@ const COLS = 'id, measured_on, weight_kg, resting_hr, extra';
 const MAIN: Field[] = ['weight_kg', 'waist_cm', 'hips_cm', 'chest_cm', 'arm_cm', 'thigh_cm'];
 const label = (k: Field) => (k === 'weight_kg' ? tr('Weight') : GIRTHS.find((g) => g.key === k)!.label);
 const unit = (k: Field) => (k === 'weight_kg' ? 'kg' : 'cm');
-const num = (n: number) => String(n).replace('.', ',');
+const num = (n: number) => comma(n);
 const day = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
 const dayLong = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 

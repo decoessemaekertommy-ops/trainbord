@@ -1,5 +1,5 @@
 'use client';
-import { t as tr, useT } from '@/lib/i18n';
+import { comma, t as tr, useT } from '@/lib/i18n';
 // After a session: how hard it was (RPE 1-10), how the athlete felt and whether anything hurt.
 // The athlete fills it in; the coach reads it here and in "Needs attention". Pain is a signal to talk, never a diagnosis.
 import { Explain } from '@/components/explain';
@@ -13,7 +13,7 @@ const chip = 'min-h-10 rounded-full border border-line px-3 text-sm hover:border
 
 /** One line for lists and the coach: "RPE 8 · Felt good · Pain: knee 5/10". */
 export function feedbackLine(f: FeedbackValues): string {
-  const parts = [f.rpe != null && `RPE ${String(f.rpe).replace('.', ',')}`, f.feeling != null && tr('Felt {a}', { a: FEELING_LABEL[f.feeling - 1].toLowerCase() }),
+  const parts = [f.rpe != null && `RPE ${comma(f.rpe)}`, f.feeling != null && tr('Felt {a}', { a: FEELING_LABEL[f.feeling - 1].toLowerCase() }),
     (f.pain_level ?? 0) > 0 && tr('Pain: {a} {b}/10', { a: f.pain_area.toLowerCase(), b: f.pain_level ?? 0 })];
   return parts.filter(Boolean).join(' · ');
 }

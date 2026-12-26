@@ -17,7 +17,7 @@ import { ClientCoaches } from '@/components/client-coaches';
 import { type Kind, kindBar, isoDay } from '@/lib/data';
 import { SPORT_COLUMNS, type SportProfile, daysLabel, equipmentLabel, levelLabel, sportsLabel } from '@/lib/sport';
 import { supabase } from '@/lib/supabase';
-import { t as tr, useT, dateLocale } from '@/lib/i18n';
+import { comma, t as tr, useT, dateLocale } from '@/lib/i18n';
 
 // One athlete through the coach's eyes: who they are, what they train for, where they are in their
 // program, what is planned and done, their records and their latest check-in.
@@ -179,7 +179,7 @@ function AthleteView() {
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {d.records.map((r) => (
                   <li key={r.exercise_name} className="rounded-lg border border-line bg-surface p-4">
-                    <p className="figure text-3xl">{String(r.value).replace('.', ',')} {tx('kg')}</p>
+                    <p className="figure text-3xl">{comma(r.value)} {tx('kg')}</p>
                     <p className="mt-1 font-semibold">{exName(r.exercise_name)}</p>
                     <p className="text-sm text-muted">{tx('Estimated 1RM ·')}{' '}{fmt(r.achieved_at)}</p>
                   </li>

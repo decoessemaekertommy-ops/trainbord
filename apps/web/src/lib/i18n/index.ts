@@ -68,5 +68,7 @@ export function useT(): (s: string, vars?: Record<string, string | number>) => s
 }
 
 /** The locale for dates and numbers in the chosen language. */
+/** The decimal sign of the language: 7,5 in Dutch and French, 7.5 in English. */
+export function comma(n: number | string): string { return current === 'en' ? String(n) : String(n).replace('.', ','); }
 export function dateLocale(lang: Lang = current): string { return lang === 'nl' ? 'nl-BE' : lang === 'fr' ? 'fr-BE' : 'en-GB'; }
 export function useDateLocale(): string { return dateLocale(useLang()); }

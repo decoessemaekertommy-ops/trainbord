@@ -1,6 +1,6 @@
 'use client';
 import { exName } from '@/lib/i18n/exercises';
-import { t as tr, dateLocale, useT } from '@/lib/i18n';
+import { comma, t as tr, dateLocale, useT } from '@/lib/i18n';
 import { type Change, GIRTHS, GIRTH_RANGE, type Measurement, WEIGHT_RANGE, changes, fromRow, parseValue, signed } from '@trainbord/core/measurements';
 import { needsParent } from '@/lib/guardian';
 import { Explain, type Term } from '@/components/explain';
@@ -128,7 +128,7 @@ function Progress() {
       <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat value={String(v.last4)} label={tx("Sessions, last 4 weeks")} />
         <Stat value={String(v.streak)} label={tx("Weeks in a row")} note={v.streak ? tx('with at least one session') : tx('Train this week to start a streak')} />
-        <Stat value={best ? `${String(Math.round(best * 10) / 10).replace('.', ',')} kg` : '–'} label={shown ? `${tx('Best estimated 1RM')}, ${exName(shown)}` : tx('Best estimated 1RM')} />
+        <Stat value={best ? `${comma(Math.round(best * 10) / 10)} kg` : '–'} label={shown ? `${tx('Best estimated 1RM')}, ${exName(shown)}` : tx('Best estimated 1RM')} />
       </div>
 
       {v.tiles.length > 0 && (
@@ -231,7 +231,7 @@ function Girths({ list }: { list: Change[] }) {
         {list.map((c) => (
           <li key={c.key} className="flex flex-wrap justify-between gap-2 py-2">
             <span className="font-semibold">{tx(c.label)}</span>
-            <span>{String(c.now).replace('.', ',')} {tx('cm')}{c.diff != null && <span className="text-muted"> · {signed(c.diff)} {tx('cm since')}{' '}{long(c.since!)}</span>}</span>
+            <span>{comma(c.now)} {tx('cm')}{c.diff != null && <span className="text-muted"> · {signed(c.diff)} {tx('cm since')}{' '}{long(c.since!)}</span>}</span>
           </li>
         ))}
       </ul>
@@ -284,7 +284,7 @@ function Measure({ athleteId, onSaved }: { athleteId: string; onSaved: () => voi
   );
 }
 
-const kgs = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+const kgs = (n: number) => comma(Math.round(n * 10) / 10);
 const MAIN = ['back squat', 'bench press', 'deadlift', 'overhead press', 'roemeense deadlift', 'front squat', 'pull-ups'];
 const mainRank = (n: string) => { const i = MAIN.indexOf(n.toLowerCase()); return i < 0 ? 99 : i; };
 

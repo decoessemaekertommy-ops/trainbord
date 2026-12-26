@@ -288,7 +288,7 @@ function ItemList({ list, onInfo }: { list: Item[] | 'error' | undefined; onInfo
         </li>
       ))}
       {list.some((i) => mentionsZones(i.exercise_name) || mentionsZones(i.notes) || /rustig|vlot|duurloop|interval/i.test(i.exercise_name)) && (
-        <li className="pt-1 text-xs text-muted">{tx('How fast is rustig, zone 2 or drempeltempo?')}<Explain term="zones" /></li>
+        <li className="pt-1 text-xs text-muted">{tx('How fast is easy, zone 2 or threshold pace?')}<Explain term="zones" /></li>
       )}
       <li className="pt-1 text-xs text-muted">{tx('Tap an exercise to see how it is done and which muscles it trains.')}</li>
       <li className="pt-2"><ProgramStretch names={list.map((i) => i.exercise_name)} /></li>

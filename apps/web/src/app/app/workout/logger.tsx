@@ -1,6 +1,6 @@
 'use client';
 import { exName } from '@/lib/i18n/exercises';
-import { useT } from '@/lib/i18n';
+import { comma, useT } from '@/lib/i18n';
 import { saveSet } from '@/lib/offline-sets';
 import { useState } from 'react';
 import type { Suggestion } from '@trainbord/core/progression';
@@ -15,7 +15,7 @@ import { Plates, readBar } from '@/components/plates';
 export type LoggedSet = { id: string; position: number; kind: string; reps: number | null; load_kg: number | null; duration_s: number | null; distance_m: number | null; completed: boolean };
 type Row = { id?: string; warm?: boolean; position: number; kg: string; reps: string; completed: boolean; saving?: boolean };
 
-const kgText = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','));
+const kgText = (n: number | null | undefined) => (n == null ? '' : comma(n));
 const parse = (v: string) => { const n = Number(v.replace(',', '.').trim()); return v.trim() === '' || Number.isNaN(n) ? null : n; };
 
 /** The buttons you rarely need, behind one word. */
@@ -177,7 +177,7 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
   );
 }
 
-const km = (m: number | null | undefined) => (m ? String(Math.round(m / 10) / 100).replace('.', ',') : '');
+const km = (m: number | null | undefined) => (m ? comma(Math.round(m / 10) / 100) : '');
 
 /** Time, distance or round-based work: one tap marks it done. A run, ride, row or swim also takes the real distance and time. */
 export function DoneToggle({ workoutId, exId, name, target, sets, onLogged, more }: { workoutId: string; exId: string; name: string; target: Target; sets: LoggedSet[]; onLogged: (allDone: boolean) => void; more?: React.ReactNode }) {

@@ -230,7 +230,7 @@ function Workout() {
           </div>
         )}
         {(w.kind === 'run' || mentionsZones(w.title) || mentionsZones(pw?.notes) || ex.some((e) => mentionsZones(e.notes) || mentionsZones(e.exercise_name))) && (
-          <p className="mt-2 text-sm text-muted print:hidden">{tx('How fast is rustig, zone 2 or drempeltempo?')}<Explain term="zones" /></p>
+          <p className="mt-2 text-sm text-muted print:hidden">{tx('How fast is easy, zone 2 or threshold pace?')}<Explain term="zones" /></p>
         )}
         {start && end && (
           <p className={`mt-3 text-lg ${off(step > 0)}`}>

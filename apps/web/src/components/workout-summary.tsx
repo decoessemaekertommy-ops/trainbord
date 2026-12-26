@@ -1,6 +1,6 @@
 'use client';
 import { exName } from '@/lib/i18n/exercises';
-import { dateLocale, t as tr, useT } from '@/lib/i18n';
+import { comma, dateLocale, t as tr, useT } from '@/lib/i18n';
 import { BadgeMoment } from '@/components/badges';
 // After the last set: what you did, in numbers. Sets, total weight moved, time, new records, and how it compares
 // with the last time you did this workout.
@@ -14,9 +14,9 @@ type Rec = { exercise_name: string; metric: string; value: number; distance_m: n
 
 /** Weight moved: kg × reps of every completed working set. */
 export const volume = (sets: Set_[]) => sets.filter((s) => s.completed && s.kind !== 'warmup').reduce((n, s) => n + Number(s.load_kg ?? 0) * Number(s.reps ?? 0), 0);
-const kg = (n: number) => (n >= 1000 ? `${String(Math.round(n / 100) / 10).replace('.', ',')} t` : `${Math.round(n)} kg`);
+const kg = (n: number) => (n >= 1000 ? `${comma(Math.round(n / 100) / 10)} t` : `${Math.round(n)} kg`);
 const METRIC: Record<string, string> = { e1rm: 'estimated 1RM', max_load: 'heaviest', max_reps: 'most reps', fastest_time: 'fastest' };
-const val = (r: Rec) => (r.metric === 'max_reps' ? `${r.value} ${tr('reps')}` : r.metric === 'fastest_time' ? `${Math.floor(r.value / 60)}:${String(Math.round(r.value % 60)).padStart(2, '0')}` : `${String(Math.round(r.value * 10) / 10).replace('.', ',')} kg`);
+const val = (r: Rec) => (r.metric === 'max_reps' ? `${r.value} ${tr('reps')}` : r.metric === 'fastest_time' ? `${Math.floor(r.value / 60)}:${String(Math.round(r.value % 60)).padStart(2, '0')}` : `${comma(Math.round(r.value * 10) / 10)} kg`);
 
 export function WorkoutSummary({ id, athleteId, title, planWorkoutId, startedAt, exercises, coach, show = false }: {
   id: string; athleteId: string; title: string; planWorkoutId: string | null; startedAt: string | null; exercises: Ex[]; coach: boolean; show?: boolean;   // show: just finished, so bring it into view
@@ -76,7 +76,7 @@ export function WorkoutSummary({ id, athleteId, title, planWorkoutId, startedAt,
         <div className="mt-4">
           <p className="font-semibold">{prs.length === 1 ? tx('New record') : tx('{n} new records', { n: prs.length })}<Explain term="pr" /></p>
           <ul className="mt-1 space-y-1 text-sm">
-            {prs.map((r) => <li key={`${r.exercise_name}${r.metric}`}><span className="mr-2 rounded-sm bg-volt px-1.5 py-0.5 text-xs font-semibold text-volt-ink">{tx('PR')}</span>{r.metric === 'fastest_time' ? tx(`${String(Math.round(Number(r.distance_m ?? 0) / 100) / 10).replace('.', ',')} km`) : exName(r.exercise_name)}: {val(r)} ({tx(METRIC[r.metric] ?? r.metric)})</li>)}
+            {prs.map((r) => <li key={`${r.exercise_name}${r.metric}`}><span className="mr-2 rounded-sm bg-volt px-1.5 py-0.5 text-xs font-semibold text-volt-ink">{tx('PR')}</span>{r.metric === 'fastest_time' ? tx(`${comma(Math.round(Number(r.distance_m ?? 0) / 100) / 10)} km`) : exName(r.exercise_name)}: {val(r)} ({tx(METRIC[r.metric] ?? r.metric)})</li>)}
           </ul>
         </div>
       )}

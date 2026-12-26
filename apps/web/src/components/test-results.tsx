@@ -1,5 +1,5 @@
 'use client';
-import { t as tr, useT, dateLocale } from '@/lib/i18n';
+import { comma, t as tr, useT, dateLocale } from '@/lib/i18n';
 // Test results: filled in on the test exercise of a session, or by hand; shown over time with first against latest.
 import { DateField } from '@/components/date-field';
 import { useEffect, useMemo, useState } from 'react';
@@ -141,7 +141,7 @@ export function TestsCard({ athleteId }: { athleteId: string }) {
             <p className="mt-4 text-lg">
               {formatResult(t, c.first)} → <span className="font-semibold">{formatResult(t, c.last)}</span>{' '}
               <span className={c.same ? 'text-muted' : c.better ? 'text-turf' : 'text-danger'}>
-                {c.same ? tx('(the same)') : `(${c.pct > 0 ? '+' : ''}${String(c.pct).replace('.', ',')} %, ${c.better ? tx('better') : tx('not better yet')})`}
+                {c.same ? tx('(the same)') : `(${c.pct > 0 ? '+' : ''}${comma(c.pct)} %, ${c.better ? tx('better') : tx('not better yet')})`}
               </span>
             </p>
           )}
