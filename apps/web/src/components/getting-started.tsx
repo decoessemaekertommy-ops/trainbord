@@ -26,16 +26,15 @@ async function athleteSteps(uid: string, athleteId: string): Promise<Step[]> {
     supabase.from('workouts').select('id', { count: 'exact', head: true }).eq('athlete_id', athleteId).eq('status', 'completed'),
     supabase.from('push_subscriptions').select('id', { count: 'exact', head: true }).eq('user_id', uid),
     supabase.from('profiles').select('locale').eq('id', uid).maybeSingle(),
-    supabase.from('company_clients').select('company_id').eq('athlete_id', athleteId).eq('status', 'active'),
+    supabase.from('company_clients').select('company_id').eq('athlete_id', athleteId).neq('status', 'ended'),
   ]);
-  // with a gym the intake is its own questions (the health questions are among them): done when none is still needed
-  const left = await Promise.all((gyms.data ?? []).map((g) => supabase.rpc('intake_status', { p_company: g.company_id }).then((r) => Number((r.data as { required_left?: number } | null)?.required_left ?? 1))));
-  const intakeDone = left.length ? left.every((n) => n === 0) : !!screening.data;
   const { data: auth } = await supabase.auth.getSession();
   const waiting = !!auth.session?.user.user_metadata?.with_coach && !(coaches.count ?? 0);   // has a coach, not connected yet
+  // with a coach the intake is done together with the coach: only someone on their own fills it in here
+  const withCoach = waiting || (coaches.count ?? 0) > 0 || (gyms.data?.length ?? 0) > 0;
   return [
     { key: 'lang', title: 'Choose your language', text: 'Nederlands, English or Français. You can change it later in Settings.', action: '', done: langChosen() || (profile.data?.locale ?? 'en') !== 'en' },
-    { key: 'intake', title: 'Fill in your intake', text: 'Your sport, your goal, the days you can train and a short health check. About 3 minutes.', href: '/app/intake', action: 'Start the intake', done: intakeDone },
+    ...(withCoach ? [] : [{ key: 'intake', title: 'Fill in your intake', text: 'Your sport, your goal, the days you can train and a short health check. About 3 minutes.', href: '/app/intake', action: 'Start the intake', done: !!screening.data }]),
     waiting
       ? { key: 'plan', title: 'Connect your coach', text: 'Enter the code of your coach, or open the link they sent you. Your program and your messages then appear here.', href: '/join', action: 'Enter the code', done: false }
       : { key: 'plan', title: 'Choose a program', text: 'Ready-made programs, week by week. Train with a coach after all? Enter their code.', href: '/app/programs', action: 'Choose a program',

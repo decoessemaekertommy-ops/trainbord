@@ -137,7 +137,7 @@ function Many({ clients, onDone }: { clients: Client[]; onDone: () => void }) {
 
 function Welcome({ saved, onSaved }: { saved: string; onSaved: (t: string) => void }) {
   const tx = useT();
-  const [text, setText] = useState(() => saved || tx('Hi {naam}, welcome!\n\nThis is how you start:\n1. Fill in your intake, so I know where you are now.\n2. Your training is on your start screen. Tap Start and tick off your sets.\n3. A question, or does something hurt? Send me a message here.\n\nGood luck!'));
+  const [text, setText] = useState(() => saved || tx('Hi {naam}, welcome!\n\nThis is how you start:\n1. We do the intake together, you do not have to fill in anything yourself.\n2. Your training is on your start screen. Tap Start and tick off your sets.\n3. A question, or does something hurt? Send me a message here.\n\nGood luck!'));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function save(t: string) {

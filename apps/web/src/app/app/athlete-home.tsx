@@ -30,7 +30,6 @@ import { GettingStarted } from '@/components/getting-started';
 import { MyPasses } from '@/components/session-passes';
 import { CatchUp, type Missed } from '@/components/catch-up';
 import { QuickWorkout } from '@/components/quick-workout';
-import { IntakeReminder } from '@/components/intake-reminder';
 import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
 import { BadgeStrip } from '@/components/badges';
@@ -370,12 +369,11 @@ export function AthleteHome() {
           )}
 
           <MyPasses athleteId={d.me} />
-          <IntakeReminder athleteId={d.me} />
 
-          {d.noProfile && (d.history?.length ?? 0) >= 5 && (
+          {d.noProfile && !d.coaches.length && (d.history?.length ?? 0) >= 5 && (
             <section className="rounded-lg border border-line bg-surface p-5">
               <h2 className="text-[28px]">{tx('Tell us how you train')}</h2>
-              <p className="mt-2 text-muted">{tx('Your sport, goal, the days you can train and the equipment you have. Your coach plans with it.')}</p>
+              <p className="mt-2 text-muted">{tx('Your sport, goal, the days you can train and the equipment you have. Then we show the programs that fit you.')}</p>
               <Link href="/app/settings#sport" className="btn btn-primary mt-4">{tx('Fill in your sport profile')}</Link>
             </section>
           )}

@@ -6,6 +6,8 @@ import { CHECK_SEP, FORM, KIND_LABEL, MEASURE_SECTION, PHOTO_VIEWS, photosAgreed
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
+import { SportProfileForm } from '@/components/sport-profile';
+import { SPORT_COLUMNS, type SportProfile } from '@/lib/sport';
 import { CoachHealthCheck, SCREENING_COLUMNS, type Screening } from '@/components/health-screening';
 import { AdaptProgram } from '@/components/adapt-program';
 import { BodyMeasure } from '@/components/body-measure';
@@ -18,7 +20,7 @@ import { isoDay } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
 
 type A = Record<string, string | number>;
-type Loaded = { athlete: string; name: string; id: string | null; kind: Kind; held_on: string; next_review: string; answers: A; photos: string[]; prev: { id: string; held_on: string; answers: A; kind: Kind; photos: string[] }[]; screening: Screening; workout: string | null };
+type Loaded = { athlete: string; name: string; id: string | null; kind: Kind; held_on: string; next_review: string; answers: A; photos: string[]; prev: { id: string; held_on: string; answers: A; kind: Kind; photos: string[] }[]; screening: Screening; profile: SportProfile | null; workout: string | null };
 
 export default function Page() {
   const tx = useT();
@@ -46,9 +48,10 @@ function Assess() {
       const athlete = l.athlete_id as string;
       if (live && l.id !== link) setLink(l.id as string);
       const p = l.athletes as unknown as { first_name: string; last_name: string };
-      const [all, hs] = await Promise.all([
+      const [all, hs, sp] = await Promise.all([
         supabase.from('coach_assessments').select('id, kind, held_on, next_review, answers, workout_id, photos').eq('athlete_id', athlete).order('held_on', { ascending: false }),
         supabase.from('health_screenings').select(SCREENING_COLUMNS).eq('athlete_id', athlete).maybeSingle(),
+        supabase.from('athletes').select(SPORT_COLUMNS).eq('id', athlete).maybeSingle(),
       ]);
       const list = (all.data ?? []) as { id: string; kind: Kind; held_on: string; next_review: string | null; answers: A; workout_id: string | null; photos: string[] | null }[];
       const workout = q.get('w');
@@ -60,7 +63,7 @@ function Assess() {
       setD({
         athlete, name: [p.first_name, p.last_name].filter(Boolean).join(' '), id: open?.id ?? null, kind,
         held_on: open?.held_on ?? today, next_review: open?.next_review ?? nextReview(kind, open?.held_on ?? today),
-        answers: open?.answers ?? {}, photos: open?.photos ?? [], prev: list.filter((x) => x.id !== open?.id).map((x) => ({ ...x, photos: x.photos ?? [] })), screening: (hs.data as unknown as Screening) ?? null, workout: open?.workout_id ?? workout,
+        answers: open?.answers ?? {}, photos: open?.photos ?? [], prev: list.filter((x) => x.id !== open?.id).map((x) => ({ ...x, photos: x.photos ?? [] })), screening: (hs.data as unknown as Screening) ?? null, profile: (sp.data as unknown as SportProfile) ?? null, workout: open?.workout_id ?? workout,
       });
     })();
     return () => { live = false; };
@@ -134,6 +137,14 @@ function Assess() {
         </aside>
       )}
       {d.kind === 'review' && (last ?? intake) && <ReviewWins athleteId={d.athlete} since={(last ?? intake)!.held_on} until={d.held_on} />}
+
+      {d.kind === 'intake' && d.profile && (
+        <section className="mt-10" aria-labelledby="h-profile">
+          <h2 id="h-profile" className="text-[26px]">{tx('Sport profile')}</h2>
+          <p className="mb-4 mt-1 max-w-[65ch] text-sm text-muted">{tx('Sport, level, training days and material. The app plans the workouts with it, so save it before you assign a program.')}</p>
+          <div className="rounded-lg border border-line bg-surface p-5"><SportProfileForm athleteId={d.athlete} initial={d.profile} coach /></div>
+        </section>
+      )}
 
       {FORM[d.kind].map((sec) => (
         <section key={tx(sec.title)} className="mt-10" aria-labelledby={`h-${tx(sec.title)}`}>

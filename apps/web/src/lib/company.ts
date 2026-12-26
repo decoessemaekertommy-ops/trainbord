@@ -90,3 +90,12 @@ export function useView() {
   }, []);
   return v;
 }
+
+/** Whether this athlete trains with a coach or a gym. Then the coach does the intake with them and the app never asks for it. */
+export async function hasCoach(athlete: string): Promise<boolean> {
+  const [a, b] = await Promise.all([
+    supabase.from('coach_athletes').select('id', { count: 'exact', head: true }).eq('athlete_id', athlete).neq('status', 'ended'),
+    supabase.from('company_clients').select('id', { count: 'exact', head: true }).eq('athlete_id', athlete).neq('status', 'ended'),
+  ]);
+  return !!a.error || !!b.error || (a.count ?? 0) + (b.count ?? 0) > 0;   // unknown (no signal): do not ask
+}

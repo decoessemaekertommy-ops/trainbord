@@ -12,10 +12,10 @@ import { useRole } from '@/lib/role';
 type Part = { id: string; title: string; steps: string[]; link?: { href: string; label: string } };
 
 const ATHLETE: Part[] = [
-  { id: 'setup', title: 'Set up in 3 minutes', link: { href: '/app/intake', label: 'Start the intake' }, steps: [
+  { id: 'setup', title: 'Set up in 3 minutes', steps: [
     'Choose your language in Settings: Nederlands, English or Français.',
-    'Fill in the intake: your sports, your goal, the days you can train, your equipment and a short health check.',
-    'Choose a program under Programs, or enter the code of your coach or gym in Settings, under Gyms & coaches.',
+    'With a coach: open the link they sent you, or enter their code in Settings, under Gyms & coaches. You do the intake together with your coach, so there is nothing to fill in here.',
+    'On your own: fill in the intake on your home screen (your sports, goal, training days, equipment and a short health check). Then choose a program under Programs.',
   ] },
   { id: 'week', title: 'Your week', link: { href: '/app/calendar', label: 'Open my calendar' }, steps: [
     'Home shows what is on today and what comes next.',
@@ -64,7 +64,8 @@ const COACH: Part[] = [
     'Swap or skip an exercise when needed: the client sees what changed.',
   ] },
   { id: 'follow', title: 'Follow up', link: { href: '/app/check-ins', label: 'Check-ins' }, steps: [
-    'Start with the intake talk; plan a follow-up talk of 30 minutes every few weeks.',
+    'Do the intake together with your client: sport profile, goal and health check. Clients with a coach no longer get an intake of their own in the app.',
+    'After the intake, plan a follow-up talk of 30 minutes every few weeks.',
     'Read the weekly check-ins and answer in the messages, next to their training.',
     'In the follow-up, measure progress and adapt the program: lighter, heavier or with other exercises.',
   ] },

@@ -227,21 +227,8 @@ function AthleteView() {
           <section aria-labelledby="h-sport">
             <h2 id="h-sport" className="text-[28px]">{tx('Sport profile')}</h2>
             <div className="mt-4 rounded-lg border border-line bg-surface p-5">
-              {a.user_id ? (
-                <dl className="space-y-3 text-sm">
-                  <Item k={tx('Goal')} v={a.goal} />
-                  <Item k={tx('Training days')} v={a.training_days.length ? daysLabel(a.training_days) : ''} />
-                  <Item k={tx('Time per session')} v={a.session_minutes ? `${a.session_minutes} min` : ''} />
-                  <Item k={tx('Equipment')} v={a.equipment.map(equipmentLabel).join(', ')} />
-                  <Item k={tx('Injuries or limitations')} v={a.limitations} />
-                  <p className="pt-2 text-xs text-muted">{tx('Filled in by')}{' '}{a.first_name} {tx('in their settings.')}</p>
-                </dl>
-              ) : (
-                <>
-                  <p className="mb-4 text-sm text-muted">{a.first_name} {tx('has no account yet, so you can fill this in. Once they join, they keep it up to date.')}</p>
-                  <SportProfileForm athleteId={a.id} initial={a} />
-                </>
-              )}
+              <p className="mb-4 text-sm text-muted">{tx('Fill this in together at the intake. {n} can change it later in the settings.', { n: a.first_name })}</p>
+              <SportProfileForm athleteId={a.id} initial={a} coach />
             </div>
           </section>
 
@@ -356,9 +343,6 @@ function Sessions({ title, empty, list }: { title: string; empty: string; list: 
   );
 }
 
-const Item = ({ k, v }: { k: string; v: string }) => (
-  <div><dt className="text-muted">{tr(k)}</dt><dd className="mt-0.5">{v || <span className="text-muted">{tr('Not filled in')}</span>}</dd></div>
-);
 const fmt = (d: string) => new Date(d.length === 10 ? `${d}T12:00` : d).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
 
 /** On the Intake tab: the coach's own intake (goal, background, health, what you agree), done or still to do. */

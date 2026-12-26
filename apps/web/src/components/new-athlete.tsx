@@ -7,7 +7,7 @@ import { InviteClients } from '@/components/invite-clients';
 
 const WAYS = [
   { k: 'add', t: 'Add yourself', d: 'Enter a name and start planning and logging right away. No account needed; you can invite them later.' },
-  { k: 'invite', t: 'Invite to sign up', d: 'Send a link or a code. They make their own account, join you and fill in the intake.' },
+  { k: 'invite', t: 'Invite to sign up', d: 'Send a link or a code. They make their own account and join you. You do the intake together.' },
 ] as const;
 
 export function NewAthlete({ onAdded }: { onAdded: () => void }) {

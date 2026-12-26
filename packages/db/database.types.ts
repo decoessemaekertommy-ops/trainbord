@@ -3683,6 +3683,7 @@ export type Database = {
       }
     }
     Functions: {
+      save_client_profile: { Args: { p: Json; p_athlete: string }; Returns: undefined }
       create_program: {
         Args: { p: Json }
         Returns: string

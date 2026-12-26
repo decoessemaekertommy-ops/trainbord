@@ -25,7 +25,6 @@ function Intake() {
   const asked = useSearchParams().get('company');
   const router = useRouter();
   const [cos, setCos] = useState<Co[] | null>(null);
-  const [left, setLeft] = useState<number | null>(null);
   const [d, setD] = useState<{ id: string; p: SportProfile; s: Screening } | null>(null);
   const [step, setStep] = useState(0);
   const [groups, setGroups] = useState<number | null>(null);   // groups of questions of this gym
@@ -68,7 +67,7 @@ function Intake() {
       {co && cos!.length > 1 && (
         <nav aria-label={tx('Your gyms')} className="mt-3 flex flex-wrap gap-2">
           {cos!.map((c) => (
-            <button key={c.company_id} aria-pressed={c.company_id === co.company_id} onClick={() => { setLeft(null); setGroups(null); router.replace(`/app/intake?company=${c.company_id}`); }}
+            <button key={c.company_id} aria-pressed={c.company_id === co.company_id} onClick={() => { setGroups(null); router.replace(`/app/intake?company=${c.company_id}`); }}
               className="btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{c.name}</button>
           ))}
         </nav>
@@ -76,12 +75,12 @@ function Intake() {
       <p className="mt-6 text-sm text-muted" aria-live="polite">{tx('Step {a} of {b}', { a: on + 1, b: total })}</p>
       <div className="mt-2 flex gap-1" aria-hidden="true">{Array.from({ length: total }, (_, i) => <span key={i} className={`h-1 flex-1 rounded-full ${i < on ? 'bg-turf' : i === on ? 'bg-ink' : 'bg-line'}`} />)}</div>
       <h1 className="mt-5 text-[clamp(34px,5vw,48px)]">{title}</h1>
-      {on === 0 && <p className="mt-2 max-w-[60ch] text-muted">{tx('A few short steps, about 3 minutes. You can stop and go on later: every step is saved.')}</p>}
+      {(co || on === 0) && <p className="mt-2 max-w-[60ch] text-muted">{co ? tx('You do the intake together with your coach, so you do not have to fill in anything here. You can look at your answers and change them.') : tx('A few short steps, about 3 minutes. You can stop and go on later: every step is saved.')}</p>}
 
       <div className="mt-6">
         {/* the form stays while you go back and forth, so nothing you typed is lost */}
         <div className={on > 2 ? 'hidden' : ''}><SportProfileForm athleteId={d.id} initial={d.p} part={(Math.min(on, 2) + 1) as 1 | 2 | 3} onSaved={saved} onBack={on > 0 ? () => go(on - 1) : undefined} /></div>
-        {co && <div className={on < 3 ? 'hidden' : ''}><CompanyIntake key={co.company_id} companyId={co.company_id} athleteId={d.id} onProgress={setLeft} onGroups={setGroups} only={Math.max(0, on - 3)} /></div>}
+        {co && <div className={on < 3 ? 'hidden' : ''}><CompanyIntake key={co.company_id} companyId={co.company_id} athleteId={d.id} onGroups={setGroups} only={Math.max(0, on - 3)} /></div>}
         {!co && on === 3 && (
           <>
             <p className="mb-4 max-w-[60ch] text-muted">{tx('Answer honestly. A yes does not mean you cannot train: it means you check with your doctor first.')}</p>
@@ -96,12 +95,17 @@ function Intake() {
         )}
       </div>
 
-      {co && end && left !== null && <p className="mt-8 font-semibold" role="status">{left === 0 ? tx('Thank you, your coach has what they need.') : left === 1 ? tx('1 question still needed.') : tx('{n} questions still needed.', { n: left })}</p>}
+      {co && end && d.s && (
+        <section className="mt-10 border-t border-line pt-8" aria-labelledby="h-health">
+          <h2 id="h-health" className="mb-4 text-[28px]">{tx('Health check')}</h2>
+          <HealthScreening athleteId={d.id} initial={d.s} onSaved={(s) => setD({ ...d, s })} />
+        </section>
+      )}
       {on > 2 && (
         <div className="mt-8 flex gap-3">
           <button onClick={() => go(on - 1)} className="btn btn-quiet min-h-12">{tx('Back')}</button>
           {!end && (co || d.s) && <button onClick={() => go(on + 1)} className="btn btn-primary min-h-12 flex-1">{tx('Next')}</button>}
-          {end && <Link href="/app" className="btn btn-primary min-h-12 flex-1">{co && left ? tx('Continue later') : tx('To my home screen')}</Link>}
+          {end && <Link href="/app" className="btn btn-primary min-h-12 flex-1">{tx('To my home screen')}</Link>}
         </div>
       )}
     </article>

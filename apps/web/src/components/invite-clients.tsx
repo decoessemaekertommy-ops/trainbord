@@ -75,7 +75,7 @@ export function InviteClients({ bare = false }: { bare?: boolean } = {}) {
   return (
     <section aria-labelledby={bare ? undefined : 'h-invite'} aria-label={bare ? tx('Invite athletes') : undefined} className={bare ? '' : 'rounded-lg border border-line bg-surface p-5'}>
       {!bare && <h2 id="h-invite" className="text-[24px]">{tx('Invite clients')}</h2>}
-      <p className={`${bare ? '' : 'mt-1 '}text-sm text-muted`}>{tx('Whoever opens a link signs up or signs in, joins')}{' '}{me.company} {tx('with you as their coach, and starts the intake. One account per person, whatever gym they also train at.')}</p>
+      <p className={`${bare ? '' : 'mt-1 '}text-sm text-muted`}>{tx('Whoever opens a link signs up or signs in, joins')}{' '}{me.company} {tx('with you as their coach. You do the intake together. One account per person, whatever gym they also train at.')}</p>
 
       {mine && (
         <div className="mt-5">

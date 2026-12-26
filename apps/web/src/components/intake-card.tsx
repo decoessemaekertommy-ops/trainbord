@@ -1,8 +1,10 @@
 'use client';
 import { useT } from '@/lib/i18n';
-// On the athlete's home until they filled in the health check of the intake.
+// On the home of someone who trains on their own, until they filled in the health check of the intake. With a coach there
+// is no intake to do: the coach fills it in together with the client.
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { hasCoach } from '@/lib/company';
 import { supabase } from '@/lib/supabase';
 
 export function IntakeCard({ athleteId }: { athleteId: string }) {
@@ -10,8 +12,8 @@ export function IntakeCard({ athleteId }: { athleteId: string }) {
   const [todo, setTodo] = useState(false);
   useEffect(() => {
     let live = true;
-    supabase.from('health_screenings').select('athlete_id').eq('athlete_id', athleteId).maybeSingle()
-      .then(({ data, error }) => { if (live && !error && !data) setTodo(true); });
+    Promise.all([supabase.from('health_screenings').select('athlete_id').eq('athlete_id', athleteId).maybeSingle(), hasCoach(athleteId)])
+      .then(([{ data, error }, coach]) => { if (live && !error && !data && !coach) setTodo(true); });
     return () => { live = false; };
   }, [athleteId]);
   if (!todo) return null;

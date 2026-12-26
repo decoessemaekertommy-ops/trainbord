@@ -7,7 +7,8 @@ import { SubmitButton } from '@/components/submit-button';
 
 /** Edit an athlete's sport profile: sport, level, goal, training days, session length, equipment, limitations. */
 /** part: only one group of questions, for the intake that goes step by step (every part saves the whole profile). */
-export function SportProfileForm({ athleteId, initial, onSaved, part, onBack }: { athleteId: string; initial: SportProfile; part?: 1 | 2 | 3; onBack?: () => void; onSaved?: (p: SportProfile) => void }) {
+/** coach: the coach fills it in at the intake, together with the client (also when the client has an account). */
+export function SportProfileForm({ athleteId, initial, onSaved, part, onBack, coach = false }: { coach?: boolean; athleteId: string; initial: SportProfile; part?: 1 | 2 | 3; onBack?: () => void; onSaved?: (p: SportProfile) => void }) {
   const tx = useT();
   const [p, setP] = useState<SportProfile>(() => ({ ...initial, sports: initial.sports?.length ? initial.sports : initial.sport ? [initial.sport] : [] }));
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
@@ -23,9 +24,10 @@ export function SportProfileForm({ athleteId, initial, onSaved, part, onBack }: 
       sport: p.sports[0] ?? '', sports: p.sports, level: p.level, goal: p.goal.trim().slice(0, 300), training_days: [...p.training_days].sort(),
       session_minutes: p.session_minutes, equipment: p.equipment, limitations: p.limitations.trim().slice(0, 500),
     };
-    const { data, error } = await supabase.from('athletes').update(row).eq('id', athleteId).select('id');
+    const ok = coach ? !(await supabase.rpc('save_client_profile', { p_athlete: athleteId, p: row })).error
+      : !!(await supabase.from('athletes').update(row).eq('id', athleteId).select('id')).data?.length;
     setPending(false);
-    if (error || !data?.length) return setMsg({ ok: false, t: error ? tx('The sport profile could not be saved. Try again.') : tx('Only the athlete can change this profile once they have an account.') });
+    if (!ok) return setMsg({ ok: false, t: tx('The sport profile could not be saved. Try again.') });
     setMsg({ ok: true, t: tx('Sport profile saved') });
     onSaved?.(row);
   }

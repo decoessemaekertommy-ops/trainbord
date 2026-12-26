@@ -128,7 +128,7 @@ export function CoachHealthCheck({ athleteId, screening, onSaved }: { athleteId:
       )}
       {open && (
         <div className="mt-3">
-          {!screening && <p className="mb-3 text-muted">{tx('Not filled in yet. Do it together now, or ask them to do it in the app under Get started.')}</p>}
+          {!screening && <p className="mb-3 text-muted">{tx('Not filled in yet. Do it together now, before the first training.')}</p>}
           <HealthScreening athleteId={athleteId} initial={screening} coach onSaved={(s) => { onSaved(s); setOpen(false); }} />
         </div>
       )}

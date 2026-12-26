@@ -342,6 +342,7 @@ function SportSection() {
   return (
     <Section id="sport" title={tx('Sport profile')} intro={tx("What you train for and what fits your week. Your coach uses this to plan your training.")}>
       {!d ? <p className="text-muted">{tx('Loading…')}</p> : <SportProfileForm athleteId={d.id} initial={d.p} />}
+      <p className="mt-5 text-sm"><Link href="/app/intake" className="underline underline-offset-4">{tx('Look at or change my intake answers')}</Link></p>
     </Section>
   );
 }

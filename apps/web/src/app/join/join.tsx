@@ -166,9 +166,9 @@ function JoinCompany({ code: fromLink }: { code: string }) {
     <div role="status">
       <h1 className="text-[44px]">{state.j.joined ? tx('Welcome to {a}', { a: state.j.company }) : tx('You are with {a}', { a: state.j.company })}</h1>
       <p className="mt-4 text-muted">{state.j.joined
-        ? tx('{a} can now plan your training. First, a few questions so they know where you start.', { a: state.j.coach || tx('Your coach') })
+        ? tx('{a} can now plan your training. You will find it on your home screen.', { a: state.j.coach || tx('Your coach') })
         : tx('You were already a client here; you are now also connected to {a}.', { a: state.j.coach || tx('this coach') })}</p>
-      <Link href={state.j.joined ? `/app/intake?company=${state.j.company_id}` : '/app'} className="btn btn-primary mt-8 w-full">{state.j.joined ? tx('Start the intake') : tx('Open Trainbord')}</Link>
+      <Link href="/app" className="btn btn-primary mt-8 w-full">{tx('Open Trainbord')}</Link>
     </div>
   );
 
