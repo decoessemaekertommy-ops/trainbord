@@ -1,10 +1,10 @@
 // Training kinds of the generator, with the line icons from the original Trainbord home screen.
 export const modes = [
+  { k: 'run', n: 'Running generator', d: 'A plan of weeks, made to measure: goal, days, heart rate zones and paces.' },
   { k: 'pt', n: 'Personal training', d: 'One client, built around their goal, material and injuries.' },
   { k: 'duo', n: 'Duo training', d: 'Two people together, in forms where they push or alternate.' },
   { k: 'groep', n: 'Group training', d: 'Circuits, tabata, EMOM and more for a whole group.' },
   { k: 'hyrox', n: 'Hyrox', d: 'Running and the 8 race stations, with substitutes for any material.' },
-  { k: 'run', n: 'Running program', d: 'A plan of weeks, made to measure: goal, days, heart rate zones and paces.' },
   { k: 'spinning', n: 'Spinning', d: 'Indoor cycling with tracks, RPM, resistance and RPE.' },
   { k: 'swissjump', n: 'Swissjump', d: 'Mini-trampoline combinations on music.' },
   { k: 'boxing', n: 'Boxing', d: 'Boxfit rounds on pads, a bag or shadow, with the bell. No sparring.' },

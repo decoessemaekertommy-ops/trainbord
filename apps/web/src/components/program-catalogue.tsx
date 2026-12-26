@@ -46,7 +46,7 @@ export function ProgramCatalogue() {
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       <Link href="/app/generator?m=run" className="mt-6 flex items-center gap-4 rounded-lg border border-line bg-surface p-5 transition-colors hover:border-muted">
         <ModeIcon k="run" />
-        <span className="min-w-0 flex-1"><span className="block font-semibold">{tx('Make your own running program')}</span><span className="mt-1 block text-sm text-muted">{tx('From your first run to a marathon, with your own days, heart rate and paces.')}</span></span>
+        <span className="min-w-0 flex-1"><span className="block font-semibold">{tx('Running generator')}</span><span className="mt-1 block text-sm text-muted">{tx('From your first run to a marathon, with your own days, heart rate and paces.')}</span></span>
       </Link>
 
       <div className="mt-8 space-y-3">

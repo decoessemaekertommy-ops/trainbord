@@ -132,9 +132,9 @@ export function RunBuilder() {
 
   return (
     <>
-      <title>{tx('Running program · Trainbord')}</title>
+      <title>{tx('Running generator · Trainbord')}</title>
       <Link href={coach ? '/app/generator' : '/app/programs'} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{coach ? tx('← Generator') : tx('← All programs')}</Link>
-      <div className="mt-3 flex items-center gap-3"><ModeIcon k="run" /><h1 className="text-[clamp(32px,4vw,44px)]">{tx('Running program')}</h1></div>
+      <div className="mt-3 flex items-center gap-3"><ModeIcon k="run" /><h1 className="text-[clamp(32px,4vw,44px)]">{tx('Running generator')}</h1></div>
       <p className="mt-2 max-w-[60ch] text-muted">{coach ? tx('Fill this in with your client. You get every week written out, and you can still change everything before you assign it.') : tx('Answer a few questions and get every week written out, on your own days.')}</p>
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[380px_minmax(0,1fr)]">
@@ -195,7 +195,7 @@ export function RunBuilder() {
             </>
           )}
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-          <button className="btn btn-primary w-full">{plan ? tx('Make it again') : tx('Make the program')}</button>
+          <button className="btn btn-primary w-full">{plan ? tx('Generate again') : tx('Generate')}</button>
         </form>
 
         <section id="run-plan" aria-label={tx('Program')} className="min-w-0 scroll-mt-20">
