@@ -1,4 +1,4 @@
 :HL["/trainbord/v2/_next/static/chunks/2i-80yim86-bv.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"AprRSxOS-Hiia5v3eeE5t","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"lDukrISBwV9iyKpd2uoDc","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { workoutMinutes } from './session-time.ts';
-import { GYM_WEEKS, type Gear, type GymGoal, type GymInput, gymPlan, phasesFor } from './strength-plan.ts';
+import { GYM_GOALS, GYM_WEEKS, type Gear, type GymInput, gymPlan, phasesFor } from './strength-plan.ts';
 
 const base: GymInput = { goal: 'muscle', level: 2, weeks: 12, days: [1, 2, 4, 5], minutes: 60, gear: ['gym'], injuries: '' };
 const names = (o: Partial<GymInput>) => gymPlan({ ...base, ...o }).weeks.flatMap((w) => w.sessions.flatMap((s) => s.items.map((i) => i.exercise_name)));
@@ -14,7 +14,7 @@ test('every length, on the chosen days, with weeks that count up', () => {
   }
 });
 test('beginners start at the base; heavy and explosive work never comes first', () => {
-  for (const goal of ['fit', 'fat_loss', 'muscle', 'strength', 'power'] as GymGoal[]) for (const n of [1, 2, 3, 4]) {
+  for (const goal of GYM_GOALS) for (const n of [1, 2, 3, 4]) {
     assert.equal(phasesFor(goal, 1, n)[0], 1);
     assert.equal(phasesFor(goal, 1, n).length, n);
     for (const l of [1, 2, 3] as const) assert.ok(phasesFor(goal, l, n)[0] <= 3);
@@ -41,7 +41,7 @@ test('injured parts are spared', () => {
 });
 test('about the chosen time, no exercise twice, every workout with warm-up and cool-down', () => {
   const gears: Gear[][] = [['gym'], ['dumbbells'], ['kettlebell', 'bands'], []];
-  for (const goal of ['fit', 'fat_loss', 'muscle', 'strength', 'power'] as GymGoal[]) for (const level of [1, 2, 3] as const) for (const gear of gears)
+  for (const goal of GYM_GOALS) for (const level of [1, 2, 3] as const) for (const gear of gears)
     for (const days of [[1, 4], [1, 3, 5], [1, 2, 4, 5], [1, 2, 3, 5, 6], [1, 2, 3, 4, 5, 6]]) for (const minutes of [30, 45, 60]) for (const w of gymPlan({ ...base, goal, level, gear, days, minutes }).weeks) for (const s of w.sessions) {
       const m = workoutMinutes(s.items, s.title), list = s.items.map((i) => i.exercise_name);
       assert.ok(Math.abs(m - minutes) <= 5, `${goal} ${level} ${gear} ${days} ${minutes}: ${s.title} ${m}`);
@@ -50,4 +50,20 @@ test('about the chosen time, no exercise twice, every workout with warm-up and c
       assert.deepEqual(s.items.map((i) => i.position), s.items.map((_, k) => k));
       for (const i of s.items) { const g = i.group_label; if (g) assert.equal(s.items.filter((x) => x.group_label?.[0] === g[0]).length, 2, `${s.title} ${g}`); }
     }
+});
+test('every goal gives its own program', () => {
+  const seen = new Map<string, string>();
+  for (const goal of GYM_GOALS) {
+    const k = JSON.stringify(gymPlan({ ...base, goal, days: [1, 3, 5] }).weeks.map((w) => w.sessions.map((s) => s.items.map((i) => [i.exercise_name, i.sets, i.reps_min, i.rpe]))));
+    assert.equal(seen.get(k), undefined, `${goal} = ${seen.get(k)}`); seen.set(k, goal);
+  }
+});
+test('at most three hard conditioning blocks a week, no stations when a body part is spared', () => {
+  for (const goal of ['fat_loss', 'cardio', 'hyrox'] as const) for (const w of gymPlan({ ...base, goal, days: [1, 2, 3, 4, 5, 6] }).weeks)
+    assert.ok(w.sessions.filter((s) => s.items.some((i) => /^(Intervallen|AMRAP)/.test(i.exercise_name))).length <= 3);
+  for (const n of names({ goal: 'hyrox', injuries: 'k' })) assert.doesNotMatch(n, /AMRAP/);
+});
+test('what makes a goal special is really in it, in every phase', () => {
+  const has: [GymInput['goal'], RegExp][] = [['glutes', /abduct|kickback/i], ['posture', /face pull|pull-apart|externe rotatie/i], ['runner', /calf/i], ['cyclist', /calf/i], ['team_sport', /nordic|copenhagen|adduct/i], ['hyrox', /farmers/i], ['senior', /balans/i]];
+  for (const [goal, x] of has) for (const w of gymPlan({ ...base, goal, days: [1, 3, 5] }).weeks) assert.ok(w.sessions.some((s) => s.items.some((i) => x.test(i.exercise_name))), `${goal} week ${w.week}`);
 });

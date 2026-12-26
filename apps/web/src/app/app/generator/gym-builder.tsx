@@ -14,18 +14,25 @@ import { DayChips, FirstWeek, TimeChips } from '@/components/program-days';
 import { type AthleteOption, isoDay, myAthletes } from '@/lib/data';
 import { friendly } from '@/lib/errors';
 import { INJURIES } from '@/lib/generator';
-import { GYM_DB_GOALS, type KnownGym, gymTitle, knownGym, saveGymPlan } from '@/lib/gym';
+import { type KnownGym, gymTitle, knownGym, replaces, saveGymPlan } from '@/lib/gym';
 import { useT } from '@/lib/i18n';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
 import { supabase, userId } from '@/lib/supabase';
 
-const GOALS: [GymGoal, string, string][] = [
-  ['fit', 'Get fitter', 'Stronger and fitter in general, the whole body.'], ['fat_loss', 'Lose weight', 'Strength training with a short piece of intervals at the end. What you eat counts most.'],
-  ['muscle', 'Build muscle', 'More sets per muscle, with weights that become heavier.'], ['strength', 'Get stronger', 'Works towards heavy sets of 3 to 5 reps on the big lifts.'],
-  ['power', 'Become more explosive', 'First strength, then heavy lifts together with jumps and throws.'],
+type Goal = [GymGoal, string, string];
+const GOALS: [string, Goal[]][] = [
+  ['General', [['fit', 'Get fitter', 'Stronger and fitter in general, the whole body.'], ['cardio', 'Better fitness', 'Strength training with longer intervals at the end, for heart and lungs.'],
+    ['restart', 'Getting back into it', 'After a break: light and calm for the first weeks, then build up.'], ['senior', 'Fit and strong from 55', 'Strength and balance, never to the limit.']]],
+  ['Body', [['fat_loss', 'Lose weight', 'Strength training with a short piece of intervals at the end. What you eat counts most.'], ['muscle', 'Build muscle', 'More sets per muscle, with weights that become heavier.'],
+    ['glutes', 'Glutes and legs', 'Two or three days for glutes and legs, the upper body stays in it.'], ['upper', 'Chest, back and arms', 'More work for the upper body, the legs stay in it.'],
+    ['core', 'Strong core', 'The whole body, with three core exercises in every workout.'], ['posture', 'Better posture', 'More work for the upper back and shoulders, and a supple spine.']]],
+  ['Strength and sport', [['strength', 'Get stronger', 'Works towards heavy sets of 3 to 5 reps on the big lifts.'], ['power', 'Become more explosive', 'First strength, then heavy lifts together with jumps and throws.'],
+    ['runner', 'Strength for runners', 'Legs, calves and core, with small jumps. Next to your running.'], ['cyclist', 'Strength for cyclists', 'Strong legs and a stable core. Next to your cycling.'],
+    ['team_sport', 'Strength for team sports', 'Legs, hamstrings and groin, with jumps. For football, basketball, volleyball and more.'], ['hyrox', 'Strength for Hyrox', 'Strength with running and race stations at the end.']]],
 ];
+const ALL = GOALS.flatMap(([, l]) => l);
 const LEVELS: [1 | 2 | 3, string][] = [[1, 'Beginner'], [2, 'Intermediate'], [3, 'Advanced']];
 const GEAR: [Gear, string][] = [['dumbbells', 'Dumbbells'], ['kettlebell', 'Kettlebell'], ['bands', 'Resistance bands'], ['pull_up_bar', 'Pull-up bar']];
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -52,7 +59,7 @@ export function GymBuilder() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [failed, setFailed] = useState('');
-  const [old, setOld] = useState<{ id: string; title: string }[]>([]);   // gym programs they started themselves: the new one takes their place
+  const [old, setOld] = useState<{ id: string; title: string; goal: string }[]>([]);   // gym programs they started themselves: the new one takes their place
 
   function fill(k: KnownGym) {
     if (k.days.length >= 2) setDays(k.days.slice(0, 6));
@@ -71,7 +78,7 @@ export function GymBuilder() {
           const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
           const [k, m] = await Promise.all([knownGym(athlete), supabase.from('plan_assignments').select('id, plans(title, goal)').eq('athlete_id', athlete).eq('status', 'active').eq('assigned_by', me)]);
           if (!live) return;
-          setOld((m.data ?? []).filter((a) => GYM_DB_GOALS.includes((a.plans as { goal: string } | null)?.goal ?? '-')).map((a) => ({ id: a.id, title: (a.plans as { title: string }).title })));
+          setOld((m.data ?? []).filter((a) => a.plans).map((a) => ({ id: a.id, ...(a.plans as { title: string; goal: string }) })));
           fill(k);
         }
       } catch { /* the form also works empty */ }
@@ -95,6 +102,7 @@ export function GymBuilder() {
     requestAnimationFrame(() => { if (window.innerWidth < 1024) document.getElementById('gym-plan')?.scrollIntoView({ behavior: 'smooth' }); });
   }
 
+  const gone = plan ? old.filter((a) => replaces(plan.o.goal, a.goal)) : [];
   const slots = useMemo(() => plan?.p.weeks.flatMap((w) => w.sessions.map((s, i) => ({ id: `${w.week}-${i}`, week: w.week, day: s.day, position: i }))) ?? [], [plan]);
   async function save() {
     if (!plan) return;
@@ -106,7 +114,7 @@ export function GymBuilder() {
       const athlete = await myAthleteId();
       const { data, error } = await supabase.from('plan_assignments').insert({ plan_id: id, athlete_id: athlete, start_date: programStart(start, slots, plan.o.days), days: plan.o.days, minutes: plan.o.minutes }).select('id').single();
       if (error || !data) { await supabase.from('plans').delete().eq('id', id); throw new Error(tx('The program could not be started. Check your connection and try again.')); }
-      for (const a of old) await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', a.id);
+      for (const a of gone) await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', a.id);
       router.push(`/app/program?a=${data.id}`);
     } catch (e) { setFailed(friendly(e)); setBusy(false); }
   }
@@ -130,9 +138,14 @@ export function GymBuilder() {
             </label>
           )}
           <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">{tx('Goal')}</legend>
-            <div className="flex flex-wrap gap-1.5">{GOALS.map(([k, l]) => <button key={k} type="button" aria-pressed={goal === k} onClick={() => setGoal(k)} className={pill}>{tx(l)}</button>)}</div>
-            <p className="mt-2 text-sm text-muted">{tx(GOALS.find(([k]) => k === goal)![2])}</p>
+            <legend className="text-sm font-semibold">{tx('Goal')}</legend>
+            {GOALS.map(([g, list]) => (
+              <div key={g} role="group" aria-label={tx(g)} className="mt-3">
+                <p className="mb-1.5 text-sm text-muted">{tx(g)}</p>
+                <div className="flex flex-wrap gap-1.5">{list.map(([k, l]) => <button key={k} type="button" aria-pressed={goal === k} onClick={() => setGoal(k)} className={pill}>{tx(l)}</button>)}</div>
+              </div>
+            ))}
+            <p aria-live="polite" className="mt-3 rounded-md bg-raised px-3 py-2.5 text-sm">{tx(ALL.find(([k]) => k === goal)![2])}</p>
           </fieldset>
           <fieldset>
             <legend className="mb-1.5 text-sm font-semibold">{tx('Number of weeks')}</legend>
@@ -207,7 +220,7 @@ export function GymBuilder() {
                 {!coach && <><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark />
                   <FirstWeek start={start} slots={slots} days={plan.o.days} className="mt-3" /></>}
                 <button type="button" onClick={save} disabled={busy} className={`btn btn-volt ${coach ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>
-                <p className="mt-3 text-sm text-ground/70">{!coach && old.length > 0 && `${tx('This replaces {a}.', { a: old.map((x) => exText(x.title)).join(' + ') })} `}{coach ? tx('You go to the program, where you can change every workout and assign it to a client.') : tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}</p>
+                <p className="mt-3 text-sm text-ground/70">{!coach && gone.length > 0 && `${tx('This replaces {a}.', { a: gone.map((x) => exText(x.title)).join(' + ') })} `}{coach ? tx('You go to the program, where you can change every workout and assign it to a client.') : tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}</p>
                 {failed && <p role="alert" className="mt-2 text-sm text-volt">{failed}</p>}
               </div>
             </>
