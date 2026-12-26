@@ -38,6 +38,10 @@ for s in json.load(open(os.path.join(HERE, 'step_list.json'))):
 for d in (steps['fr'], out['fr']['s']):   # feminine in French
     for k in d: d[k] = re.sub(r'\b([Uu])n kettlebell\b', r'\1ne kettlebell', d[k])
 if miss: sys.exit(f'{len(miss)} steps without a translation: {miss[:40]}')
+# later.json: translations that were added or corrected straight in the finished files; they win, so running this never loses them
+for l, d in json.load(open(os.path.join(HERE, 'later.json'))).items():
+    out[l]['n'].update(d['n']); out[l]['s'].update(d['s']); steps[l].update(d['steps'])
+    out[l]['same'] = sorted({*out[l].get('same', []), *d['same']} - set(out[l]['n']))
 for l in ('en', 'fr'): json.dump(steps[l], open(os.path.join(PUB, f'steps-{l}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 for l in ('en', 'fr'): json.dump(out[l], open(os.path.join(PUB, f'exercises-{l}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print({l: (len(out[l]['n']), len(out[l]['s'])) for l in out})
