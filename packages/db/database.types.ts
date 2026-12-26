@@ -842,6 +842,22 @@ export type Database = {
         }
         Relationships: []
       }
+      client_task_days: {
+        Row: { athlete_id: string; created_at: string; day: string; task_id: string }
+        ComputedFields: never
+        Insert: { athlete_id: string; created_at?: string; day: string; task_id: string }
+        Update: { athlete_id?: string; created_at?: string; day?: string; task_id?: string }
+        Relationships: [
+          { foreignKeyName: "client_task_days_task_id_fkey"; columns: ["task_id"]; isOneToOne: false; referencedRelation: "client_tasks"; referencedColumns: ["id"] },
+        ]
+      }
+      client_tasks: {
+        Row: { athlete_id: string; coach_id: string | null; company_id: string; created_at: string; ended_at: string | null; id: string; items: Json; note: string; per_week: number; title: string; until: string | null }
+        ComputedFields: never
+        Insert: { athlete_id: string; coach_id?: string | null; company_id?: string; created_at?: string; ended_at?: string | null; id?: string; items?: Json; note?: string; per_week?: number; title: string; until?: string | null }
+        Update: { ended_at?: string | null; items?: Json; note?: string; per_week?: number; title?: string; until?: string | null }
+        Relationships: []
+      }
       company_clients: {
         Row: {
           athlete_id: string
@@ -3498,6 +3514,7 @@ export type Database = {
           athlete_id: string
           coach_feedback: string
           coach_id: string | null
+          coach_message: string
           company_id: string | null
           created_at: string
           created_by: string | null
@@ -3530,6 +3547,7 @@ export type Database = {
           athlete_id: string
           coach_feedback?: string
           coach_id?: string | null
+          coach_message?: string
           company_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -3560,6 +3578,7 @@ export type Database = {
           athlete_id?: string
           coach_feedback?: string
           coach_id?: string | null
+          coach_message?: string
           company_id?: string | null
           created_at?: string
           created_by?: string | null

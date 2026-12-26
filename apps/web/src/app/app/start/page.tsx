@@ -65,6 +65,7 @@ const COACH: Part[] = [
     'Open the page of your client: the workout of today is at the top. Tap Start and go through it exercise by exercise, logging the weights as you go.',
     'A workout to do alone? Under Training, open the program, choose the workout and tap Give to do alone.',
     'Swap or skip an exercise when needed: afterwards the client sees what they did.',
+    'After the training, send your client a word: it is on top of their home screen. Something stiff or weak? Under Training, give homework, such as mobility: the client ticks off the days.',
   ] },
   { id: 'follow', title: 'Follow up', link: { href: '/app/check-ins', label: 'Check-ins' }, steps: [
     'Do the intake together with your client: sport profile, goal and health check. Clients with a coach no longer get an intake of their own in the app.',

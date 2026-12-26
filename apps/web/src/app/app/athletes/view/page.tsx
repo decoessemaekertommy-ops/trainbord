@@ -8,6 +8,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { SportProfileForm } from '@/components/sport-profile';
 import { CoachHealthCheck, SCREENING_COLUMNS, type Screening } from '@/components/health-screening';
 import { ShowProgramSwitch, TodayWorkout } from '@/components/today-workout';
+import { CoachHomework } from '@/components/homework';
 import { AthleteProgram } from '@/components/athlete-program';
 import { ProgramSuggestions } from '@/components/program-suggestions';
 import { CoachPasses } from '@/components/session-passes';
@@ -160,6 +161,7 @@ function AthleteView() {
           <Sessions title={tx('Recently')} empty={tx('No finished sessions yet.')} list={d.recent} />
           </div>
           <div className="min-w-0 space-y-10">
+          <CoachHomework athleteId={a.id} name={a.first_name} />
           <section aria-labelledby="h-passes">
             <h2 id="h-passes" className="text-[28px]">{tx('Session passes')}</h2>
             <div className="mt-4"><CoachPasses athleteId={a.id} name={a.first_name} /></div>

@@ -15,13 +15,13 @@ export type Help = { sug: Suggestion | null; last: string };
 type Person = { first_name: string; last_name: string };
 export type W = {
   id: string; athlete_id: string; plan_workout_id: string | null; purpose: 'intake' | 'review' | 'nutrition' | null; title: string; kind: Kind; format: string; status: string; scheduled_at: string | null; started_at: string | null; planned_minutes: number;
-  group_id: string | null; notes: string; coach_feedback: string; athletes: Person | null; workout_exercises: Ex[];
+  group_id: string | null; notes: string; coach_feedback: string; coach_message?: string; athletes: Person | null; workout_exercises: Ex[];
   hidden_content?: boolean | null;   // the coach has it ready; this client sees it once it is done
   rpe: number | null; feeling: number | null; pain_area: string; pain_level: number | null;
   plan_workouts: { plan_id: string; week: number; day: number | null; title: string; notes: string; plans: { title: string; duration_weeks: number | null } | null } | null;
 };
 
-export const WORKOUT_COLS = 'id, athlete_id, plan_workout_id, purpose, title, kind, format, status, scheduled_at, started_at, planned_minutes, group_id, notes, coach_feedback, rpe, feeling, pain_area, pain_level, hidden_content, athletes(first_name, last_name), '
+export const WORKOUT_COLS = 'id, athlete_id, plan_workout_id, purpose, title, kind, format, status, scheduled_at, started_at, planned_minutes, group_id, notes, coach_feedback, coach_message, rpe, feeling, pain_area, pain_level, hidden_content, athletes(first_name, last_name), '
   + 'workout_exercises(id, position, exercise_name, exercise_id, notes, group_label, skipped, target, workout_sets(id, position, kind, reps, load_kg, duration_s, distance_m, completed)), '
   + 'plan_workouts(plan_id, week, day, title, notes, plans(title, duration_weeks))';
 

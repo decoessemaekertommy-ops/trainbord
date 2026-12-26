@@ -35,6 +35,8 @@ import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
 import { BadgeStrip } from '@/components/badges';
 import { lastMonth, monthName } from '@/lib/month';
+import { MyHomework } from '@/components/homework';
+import { daysUntil } from '@trainbord/core/homework';
 import { Fold } from '@/components/fold';
 
 type Coach = { link: string; name: string };
@@ -44,6 +46,7 @@ type Program = { id: string; plan_id: string; start_date: string; assigned_by: s
 type Record = RecordWithStart;
 type Data = { me: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[];
   done: { day: string; minutes: number }[]; checkinSent: boolean; meal: Recipe | null;
+  word?: { id: string; text: string; from: string; at: string } | null;   // what the coach said after the last training
   coached?: Coached;   // with a coach who keeps the program closed: where they are in it
   last?: { id: string; title: string; at: string; rated: boolean }[];   // the last trainings, to look back at
   withCoach?: boolean;   // said at sign-up that they train with a coach
@@ -107,7 +110,7 @@ export function AthleteHome() {
           supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, minutes, plans(title, description, duration_weeks)').eq('athlete_id', me).eq('status', 'active').order('start_date', { ascending: false }),
           supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', me).order('achieved_at', { ascending: false }).limit(300),
           // 12 weeks: the last two for the load, all of them for the streak of weeks
-          supabase.from('workouts').select('id, title, format, rpe, purpose, started_at, ended_at, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'completed').gte('scheduled_at', twelveWeeks.toISOString()).limit(500),
+          supabase.from('workouts').select('id, title, format, rpe, purpose, coach_id, coach_message, started_at, ended_at, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'completed').gte('scheduled_at', twelveWeeks.toISOString()).limit(500),
           loadRecipes().catch(() => [] as Recipe[]),   // the meal of the day is a bonus: no error if it fails
           myCoached(),
         ]);
@@ -137,6 +140,7 @@ export function AthleteHome() {
             return { link: l.id, name: p ? `${p.first_name} ${p.last_name}`.trim() || tx('Your coach') : tx('Your coach') };
           }),
           sessions: ((sessions.data ?? []) as unknown as Session[]).map(closedTitle), coached,
+          word: (() => { const w = [...(done.data ?? [])].sort((a, b) => (b.scheduled_at ?? '').localeCompare(a.scheduled_at ?? '')).find((x) => x.coach_message && x.scheduled_at && new Date(x.scheduled_at) >= twoWeeks); return w ? { id: w.id, text: w.coach_message, from: names.find((n) => n.id === w.coach_id)?.first_name || tx('Your coach'), at: w.scheduled_at! } : null; })(),
           last: (done.data ?? []).filter((w) => !w.purpose).map((w) => ({ id: w.id, title: w.title, at: w.started_at ?? w.scheduled_at ?? '', rated: w.rpe != null })).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3), records: best.slice(0, 4),
           programs: assigns.map((a, i) => ({ ...a, phases: phases[i] ?? [], workouts: withDates(a, ((pws.data ?? []) as (PlanWorkout & { plan_id: string })[]).filter((w) => w.plan_id === a.plan_id).sort(byProgramOrder)),
             linked: ((linked.data ?? []) as (Linked & { assignment_id: string })[]).filter((l) => l.assignment_id === a.id) })) as Program[],
@@ -158,6 +162,9 @@ export function AthleteHome() {
   const today = d.sessions.filter((s) => isoDay(new Date(s.scheduled_at)) === todayKey);
   const fresh = !d.history?.length;   // nobody asks how the week went before the first training
   const later = d.sessions.filter((s) => isoDay(new Date(s.scheduled_at)) !== todayKey).slice(0, 5);
+
+  const nextWith = later.find((s) => s.format !== 'self' && s.status === 'planned');   // the next training with the coach
+  const days = nextWith ? daysUntil(todayKey, isoDay(new Date(nextWith.scheduled_at))) : 0;
 
   // the next program workout to do, for the "Today" list when nothing is planned today
   const prog = d.programs.map((p) => {
@@ -267,6 +274,12 @@ export function AthleteHome() {
           <h2 id="h-today" className="text-[clamp(28px,3vw,36px)]">{tx('Today')}</h2>
           <ReadinessBadge athleteId={d.me} />
         </div>
+        {coach && !today.some((s) => s.format !== 'self') && nextWith && (
+          <p className="mt-4">
+            <span className="block font-display text-[clamp(26px,6vw,36px)] leading-tight">{days === 1 ? tx('Tomorrow you train with {n}', { n: coach.name.split(' ')[0] }) : tx('{d} days until your training with {n}', { d: days, n: coach.name.split(' ')[0] })}</span>
+            <span className="mt-1 block text-ground/70">{day(nextWith.scheduled_at)} · {time(nextWith.scheduled_at)} · {tx(formatLabel(nextWith.format))}</span>
+          </p>
+        )}
         {todos.length ? (
           <ul className="mt-4 divide-y divide-ground/15">
             {todos.map((t) => (
@@ -289,7 +302,7 @@ export function AthleteHome() {
             <button className="font-semibold text-volt underline underline-offset-4" onClick={async () => { await skipped.undo(); setSkipped(null); setV((x) => x + 1); }}>{tx('Undo')}</button>
           </p>
         )}
-        {!today.length && upcoming[0] && <p className="mt-2 text-sm text-ground/70">{tx('Next up:')}{' '}{exText(upcoming[0].title)}, {upcoming[0].at ? tx('{d} at {t}', { d: day(upcoming[0].at), t: time(upcoming[0].at) }) : dayOnly(upcoming[0].day)}</p>}
+        {!today.length && upcoming[0] && upcoming[0].key !== nextWith?.id && <p className="mt-2 text-sm text-ground/70">{tx('Next up:')}{' '}{exText(upcoming[0].title)}, {upcoming[0].at ? tx('{d} at {t}', { d: day(upcoming[0].at), t: time(upcoming[0].at) }) : dayOnly(upcoming[0].day)}</p>}
         {!coach && !d.withCoach && !prog.length && <p className="mt-2 text-sm text-ground/70"><Link href="/app/programs" className="btn btn-volt mt-2">{tx('Choose a program')}</Link></p>}
       </section>
 
@@ -306,6 +319,14 @@ export function AthleteHome() {
       {athome.length > 0 && <HomeExercises list={athome} />}
 
       {/* counters and badges only once there is something to count */}
+      {d.word && (
+        <Link href={`/app/workout?id=${d.word.id}`} className="mt-4 block rounded-lg border border-gold bg-surface p-5 transition-colors hover:border-ink">
+          <p className="font-display text-[24px] leading-snug">{d.word.text}</p>
+          <p className="mt-2 text-sm text-muted">{d.word.from} · {tx('after your training of {d}', { d: day(d.word.at) })}</p>
+        </Link>
+      )}
+      {coach && <MyHomework athleteId={d.me} coach={coach.name.split(' ')[0]} />}
+      {coach && d.coached?.closed && <BigResult d={d} />}
       {coach && d.coached?.programs.map((p) => <CoachedCard key={p.id} p={p} coach={coach.name.split(' ')[0]} today={todayKey} />)}
       {!fresh && <YourProgress d={d} prog={prog} today={todayKey} />}
       {!fresh && <BadgeStrip />}
@@ -556,6 +577,22 @@ function phaseNow(p: Pick<Program, 'start_date' | 'phases'> & { plans?: { durati
   return next && next.phase !== now.phase ? `${label(now.phase)} · ${tr('next week: {p}', { p: label(next.phase).toLowerCase() })}` : label(now.phase);
 }
 
+/** The record that grew the most, big: what training together brings. */
+const bestGain = (records: Record[]) => [...records].filter((r) => recordGain(r)).sort((a, b) => (recordGain(b)! / Math.max(1, b.first!.value)) - (recordGain(a)! / Math.max(1, a.first!.value)))[0];
+function BigResult({ d }: { d: Data }) {
+  const tx = useT();
+  const r = bestGain(d.records);
+  if (!r?.first) return null;
+  const g = recordGain(r)!;
+  return (
+    <Link href="/app/progress" className="mt-4 block rounded-lg border border-line bg-surface p-5 transition-colors hover:border-muted">
+      <p className="figure text-[clamp(52px,15vw,84px)] leading-none text-turf">{r.metric === 'fastest_time' ? `−${duration(g)}` : `+${r.metric === 'max_reps' ? g : kg(g)}`}<span className="text-2xl">{r.metric === 'max_reps' ? ` ${tx('reps')}` : r.metric === 'fastest_time' ? '' : ' kg'}</span></p>
+      <p className="mt-2 text-lg font-semibold">{recordLabel(r)}</p>
+      <p className="text-sm text-muted">{recordValue({ metric: r.metric, value: r.first.value })} → {recordValue(r)} · {tx('since {d}', { d: new Date(r.first.at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long' }) })}</p>
+    </Link>
+  );
+}
+
 /** With a coach who keeps the program closed: that there is a plan and where they are, not what is in it. */
 function CoachedCard({ p, coach, today }: { p: CoachedProgram; coach: string; today: string }) {
   const tx = useT();
@@ -592,7 +629,7 @@ function YourProgress({ d, prog, today }: { d: Data; prog: Prog[]; today: string
   const doneWeek = main ? thisWeek.filter((w) => state(w) === 'completed').length : history.filter((x) => mondayOf(x) === mondayOf(today)).length;
   const target = weekTarget(thisWeek.length || 1);
   const streak = weekStreak(history, target, today);
-  const best = [...d.records].filter((r) => recordGain(r)).sort((a, b) => (recordGain(b)! / Math.max(1, b.first!.value)) - (recordGain(a)! / Math.max(1, a.first!.value)))[0];
+  const best = d.coached?.closed && d.coaches.length ? undefined : bestGain(d.records);   // with a coach it stands above, big
   if (!main && history.length < 2 && !best) return null;
   const allDone = main ? main.p.workouts.filter((w) => state(w) === 'completed').length : 0;
   const since = main ? new Date(`${main.p.start_date}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' }) : '';

@@ -255,6 +255,8 @@ const FROM_EN: [RegExp, (m: string[]) => [string, string]][] = [
   [/^(\d+) reps( per side)?, controlled$/, ([, n, k]) => [`${n} herhalingen${k ? ' per kant' : ''}, gecontroleerd`, `${n} répétitions${k ? ' par côté' : ''}, contrôlées`]],
   [/^(\d+) s, controlled and growing in range$/, ([, n]) => [`${n} s, gecontroleerd en steeds iets verder`, `${n} s, contrôlé, avec une amplitude croissante`]],
   [/^Hold (\d+) s per side, breathe out into it$/, ([, n]) => [`Hou ${n} s vast per kant, adem uit in de rek`, `Tiens ${n} s par côté, expire dans l’étirement`]],
+  [/^Hold (\d+) × ([\d–]+) s per side$/, ([, n, r]) => [`Hou ${n} × ${r} s vast per kant`, `Tiens ${n} × ${r} s par côté`]],
+  [/^Hold ([\d–]+) s, twice$/, ([, r]) => [`Hou ${r} s vast, twee keer`, `Tiens ${r} s, deux fois`]],
   [/^Hold (\d+) s, then ease out$/, ([, n]) => [`Hou ${n} s vast, laat dan rustig los`, `Tiens ${n} s, puis relâche doucement`]],
 ];
 /** A label or dose of the stretching part ("Hips and legs", "3 reps, controlled") in Dutch or French. */

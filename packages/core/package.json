@@ -17,6 +17,7 @@
     "./strength-plan": "./src/strength-plan.ts",
     "./progression": "./src/progression.ts",
     "./home-workouts": "./src/home-workouts.ts",
+    "./homework": "./src/homework.ts",
     "./recovery": "./src/recovery.ts",
     "./stats": "./src/stats.ts",
     "./health": "./src/health.ts",

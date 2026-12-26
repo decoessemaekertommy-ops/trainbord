@@ -17,6 +17,7 @@ import { supabase } from '@/lib/supabase';
 import { SessionFeedback } from '@/components/session-feedback';
 import { TestResultField } from '@/components/test-results';
 import { TechniqueVideos } from '@/components/technique-videos';
+import { CoachMessage } from '@/components/coach-message';
 import { ExerciseInfo } from '@/components/exercise-info';
 import { WorkoutSummary } from '@/components/workout-summary';
 import { keepAwake, restAlarm } from '@/lib/rest-alarm';
@@ -255,6 +256,13 @@ function Workout() {
         </div>
       )}
 
+      {!coach && w.coach_message && (
+        <div className="mt-6 rounded-md border-l-4 border-gold bg-surface px-5 py-4">
+          <p className="text-sm font-semibold">{tx('From your coach')}</p>
+          <p className="mt-1 whitespace-pre-wrap text-lg">{w.coach_message}</p>
+        </div>
+      )}
+
       {note.text && (
         <div className={`mt-6 rounded-md bg-raised px-5 py-4 ${off(step > 0)}`}><p>{exText(note.text)}{mentionsZones(note.text) && <Explain term="zones" />}</p></div>
       )}
@@ -337,6 +345,7 @@ function Workout() {
           exercises={ex} coach={coach} show={justDone} />
       )}
       <div id="after" className="scroll-mt-20" />
+      {w.status === 'completed' && coach && w.format !== 'self' && !w.purpose && <CoachMessage key={`cm-${w.id}-${loads}`} id={w.id} athleteId={w.athlete_id} name={w.athletes?.first_name ?? ''} initial={w.coach_message ?? ''} />}
       {w.status === 'completed' && (
         <SessionFeedback key={`fb-${w.id}-${loads}`} id={w.id} canEdit={!coach} asked
           initial={{ rpe: w.rpe == null ? null : Number(w.rpe), feeling: w.feeling, pain_area: w.pain_area, pain_level: w.pain_level }} />
