@@ -5,6 +5,7 @@ import { comma, t as tr, useT } from '@/lib/i18n';
 import { Explain } from '@/components/explain';
 import { useState } from 'react';
 import { FEELING_LABEL, PAIN_AREAS, RPE_LABEL, painAdvice } from '@trainbord/core/feedback';
+import { useAlone } from '@/lib/my-coaches';
 import { savePatch } from '@/lib/offline-sets';
 
 export type FeedbackValues = { rpe: number | null; feeling: number | null; pain_area: string; pain_level: number | null };
@@ -19,7 +20,7 @@ export function feedbackLine(f: FeedbackValues): string {
 }
 
 export function SessionFeedback({ id, initial, canEdit, asked }: { id: string; initial: FeedbackValues; canEdit: boolean; asked: boolean }) {
-  const tx = useT();
+  const tx = useT(), alone = useAlone(canEdit);
   const [f, setF] = useState<FeedbackValues>(initial);
   const [saved, setSaved] = useState<FeedbackValues>(initial);
   const [hurt, setHurt] = useState<boolean | null>((initial.pain_level ?? 0) > 0 ? true : initial.rpe != null ? false : null);
@@ -46,7 +47,7 @@ export function SessionFeedback({ id, initial, canEdit, asked }: { id: string; i
     const res = await savePatch('workouts', id, row);
     if (res !== 'saved' && res !== 'waiting') return setState(tx('Not saved. Try again.'));
     const next = { ...f, ...row };
-    setF(next); setSaved(next); setState(res === 'waiting' ? tx('Saved on this phone. It is sent as soon as you are online.') : tx('Saved. Your coach can see it.')); setEditing(false);
+    setF(next); setSaved(next); setState(res === 'waiting' ? tx('Saved on this phone. It is sent as soon as you are online.') : alone ? tx('Saved') : tx('Saved. Your coach can see it.')); setEditing(false);
   }
 
   if (!editing) {
@@ -66,7 +67,7 @@ export function SessionFeedback({ id, initial, canEdit, asked }: { id: string; i
   return (
     <section className="mt-10 rounded-lg border border-line bg-surface p-5" aria-labelledby="h-feedback">
       <h2 id="h-feedback" className="text-xl">{tx('How did it go?')}</h2>
-      <p className="text-sm text-muted">{tx('Takes 20 seconds. Your coach uses it to adjust your training.')}</p>
+      <p className="text-sm text-muted">{alone ? tx('Takes 20 seconds. Your next weights take it into account.') : tx('Takes 20 seconds. Your coach uses it to adjust your training.')}</p>
 
       <fieldset className="mt-5">
         <legend className="text-sm font-semibold">{tx('How hard was the whole session?')}{' '}<span className="font-normal text-muted">(RPE)</span><Explain term="rpe" /></legend>

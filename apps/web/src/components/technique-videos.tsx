@@ -4,6 +4,7 @@ import { useT } from '@/lib/i18n';
 // Technique videos on a session: the athlete films an exercise and uploads it, the coach watches and writes feedback.
 // Private bucket: only the athlete and their coach can open them, through links that expire after an hour.
 import { useEffect, useState } from 'react';
+import { useAlone } from '@/lib/my-coaches';
 import { supabase } from '@/lib/supabase';
 import { SubmitButton } from '@/components/submit-button';
 
@@ -13,7 +14,7 @@ const MAX = 50 * 1024 * 1024;
 const TYPES = ['video/mp4', 'video/quicktime', 'video/webm'];
 
 export function TechniqueVideos({ workoutId, athleteId, exercises, coach }: { workoutId: string; athleteId: string; exercises: string[]; coach: boolean }) {
-  const tx = useT();
+  const tx = useT(), alone = useAlone(!coach);
   const [list, setList] = useState<V[] | null>(null);
   const [v, setV] = useState(0);
   const [adding, setAdding] = useState(false);
@@ -30,7 +31,7 @@ export function TechniqueVideos({ workoutId, athleteId, exercises, coach }: { wo
   }, [workoutId, v]);
 
   if (!list) return null;
-  if (coach && !list.length) return null;
+  if ((coach || alone) && !list.length) return null;   // without a coach nobody looks at the film
   return (
     <section className="mt-10 print:hidden" aria-labelledby="h-videos">
       <div className="flex flex-wrap items-baseline justify-between gap-3">

@@ -13,6 +13,7 @@ import { formatLabel, kindBorder, kinds } from '@/lib/data';
 import { useRole } from '@/lib/role';
 import { blocks } from '@trainbord/core/lifting';
 import { TALK } from '@/lib/talks';
+import { useAlone } from '@/lib/my-coaches';
 import { supabase } from '@/lib/supabase';
 import { SessionFeedback } from '@/components/session-feedback';
 import { TestResultField } from '@/components/test-results';
@@ -471,7 +472,7 @@ const mondayKey = (d: Date) => {
 
 /** Workout notes for athlete and coach, saved when the field is left. */
 function Notes({ id, initial }: { id: string; initial: string }) {
-  const tx = useT();
+  const tx = useT(), alone = useAlone();
   const [text, setText] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [state, setState] = useState('');
@@ -486,7 +487,7 @@ function Notes({ id, initial }: { id: string; initial: string }) {
     <label className="mt-10 block print:hidden">
       <span className="mb-2 flex justify-between text-sm font-semibold">{tx('Notes')}{' '}<span className="font-normal text-muted" aria-live="polite">{tx(state)}</span></span>
       <textarea value={text} onChange={(e) => { setText(e.target.value); setState(''); }} onBlur={save} rows={3} maxLength={2000}
-        placeholder={tx('How did it go? Anything your coach should know?')} className="field min-h-24 py-3" />
+        placeholder={alone ? tx('How did it go? Anything to remember for next time?') : tx('How did it go? Anything your coach should know?')} className="field min-h-24 py-3" />
     </label>
   );
 }
