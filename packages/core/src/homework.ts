@@ -5,11 +5,11 @@ export type Preset = { id: string; title: string; per_week: number; items: TaskI
 /** Names and amounts in the app's own (Dutch) exercise language: they are translated when shown. */
 export const PRESETS: Preset[] = [
   { id: 'hips', title: 'Loosen your hips', per_week: 5, items: [
-    { name: 'Heupcirkels', amount: '10 per kant' }, { name: 'Heupbuigerstretch in halfknielend', amount: '30 s per kant' }, { name: "World's greatest stretch", amount: '5 per kant' }] },
+    { name: 'Heupcirkels', amount: '10 per kant' }, { name: 'Heupbuigerstretch in halfknielend', amount: '30 s per kant' }, { name: 'World’s greatest stretch', amount: '5 per kant' }] },
   { id: 'shoulders', title: 'Loosen your shoulders and upper back', per_week: 5, items: [
     { name: 'Armcirkels', amount: '10 per kant' }, { name: 'Thoracale rotatie op handen en knieën', amount: '8 per kant' }, { name: 'Borst openen tegen de muur', amount: '30 s per kant' }] },
   { id: 'back', title: 'Move your lower back', per_week: 5, items: [
-    { name: 'Cat-cow', amount: '10 herhalingen' }, { name: 'Dead bug', amount: '8 per kant' }, { name: "Child's pose", amount: '60 s' }] },
+    { name: 'Kat-koe', amount: '10 herhalingen' }, { name: 'Dead bug', amount: '8 per kant' }, { name: "Child's pose", amount: '60 s' }] },
   { id: 'legs', title: 'Stretch your legs', per_week: 4, items: [
     { name: 'Hamstringstretch met voet op verhoging', amount: '30 s per kant' }, { name: 'Quadricepsstretch staand', amount: '30 s per kant' }, { name: 'Kuitstretch tegen de muur', amount: '30 s per kant' }] },
   { id: 'walk', title: 'Walk for 30 minutes', per_week: 3, items: [] },

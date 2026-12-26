@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { exerciseName, exerciseText, stretchText } from './exercise-text.ts';
+import { holdCue } from './stretching.ts';
 import { PRESETS, daysUntil, taskOpen, taskWeek } from './homework.ts';
 
 test('a week of homework runs from Monday to today', () => {
@@ -23,10 +24,15 @@ test('every ready-made task reads well in English and French', () => {
   for (const lang of ['en', 'fr'] as const) {
     const d = JSON.parse(readFileSync(new URL(`../../../apps/web/public/exercises-${lang}.json`, import.meta.url), 'utf8'));
     const say = (s: string) => exerciseText(s, lang, d, lang === 'fr' ? (q) => { const t = stretchText(q, 'fr'); return t === q ? undefined : t; } : undefined);
-    const same = ['Dead bug', 'Cat-cow'];
+    const same = ['Dead bug', 'World’s greatest stretch'];
     for (const p of PRESETS) for (const i of p.items) {
       assert.ok(exerciseName(i.name, d) !== i.name || say(i.name) !== i.name || same.includes(i.name), `${lang}: ${i.name}`);
       assert.ok(!/per kant|herhalingen|richting/.test(say(i.amount)), `${lang}: ${i.amount}`);
     }
   }
+});
+test('every ready-made exercise has an explanation to look at', () => {
+  const g = JSON.parse(readFileSync(new URL('../../../apps/web/public/generator.json', import.meta.url), 'utf8'));
+  const all = new Map<string, string>([...g.cooldown, ...g.warmup, ...g.stretch, ...g.ex].map((x: { n: string; q?: string }) => [x.n, x.q ?? '']));
+  for (const p of PRESETS) for (const i of p.items) assert.ok(all.get(i.name) || holdCue(i.name), i.name);
 });

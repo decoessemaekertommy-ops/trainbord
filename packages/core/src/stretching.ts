@@ -108,6 +108,9 @@ const HOLDS: Record<string, [string, string, boolean][]> = {
   obliques: [['Liggende twist', 'Knieën naar één kant, schouders op de grond', true]],
 };
 
+/** How to do one of these stretches, by its name. */
+export const holdCue = (name: string): string | undefined => Object.values(HOLDS).flat().find(([n]) => n.toLowerCase() === name.trim().toLowerCase())?.[1];
+
 /** Dynamic moves before the workout, per body zone. */
 const MOVES: Record<'l' | 'u' | 'c', [string, string][]> = {
   l: [['Beenzwaaien voor-achter', '10 per been, steun aan de muur'], ['Heupcirkels', '10 per richting'], ["World's greatest stretch", '5 per kant']],

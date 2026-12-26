@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { type GenExercise, similarTo } from '@trainbord/core/generator';
 import { Modal } from '@/components/modal';
 import { gear, stepsIn } from '@/components/exercise-library';
+import { holdCue } from '@trainbord/core/stretching';
 import { loadData } from '@/lib/generator';
 import { supabase } from '@/lib/supabase';
 import { EasierHarder } from '@/components/easier-harder';
@@ -33,7 +34,7 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
 }) {
   const tx = useT();
   const [db, setDb] = useState<Db | null | undefined>(undefined);
-  const [gen, setGen] = useState<{ me: GenExercise | null; all: GenExercise[]; alts: GenExercise[] } | null>(null);
+  const [gen, setGen] = useState<{ say?: string; me: GenExercise | null; all: GenExercise[]; alts: GenExercise[] } | null>(null);
   const [state, setState] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -41,8 +42,10 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
     findExercise(name).then((d) => { if (live) setDb(d); });
     loadData().then((d) => {
       if (!live) return;
-      const key = name.trim().toLowerCase();
-      setGen({ me: d.ex.find((e) => e.n.toLowerCase() === key) ?? null, all: d.ex, alts: similarTo(name, d) });
+      const flat = (n: string) => n.trim().toLowerCase().replace(/’/g, "'"), key = flat(name);
+      // a stretch or warm-up move is not in the exercise list, but has its explanation too
+      const say = [...d.stretch, ...d.warmup, ...d.cooldown].find((e) => e.q && flat(e.n) === key)?.q ?? holdCue(name);
+      setGen({ say, me: d.ex.find((e) => flat(e.n) === key) ?? null, all: d.ex, alts: similarTo(name, d) });
     }).catch(() => { if (live) setGen({ me: null, all: [], alts: [] }); });
     return () => { live = false; };
   }, [name]);
@@ -67,7 +70,7 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
           <ExerciseVideo media={db?.media ?? null} name={exName(db?.name ?? name)} />
           {db && <p className="text-sm text-muted">{db.equipment.length ? db.equipment.map(gear).join(', ') : tx('No equipment')}</p>}
           {db && db.name.toLowerCase() !== name.trim().toLowerCase() && <p className="mt-1 text-sm text-muted">{tx('From the library:')}{' '}{exName(db.name)}</p>}
-          {me?.q && <p className="mt-3 text-lg">{exText(me.q)}</p>}
+          {(me?.q || gen.say) && <p className="mt-3 text-lg">{exText(me?.q || gen.say)}</p>}
           <EasierHarder name={name} own={me ?? gen.all.find((e) => e.n === db?.name)} />
           {steps.length > 0 && (
             <>
@@ -76,7 +79,7 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
               <ol lang={dutch ? 'nl' : undefined} className="mt-2 list-decimal space-y-2 pl-5">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
             </>
           )}
-          {!me?.q && !steps.length && <p className="mt-2 text-muted">{tx('No explanation for this exercise yet. Ask your coach, or look at the similar exercises below.')}</p>}
+          {!me?.q && !gen.say && !steps.length && <p className="mt-2 text-muted">{tx('No explanation for this exercise yet. Ask your coach, or look at the similar exercises below.')}</p>}
           <MuscleMap primary={db?.primary_muscles.length ? db.primary_muscles : me?.mu.slice(0, 1) ?? []}
             secondary={db?.primary_muscles.length ? db.secondary_muscles : [...(me?.mu.slice(1) ?? []), ...(me?.mu2 ?? [])]} />
           </>}
