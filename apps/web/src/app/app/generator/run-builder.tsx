@@ -1,0 +1,262 @@
+'use client';
+// Running program: answer a few questions, see every week with its heart rates and paces, and save it. A coach gets it
+// as a program to check, change and assign; someone who trains on their own starts it straight away.
+import { type RunGoal, type RunInput, type RunLevel, type RunPlan, WEEKS, runPlan } from '@trainbord/core/running';
+import { programStart } from '@trainbord/core/schedule';
+import { parseClock, prescription } from '@trainbord/core/workout';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
+import { DateField } from '@/components/date-field';
+import { ModeIcon } from '@/components/modes';
+import { DayChips, FirstWeek } from '@/components/program-days';
+import { type AthleteOption, isoDay, myAthletes } from '@/lib/data';
+import { friendly } from '@/lib/errors';
+import { useT } from '@/lib/i18n';
+import { exName, exText } from '@/lib/i18n/exercises';
+import { myAthleteId } from '@/lib/nutrition';
+import { useRole } from '@/lib/role';
+import { type Known, ZONE_NAME, clock, knownRunner, planTitle, saveRunPlan } from '@/lib/running';
+import { supabase, userId } from '@/lib/supabase';
+
+const GOALS: [RunGoal, string, string][] = [
+  ['start', 'Start to run', 'You cannot run for half an hour yet.'], ['5k', '5 km', ''], ['10k', '10 km', ''], ['half', 'Half marathon', ''], ['marathon', 'Marathon', ''], ['base', 'Build endurance', 'No race, just fitter.'],
+];
+const LEVELS: [RunLevel, string][] = [[1, 'Recreational'], [2, 'Experienced'], [3, 'Competitive']];
+const SPEED = [['slower', 'Slower (14 weeks)'], ['normal', 'Normal (10 weeks)'], ['faster', 'Faster (7 weeks)']] as const;
+const RACES: [string, string][] = [['', 'No recent result'], ['3000', '3 km'], ['5000', '5 km'], ['10000', '10 km'], ['21097', 'Half marathon'], ['cooper', 'Cooper test (12 min)']];
+const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const pill = 'min-h-11 rounded-full border border-line px-4 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface';
+
+export function RunBuilder() {
+  const tx = useT();
+  const role = useRole();
+  const router = useRouter();
+  const coach = role === 'coach';
+  const [goal, setGoal] = useState<RunGoal>('10k');
+  const [level, setLevel] = useState<RunLevel>(1);
+  const [weeks, setWeeks] = useState(12);
+  const [speed, setSpeed] = useState<'slower' | 'normal' | 'faster'>('normal');
+  const [days, setDays] = useState<number[]>([2, 4, 7]);
+  const [mins, setMins] = useState('90');
+  const [rest, setRest] = useState('');
+  const [max, setMax] = useState('');
+  const [guess, setGuess] = useState(false);   // the maximum is an estimate from the age
+  const [race, setRace] = useState('');
+  const [time, setTime] = useState('');
+  const [clients, setClients] = useState<AthleteOption[]>([]);
+  const [who, setWho] = useState('');
+  const [plan, setPlan] = useState<{ o: RunInput; p: RunPlan } | null>(null);
+  const [week, setWeek] = useState(1);
+  const [start, setStart] = useState(isoDay(new Date()));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [failed, setFailed] = useState('');
+  const [old, setOld] = useState<{ id: string; title: string }[]>([]);   // running programs they started themselves: the new one takes their place
+
+  function fill(k: Known) {
+    if (k.days.length >= 2) setDays(k.days.slice(0, 6));
+    if (k.level) setLevel(k.level);
+    setRest(k.hrRest ? String(k.hrRest) : ''); setMax(k.hrMax ? String(k.hrMax) : ''); setGuess(!!k.hrMax);
+    if (!k.race) { setRace(''); setTime(''); return; }
+    if (k.race.s === 720 && ![5000, 10000].includes(k.race.m)) { setRace('cooper'); setTime(String(k.race.m)); }
+    else { setRace(String(k.race.m)); setTime(clock(Math.round(k.race.s))); }
+  }
+  useEffect(() => {
+    if (!role) return;
+    let live = true;
+    (async () => {
+      try {
+        if (role === 'coach') { const l = await myAthletes(); if (live) setClients(l); }
+        else {
+          const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
+          const [k, m] = await Promise.all([knownRunner(athlete), supabase.from('plan_assignments').select('id, plans(title, goal)').eq('athlete_id', athlete).eq('status', 'active').eq('assigned_by', me)]);
+          if (!live) return;
+          setOld((m.data ?? []).filter((a) => (a.plans as { goal: string } | null)?.goal === 'running').map((a) => ({ id: a.id, title: (a.plans as { title: string }).title })));
+          fill(k);
+        }
+      } catch { /* the form also works empty */ }
+    })();
+    return () => { live = false; };
+  }, [role]);
+  async function pick(id: string) {
+    setWho(id); setPlan(null); setError('');
+    if (!id) return;
+    try { fill(await knownRunner(id)); } catch (e) { setError(friendly(e)); }
+  }
+
+  const begin = goal === 'start';
+  function make(e: React.FormEvent) {
+    e.preventDefault(); setError(''); setFailed('');
+    const say = (t: string) => { setPlan(null); setError(tx(t)); };
+    if (days.length < 2) return say('Choose at least two days.');
+    if (days.length > 6) return say('Keep at least one day a week without running.');
+    const m = Number(mins), r = rest ? Number(rest) : null, x = max ? Number(max) : null;
+    if (!begin) {
+      if (!(m >= 30 && m <= 1200)) return say(m < 30 ? 'Less than 30 minutes a week? Then choose Start to run.' : 'Fill in how many minutes a week you run now.');
+      if ((r == null) !== (x == null)) return say('For heart rate zones we need both: resting and maximum heart rate. Or leave both empty.');
+      if (r != null && x != null && !(r >= 30 && r <= 110 && x >= 120 && x <= 230 && x - r >= 40)) return say('Check the heart rates: resting is usually 40 to 80, maximum 150 to 210.');
+    }
+    let result: RunInput['race'] = null;
+    if (!begin && race) {
+      if (race === 'cooper') { const d = Number(time.replace(/[.\s]/g, '')); if (!(d >= 800 && d <= 4500)) return say('Fill in the metres of the Cooper test, for example 2400.'); result = { m: d, s: 720 }; }
+      else { const s = parseClock(time), d = Number(race); if (!s || s / (d / 1000) < 150 || s / (d / 1000) > 720) return say('Fill in the time as minutes:seconds, for example 27:30.'); result = { m: d, s }; }
+    }
+    const [lo, hi] = WEEKS[goal];
+    const o: RunInput = { goal, level, weeks: Math.min(hi, Math.max(lo, weeks)), days, minutes: begin ? 0 : m, speed, hrRest: r, hrMax: x, race: result };
+    setPlan({ o, p: runPlan(o) }); setWeek(1);
+    requestAnimationFrame(() => { if (window.innerWidth < 1024) document.getElementById('run-plan')?.scrollIntoView({ behavior: 'smooth' }); });
+  }
+
+  const slots = useMemo(() => plan?.p.weeks.flatMap((w) => w.sessions.map((s, i) => ({ id: `${w.week}-${i}`, week: w.week, day: s.day, position: i }))) ?? [], [plan]);
+  async function save() {
+    if (!plan) return;
+    setBusy(true); setFailed('');
+    try {
+      const name = clients.find((c) => c.athlete === who)?.name.split(' ')[0] ?? '';
+      const id = await saveRunPlan(plan.o, plan.p, planTitle(plan.o, plan.p, name));
+      if (coach) return router.push(`/app/programs/edit?id=${id}`);
+      const athlete = await myAthleteId();
+      const used = [...new Set(slots.map((s) => s.day))].sort((a, b) => a - b);
+      const { data, error } = await supabase.from('plan_assignments').insert({ plan_id: id, athlete_id: athlete, start_date: programStart(start, slots, used), days: used }).select('id').single();
+      if (error || !data) { await supabase.from('plans').delete().eq('id', id); throw new Error(tx('The program could not be started. Check your connection and try again.')); }
+      for (const a of old) await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', a.id);
+      router.push(`/app/program?a=${data.id}`);
+    } catch (e) { setFailed(friendly(e)); setBusy(false); }
+  }
+
+  if (!role) return <p className="text-muted">{tx('Loading…')}</p>;
+  const [lo, hi, usual] = WEEKS[goal];
+  const top = plan ? Math.max(...plan.p.weeks.map((w) => w.minutes)) : 1, shown = plan?.p.weeks.find((w) => w.week === week);
+  const hr = plan?.p.zones.some((z) => z.hr), pace = plan?.p.zones.some((z) => z.pace);
+
+  return (
+    <>
+      <title>{tx('Running program · Trainbord')}</title>
+      <Link href={coach ? '/app/generator' : '/app/programs'} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{coach ? tx('← Generator') : tx('← All programs')}</Link>
+      <div className="mt-3 flex items-center gap-3"><ModeIcon k="run" /><h1 className="text-[clamp(32px,4vw,44px)]">{tx('Running program')}</h1></div>
+      <p className="mt-2 max-w-[60ch] text-muted">{coach ? tx('Fill this in with your client. You get every week written out, and you can still change everything before you assign it.') : tx('Answer a few questions and get every week written out, on your own days.')}</p>
+
+      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[380px_minmax(0,1fr)]">
+        <form onSubmit={make} aria-label={tx('Settings')} className="min-w-0 space-y-6 rounded-lg border border-line bg-surface p-5">
+          {coach && clients.length > 0 && (
+            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('For whom')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+              <select value={who} onChange={(e) => pick(e.target.value)} className="field"><option value="">{tx('Nobody in particular')}</option>{clients.map((c) => <option key={c.athlete} value={c.athlete}>{c.name}</option>)}</select>
+              <span className="mt-1.5 block text-xs text-muted">{tx('Days, heart rate and running tests are filled in from the profile.')}</span>
+            </label>
+          )}
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Goal')}</legend>
+            <div className="flex flex-wrap gap-1.5">{GOALS.map(([k, l]) => <button key={k} type="button" aria-pressed={goal === k} onClick={() => { setGoal(k); setWeeks(WEEKS[k][2]); }} className={pill}>{tx(l)}</button>)}</div>
+            {GOALS.find(([k]) => k === goal)?.[2] && <p className="mt-2 text-sm text-muted">{tx(GOALS.find(([k]) => k === goal)![2])}</p>}
+          </fieldset>
+          {begin ? (
+            <fieldset>
+              <legend className="mb-1.5 text-sm font-semibold">{tx('How fast to build up')}</legend>
+              <div className="flex flex-wrap gap-1.5">{SPEED.map(([k, l]) => <button key={k} type="button" aria-pressed={speed === k} onClick={() => setSpeed(k)} className={pill}>{tx(l)}</button>)}</div>
+              <p className="mt-2 text-sm text-muted">{tx('Faster only suits someone who ran not long ago.')}</p>
+            </fieldset>
+          ) : (
+            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Number of weeks')}</span>
+              <select value={weeks} onChange={(e) => setWeeks(Number(e.target.value))} className="field max-w-[260px]">{Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((n) => <option key={n} value={n}>{tx('{n} weeks', { n })}{n === usual ? ` · ${tx('usual')}` : ''}</option>)}</select>
+            </label>
+          )}
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Running days')}</legend>
+            <DayChips value={days} onChange={setDays} />
+            {begin && days.length > 3 && <p className="mt-2 text-sm text-muted">{tx('This program has three runs a week. We take the days with the most rest in between.')}</p>}
+          </fieldset>
+          {!begin && (
+            <>
+              <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('How much running now')}</span>
+                <span className="flex items-center gap-2"><input type="number" inputMode="numeric" min={0} max={1200} value={mins} onChange={(e) => setMins(e.target.value)} className="field w-28" /><span className="text-sm">{tx('minutes a week')}</span></span>
+                <span className="mt-1.5 block text-xs text-muted">{tx('The average of the last four weeks. The program starts there.')}</span>
+              </label>
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-semibold">{tx('Level')}</legend>
+                <div className="flex flex-wrap gap-1.5">{LEVELS.map(([k, l]) => <button key={k} type="button" aria-pressed={level === k} onClick={() => setLevel(k)} className={pill}>{tx(l)}</button>)}</div>
+              </fieldset>
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-semibold">{tx('Heart rate')} <span className="font-normal text-muted">{tx('(optional)')}</span></legend>
+                <div className="grid grid-cols-2 gap-3">
+                  <label><span className="mb-1 block text-xs text-muted">{tx('At rest')}</span><input type="number" inputMode="numeric" value={rest} onChange={(e) => setRest(e.target.value)} placeholder="60" className="field" /></label>
+                  <label><span className="mb-1 block text-xs text-muted">{tx('Maximum')}</span><input type="number" inputMode="numeric" value={max} onChange={(e) => { setMax(e.target.value); setGuess(false); }} placeholder="185" className="field" /></label>
+                </div>
+                <p className="mt-1.5 text-xs text-muted">{guess && max ? tx('The maximum is estimated from the age and can be off by a lot. A measured one is better.') : tx('Measure the resting heart rate lying down, right after waking up.')}</p>
+              </fieldset>
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-semibold">{tx('Recent result')} <span className="font-normal text-muted">{tx('(optional)')}</span></legend>
+                <div className="grid grid-cols-2 gap-3">
+                  <select aria-label={tx('Distance')} value={race} onChange={(e) => { setRace(e.target.value); setTime(''); }} className="field">{RACES.map(([v, l]) => <option key={v} value={v}>{tx(l)}</option>)}</select>
+                  {race && <input aria-label={race === 'cooper' ? tx('Metres') : tx('Time')} value={time} onChange={(e) => setTime(e.target.value)} inputMode={race === 'cooper' ? 'numeric' : 'text'} placeholder={race === 'cooper' ? '2400 m' : '27:30'} className="field" />}
+                </div>
+                <p className="mt-1.5 text-xs text-muted">{tx('With a result you also get your own paces per kilometre.')}</p>
+              </fieldset>
+            </>
+          )}
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          <button className="btn btn-primary w-full">{plan ? tx('Make it again') : tx('Make the program')}</button>
+        </form>
+
+        <section id="run-plan" aria-label={tx('Program')} className="min-w-0 scroll-mt-20">
+          {!plan ? <p className="rounded-lg border border-dashed border-line p-6 text-sm text-muted">{tx('Your program appears here. Nothing is saved until you say so.')}</p> : (
+            <>
+              <h2 className="text-3xl">{exText(planTitle(plan.o, plan.p))}</h2>
+              {plan.p.warnings.map((w) => <p key={w.k} className="mt-3 rounded-md border border-volt/60 bg-raised px-4 py-3 text-sm">{tx(w.k, w.v)}</p>)}
+
+              <h3 className="mt-6 text-lg font-semibold">{tx('Minutes per week')}</h3>
+              <div role="group" aria-label={tx('Week')} className="mt-3 flex h-36 items-end gap-1">
+                {plan.p.weeks.map((w) => (
+                  <button key={w.week} type="button" aria-pressed={w.week === week} onClick={() => setWeek(w.week)} aria-label={tx('Week {a}: {b} min', { a: w.week, b: w.minutes })} className="group flex h-full min-w-0 flex-1 flex-col justify-end">
+                    <span className={`block rounded-t-sm ${w.week === week ? 'bg-ink' : w.light ? 'bg-line group-hover:bg-muted' : 'bg-muted/60 group-hover:bg-muted'}`} style={{ height: `${Math.max(6, (w.minutes / top) * 100)}%` }} />
+                    <span className={`mt-1 block text-center text-xs tabular-nums ${w.week === week ? 'font-semibold' : 'text-muted'}`}>{w.week}</span>
+                  </button>
+                ))}
+              </div>
+              {shown && (
+                <>
+                  <p className="mt-4"><span className="font-semibold">{tx('Week {a}', { a: shown.week })}</span> <span className="text-muted">· {shown.minutes} min{shown.light && !begin ? ` · ${tx('lighter week')}` : ''}{shown.hard ? ` · ${tx('{n} min of it hard', { n: shown.hard })}` : ''}</span></p>
+                  <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
+                    {shown.sessions.map((s) => (
+                      <li key={s.day} className="px-4 py-4 sm:px-5">
+                        <div className="flex items-baseline gap-3"><span className="w-8 shrink-0 text-sm text-muted">{tx(DAY[s.day - 1])}</span><span className="min-w-0 flex-1 font-semibold">{exText(s.title)}</span>{s.kind !== 'race' && !s.title.endsWith(`: ${s.minutes} min`) && <span className="shrink-0 text-sm tabular-nums text-muted">{s.minutes} min</span>}</div>
+                        <ol className="mt-2 space-y-2 sm:pl-11">
+                          {s.items.map((it, i) => (
+                            <li key={i} className="text-sm"><span className="font-medium">{exName(it.exercise_name)}</span>{it.pace_s_per_km ? <span className="tabular-nums text-muted"> · {prescription({ pace_s_per_km: it.pace_s_per_km })[0].value}</span> : null}
+                              {it.notes && <span className="block text-muted">{exText(it.notes)}</span>}</li>
+                          ))}
+                        </ol>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+
+              {(hr || pace) && (
+                <details className="mt-6 rounded-lg border border-line bg-surface">
+                  <summary className="cursor-pointer px-5 py-4 font-semibold">{tx('Training zones')}</summary>
+                  <table className="w-full border-t border-line text-sm">
+                    <thead><tr className="text-left text-muted"><th className="px-4 py-2 font-normal sm:px-5">{tx('Zone')}</th>{hr && <th className="px-2 py-2 font-normal">{tx('Heart rate')}</th>}{pace && <th className="px-2 py-2 pr-4 font-normal">{tx('Per km')}</th>}</tr></thead>
+                    <tbody className="divide-y divide-line">
+                      {plan.p.zones.map((z) => <tr key={z.k}><th scope="row" className="px-4 py-2 text-left font-medium sm:px-5">{tx(ZONE_NAME[z.k])} <span className="block text-xs font-normal text-muted">{z.pct}</span></th>
+                        {hr && <td className="px-2 py-2 tabular-nums">{z.hr ? (z.hr[0] == null ? `< ${z.hr[1]}` : `${z.hr[0]}–${z.hr[1]}`) : ''}</td>}{pace && <td className="px-2 py-2 pr-4 tabular-nums">{z.pace ? `${clock(z.pace[0])}–${clock(z.pace[1])}` : ''}</td>}</tr>)}
+                    </tbody>
+                  </table>
+                  <p className="border-t border-line px-5 py-3 text-xs text-muted">{tx('Heart rate by the Karvonen formula: percentages of the range between resting and maximum. Paces are an estimate from your result.')}</p>
+                </details>
+              )}
+
+              <div className="mt-6 rounded-lg bg-ink p-5 text-ground">
+                {!coach && <><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark />
+                  <FirstWeek start={start} slots={slots} days={[...new Set(slots.map((s) => s.day))]} className="mt-3" /></>}
+                <button type="button" onClick={save} disabled={busy} className={`btn btn-volt ${coach ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>
+                <p className="mt-3 text-sm text-ground/70">{!coach && old.length > 0 && `${tx('This replaces {a}.', { a: old.map((x) => exText(x.title)).join(' + ') })} `}{coach ? tx('You go to the program, where you can change every workout and assign it to a client.') : tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}</p>
+                {failed && <p role="alert" className="mt-2 text-sm text-volt">{failed}</p>}
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}

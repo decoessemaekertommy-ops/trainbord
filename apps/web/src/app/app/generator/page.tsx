@@ -9,6 +9,7 @@ import { Builder } from './builder';
 import { ClassBuilder } from './class-builder';
 import { HyroxBuilder } from './hyrox-builder';
 import { OwnBuilder } from './own-builder';
+import { RunBuilder } from './run-builder';
 import { SavedWorkouts } from '@/components/saved-workouts';
 
 // The generator: personal, duo, group, Hyrox, spinning, Swiss Jump, and building your own. The exercise finder is the Library.
@@ -27,6 +28,7 @@ function Generator() {
   if (mode === 'groep') return <Builder key={mode} mode="group" />;
   if (mode === 'hyrox') return <HyroxBuilder />;
   if (mode === 'spinning' || mode === 'swissjump' || mode === 'boxing') return <ClassBuilder key={mode} kind={mode} />;
+  if (mode === 'run') return <RunBuilder />;
   if (mode === 'own') return <OwnBuilder />;
 
   return (

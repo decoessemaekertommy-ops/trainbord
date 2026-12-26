@@ -3683,6 +3683,10 @@ export type Database = {
       }
     }
     Functions: {
+      create_program: {
+        Args: { p: Json }
+        Returns: string
+      }
       duplicate_plan: {
         Args: { p_plan: string; p_title?: string }
         Returns: string

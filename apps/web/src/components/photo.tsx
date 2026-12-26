@@ -29,6 +29,7 @@ export const MODE_PHOTO: Record<string, { name: PhotoName; alt: string; position
   duo: { name: 'duo-box', alt: 'Two people training together, one on a box jump' },
   groep: { name: 'group-circuit', alt: 'A group resting between rounds of a circuit in a gym', position: 'center 60%' },
   hyrox: { name: 'hyrox', alt: 'An athlete throwing a wall ball at a competition', position: 'center 55%' },
+  run: { name: 'running', alt: 'A runner on the road' },
   spinning: { name: 'spinning', alt: 'An indoor bike in a dark spinning room', position: 'center 60%' },
   boxing: { name: 'boxing', alt: 'A boxer with wrapped hands in his guard, in black and white', position: 'center 30%' },
   swissjump: { name: 'swiss-jump', alt: 'A woman jumping high above a fitness trampoline in a hall with tall windows', position: 'center 12%' },
