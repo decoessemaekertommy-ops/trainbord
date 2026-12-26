@@ -62,7 +62,8 @@ export function fitTime<T extends TimedRow>(rows: T[], w: { title: string; kind:
   let out = rows.map((r) => ({ ...r })).sort((a, b) => a.position - b.position);
   const total = () => workoutMinutes(out, w.title), lifts = () => out.filter(isLift);
   const first = lifts(), wrote = new Map(rows.map((r) => [r.position, r.sets ?? 0]));
-  const main = new Set(first.filter((r, k) => k === 0 || (k === 1 && !SMALL.test(r.exercise_name)) || BIG.test(r.exercise_name)).map((r) => r.position));
+  const lead = first.filter((r) => !SMALL.test(r.exercise_name)).slice(0, 2);   // core work can come first; it is not the main lift
+  const main = new Set(first.filter((r) => lead.includes(r) || BIG.test(r.exercise_name)).map((r) => r.position));
   const rename = (r: T, min: number) => { r.duration_s = min * 60; r.exercise_name = r.exercise_name.replace(/\d+(?= ?min\b)/, String(min)); };
   const partners = (r: T) => (r.group_label ? out.filter((x) => x.group_label?.[0] === r.group_label![0]) : [r]);
   const leads = (r: T) => !r.group_label || /1$/.test(r.group_label);

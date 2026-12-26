@@ -1,5 +1,6 @@
 // Training kinds of the generator, with the line icons from the original Trainbord home screen.
 export const modes = [
+  { k: 'program', n: 'Program generator', d: 'A gym program of 4 to 16 weeks: choose a goal, days, time and material.' },
   { k: 'run', n: 'Running generator', d: 'A plan of weeks, made to measure: goal, days, heart rate zones and paces.' },
   { k: 'pt', n: 'Personal training', d: 'One client, built around their goal, material and injuries.' },
   { k: 'duo', n: 'Duo training', d: 'Two people together, in forms where they push or alternate.' },
@@ -10,8 +11,17 @@ export const modes = [
   { k: 'boxing', n: 'Boxing', d: 'Boxfit rounds on pads, a bag or shadow, with the bell. No sparring.' },
   { k: 'finder', n: 'Exercise finder', d: 'Find exercises by muscle, goal, material and level.' },
 ] as const;
+type Mode = (typeof modes)[number];
+const only = (...k: Mode['k'][]) => k.map((x) => modes.find((m) => m.k === x)!);
+/** The generator in groups: programs of several weeks, single workouts and group classes. */
+export const MODE_GROUPS = [
+  { t: 'Programs', d: 'Several weeks, with a build-up.', list: only('program', 'run') },
+  { t: 'Single workouts', d: 'One workout to give now or to plan.', list: only('pt', 'duo', 'groep', 'hyrox') },
+  { t: 'Group classes', d: 'On music or with the bell.', list: only('spinning', 'swissjump', 'boxing') },
+];
 
 const paths: Record<string, React.ReactNode> = {
+  program: <><rect x="7" y="10" width="34" height="31" rx="4" className="!fill-none" /><path d="M7 19h34M16 6v8M32 6v8" /><path d="M14 35v-4M21 35v-7M28 35v-9M35 35V24" className="!stroke-ember" /></>,
   pt: <><circle cx="24" cy="12" r="6" /><path d="M24 20v14M14 26l10-4 10 4M24 34l-7 10M24 34l7 10" /></>,
   duo: <><circle cx="15" cy="12" r="5" /><circle cx="33" cy="12" r="5" /><path d="M15 19v12M9 24l6-3 6 3M15 31l-5 9M15 31l5 9M33 19v12M27 24l6-3 6 3M33 31l-5 9M33 31l5 9" /></>,
   groep: <><circle cx="10" cy="14" r="4" /><circle cx="24" cy="11" r="4.5" /><circle cx="38" cy="14" r="4" /><path d="M10 20v10M24 17v12M38 20v10M10 30l-4 8M10 30l4 8M24 29l-5 10M24 29l5 10M38 30l-4 8M38 30l4 8" /></>,

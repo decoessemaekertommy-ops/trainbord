@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ModeIcon, modes } from '@/components/modes';
+import { MODE_GROUPS, ModeIcon } from '@/components/modes';
 import { fullName, myAthletes } from '@/lib/data';
 import { useRole } from '@/lib/role';
 import { readCache, writeCache } from '@/lib/cache';
@@ -138,19 +138,24 @@ function CoachHome() {
 
       <h2 className="mt-12 text-[28px]">{tx('Training generator')}</h2>
       <p className="mt-1 text-muted">{tx('Pick what you\'re giving, set space, material and time, and run it with the timer.')}</p>
-      <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {modes.map((m) => (
-          <li key={m.k}>
-            <Link href={`/app/generator?m=${m.k}`} className="flex h-full min-h-[128px] sm:min-h-[152px] flex-col justify-between rounded-lg border border-line bg-surface p-5 transition-colors hover:border-ember">
-              <ModeIcon k={m.k} size={44} />
-              <span>
-                <span className="block text-lg font-semibold sm:text-xl">{tx(m.n)}</span>
-                <span className="mt-0.5 block text-sm text-muted max-sm:hidden">{tx(m.d)}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {MODE_GROUPS.map((g) => (
+        <div key={g.t} className="mt-6">
+          <h3 className="text-lg font-semibold">{tx(g.t)}</h3>
+          <ul className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-3">
+            {g.list.map((m) => (
+              <li key={m.k}>
+                <Link href={`/app/generator?m=${m.k}`} className="flex h-full min-h-[128px] sm:min-h-[152px] flex-col justify-between rounded-lg border border-line bg-surface p-5 transition-colors hover:border-ember">
+                  <ModeIcon k={m.k} size={44} />
+                  <span>
+                    <span className="block text-lg font-semibold sm:text-xl">{tx(m.n)}</span>
+                    <span className="mt-0.5 block text-sm text-muted max-sm:hidden">{tx(m.d)}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </>
   );
 }

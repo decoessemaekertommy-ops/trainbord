@@ -1,0 +1,47 @@
+// A generated gym program in the app: what is already known about the person, and saving it as a program.
+import { type Gear, type GymGoal, type GymInput, gymPlan } from '@trainbord/core/strength-plan';
+import { PHASE_SHORT, phaseBlocks } from '@trainbord/core/phases';
+import { SESSION_TIMES } from '@trainbord/core/session-time';
+import { t } from '@/lib/i18n';
+import { supabase } from './supabase';
+
+export type KnownGym = { days: number[]; level: 1 | 2 | 3 | null; minutes: number | null; gear: Gear[] | null; limitations: string };
+
+/** Training days, level, time and material from the profile. */
+export async function knownGym(athlete: string): Promise<KnownGym> {
+  const { data, error } = await supabase.from('athletes').select('level, training_days, session_minutes, equipment, limitations').eq('id', athlete).maybeSingle();
+  if (error || !data) throw new Error(t('The profile could not be loaded. Check your connection and try again.'));
+  const eq = data.equipment ?? [], gear = (['gym', 'dumbbells', 'kettlebell', 'bands', 'pull_up_bar'] as const).filter((g) => eq.includes(g));
+  const min = data.session_minutes;
+  return {
+    days: data.training_days ?? [], level: ({ beginner: 1, intermediate: 2, advanced: 3 } as const)[data.level as 'beginner'] ?? null,
+    minutes: min ? [...SESSION_TIMES].reverse().find((x) => x <= min) ?? SESSION_TIMES[0] : null,
+    gear: gear.length ? [...gear] : eq.includes('home') ? [] : null, limitations: data.limitations.trim(),
+  };
+}
+
+const NAME: Record<GymGoal, string> = { fit: 'Fitter worden', fat_loss: 'Afvallen', muscle: 'Spieropbouw', strength: 'Sterker worden', power: 'Explosiever worden' };
+const DB_GOAL: Record<GymGoal, string> = { fit: 'fat_loss', fat_loss: 'fat_loss', muscle: 'muscle', strength: 'strength', power: 'speed' };
+export const GYM_DB_GOALS = [...new Set(Object.values(DB_GOAL))];
+const PHASE_NL: Record<string, string> = { Stabilisation: 'stabilisatie', 'Strength endurance': 'krachtuithouding', Hypertrophy: 'spieropbouw', 'Maximal strength': 'maximale kracht', Power: 'explosieve kracht' };
+
+export const gymTitle = (o: GymInput, who = '') => `${NAME[o.goal]} op maat: ${o.weeks} weken${who ? ` (${who})` : ''}`;
+
+/** Saves the program (all of it or nothing) and returns its id. The content is Dutch, as in every program; the app translates it.
+ *  own: someone's own program is kept in the version of an hour; the app fits it to the time they have, which they can change later. */
+export async function saveGymPlan(o: GymInput, title: string, own: boolean): Promise<string> {
+  const p = gymPlan(own ? { ...o, minutes: 60 } : o);
+  const blocks = phaseBlocks(p.weeks.map((w) => ({ week: w.week, phase: w.phase })));
+  const description = [
+    'Krachtschema op maat, opgebouwd in fases. Binnen een fase blijven de oefeningen gelijk, zodat je ziet dat je vooruitgaat. De laatste week voor een nieuwe fase is lichter.',
+    `Opbouw\n${blocks.map((b) => `Week ${b.from}–${b.to}: ${PHASE_NL[PHASE_SHORT[b.phase]]}`).join('\n')}`,
+    'RPE zegt hoe zwaar een set voelt: bij 8 kan je nog 2 herhalingen meer doen. Haal je overal het hoogste aantal herhalingen? Neem dan iets meer gewicht.',
+    'Pijn die blijft of erger wordt? Stop en raadpleeg een arts of kinesitherapeut.',
+  ].join('\n\n');
+  const { data, error } = await supabase.rpc('create_program', { p: {
+    title, description, goal: DB_GOAL[o.goal], kind: 'strength', level: [1, 3, 4][o.level - 1], weeks: p.weeks.length, per_week: o.days.length,
+    workouts: p.weeks.flatMap((w) => w.sessions.map((s) => ({ week: w.week, day: s.day, title: s.title, minutes: s.minutes, phase: w.phase, notes: w.light ? 'Lichtere week.' : '', items: s.items }))),
+  } as never });
+  if (error || !data) throw new Error(t('The program could not be saved. Check your connection and try again.'));
+  return data as string;
+}

@@ -44,12 +44,18 @@ export function ProgramCatalogue() {
       <h1 className="text-[clamp(40px,5vw,56px)]">{tx('Programs')}</h1>
       <p className="mt-2 max-w-[60ch] text-muted">{tx('Ready-made programs, week by week. Pick your goal and how often you can train, and start today. Week 1 is free.')}</p>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
-      <Link href="/app/generator?m=run" className="mt-6 flex items-center gap-4 rounded-lg border border-line bg-surface p-5 transition-colors hover:border-muted">
-        <ModeIcon k="run" />
-        <span className="min-w-0 flex-1"><span className="block font-semibold">{tx('Running generator')}</span><span className="mt-1 block text-sm text-muted">{tx('From your first run to a marathon, with your own days, heart rate and paces.')}</span></span>
-      </Link>
+      <h2 className="mt-8 text-[28px]">{tx('Made to measure')}</h2>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+        {([['program', 'Program generator', 'Choose your goal and number of weeks, for the gym or at home.'], ['run', 'Running generator', 'From your first run to a marathon, with your own days, heart rate and paces.']] as const).map(([k, n, d]) => (
+          <li key={k}><Link href={`/app/generator?m=${k}`} className="flex h-full items-center gap-4 rounded-lg border border-line bg-surface p-5 transition-colors hover:border-muted">
+            <ModeIcon k={k} />
+            <span className="min-w-0 flex-1"><span className="block font-semibold">{tx(n)}</span><span className="mt-1 block text-sm text-muted">{tx(d)}</span></span>
+          </Link></li>
+        ))}
+      </ul>
+      <h2 className="mt-10 text-[28px]">{tx('Ready-made programs')}</h2>
 
-      <div className="mt-8 space-y-3">
+      <div className="mt-4 space-y-3">
         <label className="block max-w-md">
           <span className="sr-only">{tx('Search programs')}</span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search, e.g. marathon, kracht, thuis')} className="field" />

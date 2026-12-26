@@ -114,7 +114,8 @@ const RULES: Rule[] = [
   [/^Versnelling (\d+) s$/, ([, n]) => [`Acceleration ${n} s`, `Accélération ${n} s`]],
   [/^Staand snel (\d+\/\d+)$/, ([, n]) => [`Standing fast ${n}`, `Debout rapide ${n}`]],
   // the made-to-measure running program
-  [/^(Start to run|5 km|10 km|Halve marathon|Marathon|Uithouding opbouwen) op maat: (\d+) weken( \(.+\))?$/, ([, g, n, w = '']) => { const x = RUN_GOAL[g] ?? [g, g]; return [`${x[0]} made to measure: ${n} weeks${w}`, `${x[1]} sur mesure : ${n} semaines${w}`]; }],
+  [/^Week (\d+)–(\d+): (stabilisatie|krachtuithouding|spieropbouw|maximale kracht|explosieve kracht)$/, ([, a, b, k]) => [`Weeks ${a}–${b}: ${PHASE_TEXT[k][0]}`, `Semaines ${a}–${b} : ${PHASE_TEXT[k][1]}`]],
+  [/^(Start to run|5 km|10 km|Halve marathon|Marathon|Uithouding opbouwen|Fitter worden|Afvallen|Spieropbouw|Sterker worden|Explosiever worden) op maat: (\d+) weken( \(.+\))?$/, ([, g, n, w = '']) => { const x = RUN_GOAL[g] ?? [g, g]; return [`${x[0]} made to measure: ${n} weeks${w}`, `${x[1]} sur mesure : ${n} semaines${w}`]; }],
   [/^(Lange duurloop \(LSD\)|Extensieve duurloop|Intensieve duurloop|Fartlek|Heuvels): ((?:\d+× )?\d+ min)$/, ([, k, d]) => [`${RUN_KIND[k][0]}: ${d}`, `${RUN_KIND[k][1]} : ${d}`]],
   [/^Duurloop: (\d+ min) \+ versnellingen$/, ([, d]) => [`Easy run: ${d} + accelerations`, `Footing : ${d} + accélérations`]],
   [/^Tempo-interval: ([\d× m+-]+)$/, ([, d]) => [`Tempo interval: ${d}`, `Intervalles au tempo : ${d}`]],
@@ -178,7 +179,8 @@ const RULES: Rule[] = [
   [/^Finisher: (.+)$/, ([, w]) => { const f = FINISH[w] ?? [w, w]; return [`Finisher: ${f[0]}`, `Finisher : ${f[1]}`]; }],
   [/^Blok (\d+): maar (\d+) van de (\d+) oefeningen passen bij je materiaal, ruimte en blessures$/, ([, a, b, c]) => [`Block ${a}: only ${b} of the ${c} exercises fit your material, space and injuries`, `Bloc ${a} : seulement ${b} exercices sur ${c} conviennent à ton matériel, ton espace et tes blessures`]],
 ];
-const RUN_GOAL: Record<string, [string, string]> = { 'Halve marathon': ['Half marathon', 'Semi-marathon'], 'Uithouding opbouwen': ['Build endurance', 'Développer l’endurance'] };
+const PHASE_TEXT: Record<string, [string, string]> = { stabilisatie: ['stabilisation', 'stabilisation'], krachtuithouding: ['strength endurance', 'endurance de force'], spieropbouw: ['muscle growth', 'hypertrophie'], 'maximale kracht': ['maximal strength', 'force maximale'], 'explosieve kracht': ['power', 'puissance'] };
+const RUN_GOAL: Record<string, [string, string]> = { 'Fitter worden': ['Get fitter', 'Être en forme'], Afvallen: ['Lose weight', 'Perdre du poids'], Spieropbouw: ['Build muscle', 'Prendre du muscle'], 'Sterker worden': ['Get stronger', 'Gagner en force'], 'Explosiever worden': ['Become more explosive', 'Devenir plus explosif'], 'Halve marathon': ['Half marathon', 'Semi-marathon'], 'Uithouding opbouwen': ['Build endurance', 'Développer l’endurance'] };
 const RUN_KIND: Record<string, [string, string]> = { 'Lange duurloop (LSD)': ['Long slow run (LSD)', 'Longue sortie lente (LSD)'], 'Extensieve duurloop': ['Extensive endurance run', 'Endurance extensive'], 'Intensieve duurloop': ['Intensive endurance run', 'Endurance intensive'],
   Fartlek: ['Fartlek', 'Fartlek'], Heuvels: ['Hills', 'Côtes'] };
 const ENDURO: Record<string, [string, string]> = {

@@ -25,6 +25,7 @@ export function Photo({ name, alt, sizes = '(min-width: 1024px) 33vw, 100vw', cl
 
 /** Photos for the generator's kinds of training and the programs' goals. Missing ones keep their icon. */
 export const MODE_PHOTO: Record<string, { name: PhotoName; alt: string; position?: string }> = {
+  program: { name: 'strength', alt: 'An athlete with a barbell on the back, ready to squat', position: 'center 8%' },
   pt: { name: 'personal', alt: 'A coach spotting a client on a dumbbell press' },
   duo: { name: 'duo-box', alt: 'Two people training together, one on a box jump' },
   groep: { name: 'group-circuit', alt: 'A group resting between rounds of a circuit in a gym', position: 'center 60%' },

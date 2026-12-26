@@ -13,6 +13,7 @@
     "./schedule": "./src/schedule.ts",
     "./session-time": "./src/session-time.ts",
     "./running": "./src/running.ts",
+    "./strength-plan": "./src/strength-plan.ts",
     "./progression": "./src/progression.ts",
     "./home-workouts": "./src/home-workouts.ts",
     "./recovery": "./src/recovery.ts",
