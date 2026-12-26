@@ -3844,4 +3844,6 @@ export const FR: Record<string, string> = {
   "Next time a bit heavier.": "La prochaine fois, un peu plus lourd.",
   "Rest well, you earned it.": "Repose-toi bien, tu l’as mérité.",
   "After the training, send your client a word: it is on top of their home screen. Something stiff or weak? Under Training, give homework, such as mobility: the client ticks off the days.": "Après la séance, envoie un mot à ton client : il apparaît sur son écran d’accueil. Quelque chose de raide ou de faible ? Sous Entraînement, donne un devoir, comme de la mobilité : le client coche les jours.",
+  "Athletic build": "Physique athlétique",
+  "Muscular, explosive and fit, like an athlete. Heavy lifts, jumps, throws, carries and short conditioning. No machines.": "Musclé, explosif et en forme, comme un athlète. Charges lourdes, sauts, lancers, portés et cardio court. Sans machines.",
 };

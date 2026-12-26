@@ -3843,4 +3843,6 @@ export const NL: Record<string, string> = {
   "Next time a bit heavier.": "Volgende keer iets zwaarder.",
   "Rest well, you earned it.": "Rust goed uit, je hebt het verdiend.",
   "After the training, send your client a word: it is on top of their home screen. Something stiff or weak? Under Training, give homework, such as mobility: the client ticks off the days.": "Stuur je klant na de training een boodschap: die staat bovenaan zijn beginscherm. Iets stijf of zwak? Geef bij Training een huistaak, zoals mobiliteit: je klant vinkt de dagen af.",
+  "Athletic build": "Athletic build",
+  "Muscular, explosive and fit, like an athlete. Heavy lifts, jumps, throws, carries and short conditioning. No machines.": "Gespierd, explosief en fit, zoals een atleet. Zware basisoefeningen, sprongen, worpen, dragen en korte conditie. Zonder toestellen.",
 };

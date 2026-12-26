@@ -58,12 +58,21 @@ test('every goal gives its own program', () => {
     assert.equal(seen.get(k), undefined, `${goal} = ${seen.get(k)}`); seen.set(k, goal);
   }
 });
+test('athletic build: no machines, a jump or throw once the base is there, conditioning at the end', () => {
+  for (const level of [1, 2, 3] as const) for (const days of [[1, 4], [1, 3, 5], [1, 2, 4, 5], [1, 2, 3, 5, 6], [1, 2, 3, 4, 5, 6]]) for (const w of gymPlan({ ...base, goal: 'athletic', level, days }).weeks) {
+    const l = w.sessions.map((s) => s.items.map((i) => i.exercise_name));
+    for (const n of l.flat()) assert.doesNotMatch(n, /leg press|leg curl|toestel|pulldown|cable row/i);
+    if (w.phase >= 2) for (const s of l) assert.ok(s.some((n) => /jump|slam|swing|power clean|push press/i.test(n)), `level ${level} week ${w.week}: ${s}`);
+    if (w.phase >= 2 && !w.light) assert.ok(l.some((s) => s.some((n) => /^AMRAP/.test(n))));
+  }
+  assert.deepEqual(phasesFor('athletic', 2, 3), [2, 3, 5]);
+});
 test('at most three hard conditioning blocks a week, no stations when a body part is spared', () => {
-  for (const goal of ['fat_loss', 'cardio', 'hyrox'] as const) for (const w of gymPlan({ ...base, goal, days: [1, 2, 3, 4, 5, 6] }).weeks)
+  for (const goal of ['fat_loss', 'cardio', 'hyrox', 'athletic'] as const) for (const w of gymPlan({ ...base, goal, days: [1, 2, 3, 4, 5, 6] }).weeks)
     assert.ok(w.sessions.filter((s) => s.items.some((i) => /^(Intervallen|AMRAP)/.test(i.exercise_name))).length <= 3);
   for (const n of names({ goal: 'hyrox', injuries: 'k' })) assert.doesNotMatch(n, /AMRAP/);
 });
 test('what makes a goal special is really in it, in every phase', () => {
-  const has: [GymInput['goal'], RegExp][] = [['glutes', /abduct|kickback/i], ['posture', /face pull|pull-apart|externe rotatie/i], ['runner', /calf/i], ['cyclist', /calf/i], ['team_sport', /nordic|copenhagen|adduct/i], ['hyrox', /farmers/i], ['senior', /balans/i]];
+  const has: [GymInput['goal'], RegExp][] = [['athletic', /farmers|bear crawl/i], ['glutes', /abduct|kickback/i], ['posture', /face pull|pull-apart|externe rotatie/i], ['runner', /calf/i], ['cyclist', /calf/i], ['team_sport', /nordic|copenhagen|adduct/i], ['hyrox', /farmers/i], ['senior', /balans/i]];
   for (const [goal, x] of has) for (const w of gymPlan({ ...base, goal, days: [1, 3, 5] }).weeks) assert.ok(w.sessions.some((s) => s.items.some((i) => x.test(i.exercise_name))), `${goal} week ${w.week}`);
 });
