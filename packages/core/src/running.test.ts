@@ -23,7 +23,8 @@ test('interval paces from the 10 km time: the examples of the course', () => {
 });
 test('volume: starts at the current volume, at most 15% more, lighter in week 4 and 8, less before the race', () => {
   const v = volume(245, 12, 'marathon', 2, 600);
-  assert.equal(v[0].minutes, 245); assert.ok(v[3].light && v[7].light && v[10].light && v[11].light);
+  assert.equal(v[0].minutes, 245); assert.deepEqual([v[3], v[7], v[10], v[11]].map((x) => x.phase), ['light', 'light', 'taper', 'race']);
+  assert.deepEqual(volume(120, 8, '10k', 1, 600).map((x) => x.phase).slice(-2), ['build', 'race']); assert.ok(volume(120, 8, 'base', 1, 600).every((x) => x.phase !== 'race' && x.phase !== 'taper'));
   for (let i = 1; i < 10; i++) assert.ok(v[i].minutes / v[i - 1].minutes <= 1.151);
   assert.ok(Math.abs(v[9].minutes / v[0].minutes - 78 / 44) < 0.1);                  // the marathon case: 44 → 78 km
 });
@@ -46,8 +47,7 @@ test('every program keeps to the rules', () => {
     const p = runPlan(o), name = JSON.stringify(o); n++;
     assert.equal(p.weeks.length, o.weeks);
     for (const [i, w] of p.weeks.entries()) {
-      assert.equal(w.sessions.length, o.days.length, name);
-      assert.deepEqual(w.sessions.map((s) => s.day), [...o.days].sort((a, b) => a - b));
+      if (w.phase !== 'race') assert.deepEqual(w.sessions.map((s) => s.day), [...o.days].sort((a, b) => a - b), name);
       assert.ok(w.hard <= w.minutes * [0.3, 0.2, 0.1][o.level - 1] + 1.5 || w.sessions.some((s) => s.kind === 'race'), `${name} week ${w.week}: ${w.hard}/${w.minutes}`);
       const before = Math.max(...p.weeks.slice(0, i).map((x) => x.minutes), 0);
       if (i && !w.sessions.some((s) => s.kind === 'race')) assert.ok(w.minutes <= before * 1.15 + 16, `${name} week ${w.week}: ${before} → ${w.minutes}`);
@@ -69,6 +69,16 @@ test('the marathon case of the course: intervals, recovery, intensive, extensive
   assert.deepEqual(w.sessions.map((s) => s.kind), ['tempo', 'recovery', 'int', 'ext', 'lsd']);
   assert.equal(p.weeks[11].sessions.at(-1)!.kind, 'race'); assert.equal(p.warnings.length, 0);
   assert.equal(p.weeks[0].sessions[0].items[1].pace_s_per_km, 262);
+});
+test('working towards a race: less running at the end, some speed stays, and the race on its own day', () => {
+  const p = runPlan(KRIS), [w10, w11, w12] = p.weeks.slice(-3);
+  assert.deepEqual([w10.phase, w11.phase, w12.phase], ['build', 'taper', 'race']);
+  assert.ok(w11.minutes < w10.minutes * 0.86 && w11.hard > 0);
+  const easy = w12.sessions.filter((s) => s.kind !== 'race').reduce((a, s) => a + s.minutes, 0); assert.ok(easy < w10.minutes * 0.35, String(easy));
+  for (let raceDay = 1; raceDay <= 7; raceDay++) for (const days of [[2, 4], [2, 4, 6], [1, 3, 5, 6], [2, 3, 4, 6, 7]]) {
+    const last = runPlan({ ...KRIS, days, raceDay }).weeks.at(-1)!;
+    assert.equal(last.sessions.at(-1)!.kind, 'race'); assert.equal(last.sessions.at(-1)!.day, raceDay); assert.ok(last.sessions.slice(0, -1).every((s) => s.day < raceDay));
+  }
 });
 test('all texts exist in English and French', () => {
   const d = Object.fromEntries((['en', 'fr'] as const).map((l) => [l, JSON.parse(readFileSync(new URL(`../../../apps/web/public/exercises-${l}.json`, import.meta.url), 'utf8'))]));

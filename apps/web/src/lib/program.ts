@@ -99,8 +99,9 @@ async function createProgramSession(a: Assignment, pw: PlanWorkout, when: Date):
 export function withDates<T extends { id: string; week: number; day: number | null; position?: number }>(a: { start_date: string; days?: number[] | null; minutes?: number | null }, list: T[]): (T & { on?: string })[] {
   const on = programDates(a.start_date, list, a.days ?? []);
   return list.map((w) => {
-    const t = w as T & { title?: string; kind?: string; est_minutes?: number | null };
-    return { ...w, on: on.get(w.id), ...(t.title != null && t.kind && t.est_minutes ? { est_minutes: shownMinutes({ title: t.title, kind: t.kind, est_minutes: t.est_minutes }, a.minutes) } : {}) };
+    const t = w as T & { notes?: string | null; title?: string; kind?: string; est_minutes?: number | null };
+    const race = /^Wedstrijd op (\d+)-(\d+)-(\d{4})/.exec(t.notes ?? '');   // a race has its own date, whatever the training days are
+    return { ...w, on: race ? `${race[3]}-${race[2].padStart(2, '0')}-${race[1].padStart(2, '0')}` : on.get(w.id), ...(t.title != null && t.kind && t.est_minutes ? { est_minutes: shownMinutes({ title: t.title, kind: t.kind, est_minutes: t.est_minutes }, a.minutes) } : {}) };
   });
 }
 

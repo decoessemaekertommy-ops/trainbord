@@ -369,7 +369,8 @@ function ExerciseInput() {
 
 /** The start date of a program for a client, as a form field named "start". */
 function StartDate() {
-  const [d, setD] = useState(isoDay(new Date()));
+  // a running program towards a race comes with the Monday it has to start on
+  const [d, setD] = useState(() => { const s = new URLSearchParams(window.location.search).get('start') ?? '', now = isoDay(new Date()); return /^\d{4}-\d{2}-\d{2}$/.test(s) && s > now ? s : now; });
   return <DateField name="start" label={tr('Starts on')} value={d} onChange={setD} />;
 }
 

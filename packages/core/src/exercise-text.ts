@@ -121,6 +121,7 @@ const RULES: Rule[] = [
   [/^(5 km|10 km|Halve marathon|Marathon):? wedstrijd of test$/, ([, g]) => { const x = RUN_GOAL[g] ?? [g, g]; return [`${x[0]}: race or test`, `${x[1]} : course ou test`]; }],
   [/^(Inlopen|Uitlopen) (\d+ min)$/, ([, k, d]) => (k === 'Inlopen' ? [`Warm-up jog ${d}`, `Échauffement en trottinant ${d}`] : [`Cool-down jog ${d}`, `Retour au calme en trottinant ${d}`])],
   [/^(\d+× \d+ m), 400 m joggen$/, ([, d]) => [`${d}, 400 m jog`, `${d}, 400 m en trottinant`]],
+  [/^Wedstrijd op ([\d-]+)$/, ([, d]) => [`Race on ${d}`, `Course le ${d}`]],
   [/^Hartslag onder (\d+)$/, ([, n]) => [`Heart rate below ${n}`, `Fréquence cardiaque sous ${n}`]],
   [/^Hartslag (\d+–\d+)$/, ([, n]) => [`Heart rate ${n}`, `Fréquence cardiaque ${n}`]],
   [/^Tempo ([\d:]+–[\d:]+) per km$/, ([, n]) => [`Pace ${n} per km`, `Allure ${n} par km`]],

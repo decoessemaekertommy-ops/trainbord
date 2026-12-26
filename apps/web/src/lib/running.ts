@@ -34,17 +34,19 @@ export { ZONE_NAME };
 export const planTitle = (o: RunInput, p: RunPlan, who = '') => `${NAME[o.goal]} op maat: ${p.weeks.length} weken${who ? ` (${who})` : ''}`;
 
 /** Saves the program (all of it or nothing) and returns its id. The content is Dutch, as in every program; the app translates it. */
-export async function saveRunPlan(o: RunInput, p: RunPlan, title: string): Promise<string> {
+export async function saveRunPlan(o: RunInput, p: RunPlan, title: string, race: { date: string; start: string } | null = null): Promise<string> {
+  const nl = (iso: string) => iso.split('-').reverse().map(Number).join('-');
   const zones = p.zones.filter((z) => z.hr || z.pace).map((z) => `${ZONE_NL[z.k]}: ${[z.hr && (z.hr[0] == null ? `hartslag onder ${z.hr[1]}` : `hartslag ${z.hr[0]}–${z.hr[1]}`), z.pace && `${mmss(z.pace[0])}–${mmss(z.pace[1])} per km`].filter(Boolean).join(', ')}`);
   const description = [
     o.goal === 'start' ? 'Van wandelen naar 5 km lopen, stap voor stap. Laat minstens 1 dag rust tussen twee trainingen en loop zo rustig dat je kan blijven praten.'
-      : `Loopschema op maat. Het volume stijgt met hoogstens 10 à 15% per week en elke vierde week is lichter. De meeste kilometers zijn rustig.`,
+      : `Loopschema op maat. Het volume stijgt met hoogstens 10 à 15% per week en elke vierde week is lichter. De meeste kilometers zijn rustig.${p.weeks.some((w) => w.phase === 'race') ? ' Op het einde is er een tapering: minder lopen, zodat je uitgerust aan de start staat.' : ''}`,
+    race ? `Wedstrijd op ${nl(race.date)}. Start het schema op maandag ${nl(race.start)}.` : '',
     zones.length ? `Zones\n${zones.join('\n')}` : '',
     'Pijn die blijft of erger wordt? Stop en raadpleeg een arts of kinesitherapeut.',
   ].filter(Boolean).join('\n\n');
   const { data, error } = await supabase.rpc('create_program', { p: {
     title, description, goal: 'running', kind: 'run', level: o.goal === 'start' ? 1 : [2, 3, 4][o.level - 1], weeks: p.weeks.length, per_week: Math.max(...p.weeks.map((w) => w.sessions.length)),
-    workouts: p.weeks.flatMap((w) => w.sessions.map((s) => ({ week: w.week, day: s.day, title: s.title, minutes: s.minutes, notes: w.light && s.kind !== 'race' ? 'Lichtere week.' : '', items: s.items }))),
+    workouts: p.weeks.flatMap((w) => w.sessions.map((s) => ({ week: w.week, day: s.day, title: s.title, minutes: s.minutes, notes: s.kind === 'race' ? (race ? `Wedstrijd op ${nl(race.date)}.` : '') : w.phase === 'light' ? 'Lichtere week.' : w.phase !== 'build' ? 'Tapering: minder lopen, zodat je uitgerust start.' : '', items: s.items }))),
   } as never });
   if (error || !data) throw new Error(t('The program could not be saved. Check your connection and try again.'));
   return data as string;

@@ -3675,4 +3675,13 @@ export const NL: Record<string, string> = {
   "Running generator": "Loopgenerator",
   "Running generator · Trainbord": "Loopgenerator · Trainbord",
   "Generate again": "Opnieuw genereren",
+  "Race date": "Wedstrijddatum",
+  "The program then ends exactly on that day, with a taper before it.": "Het schema eindigt dan precies op die dag, met een tapering ervoor.",
+  "{n} weeks, from {a} until the race on {b}.": "{n} weken, van {a} tot de wedstrijd op {b}.",
+  "tapering": "tapering",
+  "Tapering in the last week: you run less, so you start the race rested.": "Tapering in de laatste week: je loopt minder, zodat je uitgerust aan de start staat.",
+  "Tapering from week {a}: you run less, so you start the race rested.": "Tapering vanaf week {a}: je loopt minder, zodat je uitgerust aan de start staat.",
+  "Choose a race date in the future.": "Kies een wedstrijddatum in de toekomst.",
+  "Only {n} full weeks are left until the race. This goal needs at least {m}.": "Er zijn nog maar {n} volle weken tot de wedstrijd. Voor dit doel zijn er minstens {m} nodig.",
+  "race": "wedstrijd",
 };

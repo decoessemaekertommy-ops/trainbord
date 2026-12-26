@@ -3676,4 +3676,13 @@ export const FR: Record<string, string> = {
   "Running generator": "Générateur de course",
   "Running generator · Trainbord": "Générateur de course · Trainbord",
   "Generate again": "Générer à nouveau",
+  "Race date": "Date de la course",
+  "The program then ends exactly on that day, with a taper before it.": "Le programme se termine alors exactement ce jour-là, précédé d'un affûtage.",
+  "{n} weeks, from {a} until the race on {b}.": "{n} semaines, du {a} jusqu'à la course du {b}.",
+  "tapering": "affûtage",
+  "Tapering in the last week: you run less, so you start the race rested.": "Affûtage la dernière semaine : vous courez moins pour prendre le départ reposé.",
+  "Tapering from week {a}: you run less, so you start the race rested.": "Affûtage dès la semaine {a} : vous courez moins pour prendre le départ reposé.",
+  "Choose a race date in the future.": "Choisissez une date de course à venir.",
+  "Only {n} full weeks are left until the race. This goal needs at least {m}.": "Il ne reste que {n} semaines complètes avant la course. Cet objectif en demande au moins {m}.",
+  "race": "course",
 };

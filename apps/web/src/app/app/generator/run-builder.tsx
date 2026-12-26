@@ -2,7 +2,7 @@
 // Running program: answer a few questions, see every week with its heart rates and paces, and save it. A coach gets it
 // as a program to check, change and assign; someone who trains on their own starts it straight away.
 import { type RunGoal, type RunInput, type RunLevel, type RunPlan, WEEKS, runPlan } from '@trainbord/core/running';
-import { programStart } from '@trainbord/core/schedule';
+import { mondayOfIso, programStart } from '@trainbord/core/schedule';
 import { parseClock, prescription } from '@trainbord/core/workout';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -12,7 +12,7 @@ import { ModeIcon } from '@/components/modes';
 import { DayChips, FirstWeek } from '@/components/program-days';
 import { type AthleteOption, isoDay, myAthletes } from '@/lib/data';
 import { friendly } from '@/lib/errors';
-import { useT } from '@/lib/i18n';
+import { dateLocale, useT } from '@/lib/i18n';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
@@ -28,6 +28,17 @@ const RACES: [string, string][] = [['', 'No recent result'], ['3000', '3 km'], [
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const pill = 'min-h-11 rounded-full border border-line px-4 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface';
 
+const long = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
+const weekdayOf = (iso: string) => ((new Date(`${iso}T12:00`).getDay() + 6) % 7) + 1;
+/** Full weeks from the coming Monday up to the week of the race (at most `most`), and the Monday to start on. */
+function toRace(race: string, most: number): { weeks: number; start: string } {
+  const now = isoDay(new Date()), d = new Date(`${mondayOfIso(now)}T12:00`);
+  if (weekdayOf(now) !== 1) d.setDate(d.getDate() + 7);
+  const end = new Date(`${mondayOfIso(race)}T12:00`), n = Math.round((end.getTime() - d.getTime()) / 6048e5) + 1, weeks = Math.min(most, n);
+  end.setDate(end.getDate() - (weeks - 1) * 7);
+  return { weeks, start: isoDay(end) };
+}
+
 export function RunBuilder() {
   const tx = useT();
   const role = useRole();
@@ -36,6 +47,7 @@ export function RunBuilder() {
   const [goal, setGoal] = useState<RunGoal>('10k');
   const [level, setLevel] = useState<RunLevel>(1);
   const [weeks, setWeeks] = useState(12);
+  const [raceOn, setRaceOn] = useState('');   // date of the race: it decides the number of weeks and the start
   const [speed, setSpeed] = useState<'slower' | 'normal' | 'faster'>('normal');
   const [days, setDays] = useState<number[]>([2, 4, 7]);
   const [mins, setMins] = useState('90');
@@ -46,7 +58,7 @@ export function RunBuilder() {
   const [time, setTime] = useState('');
   const [clients, setClients] = useState<AthleteOption[]>([]);
   const [who, setWho] = useState('');
-  const [plan, setPlan] = useState<{ o: RunInput; p: RunPlan } | null>(null);
+  const [plan, setPlan] = useState<{ o: RunInput; p: RunPlan; race: { date: string; start: string } | null } | null>(null);
   const [week, setWeek] = useState(1);
   const [start, setStart] = useState(isoDay(new Date()));
   const [busy, setBusy] = useState(false);
@@ -85,10 +97,11 @@ export function RunBuilder() {
     try { fill(await knownRunner(id)); } catch (e) { setError(friendly(e)); }
   }
 
-  const begin = goal === 'start';
+  const begin = goal === 'start', dated = !begin && goal !== 'base';
+  const until = dated && raceOn ? toRace(raceOn, WEEKS[goal][1]) : null;
   function make(e: React.FormEvent) {
     e.preventDefault(); setError(''); setFailed('');
-    const say = (t: string) => { setPlan(null); setError(tx(t)); };
+    const say = (t: string, v?: Record<string, string | number>) => { setPlan(null); setError(tx(t, v)); };
     if (days.length < 2) return say('Choose at least two days.');
     if (days.length > 6) return say('Keep at least one day a week without running.');
     const m = Number(mins), r = rest ? Number(rest) : null, x = max ? Number(max) : null;
@@ -103,8 +116,9 @@ export function RunBuilder() {
       else { const s = parseClock(time), d = Number(race); if (!s || s / (d / 1000) < 150 || s / (d / 1000) > 720) return say('Fill in the time as minutes:seconds, for example 27:30.'); result = { m: d, s }; }
     }
     const [lo, hi] = WEEKS[goal];
-    const o: RunInput = { goal, level, weeks: Math.min(hi, Math.max(lo, weeks)), days, minutes: begin ? 0 : m, speed, hrRest: r, hrMax: x, race: result };
-    setPlan({ o, p: runPlan(o) }); setWeek(1);
+    if (until && until.weeks < lo) return say(until.weeks < 1 ? 'Choose a race date in the future.' : 'Only {n} full weeks are left until the race. This goal needs at least {m}.', { n: until.weeks, m: lo });
+    const o: RunInput = { goal, level, weeks: until?.weeks ?? Math.min(hi, Math.max(lo, weeks)), raceDay: until ? weekdayOf(raceOn) : null, days, minutes: begin ? 0 : m, speed, hrRest: r, hrMax: x, race: result };
+    setPlan({ o, p: runPlan(o), race: until ? { date: raceOn, start: until.start } : null }); setWeek(1);
     requestAnimationFrame(() => { if (window.innerWidth < 1024) document.getElementById('run-plan')?.scrollIntoView({ behavior: 'smooth' }); });
   }
 
@@ -114,11 +128,11 @@ export function RunBuilder() {
     setBusy(true); setFailed('');
     try {
       const name = clients.find((c) => c.athlete === who)?.name.split(' ')[0] ?? '';
-      const id = await saveRunPlan(plan.o, plan.p, planTitle(plan.o, plan.p, name));
-      if (coach) return router.push(`/app/programs/edit?id=${id}`);
+      const id = await saveRunPlan(plan.o, plan.p, planTitle(plan.o, plan.p, name), plan.race);
+      if (coach) return router.push(`/app/programs/edit?id=${id}${plan.race ? `&start=${plan.race.start}` : ''}`);
       const athlete = await myAthleteId();
-      const used = [...new Set(slots.map((s) => s.day))].sort((a, b) => a - b);
-      const { data, error } = await supabase.from('plan_assignments').insert({ plan_id: id, athlete_id: athlete, start_date: programStart(start, slots, used), days: used }).select('id').single();
+      const used = plan.race ? plan.o.days : [...new Set(slots.map((s) => s.day))].sort((a, b) => a - b);   // the race itself keeps its own date
+      const { data, error } = await supabase.from('plan_assignments').insert({ plan_id: id, athlete_id: athlete, start_date: plan.race?.start ?? programStart(start, slots, used), days: used }).select('id').single();
       if (error || !data) { await supabase.from('plans').delete().eq('id', id); throw new Error(tx('The program could not be started. Check your connection and try again.')); }
       for (const a of old) await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', a.id);
       router.push(`/app/program?a=${data.id}`);
@@ -128,6 +142,7 @@ export function RunBuilder() {
   if (!role) return <p className="text-muted">{tx('Loading…')}</p>;
   const [lo, hi, usual] = WEEKS[goal];
   const top = plan ? Math.max(...plan.p.weeks.map((w) => w.minutes)) : 1, shown = plan?.p.weeks.find((w) => w.week === week);
+  const taper = plan?.p.weeks.find((w) => w.phase === 'taper' || w.phase === 'race');
   const hr = plan?.p.zones.some((z) => z.hr), pace = plan?.p.zones.some((z) => z.pace);
 
   return (
@@ -157,9 +172,17 @@ export function RunBuilder() {
               <p className="mt-2 text-sm text-muted">{tx('Faster only suits someone who ran not long ago.')}</p>
             </fieldset>
           ) : (
-            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Number of weeks')}</span>
+            <>
+            {dated && (
+              <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Race date')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+                <input type="date" value={raceOn} min={isoDay(new Date())} onChange={(e) => setRaceOn(e.target.value)} className="field max-w-[260px]" />
+                <span className="mt-1.5 block text-xs text-muted">{until && until.weeks >= lo ? tx('{n} weeks, from {a} until the race on {b}.', { n: until.weeks, a: long(until.start), b: long(raceOn) }) : tx('The program then ends exactly on that day, with a taper before it.')}</span>
+              </label>
+            )}
+            {!until && <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Number of weeks')}</span>
               <select value={weeks} onChange={(e) => setWeeks(Number(e.target.value))} className="field max-w-[260px]">{Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((n) => <option key={n} value={n}>{tx('{n} weeks', { n })}{n === usual ? ` · ${tx('usual')}` : ''}</option>)}</select>
-            </label>
+            </label>}
+            </>
           )}
           <fieldset>
             <legend className="mb-1.5 text-sm font-semibold">{tx('Running days')}</legend>
@@ -208,14 +231,16 @@ export function RunBuilder() {
               <div role="group" aria-label={tx('Week')} className="mt-3 flex h-36 items-end gap-1">
                 {plan.p.weeks.map((w) => (
                   <button key={w.week} type="button" aria-pressed={w.week === week} onClick={() => setWeek(w.week)} aria-label={tx('Week {a}: {b} min', { a: w.week, b: w.minutes })} className="group flex h-full min-w-0 flex-1 flex-col justify-end">
-                    <span className={`block rounded-t-sm ${w.week === week ? 'bg-ink' : w.light ? 'bg-line group-hover:bg-muted' : 'bg-muted/60 group-hover:bg-muted'}`} style={{ height: `${Math.max(6, (w.minutes / top) * 100)}%` }} />
+                    <span className={`block rounded-t-sm ${w.week === week ? 'bg-ink' : w.phase === 'light' ? 'bg-line group-hover:bg-muted' : w.phase !== 'build' ? 'bg-volt group-hover:bg-muted' : 'bg-muted/60 group-hover:bg-muted'}`} style={{ height: `${Math.max(6, (w.minutes / top) * 100)}%` }} />
                     <span className={`mt-1 block text-center text-xs tabular-nums ${w.week === week ? 'font-semibold' : 'text-muted'}`}>{w.week}</span>
                   </button>
                 ))}
               </div>
+              {taper && <p className="mt-3 flex gap-2 text-sm text-muted"><span className="mt-1 size-3 shrink-0 rounded-sm bg-volt" aria-hidden="true" />{taper.week === plan.p.weeks.length
+                ? tx('Tapering in the last week: you run less, so you start the race rested.') : tx('Tapering from week {a}: you run less, so you start the race rested.', { a: taper.week })}</p>}
               {shown && (
                 <>
-                  <p className="mt-4"><span className="font-semibold">{tx('Week {a}', { a: shown.week })}</span> <span className="text-muted">· {shown.minutes} min{shown.light && !begin ? ` · ${tx('lighter week')}` : ''}{shown.hard ? ` · ${tx('{n} min of it hard', { n: shown.hard })}` : ''}</span></p>
+                  <p className="mt-4"><span className="font-semibold">{tx('Week {a}', { a: shown.week })}</span> <span className="text-muted">· {shown.minutes} min{shown.phase === 'race' ? ` + ${tx('race')}` : ''}{shown.phase === 'light' ? ` · ${tx('lighter week')}` : shown.phase === 'taper' ? ` · ${tx('tapering')}` : shown.phase === 'race' ? ` · ${tx('tapering')}` : ''}{shown.hard ? ` · ${tx('{n} min of it hard', { n: shown.hard })}` : ''}</span></p>
                   <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
                     {shown.sessions.map((s) => (
                       <li key={s.day} className="px-4 py-4 sm:px-5">
@@ -247,9 +272,10 @@ export function RunBuilder() {
               )}
 
               <div className="mt-6 rounded-lg bg-ink p-5 text-ground">
-                {!coach && <><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark />
+                {plan.race && <p>{tx('{n} weeks, from {a} until the race on {b}.', { n: plan.p.weeks.length, a: long(plan.race.start), b: long(plan.race.date) })}</p>}
+                {!coach && !plan.race && <><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark />
                   <FirstWeek start={start} slots={slots} days={[...new Set(slots.map((s) => s.day))]} className="mt-3" /></>}
-                <button type="button" onClick={save} disabled={busy} className={`btn btn-volt ${coach ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>
+                <button type="button" onClick={save} disabled={busy} className={`btn btn-volt ${coach && !plan.race ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>
                 <p className="mt-3 text-sm text-ground/70">{!coach && old.length > 0 && `${tx('This replaces {a}.', { a: old.map((x) => exText(x.title)).join(' + ') })} `}{coach ? tx('You go to the program, where you can change every workout and assign it to a client.') : tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}</p>
                 {failed && <p role="alert" className="mt-2 text-sm text-volt">{failed}</p>}
               </div>
