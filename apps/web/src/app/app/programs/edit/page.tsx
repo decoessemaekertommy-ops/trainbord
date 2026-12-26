@@ -1,5 +1,6 @@
 'use client';
 import { blocks, moveUp, toggleSuperset } from '@trainbord/core/lifting';
+import { ExerciseInfo } from '@/components/exercise-info';
 import { exFind, exName } from '@/lib/i18n/exercises';
 import { PHASE_SHORT } from '@trainbord/core/phases';
 import { DateField } from '@/components/date-field';
@@ -216,6 +217,7 @@ function Editor() {
 
 function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => void; onError: (e: unknown) => void }) {
   const tx = useT();
+  const [info, setInfo] = useState('');   // the exercise whose explanation, regression and progression are open
   const run = w.kind === 'run';
   const save = async (itemId: string, patch: Partial<Item>) => onError((await supabase.from('plan_items').update(patch).eq('id', itemId)).error);
   const num = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')));
@@ -272,7 +274,7 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
             {w.plan_items.map((it, i) => (
               <tr key={it.id} className="border-t border-line max-md:grid max-md:grid-cols-6 max-md:gap-x-2 max-md:gap-y-2 max-md:py-4">
                 <td className="font-medium max-md:col-span-4 max-md:text-base md:py-2 md:pr-2">
-                  {group.get(it.id) && <span className="mr-2 text-muted">{it.group_label}</span>}{exName(it.exercise_name)}
+                  {group.get(it.id) && <span className="mr-2 text-muted">{it.group_label}</span>}<button type="button" onClick={() => setInfo(it.exercise_name)} className="text-left underline decoration-line underline-offset-4 hover:decoration-ink">{exName(it.exercise_name)}</button>
                   {!run && i > 0 && (
                     <label className="mt-0.5 flex items-center gap-1.5 text-xs font-normal text-muted">
                       <input type="checkbox" className="accent-ink" checked={!!group.get(it.id) && group.get(it.id) === group.get(w.plan_items[i - 1].id)} onChange={() => superset(i)} />{tx('Superset with the one above')}
@@ -319,6 +321,7 @@ function WorkoutCard({ w, onChange, onError }: { w: Workout; onChange: () => voi
           </div>
         )}
       </div>
+      {info && <ExerciseInfo name={info} canSwap={false} preview onSwap={async () => null} onClose={() => setInfo('')} />}
     </article>
   );
 }

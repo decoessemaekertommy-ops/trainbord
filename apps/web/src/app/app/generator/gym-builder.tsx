@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { DateField } from '@/components/date-field';
+import { ExerciseInfo } from '@/components/exercise-info';
 import { ModeIcon } from '@/components/modes';
 import { PhasePlan } from '@/components/phase-plan';
 import { DayChips, FirstWeek, TimeChips } from '@/components/program-days';
@@ -58,6 +59,7 @@ export function GymBuilder() {
   const [start, setStart] = useState(isoDay(new Date()));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
   const [failed, setFailed] = useState('');
   const [old, setOld] = useState<{ id: string; title: string; goal: string }[]>([]);   // gym programs they started themselves: the new one takes their place
 
@@ -196,6 +198,7 @@ export function GymBuilder() {
               {shown && (
                 <>
                   <p className="mt-4"><span className="font-semibold">{tx('Week {a}', { a: shown.week })}</span> <span className="text-muted">· {tx('{n} sets', { n: shown.sets })}{shown.light ? ` · ${tx('lighter week')}` : ''}</span></p>
+                  <p className="mt-1 text-sm text-muted">{tx('Tap an exercise for the explanation and an easier and harder version.')}</p>
                   <ul className="mt-3 space-y-3">
                     {shown.sessions.map((s) => (
                       <li key={s.day} className="rounded-lg border border-line bg-surface px-4 py-4 sm:px-5">
@@ -204,7 +207,7 @@ export function GymBuilder() {
                           {s.items.map((it) => (
                             <li key={it.position} className="flex items-baseline gap-3 py-2">
                               <span className="w-8 shrink-0 text-muted">{it.group_label}</span>
-                              <span className="min-w-0 flex-1">{exName(it.exercise_name)}</span>
+                              {it.sets ? <button type="button" onClick={() => setInfo(it.exercise_name)} className="min-w-0 flex-1 text-left underline decoration-line underline-offset-4 hover:decoration-ink">{exName(it.exercise_name)}</button> : <span className="min-w-0 flex-1">{exName(it.exercise_name)}</span>}
                               {it.sets ? <span className="shrink-0 tabular-nums text-muted">{prescription({ sets: it.sets, reps_min: it.reps_min, reps_max: it.reps_max, duration_s: it.duration_s })[0].value}</span> : null}
                             </li>
                           ))}
@@ -227,6 +230,7 @@ export function GymBuilder() {
           )}
         </section>
       </div>
+      {info && <ExerciseInfo name={info} canSwap={false} preview onSwap={async () => null} onClose={() => setInfo('')} />}
     </>
   );
 }

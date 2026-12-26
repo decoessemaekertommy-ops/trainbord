@@ -9,6 +9,7 @@ import { Modal } from '@/components/modal';
 import { gear, stepsIn } from '@/components/exercise-library';
 import { loadData } from '@/lib/generator';
 import { supabase } from '@/lib/supabase';
+import { EasierHarder } from '@/components/easier-harder';
 import { ExerciseVideo } from '@/components/exercise-video';
 import { MuscleMap } from '@/components/muscle-map';
 
@@ -32,7 +33,7 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
 }) {
   const tx = useT();
   const [db, setDb] = useState<Db | null | undefined>(undefined);
-  const [gen, setGen] = useState<{ me: GenExercise | null; alts: GenExercise[] } | null>(null);
+  const [gen, setGen] = useState<{ me: GenExercise | null; all: GenExercise[]; alts: GenExercise[] } | null>(null);
   const [state, setState] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -41,8 +42,8 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
     loadData().then((d) => {
       if (!live) return;
       const key = name.trim().toLowerCase();
-      setGen({ me: d.ex.find((e) => e.n.toLowerCase() === key) ?? null, alts: similarTo(name, d) });
-    }).catch(() => { if (live) setGen({ me: null, alts: [] }); });
+      setGen({ me: d.ex.find((e) => e.n.toLowerCase() === key) ?? null, all: d.ex, alts: similarTo(name, d) });
+    }).catch(() => { if (live) setGen({ me: null, all: [], alts: [] }); });
     return () => { live = false; };
   }, [name]);
 
@@ -67,6 +68,7 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
           {db && <p className="text-sm text-muted">{db.equipment.length ? db.equipment.map(gear).join(', ') : tx('No equipment')}</p>}
           {db && db.name.toLowerCase() !== name.trim().toLowerCase() && <p className="mt-1 text-sm text-muted">{tx('From the library:')}{' '}{exName(db.name)}</p>}
           {me?.q && <p className="mt-3 text-lg">{exText(me.q)}</p>}
+          <EasierHarder name={name} own={me ?? gen.all.find((e) => e.n === db?.name)} />
           {steps.length > 0 && (
             <>
               <h3 className="mt-5 font-semibold">{tx('How to')}</h3>
@@ -77,12 +79,6 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
           {!me?.q && !steps.length && <p className="mt-2 text-muted">{tx('No explanation for this exercise yet. Ask your coach, or look at the similar exercises below.')}</p>}
           <MuscleMap primary={db?.primary_muscles.length ? db.primary_muscles : me?.mu.slice(0, 1) ?? []}
             secondary={db?.primary_muscles.length ? db.secondary_muscles : [...(me?.mu.slice(1) ?? []), ...(me?.mu2 ?? [])]} />
-          {(me?.e || me?.h) && (
-            <dl className="mt-5 grid gap-3 sm:grid-cols-2">
-              {me.e && <div className="rounded-md bg-raised p-3"><dt className="text-sm font-semibold">{tx('Too hard?')}</dt><dd className="mt-1 text-sm">{exText(me.e)}</dd></div>}
-              {me.h && <div className="rounded-md bg-raised p-3"><dt className="text-sm font-semibold">{tx('Too easy?')}</dt><dd className="mt-1 text-sm">{exText(me.h)}</dd></div>}
-            </dl>
-          )}
           </>}
 
           {gen.alts.length > 0 && (

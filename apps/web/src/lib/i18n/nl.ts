@@ -3746,4 +3746,7 @@ export const NL: Record<string, string> = {
   "Strength with running and race stations at the end.": "Kracht, met op het einde lopen en wedstrijdstations.",
   "Two or three strength workouts a week are enough next to your sport.": "Twee of drie krachttrainingen per week volstaan naast je sport.",
   "In a gym you can also practise the race stations. At home we use exercises that come close.": "In een gym kan je ook de wedstrijdstations oefenen. Thuis nemen we oefeningen die erop lijken.",
+  "Regression (easier)": "Regressie (makkelijker)",
+  "Progression (harder)": "Progressie (moeilijker)",
+  "Tap an exercise for the explanation and an easier and harder version.": "Tik op een oefening voor de uitleg, de regressie en de progressie.",
 };

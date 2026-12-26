@@ -9,6 +9,7 @@ import { Modal } from '@/components/modal';
 import { loadData } from '@/lib/generator';
 import { supabase } from '@/lib/supabase';
 import { ExerciseVideo } from '@/components/exercise-video';
+import { EasierHarder } from '@/components/easier-harder';
 import { MuscleMap } from '@/components/muscle-map';
 
 type Ex = { id: string; name: string; names: { en?: string; fr?: string } | null; category: string; tracking: string; equipment: string[]; primary_muscles: string[]; secondary_muscles: string[]; is_unilateral: boolean };
@@ -141,14 +142,15 @@ function ExerciseDetail({ ex, onClose }: { ex: Ex; onClose: () => void }) {
   const tx = useT();
   const lang = useLang();
   const [how, setHow] = useState<Record<string, string[]> | null>(null);
-  const [cue, setCue] = useState('');
+  const [short, setShort] = useState<{ q?: string; e?: string; h?: string } | null>(null);
+  const cue = short?.q ?? '';
   const [media, setMedia] = useState<{ video?: string; poster?: string } | null>(null);
   useEffect(() => {
     let live = true;
     supabase.from('exercises').select('instructions, media').eq('id', ex.id).single().then(({ data }) => {
       if (live) { setHow((data?.instructions ?? {}) as Record<string, string[]>); setMedia((data?.media ?? null) as { video?: string; poster?: string } | null); }
     });
-    loadData().then((d) => { if (live) setCue([...d.ex, ...d.stretch].find((e) => e.n.toLowerCase() === ex.name.toLowerCase())?.q ?? ''); }).catch(() => { /* the short explanation is extra */ });
+    loadData().then((d) => { if (live) setShort([...d.ex, ...d.stretch].find((e) => e.n.toLowerCase() === ex.name.toLowerCase()) ?? null); }).catch(() => { /* the short explanation is extra */ });
     return () => { live = false; };
   }, [ex.id, ex.name]);
   const { steps, dutch } = stepsIn(how, lang);
@@ -164,6 +166,7 @@ function ExerciseDetail({ ex, onClose }: { ex: Ex; onClose: () => void }) {
         {row(tx('Equipment'), ex.equipment.map(gear).join(', ') || tx('None'))}
         {row(tx('Track'), `${tx(TRACKING[ex.tracking] ?? ex.tracking)}${ex.is_unilateral ? tx(', per side') : ''}`)}
       </dl>
+      <EasierHarder name={ex.name} own={short} />
       <MuscleMap primary={ex.primary_muscles} secondary={ex.secondary_muscles} />
       <h3 className="mt-5 font-semibold">{tx('How to')}</h3>
       {!how ? <p className="mt-2 text-sm text-muted">{tx('Loading…')}</p> : !steps.length ? <p className="mt-2 text-sm text-muted">{tx('No instructions yet.')}</p> : (

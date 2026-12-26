@@ -3747,4 +3747,7 @@ export const FR: Record<string, string> = {
   "Strength with running and race stations at the end.": "De la force, avec course et ateliers de compétition à la fin.",
   "Two or three strength workouts a week are enough next to your sport.": "Deux ou trois séances de renforcement par semaine suffisent en plus de votre sport.",
   "In a gym you can also practise the race stations. At home we use exercises that come close.": "En salle, vous pouvez aussi travailler les ateliers de la course. À la maison, nous prenons des exercices proches.",
+  "Regression (easier)": "Régression (plus facile)",
+  "Progression (harder)": "Progression (plus difficile)",
+  "Tap an exercise for the explanation and an easier and harder version.": "Touchez un exercice pour l’explication et une version plus facile ou plus difficile.",
 };
