@@ -143,10 +143,10 @@ export function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: U
           {coach && <Link href={`/app/athletes/assess?athlete=${s.athlete_id}&w=${s.id}&kind=${s.purpose}`} className="btn btn-primary mt-5 w-full">{tx(TALK[s.purpose].fill)}</Link>}
         </>
       ) : <>
-      {ex.length ? (
+      {s.hidden_content ? <p className="mt-3">{tx('Your coach has this training ready. Afterwards you see here what you did.')}</p> : ex.length ? (
         <ol className="mt-4 list-decimal space-y-1 pl-5">{ex.map((e) => <li key={e.position + e.exercise_name}>{exName(e.exercise_name)}</li>)}</ol>
       ) : <p className="mt-3 text-sm text-muted">{coach || !own ? (coach ? tx('No exercises yet.') : tx('Your coach has not added exercises yet.')) : tx('No exercises listed.')}</p>}
-      <Link href={`/app/workout?id=${s.id}`} className="btn btn-primary mt-5 w-full">{tx('Open workout')}</Link>
+      {!s.hidden_content && <Link href={`/app/workout?id=${s.id}`} className="btn btn-primary mt-5 w-full">{tx('Open workout')}</Link>}
       </>}
       {coach && !own && s.status === 'planned' && !cls && (
         <div className="mt-5 flex items-end gap-3">

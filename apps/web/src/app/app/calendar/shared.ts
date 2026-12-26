@@ -7,6 +7,7 @@ export type Athlete = { first_name: string; last_name: string; phone: string; em
 export type Session = {
   id: string; athlete_id: string; plan_workout_id: string | null; group_id: string | null; format: string; purpose: 'intake' | 'review' | 'nutrition' | null; title: string; kind: Kind; status: string; scheduled_at: string;
   ended_at: string | null; started_at: string | null; planned_minutes: number;
+  hidden_content?: boolean | null;
   athletes: Athlete | null; workout_exercises: { exercise_name: string; position: number }[];
   plan_workouts: { week: number; day: number | null; title: string; plans: { title: string; duration_weeks: number | null } | null } | null;
 };
@@ -28,7 +29,7 @@ export type Ev = { u: Unit; st: number; en: number; lane: number; lanes: number 
 
 export const PX = 52;                       // pixels per hour
 export const HOURS = [...Array(24).keys()];
-export const SEL = 'id, athlete_id, plan_workout_id, group_id, format, purpose, title, kind, status, scheduled_at, started_at, ended_at, planned_minutes, athletes(first_name, last_name, phone, email), workout_exercises(exercise_name, position), plan_workouts(week, day, title, plans(title, duration_weeks))';
+export const SEL = 'id, athlete_id, plan_workout_id, group_id, format, purpose, title, kind, status, scheduled_at, started_at, ended_at, planned_minutes, hidden_content, athletes(first_name, last_name, phone, email), workout_exercises(exercise_name, position), plan_workouts(week, day, title, plans(title, duration_weeks))';
 export const monday = (d: Date) => { const m = new Date(d); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; };
 export const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 export const hhmm = (t: number | string | Date) => new Date(t).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });

@@ -12,8 +12,8 @@ import { friendly } from '@/lib/errors';
 const SLOTS: [string, string][] = [['07:00', 'Morning'], ['12:00', 'Noon'], ['18:00', 'Evening'], ['20:00', 'Late evening']];
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
-export function PlanTimeDialog({ title, sub, initial, onSave, onClose }:
-  { title: string; sub?: string; initial: Date; onSave: (when: Date) => Promise<void>; onClose: () => void }) {
+export function PlanTimeDialog({ title, sub, initial, onSave, onClose, client }:
+  { /** a coach picks the day for this client */ client?: string; title: string; sub?: string; initial: Date; onSave: (when: Date) => Promise<void>; onClose: () => void }) {
   const tx = useT();
   const [day, setDay] = useState(isoDay(initial));
   const [time, setTime] = useState(hhmm(initial));
@@ -31,7 +31,7 @@ export function PlanTimeDialog({ title, sub, initial, onSave, onClose }:
   }
 
   return (
-    <Modal title={tx('When do you train?')} onClose={onClose}>
+    <Modal title={client ? tx('When does {n} train?', { n: client }) : tx('When do you train?')} onClose={onClose}>
       <p className="font-semibold">{tx(title)}</p>
       {sub && <p className="text-sm text-muted">{sub}</p>}
       <div className="mt-4"><DateField label={tx('Day')} value={day} min={today} onChange={setDay} /></div>
@@ -50,8 +50,8 @@ export function PlanTimeDialog({ title, sub, initial, onSave, onClose }:
         </div>
       </fieldset>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
-      <button onClick={save} disabled={busy || !day || !time} className="btn btn-primary mt-5 w-full">{busy ? tx('Saving…') : tx('Put in my calendar')}</button>
-      <p className="mt-2 text-xs text-muted">{tx('You get a reminder on that day if reminders are on. You can move it later in your calendar.')}</p>
+      <button onClick={save} disabled={busy || !day || !time} className="btn btn-primary mt-5 w-full">{busy ? tx('Saving…') : client ? tx('Put in the calendar of {n}', { n: client }) : tx('Put in my calendar')}</button>
+      {!client && <p className="mt-2 text-xs text-muted">{tx('You get a reminder on that day if reminders are on. You can move it later in your calendar.')}</p>}
     </Modal>
   );
 }

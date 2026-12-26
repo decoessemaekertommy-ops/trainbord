@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { SportProfileForm } from '@/components/sport-profile';
 import { CoachHealthCheck, SCREENING_COLUMNS, type Screening } from '@/components/health-screening';
+import { ShowProgramSwitch, TodayWorkout } from '@/components/today-workout';
 import { AthleteProgram } from '@/components/athlete-program';
 import { ProgramSuggestions } from '@/components/program-suggestions';
 import { CoachPasses } from '@/components/session-passes';
@@ -113,6 +114,8 @@ function AthleteView() {
 
       {/* every panel stays mounted, so a half-written note or profile is still there after switching tabs */}
       <div role="tabpanel" id="p-overview" aria-labelledby="t-overview" hidden={tab !== 'overview'} className="mt-8">
+        <TodayWorkout athleteId={a.id} name={a.first_name} onOther={() => { pick('training'); setOpenPlan(d.assigns[0]?.id ?? null); }}
+          next={(() => { const as = d.assigns.find((x) => x.start_date <= today) ?? d.assigns[0]; const n = as && programProgress(d.pws.filter((w) => w.plan_id === as.plan_id), d.links).next; return as && n ? { assignment: as, program: as.plans?.title ?? '', workout: n, weeks: as.plans?.duration_weeks ?? null } : null; })()} />
         <Overview d={d} today={today} first={a.first_name} onTab={pick} />
       </div>
 
@@ -140,7 +143,7 @@ function AthleteView() {
                   <button type="button" aria-expanded={openPlan === as.id} aria-controls={`prog-${as.id}`} onClick={() => setOpenPlan(openPlan === as.id ? null : as.id)}
                     className="btn btn-quiet mt-4 min-h-10">{openPlan === as.id ? tx('Hide the workouts') : tx('View the workouts')}</button>
                   <div id={`prog-${as.id}`}>
-                    {openPlan === as.id && <AthleteProgram planId={as.plan_id} minutes={as.minutes} startWeek={pr.next?.week ?? 1} state={pr.state}
+                    {openPlan === as.id && <AthleteProgram client={{ assignment: as.id, athlete: a.id, name: a.first_name }} onChange={() => setV((x) => x + 1)} planId={as.plan_id} minutes={as.minutes} startWeek={pr.next?.week ?? 1} state={pr.state}
                       sessions={new Map(d.links.filter((l) => l.plan_workout_id).map((l) => [l.plan_workout_id!, l.id]))} />}
                   </div>
                   <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-3">
@@ -150,6 +153,7 @@ function AthleteView() {
                 </article>
               );
             })}
+            <ShowProgramSwitch athleteId={a.id} name={a.first_name} />
           </section>
 
           <Sessions title={tx('Coming up')} empty={tx('Nothing planned.')} list={d.upcoming} />

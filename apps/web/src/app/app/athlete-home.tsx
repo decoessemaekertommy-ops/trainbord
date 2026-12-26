@@ -23,6 +23,7 @@ import { type Kind, formatLabel, isoDay, kindBar } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
 import { type Linked, type PlanWorkout, planProgramWorkout, sessionFor, skipProgramWorkout, skipSession, startProgramWorkout, suggestedDay, withDates } from '@/lib/program';
 import { PlanTimeDialog } from './plan-time';
+import { type Coached, type CoachedProgram, closedTitle, myCoached } from '@/lib/coached';
 import { readCache, writeCache } from '@/lib/cache';
 import { supabase, userId } from '@/lib/supabase';
 import { IntakeCard } from '@/components/intake-card';
@@ -37,12 +38,14 @@ import { lastMonth, monthName } from '@/lib/month';
 import { Fold } from '@/components/fold';
 
 type Coach = { link: string; name: string };
-type Session = { id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number; status: string };
+type Session = { hidden_content?: boolean | null; id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number; status: string };
 type Program = { id: string; plan_id: string; start_date: string; assigned_by: string | null; days?: number[] | null; minutes?: number | null; plans: { title: string; description: string; duration_weeks: number | null } | null;
   workouts: PlanWorkout[]; linked: Linked[]; phases?: { week: number; phase: number }[] };
 type Record = RecordWithStart;
 type Data = { me: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[];
   done: { day: string; minutes: number }[]; checkinSent: boolean; meal: Recipe | null;
+  coached?: Coached;   // with a coach who keeps the program closed: where they are in it
+  last?: { id: string; title: string; at: string; rated: boolean }[];   // the last trainings, to look back at
   withCoach?: boolean;   // said at sign-up that they train with a coach
   history?: string[];   // days with a completed session, last 12 weeks (for the streak and the count)
 };
@@ -96,18 +99,19 @@ export function AthleteHome() {
         const { data: auth } = await supabase.auth.getSession();
         const today = new Date(); today.setHours(0, 0, 0, 0);
         const twoWeeks = new Date(today.getTime() - 14 * 864e5), twelveWeeks = new Date(today.getTime() - 84 * 864e5);
-        const [self, links, sessions, programs, records, done, recipes] = await Promise.all([
+        const [self, links, sessions, programs, records, done, recipes, coached] = await Promise.all([
           supabase.from('athletes').select('first_name, sport').eq('id', me).single(),
           supabase.from('coach_athletes').select('id, coach_id').eq('athlete_id', me).neq('status', 'ended').order('created_at'),
-          supabase.from('workouts').select('id, title, format, kind, scheduled_at, planned_minutes, status').eq('athlete_id', me).in('status', ['planned', 'in_progress'])
+          supabase.from('workouts').select('id, title, format, kind, scheduled_at, planned_minutes, status, hidden_content').eq('athlete_id', me).in('status', ['planned', 'in_progress'])
             .gte('scheduled_at', today.toISOString()).order('scheduled_at').limit(10),
           supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, minutes, plans(title, description, duration_weeks)').eq('athlete_id', me).eq('status', 'active').order('start_date', { ascending: false }),
           supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', me).order('achieved_at', { ascending: false }).limit(300),
           // 12 weeks: the last two for the load, all of them for the streak of weeks
-          supabase.from('workouts').select('started_at, ended_at, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'completed').gte('scheduled_at', twelveWeeks.toISOString()).limit(500),
+          supabase.from('workouts').select('id, title, format, rpe, purpose, started_at, ended_at, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'completed').gte('scheduled_at', twelveWeeks.toISOString()).limit(500),
           loadRecipes().catch(() => [] as Recipe[]),   // the meal of the day is a bonus: no error if it fails
+          myCoached(),
         ]);
-        const assigns = programs.data ?? [];
+        const assigns = (programs.data ?? []).filter((a) => !coached.programs.some((x) => x.id === a.id));   // what the coach keeps closed is not in their to-do list
         const [pws, linked, phases] = assigns.length ? await Promise.all([
           supabase.from('plan_workouts').select('id, plan_id, week, day, position, title, kind, est_minutes, notes').in('plan_id', assigns.map((a) => a.plan_id)),
           supabase.from('workouts').select('id, plan_workout_id, status, scheduled_at, assignment_id').in('assignment_id', assigns.map((a) => a.id)),
@@ -132,7 +136,8 @@ export function AthleteHome() {
             const p = names.find((n) => n.id === l.coach_id);
             return { link: l.id, name: p ? `${p.first_name} ${p.last_name}`.trim() || tx('Your coach') : tx('Your coach') };
           }),
-          sessions: (sessions.data ?? []) as Session[], records: best.slice(0, 4),
+          sessions: ((sessions.data ?? []) as unknown as Session[]).map(closedTitle), coached,
+          last: (done.data ?? []).filter((w) => !w.purpose).map((w) => ({ id: w.id, title: w.title, at: w.started_at ?? w.scheduled_at ?? '', rated: w.rpe != null })).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3), records: best.slice(0, 4),
           programs: assigns.map((a, i) => ({ ...a, phases: phases[i] ?? [], workouts: withDates(a, ((pws.data ?? []) as (PlanWorkout & { plan_id: string })[]).filter((w) => w.plan_id === a.plan_id).sort(byProgramOrder)),
             linked: ((linked.data ?? []) as (Linked & { assignment_id: string })[]).filter((l) => l.assignment_id === a.id) })) as Program[],
           checkinSent: sent, meal: recipeOfDay(recipes),
@@ -208,7 +213,7 @@ export function AthleteHome() {
   type Todo = { key: string; when: string; title: string; meta: string; action: React.ReactNode; bar: string };
   const todos: Todo[] = [
     ...today.map((s) => ({
-      key: s.id, when: time(s.scheduled_at), title: s.title, meta: `${formatLabel(s.format)} · ${s.planned_minutes} min`, bar: kindBar[s.kind],
+      key: s.id, when: time(s.scheduled_at), title: s.title, meta: s.hidden_content ? `${s.planned_minutes} min · ${tx('Your coach has it ready')}` : `${formatLabel(s.format)} · ${s.planned_minutes} min`, bar: kindBar[s.kind],
       action: <span className="flex flex-wrap gap-2">
         {s.format === 'self' && s.status === 'planned' && (
           <button onClick={() => setTiming({ title: s.title, sub: tx('Your own training'), initial: new Date(s.scheduled_at), save: async (when) => {
@@ -216,7 +221,7 @@ export function AthleteHome() {
             if (error) throw new Error(tr('The time could not be changed. Try again.'));
           } })} className="btn border border-ground/30 text-ground hover:bg-ground/10">{tx('Change time')}</button>
         )}
-        <Link href={`/app/workout?id=${s.id}`} className="btn btn-volt">{s.status === 'in_progress' ? tx('Continue') : tx('Open')}</Link>
+        {!s.hidden_content && <Link href={`/app/workout?id=${s.id}`} className="btn btn-volt">{s.status === 'in_progress' ? tx('Continue') : tx('Open')}</Link>}
         {s.format === 'self' && skipBtn(() => skip(s.title, () => skipSession(s.id)))}
       </span>,
     })),
@@ -301,6 +306,7 @@ export function AthleteHome() {
       {athome.length > 0 && <HomeExercises list={athome} />}
 
       {/* counters and badges only once there is something to count */}
+      {coach && d.coached?.programs.map((p) => <CoachedCard key={p.id} p={p} coach={coach.name.split(' ')[0]} today={todayKey} />)}
       {!fresh && <YourProgress d={d} prog={prog} today={todayKey} />}
       {!fresh && <BadgeStrip />}
       {/* the first week of a month: last month at a glance */}
@@ -360,7 +366,20 @@ export function AthleteHome() {
 
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-10">
-          {!prog.length && coach && (
+          {d.coached?.closed && !!d.last?.length && (
+            <section aria-labelledby="h-last">
+              <h2 id="h-last" className="text-[28px]">{tx('What you did')}</h2>
+              <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
+                {d.last.map((w) => (
+                  <li key={w.id}><Link href={`/app/workout?id=${w.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-raised">
+                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{exText(w.title)}</span><span className="block text-sm text-muted">{day(w.at)}</span></span>
+                    <span className="shrink-0 text-sm font-semibold underline underline-offset-4">{w.rated ? tx('Look back') : tx('How was it?')}</span>
+                  </Link></li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {!prog.length && coach && !d.coached?.closed && (
             <section aria-labelledby="h-programs" className="rounded-lg border border-line bg-surface p-5 sm:p-6">
               <h2 id="h-programs" className="text-[28px]">{tx('Start a program')}</h2>
               <p className="mt-2 max-w-[60ch] text-muted">{tx('Ready-made programs for running, strength, muscle, cycling, swimming, triathlon, Hyrox and more, from 2 to 6 times a week. Week 1 is free.')}</p>
@@ -529,12 +548,29 @@ function HomeExercises({ list }: { list: { name: string; amount: string }[] }) {
 }
 
 /** "Phase 2 · Strength endurance", and what changes next week. */
-function phaseNow(p: Program, today: string): string | null {
+function phaseNow(p: Pick<Program, 'start_date' | 'phases'> & { plans?: { duration_weeks: number | null } | null }, today: string): string | null {
   const week = programWeek(p.start_date, today, p.plans?.duration_weeks ?? null);
   const now = p.phases?.find((x) => x.week === week), next = p.phases?.find((x) => x.week === week + 1);
   if (!now) return null;
   const label = (n: number) => `${tr('Phase {n}', { n })} · ${tr(PHASE_SHORT[n as Phase])}`;
   return next && next.phase !== now.phase ? `${label(now.phase)} · ${tr('next week: {p}', { p: label(next.phase).toLowerCase() })}` : label(now.phase);
+}
+
+/** With a coach who keeps the program closed: that there is a plan and where they are, not what is in it. */
+function CoachedCard({ p, coach, today }: { p: CoachedProgram; coach: string; today: string }) {
+  const tx = useT();
+  const week = programWeek(p.start_date, today, p.weeks), weeks = Math.max(1, p.weeks ?? 1);
+  const phase = phaseNow({ start_date: p.start_date, phases: p.phases, plans: { duration_weeks: p.weeks } }, today);
+  return (
+    <section aria-label={tx('Your program')} className="mt-4 flex items-center gap-5 rounded-lg border border-line bg-surface p-5">
+      <ProgressRing value={Math.max(0, Math.min(week, weeks))} max={weeks} label={tx('Weeks of your program')} size={72} />
+      <div className="min-w-0">
+        <p className="figure text-2xl">{week < 1 ? tx('Starts {d}', { d: new Date(`${p.start_date}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long' }) }) : <>{tx('Week {n}', { n: Math.min(week, weeks) })} <span className="text-base text-muted">{tx('of {n}', { n: weeks })}</span></>}</p>
+        {phase && <p className="font-semibold">{phase}</p>}
+        <p className="text-sm text-muted">{p.done > 0 ? `${p.done === 1 ? tx('1 training done') : tx('{n} trainings done', { n: p.done })} · ` : ''}{tx('{n} guides you through it', { n: coach })}</p>
+      </div>
+    </section>
+  );
 }
 
 const fourWeeksAgo = (today: string) => { const x = new Date(`${today}T12:00`); x.setDate(x.getDate() - 28); return isoDay(x); };

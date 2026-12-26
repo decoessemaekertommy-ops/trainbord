@@ -167,7 +167,8 @@ function Workout() {
   const secs = sections(ex);
   const steps = secs.flatMap((x) => blocks(x.items).map((b) => b.items));
   const isDone = (e: Ex) => e.skipped || (ticked[e.id] ?? allDone(e));
-  const one = !coach && !list && w.status !== 'completed' && steps.length > 1;
+  const paged = !coach || !w.group_id;   // also for a coach with one client: together through the workout
+  const one = paged && !list && w.status !== 'completed' && steps.length > 1;
   const firstOpen = steps.findIndex((b) => !b.every(allDone));
   const step = Math.min(at ?? (firstOpen < 0 ? steps.length : firstOpen), steps.length);
   const last = step === steps.length;
@@ -214,7 +215,7 @@ function Workout() {
       <div className="flex items-center justify-between gap-4 print:hidden">
         <Link href={start ? `/app/calendar?w=${mondayKey(start)}` : '/app/calendar'} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Calendar')}</Link>
         <span className="flex flex-wrap items-center justify-end gap-2">
-          <button onClick={() => window.print()} className="btn btn-quiet min-h-9 px-3 text-sm">{tx('Print')}</button>
+          {!w.hidden_content && <button onClick={() => window.print()} className="btn btn-quiet min-h-9 px-3 text-sm">{tx('Print')}</button>}
         </span>
       </div>
 
@@ -272,7 +273,7 @@ function Workout() {
           <Stat value={w.planned_minutes} label={tx("minutes")} />
         </dl>
       )}
-      {!coach && steps.length > 1 && w.status !== 'completed' && (
+      {paged && steps.length > 1 && w.status !== 'completed' && (
         <div className="mt-6 print:hidden">
           <div className="flex items-baseline justify-between gap-4">
             <p className="font-semibold" aria-live="polite">{!one ? tx('All exercises') : last ? tx('Rounding off') : tx('Part {a} of {b}', { a: step + 1, b: steps.length })}</p>
@@ -291,7 +292,9 @@ function Workout() {
         </div>
       )}
 
-      {!ex.length ? (
+      {w.hidden_content ? (
+        <p className="mt-10 max-w-[60ch] rounded-md bg-raised px-5 py-6 text-lg">{tx('Your coach has this training ready. Afterwards you see here what you did.')}</p>
+      ) : !ex.length ? (
         <p className="mt-10 rounded-md border border-dashed border-line px-5 py-8 text-center text-muted">
           {coach ? tx('This session has no exercises. Plan it from a program to fill it in.') : tx('Your coach has not added exercises to this session yet.')}
         </p>
@@ -356,12 +359,12 @@ function Workout() {
           </ul>
         </div>
       )}
-      <div className={off(!last)}>
+      {!w.hidden_content && <div className={off(!last)}>
       {online && !copy && <TechniqueVideos workoutId={w.id} athleteId={w.athlete_id} coach={coach} exercises={[...new Set(ex.filter((e) => !e.skipped).map((e) => e.exercise_name))]} />}
 
       <Notes key={`${w.id}-${loads}`} id={w.id} initial={w.notes} />
 
-      </div>
+      </div>}
 
       {(pending > 0 || !online || copy) && (
         <p role="status" className="sticky top-2 z-20 mt-6 rounded-md border border-line bg-surface px-4 py-3 text-sm shadow-sm print:hidden">

@@ -23,7 +23,7 @@ export function ProgramStretchPart({ names, title, part, className = '' }: { nam
           <li key={x.name} className="px-4 py-2.5">
             <p className="font-medium">{exName(x.name)}</p>
             <p className="text-sm">{exText(`${x.muscle} · ${x.dose}`)}</p>
-            <p className="text-sm text-muted">{exText(x.cue)}</p>
+            <p className="text-sm text-muted">{tx(exText(x.cue))}</p>
           </li>
         ))}
       </ol>

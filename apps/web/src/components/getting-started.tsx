@@ -40,7 +40,7 @@ async function athleteSteps(uid: string, athleteId: string): Promise<Step[]> {
       : { key: 'plan', title: 'Choose a program', text: 'Ready-made programs, week by week. Train with a coach after all? Enter their code.', href: '/app/programs', action: 'Choose a program',
         second: { href: '/join', label: 'Enter a code' }, done: (programs.count ?? 0) > 0 || (coaches.count ?? 0) > 0 },
     { key: 'how', title: 'See how a workout works', text: 'Logging a set, the rest timer, swapping an exercise, training without signal. Two minutes of reading.', href: '/app/start', action: 'How it works', done: guideRead() },
-    { key: 'first', title: 'Do your first workout', text: 'Open today\'s session, tick off your sets and tap Finish workout at the end.', href: '/app/calendar', action: 'Open my calendar', done: (done.count ?? 0) > 0 },
+    { key: 'first', title: 'Do your first workout', text: withCoach ? 'Your coach guides you through it. Afterwards you see here what you did.' : 'Open today\'s session, tick off your sets and tap Finish workout at the end.', href: '/app/calendar', action: 'Open my calendar', done: (done.count ?? 0) > 0 },
     { key: 'remind', title: 'Turn on reminders', text: 'A notification on training days and for your weekly check-in. On iPhone, first add Trainbord to your home screen.', href: '/app/settings#reminders', action: 'Reminders', done: inApp() || (push.count ?? 0) > 0 },
   ];
 }

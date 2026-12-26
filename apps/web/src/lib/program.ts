@@ -64,14 +64,31 @@ export async function skipProgramWorkout(a: Assignment, pw: PlanWorkout, existin
   return async () => { await supabase.from('workouts').delete().eq('id', wo.id); };
 }
 
-async function createProgramSession(a: Assignment, pw: PlanWorkout, when: Date): Promise<string> {
+/** The coach starts a workout of the client's program, together: it opens as their session of today. */
+export async function startWithClient(a: Pick<Assignment, 'id' | 'minutes'>, planWorkoutId: string, athleteId: string): Promise<string> {
+  return createProgramSession(a, await planWorkout(planWorkoutId), new Date(), { athlete: athleteId, format: 'pt' });
+}
+
+/** The coach gives a workout to do alone, on a day they choose: this one the client can open beforehand. */
+export async function giveAlone(a: Pick<Assignment, 'id' | 'minutes'>, planWorkoutId: string, athleteId: string, when: Date): Promise<string> {
+  return createProgramSession(a, await planWorkout(planWorkoutId), when, { athlete: athleteId, format: 'self' });
+}
+
+async function planWorkout(id: string): Promise<PlanWorkout> {
+  const { data, error } = await supabase.from('plan_workouts').select('id, week, day, position, title, kind, est_minutes, notes').eq('id', id).single();
+  if (error || !data) throw new Error(tr('The workout could not be loaded. Check your connection and try again.'));
+  return data as PlanWorkout;
+}
+
+/** by: a coach who makes the session for a client; without it, the athlete makes their own. */
+async function createProgramSession(a: Pick<Assignment, 'id' | 'minutes'> & { assigned_by?: string | null }, pw: PlanWorkout, when: Date, by?: { athlete: string; format: 'pt' | 'self' }): Promise<string> {
   const me = await userId();
-  const { data: athlete } = await supabase.from('athletes').select('id').eq('user_id', me).single();
+  const { data: athlete } = by ? { data: { id: by.athlete } } : await supabase.from('athletes').select('id').eq('user_id', me).single();
   if (!athlete) throw new Error(tr('Your athlete profile was not found. Sign out and in again.'));
   const { data: wo, error } = await supabase.from('workouts').insert({
-    athlete_id: athlete.id, coach_id: a.assigned_by && a.assigned_by !== me ? a.assigned_by : null,
-    title: pw.title, kind: pw.kind, format: 'self', source: 'coach', scheduled_at: when.toISOString(),
-    planned_minutes: pw.est_minutes ?? 45, plan_workout_id: pw.id, assignment_id: a.id,
+    athlete_id: athlete.id, coach_id: by ? me : a.assigned_by && a.assigned_by !== me ? a.assigned_by : null,
+    title: pw.title, kind: pw.kind, format: by?.format ?? 'self', source: 'coach', scheduled_at: when.toISOString(),
+    planned_minutes: (by ? shownMinutes(pw, a.minutes) : pw.est_minutes) ?? 45, plan_workout_id: pw.id, assignment_id: a.id,
   }).select('id').single();
   if (error || !wo) throw new Error(tr('The workout could not be saved. Check your connection and try again.'));
   const [{ data: items }, { data: pa }] = await Promise.all([

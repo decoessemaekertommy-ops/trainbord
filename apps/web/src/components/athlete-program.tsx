@@ -2,6 +2,11 @@
 // A client's program for the coach, on the client's own page: every week with its workouts, and per workout the
 // exercises. Tap an exercise for how it is done. Workouts and exercises load when the program is opened.
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { PlanTimeDialog } from '@/app/app/plan-time';
+import { toast } from '@/lib/toast';
+import { friendly } from '@/lib/errors';
+import { giveAlone, startWithClient } from '@/lib/program';
 import { useEffect, useState } from 'react';
 import { fitTime, shownMinutes } from '@trainbord/core/session-time';
 import { byProgramOrder, type WorkoutState } from '@trainbord/core/progress';
@@ -18,10 +23,13 @@ type Item = { position: number; exercise_name: string; group_label: string | nul
   load_pct_1rm: number | null; rpe: number | null; rest_s: number | null; duration_s: number | null; distance_m: number | null; pace_s_per_km: number | null; tempo: string | null };
 type Workout = { id: string; week: number; day: number | null; position: number; title: string; kind: Kind; est_minutes: number | null; notes: string | null; plan_items: Item[] };
 type Data = { workouts: Workout[]; locked: LockedWorkout[]; mine: boolean };
+const tomorrowEvening = () => { const x = new Date(); x.setDate(x.getDate() + 1); x.setHours(18, 0, 0, 0); return x; };
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const STATE: Record<WorkoutState, string> = { done: 'Done', planned: 'Planned', skipped: 'Skipped' };
 
-export function AthleteProgram({ planId, startWeek, state, minutes, sessions }: {
+export function AthleteProgram({ planId, startWeek, state, minutes, sessions, client, onChange }: {
+  /** whose program it is: then the coach can start a workout with them, or give it to do alone */
+  client?: { assignment: string; athlete: string; name: string }; onChange?: () => void;
   planId: string; startWeek: number; state: Map<string, WorkoutState>;
   /** time per workout of this client: the workouts are shown as they get them */
   minutes?: number | null;
@@ -34,6 +42,16 @@ export function AthleteProgram({ planId, startWeek, state, minutes, sessions }: 
   const [again, setAgain] = useState(0);
   const [week, setWeek] = useState(startWeek);
   const [info, setInfo] = useState<string | null>(null);
+  const router = useRouter();
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [alone, setAlone] = useState<Workout | null>(null);   // choosing the day for a workout to do alone
+  async function startNow(w: Workout) {
+    if (!client) return;
+    setBusy(w.id); setError('');
+    try { router.push(`/app/workout?id=${await startWithClient({ id: client.assignment, minutes }, w.id, client.athlete)}`); }
+    catch (e) { setBusy(''); setError(friendly(e)); }
+  }
 
   useEffect(() => {
     let live = true;
@@ -101,6 +119,12 @@ export function AthleteProgram({ planId, startWeek, state, minutes, sessions }: 
                   </ol>
                 )}
                 {w.plan_items.length > 0 && <div className="border-t border-line px-4 py-3"><ProgramStretch names={w.plan_items.map((i) => i.exercise_name)} title={tx(w.title)} /></div>}
+                {client && (!st || st === 'skipped') && w.plan_items.length > 0 && (
+                  <div className="flex flex-wrap gap-2 border-t border-line px-4 py-3">
+                    <button type="button" onClick={() => startNow(w)} disabled={!!busy} className="btn btn-primary min-h-11">{busy === w.id ? tx('Starting…') : tx('Start with {n}', { n: client.name })}</button>
+                    <button type="button" onClick={() => setAlone(w)} disabled={!!busy} className="btn btn-quiet min-h-11">{tx('Give to do alone')}</button>
+                  </div>
+                )}
                 {session && <p className="border-t border-line px-4 py-3"><Link href={`/app/workout?id=${session}`} className="text-sm font-semibold underline underline-offset-4">{tx('View session')}</Link></p>}
               </details>
             </li>
@@ -108,6 +132,9 @@ export function AthleteProgram({ planId, startWeek, state, minutes, sessions }: 
         })}
       </ul>
       {d.mine && <p className="mt-3"><Link href={`/app/programs/edit?id=${planId}`} className="text-sm underline underline-offset-4">{tx('Edit this program')}</Link></p>}
+      {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+      {alone && client && <PlanTimeDialog client={client.name} title={exText(alone.title)} sub={tx('{n} does this one alone and can open it beforehand.', { n: client.name })} initial={tomorrowEvening()} onClose={() => setAlone(null)}
+        onSave={async (when) => { await giveAlone({ id: client.assignment, minutes }, alone.id, client.athlete, when); setAlone(null); toast(tx('Given. It is in the calendar of {n}.', { n: client.name })); onChange?.(); }} />}
       {info && <ExerciseInfo name={info} canSwap={false} preview onSwap={async () => null} onClose={() => setInfo(null)} />}
     </div>
   );

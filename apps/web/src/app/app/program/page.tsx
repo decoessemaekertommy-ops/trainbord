@@ -7,6 +7,7 @@ import { fitDays } from '@trainbord/core/schedule';
 import { fitTime, followsTime, timeOption } from '@trainbord/core/session-time';
 import { DayChips, TimeChips, daysNeeded } from '@/components/program-days';
 import { setMinutes } from '@/lib/adapt';
+import { myCoached } from '@/lib/coached';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -60,6 +61,7 @@ function Program() {
     let live = true;
     (async () => {
       const { data: a } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, minutes, plans(title, description, duration_weeks)').eq('id', id).maybeSingle();
+      if (a && (await myCoached()).programs.some((x) => x.id === a.id)) { if (live) setError(tr('Your coach guides you through this program. After every training you see what you did in your calendar.')); return; }
       if (!a?.plans) { if (live) setError(tr('This program was not found or is no longer assigned to you.')); return; }
       const [w, l, lk, me, ph] = await Promise.all([
         supabase.from('plan_workouts').select('id, week, day, position, title, kind, est_minutes, notes').eq('plan_id', a.plan_id),

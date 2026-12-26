@@ -850,6 +850,7 @@ export type Database = {
           ended_at: string | null
           id: string
           referred_by: string | null
+          show_program: boolean
           started_on: string
           status: string
           updated_at: string
@@ -862,6 +863,7 @@ export type Database = {
           ended_at?: string | null
           id?: string
           referred_by?: string | null
+          show_program?: boolean
           started_on?: string
           status?: string
           updated_at?: string
@@ -873,6 +875,7 @@ export type Database = {
           ended_at?: string | null
           id?: string
           referred_by?: string | null
+          show_program?: boolean
           started_on?: string
           status?: string
           updated_at?: string
@@ -3503,6 +3506,7 @@ export type Database = {
           feeling: number | null
           format: string
           group_id: string | null
+          hidden_content: boolean | null
           id: string
           kind: Database["public"]["Enums"]["workout_kind"]
           notes: string
@@ -3905,6 +3909,7 @@ export type Database = {
         Args: { p_kind_prefix?: string }
         Returns: undefined
       }
+      my_coached_programs: { Args: never; Returns: Json }
       my_badge_sessions: { Args: never; Returns: Json }
       my_guardian_status: { Args: Record<PropertyKey, never>; Returns: Json }
       my_recovery_flag: {

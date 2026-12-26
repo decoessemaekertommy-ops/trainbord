@@ -6,6 +6,7 @@ import { type LastTime, type Suggestion, describeLast, suggestLoad } from '@trai
 import type { Target } from '@trainbord/core/workout';
 import type { Kind } from '@/lib/data';
 import { pendingPatch, pendingSetsOf } from '@/lib/offline-sets';
+import { closedTitle } from '@/lib/coached';
 import { supabase } from '@/lib/supabase';
 
 export type LoggedSet = { id: string; position: number; kind: string; reps: number | null; load_kg: number | null; duration_s: number | null; distance_m: number | null; completed: boolean };
@@ -15,11 +16,12 @@ type Person = { first_name: string; last_name: string };
 export type W = {
   id: string; athlete_id: string; plan_workout_id: string | null; purpose: 'intake' | 'review' | 'nutrition' | null; title: string; kind: Kind; format: string; status: string; scheduled_at: string | null; started_at: string | null; planned_minutes: number;
   group_id: string | null; notes: string; coach_feedback: string; athletes: Person | null; workout_exercises: Ex[];
+  hidden_content?: boolean | null;   // the coach has it ready; this client sees it once it is done
   rpe: number | null; feeling: number | null; pain_area: string; pain_level: number | null;
   plan_workouts: { plan_id: string; week: number; day: number | null; title: string; notes: string; plans: { title: string; duration_weeks: number | null } | null } | null;
 };
 
-export const WORKOUT_COLS = 'id, athlete_id, plan_workout_id, purpose, title, kind, format, status, scheduled_at, started_at, planned_minutes, group_id, notes, coach_feedback, rpe, feeling, pain_area, pain_level, athletes(first_name, last_name), '
+export const WORKOUT_COLS = 'id, athlete_id, plan_workout_id, purpose, title, kind, format, status, scheduled_at, started_at, planned_minutes, group_id, notes, coach_feedback, rpe, feeling, pain_area, pain_level, hidden_content, athletes(first_name, last_name), '
   + 'workout_exercises(id, position, exercise_name, exercise_id, notes, group_label, skipped, target, workout_sets(id, position, kind, reps, load_kg, duration_s, distance_m, completed)), '
   + 'plan_workouts(plan_id, week, day, title, notes, plans(title, duration_weeks))';
 
@@ -122,7 +124,7 @@ export function storedWorkout(id: string): { w: W; sugg: Map<string, Help>; peop
 export async function loadWorkout(id: string): Promise<{ w: W; sugg: Map<string, Help>; people: string[] } | { error: { message?: string; code?: string } | null }> {
   const { data, error } = await supabase.from('workouts').select(WORKOUT_COLS).eq('id', id).maybeSingle();
   if (error || !data) return { error };
-  const w = data as unknown as W;
+  const w = closedTitle(data as unknown as W);
   const sugg = await suggestions(w);
   let people = [[w.athletes?.first_name, w.athletes?.last_name].filter(Boolean).join(' ')];
   if (w.group_id) {

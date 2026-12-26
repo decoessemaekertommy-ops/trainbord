@@ -1,6 +1,7 @@
 'use client';
 import { exText } from '@/lib/i18n/exercises';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
+import { closedTitle, myCoached } from '@/lib/coached';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -103,7 +104,7 @@ function Calendar() {
       ]);
       if (!live) return;
       if (week.error) setError(tr('The calendar could not be loaded. Reload the page to try again.'));
-      const fresh = { s: (week.data as Session[] | null) ?? [], c: (cls.data as Cls[] | null) ?? [], t: (tom.data as Session[] | null) ?? [] };
+      const fresh = { s: ((week.data as unknown as Session[] | null) ?? []).map(closedTitle), c: (cls.data as Cls[] | null) ?? [], t: (tom.data as unknown as Session[] | null) ?? [] };
       if (!week.error) writeCache(ck, fresh);
       setSessions(fresh.s); setClasses(fresh.c); setTomorrow(fresh.t);
     })();
@@ -117,8 +118,8 @@ function Calendar() {
     (async () => {
       const had = readCache<Mine>('cal:mine');
       if (had) setMine(had);
-      const { data: assigns } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, minutes, plans(title, duration_weeks)').eq('status', 'active');
-      const list = (assigns ?? []) as Mine['assigns'];
+      const [{ data: assigns }, own] = await Promise.all([supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, minutes, plans(title, duration_weeks)').eq('status', 'active'), myCoached()]);
+      const list = ((assigns ?? []) as Mine['assigns']).filter((a) => !own.programs.some((x) => x.id === a.id));   // a program the coach keeps closed is not theirs to plan
       if (!list.length) { if (live) setMine({ assigns: [], workouts: [], linked: [] }); return; }
       const [w, l] = await Promise.all([
         supabase.from('plan_workouts').select('id, plan_id, week, day, position, title, kind, est_minutes, notes').in('plan_id', list.map((a) => a.plan_id)),

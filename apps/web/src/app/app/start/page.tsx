@@ -23,6 +23,7 @@ const ATHLETE: Part[] = [
     'Missed a session? Home asks what you want: catch up, skip it, or move your program a week later.',
   ] },
   { id: 'workout', title: 'A workout, step by step', steps: [
+    'With a coach: your coach guides you through it and logs your weights. Afterwards you see here what you did. A workout your coach gives you to do alone, you open yourself.',
     'Open the session. Every exercise shows its sets, reps and rest, and the weight that suits you today.',
     'Do a set, check the kg and the reps, and tap the tick. The set is saved at once and the rest timer starts.',
     'The timer counts down at the bottom of the screen. Need longer? Tap +15 s. Ready sooner? Skip rest.',
@@ -55,13 +56,15 @@ const COACH: Part[] = [
     'When they sign up, everything you logged moves into their own account.',
   ] },
   { id: 'plan', title: 'Plan training', link: { href: '/app/library', label: 'Open the Library' }, steps: [
-    'In the Library, pick a program and assign it with a start date. The sessions appear in their calendar.',
+    'In the Library, pick a program and assign it with a start date. The Program and Running generators make one to measure, for 4 to 16 weeks.',
+    'Your client does not see the program: only which week it is, when you train together, and afterwards what they did. On their page, under Training, you can open it for them.',
     'In the calendar, plan a single session: who it is for, which coach of your club gives it, the time and the duration.',
     'The generator makes a complete personal, duo or group training from your time and your material.',
   ] },
   { id: 'live', title: 'During the session', steps: [
-    'Open the session on your tablet or phone and log weights as you go. The client sees it in their app.',
-    'Swap or skip an exercise when needed: the client sees what changed.',
+    'Open the page of your client: the workout of today is at the top. Tap Start and go through it exercise by exercise, logging the weights as you go.',
+    'A workout to do alone? Under Training, open the program, choose the workout and tap Give to do alone.',
+    'Swap or skip an exercise when needed: afterwards the client sees what they did.',
   ] },
   { id: 'follow', title: 'Follow up', link: { href: '/app/check-ins', label: 'Check-ins' }, steps: [
     'Do the intake together with your client: sport profile, goal and health check. Clients with a coach no longer get an intake of their own in the app.',
