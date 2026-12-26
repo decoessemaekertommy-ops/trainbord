@@ -92,7 +92,7 @@ export function SportProfileForm({ athleteId, initial, onSaved, part, onBack, co
       <label className={`block ${only(2)}`}>
         <span className="mb-1.5 block text-sm font-semibold">{tx('Injuries or limitations')}</span>
         <textarea value={p.limitations} onChange={(e) => set({ limitations: e.target.value })} maxLength={500} rows={2}
-          placeholder={tx('Anything your coach should take into account, e.g. a sore knee when squatting deep')} className="field min-h-20 py-2.5" />
+          placeholder={tx('Anything to take into account, e.g. a sore knee when squatting deep')} className="field min-h-20 py-2.5" />
       </label>
       <div className="flex items-center gap-4">
         {onBack && <button type="button" onClick={onBack} className="btn btn-quiet min-h-12">{tx('Back')}</button>}

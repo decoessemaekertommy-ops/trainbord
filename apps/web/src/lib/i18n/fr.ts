@@ -304,7 +304,7 @@ export const FR: Record<string, string> = {
   "Time per session (minutes)": "Temps par séance (minutes)",
   "Equipment you have": "Matériel dont tu disposes",
   "Injuries or limitations": "Blessures ou limitations",
-  "Anything your coach should take into account, e.g. a sore knee when squatting deep": "Tout ce dont ton coach doit tenir compte, p. ex. un genou douloureux en squat profond",
+  "Anything to take into account, e.g. a sore knee when squatting deep": "Tout ce dont il faut tenir compte, p. ex. un genou douloureux en squat profond",
   "Save sport profile": "Enregistrer le profil sportif",
   "A session lasts between 10 and 300 minutes.": "Une séance dure entre 10 et 300 minutes.",
   "The sport profile could not be saved. Try again.": "Le profil sportif n'a pas pu être enregistré. Réessaie.",

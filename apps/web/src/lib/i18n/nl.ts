@@ -303,7 +303,7 @@ export const NL: Record<string, string> = {
   "Time per session (minutes)": "Tijd per sessie (minuten)",
   "Equipment you have": "Materiaal dat je hebt",
   "Injuries or limitations": "Blessures of beperkingen",
-  "Anything your coach should take into account, e.g. a sore knee when squatting deep": "Alles waar je coach rekening mee moet houden, bv. een pijnlijke knie bij diep squatten",
+  "Anything to take into account, e.g. a sore knee when squatting deep": "Alles waar we rekening mee moeten houden, bv. een pijnlijke knie bij diep squatten",
   "Save sport profile": "Sportprofiel bewaren",
   "A session lasts between 10 and 300 minutes.": "Een sessie duurt tussen 10 en 300 minuten.",
   "The sport profile could not be saved. Try again.": "Het sportprofiel kon niet bewaard worden. Probeer opnieuw.",
