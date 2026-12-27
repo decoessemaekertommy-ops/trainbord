@@ -60,11 +60,18 @@ const COACH: Part[] = [
     'Do this before you make a program: the intake decides what the program looks like.',
     'Open the page of your client, choose Intake and tap Fill in the intake. You do it together, and it saves as you type.',
     'You go through the goal, sport history, pain and health, life around training, eating habits, and the days, time and equipment they have.',
-    'Measure where they start, with body measurements and a few tests. At the review you compare with these.',
-    'Choose your client in a program generator, and their days, level and what else is known from the profile are filled in. The rest, such as pain or the goal, you take into account yourself.',
+    'Take the body measurements, so you can compare at the review.',
     'At the end, plan the first follow-up talk: 4 weeks after the intake.',
   ] },
+  { id: 'tests', title: 'Photos and tests', link: { href: '/app/athletes', label: 'Choose a client' }, steps: [
+    'At the bottom of the intake, tap Start photos and tests. Or do it later: on the page of your client, under Progress.',
+    'Ask for agreement before you take photos. Then take them from behind, from the front and from the side, and during a squat.',
+    'Choose the mobility and performance tests that fit your client and the health check. You do not have to do them all.',
+    'Write down what stands out and take it along in the program. Pain that does not go away goes to a doctor or physio.',
+    'After about 6 weeks you do the screening again, to see what changed.',
+  ] },
   { id: 'plan', title: 'Plan training', link: { href: '/app/library', label: 'Open the Library' }, steps: [
+    'Choose your client in a program generator, and their days, level and what else is known from the profile are filled in. The rest, such as pain or the goal, you take into account yourself.',
     'In the Library, pick a program and assign it with a start date. The Program, Running and Triathlon generators make one to measure.',
     'Your client does not see the program: only which week it is, when you train together, and afterwards what they did. On their page, under Training, you can open it for them.',
     'In the calendar, plan a single session: who it is for, which coach of your club gives it, the time and the duration.',
@@ -103,7 +110,7 @@ function Guide() {
     <article className="max-w-[760px]">
       <title>{tx('How Trainbord works')}</title>
       <h1 className="text-[clamp(40px,5vw,56px)]">{tx('How Trainbord works')}</h1>
-      <p className="mt-3 text-lg text-muted">{who === 'coach' ? tx('From your first client to a full week of training, in six steps.') : tx('From your first login to your first finished workout, step by step.')}</p>
+      <p className="mt-3 text-lg text-muted">{who === 'coach' ? tx('From your first client to a full week of training, in seven steps.') : tx('From your first login to your first finished workout, step by step.')}</p>
       <div className="mt-6"><HowVideo who={who === 'coach' ? 'coach' : alone ? 'alone' : 'coached'} /></div>
       {role === 'coach' && (
         <div role="tablist" aria-label={tx('Guide for')} className="mt-6 inline-flex rounded-md border border-line p-1">

@@ -91,7 +91,14 @@ function Assess() {
   if (error) return <p role="alert" className="text-danger">{error}</p>;
   if (!d) return <p className="text-muted">{tx('Loading…')}</p>;
   const set = (key: string, v: string | number) => change({ answers: { ...d.answers, [key]: v } });
-  const leave = async (to: string) => { window.clearTimeout(timer.current); if (await save(d)) router.push(to); };   // saved first; when that fails it says so and stays here
+  const leave = async (to: string, here = false) => {
+    window.clearTimeout(timer.current);
+    if (!(await save(d))) return;
+    if (here) { setD(null); setSaved('idle'); window.scrollTo({ top: 0, behavior: 'instant' }); }   // the same page with another form: start at the top
+    router.push(to);
+  };   // saved first; when that fails it says so and stays here
+  const screened = d.prev.find((x) => x.kind === 'screening');
+  const toProgram = d.kind === 'intake' || (d.kind === 'screening' && !screened);   // after the first photos and tests too: a retest goes back to the client
   const prog = answered(d.kind, d.answers);
   const intake = d.prev.find((x) => x.kind === 'intake');
   const last = d.prev.find((x) => track(x.kind) === 'training');
@@ -187,6 +194,19 @@ function Assess() {
         </div>
         {d.kind === 'intake' && (
           <div className="mt-7 border-t border-ground/20 pt-5">
+            <h3 className="text-[22px]">{tx('Photos and tests')}</h3>
+            {screened ? <p className="mt-1 text-sm text-ground/75">{tx('Done on {d}.', { d: short(screened.held_on) })}</p> : (
+              <>
+                <p className="mt-1 text-sm text-ground/75">{tx('Posture, squat, mobility and performance tests, about 20 minutes. What stands out, you take along in the program.')}</p>
+                {!photosAgreed(d.answers.photo_consent) && <p className="mt-2 text-sm">{tx('There is no agreement for photos yet. Ask first, or do only the tests.')}</p>}
+                <button type="button" className="btn btn-volt mt-3" onClick={async () => { await leave(`/app/athletes/assess?id=${link}&kind=screening`, true); }}>{tx('Start photos and tests')}</button>
+                <p className="mt-2 text-sm text-ground/75">{tx('Rather later? You find it on the page of {n}, under Progress.', { n: d.name.split(' ')[0] })}</p>
+              </>
+            )}
+          </div>
+        )}
+        {toProgram && (
+          <div className="mt-7 border-t border-ground/20 pt-5">
             <h3 className="text-[22px]">{tx('Now the program')}</h3>
             <p className="mt-1 text-sm text-ground/75">{tx('The generator opens for {n}, with the days and the level from the profile filled in.', { n: d.name.split(' ')[0] })}</p>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -196,7 +216,7 @@ function Assess() {
             </div>
           </div>
         )}
-        <button className={d.kind === 'intake' ? 'mt-5 min-h-11 font-semibold underline underline-offset-4' : 'btn btn-volt mt-6'} onClick={() => leave(`/app/athletes/view?id=${link}`)}>{d.kind === 'intake' ? tx('Done, make the program later') : tx('Done')}</button>
+        <button className={toProgram ? 'mt-5 min-h-11 font-semibold underline underline-offset-4' : 'btn btn-volt mt-6'} onClick={() => leave(`/app/athletes/view?id=${link}`)}>{toProgram ? tx('Done, make the program later') : tx('Done')}</button>
       </section>
     </article>
   );
