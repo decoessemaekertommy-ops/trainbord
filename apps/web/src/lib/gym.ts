@@ -36,15 +36,17 @@ export const gymTitle = (o: GymInput, who = '') => `${NAME[o.goal]} op maat: ${o
 
 /** Saves the program (all of it or nothing) and returns its id. The content is Dutch, as in every program; the app translates it.
  *  own: someone's own program is kept in the version of an hour; the app fits it to the time they have, which they can change later. */
-export async function saveGymPlan(o: GymInput, title: string, own: boolean): Promise<string> {
+export async function saveGymPlan(o: GymInput, title: string, own: boolean, risk = false, race = ''): Promise<string> {
   const p = gymPlan(own ? { ...o, minutes: 60 } : o);
   const blocks = phaseBlocks(p.weeks.map((w) => ({ week: w.week, phase: w.phase })));
   const description = [
+    risk ? 'Let op: volgens de berekening is dit doel met dit schema niet haalbaar. Je probeert het op eigen risico. Voel je pijn of blijf je moe? Doe dan een stap terug.' : '',
     'Krachtschema op maat, opgebouwd in fases. Binnen een fase blijven de oefeningen gelijk, zodat je ziet dat je vooruitgaat. De laatste week voor een nieuwe fase is lichter.',
     `Opbouw\n${blocks.map((b) => `Week ${b.from}–${b.to}: ${PHASE_NL[PHASE_SHORT[b.phase]]}`).join('\n')}`,
+    race ? `Wedstrijd op ${race.split('-').reverse().map(Number).join('-')}.` : '',
     'RPE zegt hoe zwaar een set voelt: bij 8 kan je nog 2 herhalingen meer doen. Haal je overal het hoogste aantal herhalingen? Neem dan iets meer gewicht.',
     'Pijn die blijft of erger wordt? Stop en raadpleeg een arts of kinesitherapeut.',
-  ].join('\n\n');
+  ].filter(Boolean).join('\n\n');
   const { data, error } = await supabase.rpc('create_program', { p: {
     title, description, goal: DB_GOAL[o.goal], kind: 'strength', level: [1, 3, 4][o.level - 1], weeks: p.weeks.length, per_week: o.days.length,
     workouts: p.weeks.flatMap((w) => w.sessions.map((s) => ({ week: w.week, day: s.day, title: s.title, minutes: s.minutes, phase: w.phase, notes: w.light ? 'Lichtere week.' : '', items: s.items }))),

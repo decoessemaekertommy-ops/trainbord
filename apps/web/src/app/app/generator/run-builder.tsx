@@ -1,13 +1,14 @@
 'use client';
 // Running program: answer a few questions, see every week with its heart rates and paces, and save it. A coach gets it
 // as a program to check, change and assign; someone who trains on their own starts it straight away.
-import { type RunGoal, type RunInput, type RunLevel, type RunPlan, type Target, GOAL_M, WEEKS, parseRaceTime, raceTime, runPlan } from '@trainbord/core/running';
+import { type RunGoal, type RunInput, type RunLevel, type RunPlan, GOAL_M, WEEKS, instead, parseRaceTime, raceTime, runPlan } from '@trainbord/core/running';
 import { mondayOfIso, programStart } from '@trainbord/core/schedule';
 import { prescription } from '@trainbord/core/workout';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { DateField } from '@/components/date-field';
+import { GoalCheck, OwnRisk } from '@/components/goal-check';
 import { ModeIcon } from '@/components/modes';
 import { DayChips, FirstWeek } from '@/components/program-days';
 import { type AthleteOption, isoDay, myAthletes } from '@/lib/data';
@@ -66,6 +67,7 @@ export function RunBuilder() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [failed, setFailed] = useState('');
+  const [risk, setRisk] = useState(false);   // the goal is not achievable and they want to try anyway
   const [old, setOld] = useState<{ id: string; title: string }[]>([]);   // running programs they started themselves: the new one takes their place
 
   function fill(k: Known) {
@@ -123,17 +125,30 @@ export function RunBuilder() {
     const [lo, hi] = WEEKS[goal];
     if (until && until.weeks < lo) return say(until.weeks < 1 ? 'Choose a race date in the future.' : 'Only {n} full weeks are left until the race. This goal needs at least {m}.', { n: until.weeks, m: lo });
     const o: RunInput = { goal, level, weeks: until?.weeks ?? Math.min(hi, Math.max(lo, weeks)), raceDay: until ? weekdayOf(raceOn) : null, days, minutes: begin ? 0 : m, speed, hrRest: r, hrMax: x, race: result, target: aimed };
-    setPlan({ o, p: runPlan(o), race: until ? { date: raceOn, start: until.start } : null }); setWeek(1);
+    show(o, until ? { date: raceOn, start: until.start } : null);
+  }
+  function show(o: RunInput, on: { date: string; start: string } | null) {
+    setPlan({ o, p: runPlan(o), race: on }); setWeek(1); setRisk(false); setFailed('');
     requestAnimationFrame(() => { if (window.innerWidth < 1024) document.getElementById('run-plan')?.scrollIntoView({ behavior: 'smooth' }); });
   }
 
+  // not achievable: what does work, one tap away. The form follows, so it keeps showing what the program was made with.
+  const other = useMemo(() => (plan?.p.check?.level === 'no' ? instead(plan.o, !!plan.race) : null), [plan]);
+  const ways: { label: string; go: () => void }[] = [];
+  if (plan && other) {
+    const { o, p, race: on } = plan, can = p.target?.verdict === 'hard' ? p.target.can : null;
+    if (other.weeks) ways.push({ label: tx('Make it {n} weeks', { n: other.weeks }), go: () => { setWeeks(other.weeks!); show({ ...o, weeks: other.weeks! }, on); } });
+    if (can && p.check!.distance !== 'no') { const to = can >= 3600 ? 60 : 10, s = Math.ceil(can / to) * to; ways.push({ label: tx('Aim for {t}', { t: raceTime(s) }), go: () => { setAim(raceTime(s)); show({ ...o, target: s }, on); } }); }
+    if (other.goal && p.check!.distance === 'no') ways.push({ label: tx('First {goal}', { goal: tx(GOALS.find(([k]) => k === other.goal)![1]) }), go: () => { setGoal(other.goal!); setAim(''); setWeeks(o.weeks); show({ ...o, goal: other.goal!, target: null }, on); } });
+  }
   const slots = useMemo(() => plan?.p.weeks.flatMap((w) => w.sessions.map((s, i) => ({ id: `${w.week}-${i}`, week: w.week, day: s.day, position: i }))) ?? [], [plan]);
   async function save() {
-    if (!plan) return;
+    const no = plan?.p.check?.level === 'no';
+    if (!plan || (no && !risk)) return;
     setBusy(true); setFailed('');
     try {
       const name = clients.find((c) => c.athlete === who)?.name.split(' ')[0] ?? '';
-      const id = await saveRunPlan(plan.o, plan.p, planTitle(plan.o, plan.p, name), plan.race);
+      const id = await saveRunPlan(plan.o, plan.p, planTitle(plan.o, plan.p, name), plan.race, no);
       if (coach) return router.push(`/app/programs/edit?id=${id}${plan.race ? `&start=${plan.race.start}` : ''}`);
       const athlete = await myAthleteId();
       const used = plan.race ? plan.o.days : [...new Set(slots.map((s) => s.day))].sort((a, b) => a - b);   // the race itself keeps its own date
@@ -236,7 +251,7 @@ export function RunBuilder() {
           {!plan ? <p className="rounded-lg border border-dashed border-line p-6 text-sm text-muted">{tx('Your program appears here. Nothing is saved until you say so.')}</p> : (
             <>
               <h2 className="text-3xl">{exText(planTitle(plan.o, plan.p))}</h2>
-              {plan.p.target && <TimeGoal t={plan.p.target} o={plan.o} />}
+              {plan.p.check && <Achievable p={plan.p} o={plan.o} ways={ways} coach={coach} />}
               {plan.p.warnings.map((w) => <p key={w.k} className="mt-3 rounded-md border border-volt/60 bg-raised px-4 py-3 text-sm">{tx(w.k, w.v)}</p>)}
 
               <h3 className="mt-6 text-lg font-semibold">{tx('Minutes per week')}</h3>
@@ -288,7 +303,8 @@ export function RunBuilder() {
                 {plan.race && <p>{tx('{n} weeks, from {a} until the race on {b}.', { n: plan.p.weeks.length, a: long(plan.race.start), b: long(plan.race.date) })}</p>}
                 {!coach && !plan.race && <><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark />
                   <FirstWeek start={start} slots={slots} days={[...new Set(slots.map((s) => s.day))]} className="mt-3" /></>}
-                <button type="button" onClick={save} disabled={busy} className={`btn btn-volt ${coach && !plan.race ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>
+                {plan.p.check?.level === 'no' && <OwnRisk ok={risk} onChange={setRisk} coach={coach} />}
+                <button type="button" onClick={save} disabled={busy || (plan.p.check?.level === 'no' && !risk)} className={`btn btn-volt ${coach && !plan.race ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>
                 <p className="mt-3 text-sm text-ground/70">{!coach && old.length > 0 && `${tx('This replaces {a}.', { a: old.map((x) => exText(x.title)).join(' + ') })} `}{coach ? tx('You go to the program, where you can change every workout and assign it to a client.') : tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}</p>
                 {failed && <p role="alert" className="mt-2 text-sm text-volt">{failed}</p>}
               </div>
@@ -300,21 +316,19 @@ export function RunBuilder() {
   );
 }
 
-/** The time goal and an honest word about it, from the recent result. */
-function TimeGoal({ t, o }: { t: Target; o: RunInput }) {
-  const tx = useT(), about = (n: number | null) => { const to = (n ?? 0) >= 3600 ? 60 : 10; return raceTime(Math.round((n ?? 0) / to) * to); };   // an estimate is not worth seconds
-  const v = { t: raceTime(t.s), now: about(t.now), can: about(t.can), n: o.weeks, k: about(t.tenK) };
-  const say = {
-    unknown: 'Fill in a recent result and generate again: then you see whether this is realistic, and the pace grows from what you can do now. As a guide: this time matches about {k} on 10 km.',
-    easy: 'Your recent result already points to about {now}. You can aim for a faster time.',
-    ok: 'Your recent result now points to about {now}. With {n} weeks of training this goal is realistic.',
-    hard: 'Your recent result now points to about {now}. After this program about {can} is realistic, so {t} is too ambitious for now. That is why the paces in training stop at {can}. Take more weeks, or choose a goal in between first.',
-  }[t.verdict];
-  return (
-    <div className={`mt-4 rounded-lg border bg-surface px-5 py-4 ${t.verdict === 'hard' ? 'border-volt' : 'border-line'}`}>
-      <p className="font-display text-[24px] leading-tight">{tx('Under {t}', v)} <span className="text-muted">· {tx('{p} per km', { p: clock(t.pace) })}</span></p>
-      <p className="mt-2 text-sm">{tx(say, v)}</p>
-      <p className="mt-1 text-xs text-muted">{tx('An estimate: sleep, heat, the course and the day itself count too.')}</p>
-    </div>
-  );
+/** The verdict on the distance and the time goal together, with an honest word about each. */
+function Achievable({ p, o, ways, coach }: { p: RunPlan; o: RunInput; ways: { label: string; go: () => void }[]; coach: boolean }) {
+  const tx = useT(), c = p.check!, t = p.target, about = (n: number | null) => { const to = (n ?? 0) >= 3600 ? 60 : 10; return raceTime(Math.round((n ?? 0) / to) * to); };   // an estimate is not worth seconds
+  const v = { t: t ? raceTime(t.s) : '', now: about(t?.now ?? null), can: about(t?.can ?? null), n: o.weeks, k: about(t?.tenK ?? null) };
+  const time = t && tx(t.verdict === 'unknown' ? 'Fill in a recent result and generate again: then you see whether this is realistic, and the pace grows from what you can do now. As a guide: this time matches about {k} on 10 km.'
+    : t.verdict === 'easy' ? 'Your recent result already points to about {now}. You can aim for a faster time.'
+      : t.verdict === 'hard' ? 'Your recent result now points to about {now}. After this program about {can} is realistic, so {t} is too ambitious for now. That is why the paces in training stop at {can}.'
+        : c.time === 'tight' ? 'Your recent result now points to about {now}. If everything goes well, about {can} is possible after this program. So {t} is a close call.'
+          : 'Your recent result now points to about {now}. With {n} weeks of training this goal is realistic.', v);
+  const title = c.level === 'no' ? (c.distance === 'no' ? tx('Not achievable this way') : tx('{t} is not achievable yet', v))
+    : t && !c.time ? (c.level === 'tight' ? tx('The distance is just achievable') : tx('The distance is well achievable'))   // the time itself: not known without a result
+      : c.level === 'tight' ? tx('Just achievable') : tx('Well achievable');
+  const far = c.reasons.map((r) => tx(r.k, r.v && Object.fromEntries(Object.entries(r.v).map(([k, x]) => [k, x.toLocaleString(dateLocale())]))));   // 21,1 km
+  return <GoalCheck level={c.level} title={title} sub={t ? `${tx('Under {t}', v)} · ${tx('{p} per km', { p: clock(t.pace) })}` : undefined} coach={coach} instead={ways}
+    reasons={time ? (c.distance === 'no' || c.time !== 'no' ? [...far, time] : [time, ...far]) : far} small={tx('An estimate: sleep, heat, the course and the day itself count too.')} />;
 }

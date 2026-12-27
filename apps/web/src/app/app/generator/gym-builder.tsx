@@ -2,6 +2,7 @@
 // Program generator: choose a goal and a number of weeks, see every workout of every week, and save it. A coach gets it
 // as a program to check, change and assign; someone who trains on their own starts it straight away.
 import { type Gear, type GymGoal, type GymInput, type GymPlan, GYM_WEEKS, gymPlan } from '@trainbord/core/strength-plan';
+import { gymCheck, insteadGym } from '@trainbord/core/gym-check';
 import { programStart } from '@trainbord/core/schedule';
 import { prescription } from '@trainbord/core/workout';
 import Link from 'next/link';
@@ -9,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { ExerciseInfo } from '@/components/exercise-info';
+import { GoalCheck, OwnRisk } from '@/components/goal-check';
 import { ModeIcon } from '@/components/modes';
 import { PhasePlan } from '@/components/phase-plan';
 import { DayChips, FirstWeek, TimeChips } from '@/components/program-days';
@@ -16,7 +18,7 @@ import { type AthleteOption, isoDay, myAthletes } from '@/lib/data';
 import { friendly } from '@/lib/errors';
 import { INJURIES } from '@/lib/generator';
 import { type KnownGym, gymTitle, knownGym, replaces, saveGymPlan } from '@/lib/gym';
-import { useT } from '@/lib/i18n';
+import { dateLocale, useT } from '@/lib/i18n';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
@@ -37,6 +39,7 @@ const ALL = GOALS.flatMap(([, l]) => l);
 const LEVELS: [1 | 2 | 3, string][] = [[1, 'Beginner'], [2, 'Intermediate'], [3, 'Advanced']];
 const GEAR: [Gear, string][] = [['dumbbells', 'Dumbbells'], ['kettlebell', 'Kettlebell'], ['bands', 'Resistance bands'], ['pull_up_bar', 'Pull-up bar']];
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const RACES: GymGoal[] = ['hyrox', 'runner', 'cyclist'];   // goals with a race date
 const pill = 'min-h-11 rounded-full border border-line px-4 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface';
 
 export function GymBuilder() {
@@ -54,13 +57,16 @@ export function GymBuilder() {
   const [limits, setLimits] = useState('');   // what the profile says, in their own words
   const [clients, setClients] = useState<AthleteOption[]>([]);
   const [who, setWho] = useState('');
-  const [plan, setPlan] = useState<{ o: GymInput; p: GymPlan } | null>(null);
+  const [plan, setPlan] = useState<{ o: GymInput; p: GymPlan; race: string; runKm: number | null } | null>(null);
   const [week, setWeek] = useState(1);
   const [start, setStart] = useState(isoDay(new Date()));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [failed, setFailed] = useState('');
+  const [raceOn, setRaceOn] = useState('');   // race goals: the date, and for Hyrox the longest run now
+  const [runKm, setRunKm] = useState('');
+  const [risk, setRisk] = useState(false);   // the goal is not achievable and they want to try anyway
   const [old, setOld] = useState<{ id: string; title: string; goal: string }[]>([]);   // gym programs they started themselves: the new one takes their place
 
   function fill(k: KnownGym) {
@@ -98,20 +104,30 @@ export function GymBuilder() {
     const say = (t: string) => { setPlan(null); setError(tx(t)); };
     if (days.length < 2) return say('Choose at least two days.');
     if (days.length > 6) return say('Keep at least one day a week without training.');
+    const km = goal === 'hyrox' && runKm ? Number(runKm.replace(',', '.')) : null;
+    if (km != null && !(km >= 0 && km <= 60)) return say('Fill in the longest run in kilometres, for example 5.');
     const same = plan && JSON.stringify({ ...plan.o, seed: 0 }) === JSON.stringify({ goal, level, weeks, days, minutes, gear, injuries, seed: 0 });
     const o: GymInput = { goal, level, weeks, days, minutes, gear, injuries, seed: same ? (plan.o.seed ?? 0) + 1 : 0 };
-    setPlan({ o, p: gymPlan(o) }); if (!same) setWeek(1);
+    show(o, RACES.includes(goal) ? raceOn : '', km); if (!same) setWeek(1);
     requestAnimationFrame(() => { if (window.innerWidth < 1024) document.getElementById('gym-plan')?.scrollIntoView({ behavior: 'smooth' }); });
   }
 
+  function show(o: GymInput, race: string, km: number | null) { setPlan({ o, p: gymPlan(o), race, runKm: km }); setRisk(false); setFailed(''); }
+
+  // achievable or not; it follows the start date, because that decides how many weeks are left until the race
+  const from = coach ? isoDay(new Date()) : start;
+  const left = plan?.race ? Math.max(0, Math.floor((new Date(`${plan.race}T12:00`).getTime() - new Date(`${from}T12:00`).getTime()) / 6048e5)) : null;
+  const race = { weeksLeft: left, runKm: plan?.runKm ?? null }, check = plan && gymCheck(plan.o, race), no = check?.level === 'no';
+  const fits = plan && no ? insteadGym(plan.o, race) : null;
+  const ways = plan && fits ? [{ label: tx('Make it {n} weeks', { n: fits }), go: () => { setWeeks(fits); setWeek(1); show({ ...plan.o, weeks: fits }, plan.race, plan.runKm); } }] : [];
   const gone = plan ? old.filter((a) => replaces(plan.o.goal, a.goal)) : [];
   const slots = useMemo(() => plan?.p.weeks.flatMap((w) => w.sessions.map((s, i) => ({ id: `${w.week}-${i}`, week: w.week, day: s.day, position: i }))) ?? [], [plan]);
   async function save() {
-    if (!plan) return;
+    if (!plan || (no && !risk)) return;
     setBusy(true); setFailed('');
     try {
       const name = clients.find((c) => c.athlete === who)?.name.split(' ')[0] ?? '';
-      const id = await saveGymPlan(plan.o, gymTitle(plan.o, name), !coach);
+      const id = await saveGymPlan(plan.o, gymTitle(plan.o, name), !coach, no, plan.race);
       if (coach) return router.push(`/app/programs/edit?id=${id}`);
       const athlete = await myAthleteId();
       const { data, error } = await supabase.from('plan_assignments').insert({ plan_id: id, athlete_id: athlete, start_date: programStart(start, slots, plan.o.days), days: plan.o.days, minutes: plan.o.minutes }).select('id').single();
@@ -149,6 +165,15 @@ export function GymBuilder() {
             ))}
             <p aria-live="polite" className="mt-3 rounded-md bg-raised px-3 py-2.5 text-sm">{tx(ALL.find(([k]) => k === goal)![2])}</p>
           </fieldset>
+          {RACES.includes(goal) && (
+            <div className="flex flex-wrap gap-x-4 gap-y-5">
+              <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Race date')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+                <input type="date" value={raceOn} min={isoDay(new Date())} onChange={(e) => setRaceOn(e.target.value)} className="field w-44" /></label>
+              {goal === 'hyrox' && <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Longest run now')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+                <span className="flex items-center gap-2"><input value={runKm} onChange={(e) => setRunKm(e.target.value)} inputMode="decimal" placeholder="5" className="field w-24" /><span className="text-sm">km</span></span></label>}
+              <p className="w-full text-xs text-muted">{goal === 'hyrox' ? tx('With these two you see whether the race is achievable.') : tx('Then you see whether the program is finished in time.')}</p>
+            </div>
+          )}
           <fieldset>
             <legend className="mb-1.5 text-sm font-semibold">{tx('Number of weeks')}</legend>
             <div className="grid max-w-md grid-cols-6 gap-1">{GYM_WEEKS.map((n) => <button key={n} type="button" aria-pressed={weeks === n} aria-label={tx('{n} weeks', { n })} onClick={() => setWeeks(n)}
@@ -188,6 +213,9 @@ export function GymBuilder() {
           {!plan ? <p className="rounded-lg border border-dashed border-line p-6 text-sm text-muted">{tx('Your program appears here. Nothing is saved until you say so.')}</p> : (
             <>
               <h2 className="text-3xl">{exText(gymTitle(plan.o))}</h2>
+              {check && <GoalCheck level={check.level} title={no ? tx('Not achievable this way') : check.level === 'tight' ? tx('Just achievable') : tx('Well achievable')} coach={coach} instead={ways}
+                sub={plan.race ? tx('Race on {a}, {n} full weeks left', { a: new Date(`${plan.race}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' }), n: left! }) : undefined}
+                reasons={check.reasons.map((r) => tx(r.k, r.v))} small={tx('An estimate from averages: sleep, food and how regularly you train decide a lot.')} />}
               {plan.p.warnings.map((w) => <p key={w.k} className="mt-3 rounded-md border border-volt/60 bg-raised px-4 py-3 text-sm">{tx(w.k, w.v)}</p>)}
               <PhasePlan weeks={plan.p.weeks.map((w) => ({ week: w.week, phase: w.phase }))} week={week} onWeek={setWeek} plain={!coach} />
 
@@ -222,7 +250,8 @@ export function GymBuilder() {
               <div className="mt-6 rounded-lg bg-ink p-5 text-ground">
                 {!coach && <><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark />
                   <FirstWeek start={start} slots={slots} days={plan.o.days} className="mt-3" /></>}
-                <button type="button" onClick={save} disabled={busy} className={`btn btn-volt ${coach ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>
+                {no && <OwnRisk ok={risk} onChange={setRisk} coach={coach} />}
+                <button type="button" onClick={save} disabled={busy || (no && !risk)} className={`btn btn-volt ${coach ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>
                 <p className="mt-3 text-sm text-ground/70">{!coach && gone.length > 0 && `${tx('This replaces {a}.', { a: gone.map((x) => exText(x.title)).join(' + ') })} `}{coach ? tx('You go to the program, where you can change every workout and assign it to a client.') : tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}</p>
                 {failed && <p role="alert" className="mt-2 text-sm text-volt">{failed}</p>}
               </div>

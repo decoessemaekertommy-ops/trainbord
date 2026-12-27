@@ -24,7 +24,10 @@ export type RunKind = 'recovery' | 'lsd' | 'ext' | 'int' | 'fartlek' | 'hills' |
 export type RunSession = { day: number; kind: RunKind; title: string; minutes: number; hard: number; items: RunItem[] };   // hard: minutes in the hard zones
 export type Phase = 'build' | 'light' | 'taper' | 'race';   // light: every fourth week; taper: less running before the race
 export type RunWeek = { week: number; phase: Phase; minutes: number; hard: number; sessions: RunSession[] };
-export type RunPlan = { weeks: RunWeek[]; zones: RunZone[]; tenK: number | null; warnings: Say[]; target: Target | null };
+export type RunPlan = { weeks: RunWeek[]; zones: RunZone[]; tenK: number | null; warnings: Say[]; target: Target | null; check: Check | null };
+/** Is it achievable: the distance (from the longest run and the week) and the time goal, each on its own. */
+export type Level = 'no' | 'tight' | 'ample';
+export type Check = { level: Level; distance: Level; time: Level | null; reasons: Say[] };
 export type RunZone = { k: ZoneKey; pct: string; hr: [number | null, number | null] | null; pace: [number, number] | null };   // pace: slow, fast in s/km
 export type Say = { k: string; v?: Record<string, string | number> };
 
@@ -201,7 +204,7 @@ const TRACK: [number, number][][] = [   // sets × metres; from the course's sch
 export function runPlan(o: RunInput): RunPlan {
   const zs = zones(o), Z = Object.fromEntries(zs.map((z) => [z.k, z])) as Record<ZoneKey, RunZone>;
   const tenK = o.race ? tenKFrom(o.race) : null, warnings: Say[] = [];
-  if (o.goal === 'start') return { weeks: startToRun(o), zones: [], tenK, warnings, target: null };
+  if (o.goal === 'start') return { weeks: startToRun(o), zones: [], tenK, warnings, target: null, check: null };
 
   const days = roles(o.days), n = days.length, share = SHARE[n];
   const easy = Z.lsd.pace ? (Z.lsd.pace[0] + Z.lsd.pace[1]) / 2 : null;                      // s/km
@@ -327,9 +330,36 @@ export function runPlan(o: RunInput): RunPlan {
   // ── is it realistic? ──
   const longRun = Math.max(...weeks.flatMap((x) => x.sessions.filter((s) => s.kind === 'lsd').map((s) => s.minutes)));
   const m = GOAL_M[o.goal], pace = easy ?? 390;   // choice: 6:30 per km when nothing is known
-  if (m && (longRun * 60) / pace < (m / 1000) * (m > 11000 ? 0.6 : 0.7)) warnings.push({ k: 'Your longest run becomes about {a} km. That is short for this distance: take more weeks, or choose a shorter goal first.', v: { a: Math.round((longRun * 60) / pace) } });
-  if (o.goal === 'marathon') { const l = weeks.slice(-12), km = l.reduce((a, x) => a + x.minutes, 0) / l.length * 60 / pace; if (km < 40) warnings.push({ k: 'For a marathon, 40 to 50 km a week on average during 12 weeks is advised. This program reaches about {a} km.', v: { a: Math.round(km) } }); }
+  let check: Check | null = null;
+  if (m) {
+    const reasons: Say[] = [], far = (longRun * 60) / pace / (m / 1000) / (m > 30000 ? 0.58 : m > 11000 ? 0.6 : 0.7);   // 1: just long enough (about 7, 12.5 and 24.5 km)
+    // choice: shorter than that is not achievable, up to 15% longer is a close call
+    let distance: Level = far < 1 ? 'no' : far < 1.15 ? 'tight' : 'ample';
+    const v = { a: Math.round((longRun * 60) / pace), b: Math.round(m / 100) / 10 };
+    if (distance !== 'ample') reasons.push({ k: distance === 'no' ? 'The longest run in this program is about {a} km. That is too short for {b} km.' : 'The longest run in this program is about {a} km. That is just enough for {b} km.', v });
+    if (o.goal === 'marathon') {
+      const l = weeks.slice(-12), km = Math.round((l.reduce((a, x) => a + x.minutes, 0) / l.length) * 60 / pace);
+      if (km < 40) {
+        reasons.push({ k: 'For a marathon, 40 to 50 km a week on average during 12 weeks is advised. This program reaches about {a} km.', v: { a: km } });
+        distance = distance === 'no' || km < 30 ? 'no' : 'tight';
+      }
+    }
+    if (distance === 'ample') reasons.push({ k: 'The longest run in this program is about {a} km. That is a good basis for {b} km.', v });
+    const time: Level | null = !aim || !aim.now || !aim.can ? null : aim.verdict === 'hard' ? 'no' : aim.s < aim.can + (aim.now - aim.can) * 0.35 ? 'tight' : 'ample';
+    const worst = [distance, time];
+    check = { level: worst.includes('no') ? 'no' : worst.includes('tight') ? 'tight' : 'ample', distance, time, reasons };
+  }
   if (o.minutes / n < 15) warnings.push({ k: 'That is many days for your current volume. Fewer days give longer, more useful runs.' });
   if (n >= 2 && [...o.days].sort((a, b) => a - b).every((d, i, l) => !i || d - l[i - 1] === 1) && n <= 4) warnings.push({ k: 'Your running days follow each other. With rest days in between you recover better.' });
-  return { weeks, zones: zs, tenK, warnings, target: aim };
+  return { weeks, zones: zs, tenK, warnings, target: aim, check };
+}
+
+/** When a goal is not achievable: the fewest weeks with which it is (unless the race has a date), and the longest shorter distance that does fit. */
+export function instead(o: RunInput, fixedWeeks: boolean): { weeks: number | null; goal: RunGoal | null } {
+  const fits = (x: RunInput) => { const c = runPlan(x).check; return !!c && c.level !== 'no'; };
+  let weeks: number | null = null;
+  if (!fixedWeeks) for (let w = o.weeks + 1; w <= WEEKS[o.goal][1] && !weeks; w++) if (fits({ ...o, weeks: w })) weeks = w;
+  const shorter = (['half', '10k', '5k'] as RunGoal[]).filter((g) => GOAL_M[g]! < (GOAL_M[o.goal] ?? 0));
+  const goal = shorter.find((g) => o.weeks >= WEEKS[g][0] && o.weeks <= WEEKS[g][1] && fits({ ...o, goal: g, target: null })) ?? null;
+  return { weeks, goal };
 }

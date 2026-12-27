@@ -34,10 +34,11 @@ export { ZONE_NAME };
 export const planTitle = (o: RunInput, p: RunPlan, who = '') => `${NAME[o.goal]}${p.target ? ` onder ${raceTime(p.target.s)}` : ''} op maat: ${p.weeks.length} weken${who ? ` (${who})` : ''}`;
 
 /** Saves the program (all of it or nothing) and returns its id. The content is Dutch, as in every program; the app translates it. */
-export async function saveRunPlan(o: RunInput, p: RunPlan, title: string, race: { date: string; start: string } | null = null): Promise<string> {
+export async function saveRunPlan(o: RunInput, p: RunPlan, title: string, race: { date: string; start: string } | null = null, risk = false): Promise<string> {
   const nl = (iso: string) => iso.split('-').reverse().map(Number).join('-');
   const zones = p.zones.filter((z) => z.hr || z.pace).map((z) => `${ZONE_NL[z.k]}: ${[z.hr && (z.hr[0] == null ? `hartslag onder ${z.hr[1]}` : `hartslag ${z.hr[0]}–${z.hr[1]}`), z.pace && `${mmss(z.pace[0])}–${mmss(z.pace[1])} per km`].filter(Boolean).join(', ')}`);
   const description = [
+    risk ? 'Let op: volgens de berekening is dit doel met dit schema niet haalbaar. Je probeert het op eigen risico. Voel je pijn of blijf je moe? Doe dan een stap terug.' : '',
     o.goal === 'start' ? 'Van wandelen naar 5 km lopen, stap voor stap. Laat minstens 1 dag rust tussen twee trainingen en loop zo rustig dat je kan blijven praten.'
       : `Loopschema op maat. Het volume stijgt met hoogstens 10 à 15% per week en elke vierde week is lichter. De meeste kilometers zijn rustig.${p.weeks.some((w) => w.phase === 'race') ? ' Op het einde is er een tapering: minder lopen, zodat je uitgerust aan de start staat.' : ''}`,
     race ? `Wedstrijd op ${nl(race.date)}. Start het schema op maandag ${nl(race.start)}.` : '',

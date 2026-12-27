@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { exerciseName, exerciseText } from './exercise-text.ts';
-import { type RunGoal, type RunInput, WEEKS, estimateMaxHr, karvonen, parseRaceTime, raceTime, repPace, roles, runPlan, target, volume, zones } from './running.ts';
+import { type RunGoal, type RunInput, WEEKS, estimateMaxHr, instead, karvonen, parseRaceTime, raceTime, repPace, roles, runPlan, target, volume, zones } from './running.ts';
 
 const KRIS: RunInput = { goal: 'marathon', level: 2, weeks: 12, days: [2, 3, 4, 6, 7], minutes: 245, hrRest: 50, hrMax: 185, race: { m: 10000, s: 2540 } };
 function* cases(): Generator<RunInput> {
@@ -102,6 +102,19 @@ test('a marathon under 3 hours: race pace in training, growing towards the goal,
   assert.ok(hard.weeks.flatMap((w) => w.sessions).filter((s) => s.kind === 'pace' || s.kind === 'lsd').every((s) => s.items.every((i) => i.pace_s_per_km == null || i.pace_s_per_km >= slowest)));
   assert.equal(runPlan({ ...KRIS, race: null, target: 10800 }).target!.verdict, 'unknown'); assert.equal(target({ ...KRIS, target: 14400 })!.verdict, 'easy');
   assert.equal(runPlan(KRIS).target, null); assert.equal(target({ ...KRIS, goal: 'base', target: 10800 }), null);
+});
+test('achievable or not: distance and time each have their say, and the worst one counts', () => {
+  const c = (o: Partial<RunInput>) => runPlan({ ...KRIS, ...o }).check!;
+  assert.deepEqual([c({}).distance, c({}).time], ['tight', null]);
+  const little: Partial<RunInput> = { level: 1, minutes: 60, days: [2, 4, 7], race: null, hrRest: null, hrMax: null };
+  assert.equal(c(little).level, 'no'); assert.match(c(little).reasons[0].k, /too short/);
+  assert.equal(c({ target: 10800 }).time, 'no'); assert.equal(c({ target: 10800 }).level, 'no'); assert.equal(c({ target: 10800 }).distance, 'tight');
+  assert.equal(c({ target: 11400 }).time, 'ample'); assert.equal(c({ target: Math.round(runPlan({ ...KRIS, target: 10800 }).target!.can! + 30) }).time, 'tight');
+  assert.equal(runPlan({ ...KRIS, goal: 'base' }).check, null);
+  // what does work instead
+  const s = instead({ ...KRIS, ...little }, false); assert.ok(s.goal && s.goal !== 'marathon');
+  assert.notEqual(runPlan({ ...KRIS, ...little, goal: s.goal! }).check!.level, 'no'); if (s.weeks) assert.notEqual(c({ ...little, weeks: s.weeks }).level, 'no');
+  assert.equal(instead({ ...KRIS, ...little }, true).weeks, null);
 });
 test('without a time goal nothing changes', () => {
   assert.ok(runPlan(KRIS).weeks.every((w) => w.sessions.every((s) => s.kind !== 'pace' && s.items.every((i) => !/wedstrijdtempo/.test(i.exercise_name)))));
