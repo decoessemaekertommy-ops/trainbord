@@ -56,6 +56,14 @@ const COACH: Part[] = [
     'Send them their personal invite link (valid for 14 days), or give them your company code.',
     'When they sign up, everything you logged moves into their own account.',
   ] },
+  { id: 'intake', title: 'The intake', link: { href: '/app/athletes', label: 'Choose a client' }, steps: [
+    'Do this before you make a program: the intake decides what the program looks like.',
+    'Open the page of your client, choose Intake and tap Fill in the intake. You do it together, and it saves as you type.',
+    'You go through the goal, sport history, pain and health, life around training, eating habits, and the days, time and equipment they have.',
+    'Measure where they start, with body measurements and a few tests. At the review you compare with these.',
+    'Choose your client in a program generator, and their days, level and what else is known from the profile are filled in. The rest, such as pain or the goal, you take into account yourself.',
+    'At the end, plan the first follow-up talk: 4 weeks after the intake.',
+  ] },
   { id: 'plan', title: 'Plan training', link: { href: '/app/library', label: 'Open the Library' }, steps: [
     'In the Library, pick a program and assign it with a start date. The Program, Running and Triathlon generators make one to measure.',
     'Your client does not see the program: only which week it is, when you train together, and afterwards what they did. On their page, under Training, you can open it for them.',
@@ -69,8 +77,7 @@ const COACH: Part[] = [
     'After the training, send your client a word: it is on top of their home screen. Something stiff or weak? Under Training, give homework, such as mobility: the client ticks off the days.',
   ] },
   { id: 'follow', title: 'Follow up', link: { href: '/app/check-ins', label: 'Check-ins' }, steps: [
-    'Do the intake together with your client: sport profile, goal and health check. Clients with a coach no longer get an intake of their own in the app.',
-    'After the intake, plan a follow-up talk of 30 minutes every few weeks.',
+    'Plan a follow-up talk of 30 minutes every few weeks.',
     'Read the weekly check-ins and answer in the messages, next to their training.',
     'In the follow-up, measure progress and adapt the program: lighter, heavier or with other exercises.',
   ] },
@@ -96,7 +103,7 @@ function Guide() {
     <article className="max-w-[760px]">
       <title>{tx('How Trainbord works')}</title>
       <h1 className="text-[clamp(40px,5vw,56px)]">{tx('How Trainbord works')}</h1>
-      <p className="mt-3 text-lg text-muted">{who === 'coach' ? tx('From your first client to a full week of training, in five steps.') : tx('From your first login to your first finished workout, step by step.')}</p>
+      <p className="mt-3 text-lg text-muted">{who === 'coach' ? tx('From your first client to a full week of training, in six steps.') : tx('From your first login to your first finished workout, step by step.')}</p>
       <div className="mt-6"><HowVideo who={who === 'coach' ? 'coach' : alone ? 'alone' : 'coached'} /></div>
       {role === 'coach' && (
         <div role="tablist" aria-label={tx('Guide for')} className="mt-6 inline-flex rounded-md border border-line p-1">

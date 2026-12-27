@@ -46,19 +46,21 @@ async function athleteSteps(uid: string, athleteId: string): Promise<Step[]> {
 }
 
 async function coachSteps(uid: string): Promise<Step[]> {
-  const [links, assigned, profile] = await Promise.all([
-    supabase.from('coach_athletes').select('athletes(user_id)').eq('coach_id', uid).neq('status', 'ended').limit(200),
+  const [links, assigned, profile, intakes] = await Promise.all([
+    supabase.from('coach_athletes').select('id, athletes(user_id)').eq('coach_id', uid).neq('status', 'ended').limit(200),
     supabase.from('plan_assignments').select('id', { count: 'exact', head: true }).eq('assigned_by', uid),
     supabase.from('profiles').select('locale').eq('id', uid).maybeSingle(),
+    supabase.from('coach_assessments').select('id', { count: 'exact', head: true }).eq('coach_id', uid).eq('kind', 'intake'),
   ]);
-  const rows = (links.data ?? []) as unknown as { athletes: { user_id: string | null } | null }[];
+  const rows = (links.data ?? []) as unknown as { id: string; athletes: { user_id: string | null } | null }[];
   return [
     { key: 'lang', title: 'Choose your language', text: 'Nederlands, English or Français. You can change it later in Settings.', action: '', done: langChosen() || (profile.data?.locale ?? 'en') !== 'en' },
     { key: 'client', title: 'Add your first client', text: 'A name is enough. You can log their sessions straight away, before they have an account.', href: '/app/athletes', action: 'Add a client', done: rows.length > 0 },
     { key: 'invite', title: 'Invite a client to the app', text: 'Send their personal link, or give them your company code. Their history moves into their own account.', href: '/app/athletes', action: 'Invite', done: rows.some((r) => !!r.athletes?.user_id) },
+    { key: 'intake', title: 'Do the intake together', text: 'Goal, health, days, time and equipment: it decides what the program looks like.', href: rows.length ? `/app/athletes/assess?id=${rows[0].id}&kind=intake` : '/app/athletes', action: rows.length ? 'Fill in the intake' : 'Add a client', done: (intakes.count ?? 0) > 0 },
     { key: 'program', title: 'Assign a program or plan a session', text: 'Pick a program in the Library and give it a start date, or plan one session in the calendar.', href: '/app/library', action: 'Open the Library',
       second: { href: '/app/calendar', label: 'Open the calendar' }, done: (assigned.count ?? 0) > 0 },
-    { key: 'how', title: 'Read the coach guide', text: 'Clients, programs, the calendar, the generator and follow-up, on one page.', href: '/app/start?for=coach', action: 'How it works', done: guideRead() },
+    { key: 'how', title: 'Read the coach guide', text: 'Clients, the intake, programs, the calendar, the generator and follow-up, on one page.', href: '/app/start?for=coach', action: 'How it works', done: guideRead() },
   ];
 }
 
