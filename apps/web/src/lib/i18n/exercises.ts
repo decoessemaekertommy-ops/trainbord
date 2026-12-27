@@ -58,3 +58,23 @@ export function exSteps(list: string[]): string[] | null {
   }
   return steps[l] ? translateSteps(list, steps[l]) : null;
 }
+
+const programs: Partial<Record<L, ExerciseTexts>> = {};
+const programsAsked: Partial<Record<L, number>> = {};
+const done = new Map<string, string>();
+/** The description of a program in the chosen language. What somebody wrote themselves stays as it is. */
+export function exProgram(text: string | null | undefined): string {
+  const l = getLang();
+  if (!text || l === 'nl') return text ?? '';
+  const d = texts(l);
+  if (!programs[l] && typeof window !== 'undefined' && Date.now() - (programsAsked[l] ?? 0) > 10_000) {
+    programsAsked[l] = Date.now();
+    fetch(`${basePath}/programs-${l}.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((s: Record<string, string>) => { programs[l] = { n: {}, s }; textsLoaded(); }).catch(() => { /* Dutch until it loads */ });
+  }
+  const p = programs[l];
+  if (!d || !p) return text;
+  const key = `${l}:${text}`;
+  if (!done.has(key)) done.set(key, exerciseText(text, l, { ...d, s: { ...d.s, ...p.s } }));
+  return done.get(key)!;
+}

@@ -45,3 +45,6 @@ for l, d in json.load(open(os.path.join(HERE, 'later.json'))).items():
 for l in ('en', 'fr'): json.dump(steps[l], open(os.path.join(PUB, f'steps-{l}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 for l in ('en', 'fr'): json.dump(out[l], open(os.path.join(PUB, f'exercises-{l}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print({l: (len(out[l]['n']), len(out[l]['s'])) for l in out})
+# the descriptions of the programs (programs.json: Dutch sentence -> [en, fr]), loaded where a description is shown or searched
+D = json.load(open(os.path.join(HERE, 'programs.json')))
+for i, l in enumerate(('en', 'fr')): json.dump({k: v[i] for k, v in D.items()}, open(os.path.join(PUB, f'programs-{l}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))

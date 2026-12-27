@@ -1,5 +1,5 @@
 'use client';
-import { exName, exText } from '@/lib/i18n/exercises';
+import { exName, exProgram, exText } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
 import { ProgramStretch } from '@/components/program-stretch';
 import { byProgramOrder, programWeek } from '@trainbord/core/progress';
@@ -154,7 +154,7 @@ function Program() {
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       {missed.length > 0 && <CatchUp missed={missed} busyDays={busyDays} onDone={() => setV((x) => x + 1)} />}
 
-      {d.plan.description && <About text={d.plan.description} />}
+      {d.plan.description && <About text={exProgram(d.plan.description)} />}
 
       <PhasePlan plain weeks={d.phases ?? []} week={shown} onWeek={setOpen} />
 

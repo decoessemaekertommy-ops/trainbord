@@ -78,3 +78,12 @@ test('full steps: every sentence of the library, and never half translated', () 
   assert.deepEqual(translateSteps(['Adem uit. Wissel na je herhalingen van been.'], en), ['Breathe out. Switch legs after your reps.']);
   assert.equal(translateSteps(['Adem uit.', 'Een eigen stap van de coach.'], en), null);
 });
+test('the description of a program is translated, also one the generator makes', () => {
+  const read = (f: string) => JSON.parse(readFileSync(new URL(`../../../apps/web/public/${f}.json`, import.meta.url), 'utf8'));
+  const text = 'Loopschema op maat. Het volume stijgt met hoogstens 10 à 15% per week en elke vierde week is lichter.\n\nTijdsdoel: onder 3:15:00, dat is 4:37 per km.\n\nWedstrijd op 4-4-2027. Start het schema op maandag 11-1-2027.\n\nZones\nHerstel: hartslag onder 138, 7:16–6:19 per km\nTempo-interval: 4:46–4:29 per km\nWeerstand: hartslag 168–174\n\nPijn die blijft of erger wordt? Stop en raadpleeg een arts of kinesitherapeut.';
+  for (const l of ['en', 'fr'] as const) {
+    const d = read(`exercises-${l}`), miss: string[] = [], out = exerciseText(text, l, { ...d, s: { ...d.s, ...read(`programs-${l}`) } }, undefined, (s) => miss.push(s));
+    assert.deepEqual(miss, []); assert.doesNotMatch(out, /\b(hartslag|onder|weken|Herstel|Weerstand|Pijn die|maandag)\b/);
+    assert.match(out, l === 'en' ? /Recovery: heart rate below 138, 7:16–6:19 per km/ : /Récupération : fréquence cardiaque sous 138, 7:16–6:19 par km/);
+  }
+});

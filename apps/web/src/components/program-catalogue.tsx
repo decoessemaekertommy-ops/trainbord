@@ -5,6 +5,7 @@ import { GOAL_PHOTO, Photo } from '@/components/photo';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { GOALS, LEVELS, type Kind, goalLabel, kindBar, levelLabel } from '@/lib/data';
+import { exProgram } from '@/lib/i18n/exercises';
 import { supabase } from '@/lib/supabase';
 import { Chips, PER_WEEK, byLevel, words } from './programs-view';
 
@@ -24,7 +25,7 @@ export function ProgramCatalogue() {
     if (per && (per === 5 ? p.sessions_per_week < 5 : p.sessions_per_week !== per)) return false;
     if (goal && p.goal !== goal) return false;
     if (level && p.level !== level) return false;
-    const hay = words(`${tr(p.title)} ${p.title} ${p.description} ${goalLabel(p.goal)}`);
+    const hay = words(`${tr(p.title)} ${p.title} ${p.description} ${exProgram(p.description)} ${goalLabel(p.goal)}`);
     return words(q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
   }).sort(byLevel), [plans, q, per, goal, level]);
 

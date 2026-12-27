@@ -1,5 +1,5 @@
 'use client';
-import { exName, exText } from '@/lib/i18n/exercises';
+import { exName, exProgram, exText } from '@/lib/i18n/exercises';
 import { t as tr, useT } from '@/lib/i18n';
 import { DateField } from '@/components/date-field';
 import { byProgramOrder } from '@trainbord/core/progress';
@@ -139,7 +139,7 @@ function View() {
         {error && <p role="alert" className="mt-2 text-sm text-volt">{error}</p>}
       </section>
 
-      {d.plan.description && <p className="mt-6 max-w-[70ch] whitespace-pre-wrap text-muted">{d.plan.description}</p>}
+      {d.plan.description && <p className="mt-6 max-w-[70ch] whitespace-pre-wrap text-muted">{exProgram(d.plan.description)}</p>}
 
       <PhasePlan weeks={d.phases} week={week} onWeek={setWeek} />
 

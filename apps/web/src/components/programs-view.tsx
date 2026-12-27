@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { GOALS, LEVELS, type Kind, goalLabel, kindBar, kinds, levelLabel } from '@/lib/data';
 import { useCompanies } from '@/lib/company';
+import { exProgram } from '@/lib/i18n/exercises';
 import { supabase, userId } from '@/lib/supabase';
 import { SubmitButton } from '@/components/submit-button';
 
@@ -39,7 +40,7 @@ export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
     if (per && (per === 5 ? p.sessions_per_week < 5 : p.sessions_per_week !== per)) return false;
     if (goal && p.goal !== goal) return false;
     if (level && p.level !== level) return false;
-    const hay = words(`${tr(p.title)} ${p.title} ${p.description} ${goalLabel(p.goal)}`);
+    const hay = words(`${tr(p.title)} ${p.title} ${p.description} ${exProgram(p.description)} ${goalLabel(p.goal)}`);
     return words(q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
   }).sort(byLevel), [plans, q, per, goal, level]);
 
