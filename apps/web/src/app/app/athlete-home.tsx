@@ -27,6 +27,7 @@ import { type Coached, type CoachedProgram, closedTitle, myCoached } from '@/lib
 import { readCache, writeCache } from '@/lib/cache';
 import { supabase, userId } from '@/lib/supabase';
 import { IntakeCard } from '@/components/intake-card';
+import { HowVideoCard } from '@/components/how-video';
 import { GettingStarted } from '@/components/getting-started';
 import { MyPasses } from '@/components/session-passes';
 import { CatchUp, type Missed } from '@/components/catch-up';
@@ -267,6 +268,8 @@ export function AthleteHome() {
           <Link href="/join" className="btn btn-primary mt-4">{tx('Enter the code')}</Link>
         </section>
       )}
+
+      <HowVideoCard coached={!!coach || !!d.withCoach} />
 
       {/* today: everything to do, in one place */}
       <section aria-labelledby="h-today" className="mt-6 rounded-lg bg-ink p-5 text-ground sm:p-7">

@@ -3848,4 +3848,11 @@ export const NL: Record<string, string> = {
   "Takes 20 seconds. Your next weights take it into account.": "Duurt 20 seconden. Je volgende gewichten houden er rekening mee.",
   "How did it go? Anything to remember for next time?": "Hoe ging het? Iets om te onthouden voor de volgende keer?",
   "The sets and reps stay the same.": "De sets en herhalingen blijven hetzelfde.",
+  "See how Trainbord works": "Zie hoe Trainbord werkt",
+  "A video of 1 minute. You find it again in Settings.": "Een video van 1 minuut, in het Engels met ondertitels. Je vindt hem later terug bij Instellingen.",
+  "A video of a minute and a half. You find it again in Settings.": "Een video van anderhalve minuut, in het Engels met ondertitels. Je vindt hem later terug bij Instellingen.",
+  "Watch the video": "Bekijk de video",
+  "Later": "Later",
+  "Close the video": "Video sluiten",
+  "The video could not be loaded. Check your connection and try again.": "De video kon niet laden. Controleer je verbinding en probeer opnieuw.",
 };

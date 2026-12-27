@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { markGuideRead } from '@/components/getting-started';
+import { HowVideo } from '@/components/how-video';
 import { Photo } from '@/components/photo';
 import { useT } from '@/lib/i18n';
+import { useAlone } from '@/lib/my-coaches';
 import { useRole } from '@/lib/role';
 
 type Part = { id: string; title: string; steps: string[]; link?: { href: string; label: string } };
@@ -88,6 +90,7 @@ function Guide() {
   const role = useRole();
   const asked = useSearchParams().get('for');
   const [who, setWho] = useState<'athlete' | 'coach'>(asked === 'coach' || (asked !== 'athlete' && role === 'coach') ? 'coach' : 'athlete');
+  const alone = useAlone(role !== 'coach');   // decides which of the two videos
   useEffect(() => { markGuideRead(); }, []);
   const parts = who === 'coach' ? COACH : ATHLETE;
   return (
@@ -95,10 +98,11 @@ function Guide() {
       <title>{tx('How Trainbord works')}</title>
       <h1 className="text-[clamp(40px,5vw,56px)]">{tx('How Trainbord works')}</h1>
       <p className="mt-3 text-lg text-muted">{who === 'coach' ? tx('From your first client to a full week of training, in five steps.') : tx('From your first login to your first finished workout, step by step.')}</p>
-      <div className="mt-6 aspect-[16/7] overflow-hidden rounded-lg bg-raised">
+      {who === 'athlete' && <div className="mt-6"><HowVideo coached={!alone} /></div>}
+      {who === 'coach' && <div className="mt-6 aspect-[16/7] overflow-hidden rounded-lg bg-raised">
         <Photo name="coach-talk" eager position="center 35%" sizes="(min-width: 800px) 760px, 100vw"
           alt={tx('A coach going through a training plan with a client, both sitting on a box in the gym')} />
-      </div>
+      </div>}
       {role === 'coach' && (
         <div role="tablist" aria-label={tx('Guide for')} className="mt-6 inline-flex rounded-md border border-line p-1">
           {(['coach', 'athlete'] as const).map((w) => (

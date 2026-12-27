@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { type Joined, acceptInvite, redeemCode, rememberCode, rememberInvite } from '@/lib/invite';
 import { basePath, supabase } from '@/lib/supabase';
 import { AuthForm } from '../login/form';
+import { HowVideoLink } from '@/components/how-video';
 import { SubmitButton } from '@/components/submit-button';
 
 type State = { k: 'checking' } | { k: 'signed-out' } | { k: 'accepting' } | { k: 'done' } | { k: 'failed'; msg: string };
@@ -52,6 +53,7 @@ function JoinCoach({ token }: { token: string }) {
   if (state.k === 'signed-out') return (
     <>
       <p className="mb-6 rounded-md bg-ember-soft px-4 py-3 text-sm">{tx('Your coach invited you to Trainbord. Create an account, or sign in if you already have one, and you are connected.')}</p>
+      <HowVideoLink />
       <AuthForm invite={token} />
     </>
   );
@@ -150,6 +152,7 @@ function JoinCompany({ code: fromLink }: { code: string }) {
   if (state.k === 'signed-out') return (
     <>
       <p className="mb-6 rounded-md bg-ember-soft px-4 py-3 text-sm">{tx('You were invited to train with a coach on Trainbord. Create an account, or sign in if you already have one: you keep one account for every gym or coach.')}</p>
+      <HowVideoLink />
       <AuthForm code={code} />
     </>
   );
