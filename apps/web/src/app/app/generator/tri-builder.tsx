@@ -4,7 +4,7 @@
 // and assign; someone who trains on their own starts it straight away.
 import { ZONE_NAME as ZONE, parseRaceTime, raceTime } from '@trainbord/core/running';
 import { programStart } from '@trainbord/core/schedule';
-import { TRI_DIST, TRI_HOURS, TRI_WEEKS, type Sport, type TriGoal, type TriInput, type TriPhase, type TriPlan, insteadTri, mss, triPlan } from '@trainbord/core/triathlon';
+import { TRI_DIST, TRI_HOURS, TRI_WEEKS, type Sport, type Terrain, type TriGoal, type TriInput, type TriPhase, type TriPlan, type Water, insteadTri, mss, parsePart, triPlan } from '@trainbord/core/triathlon';
 import { prescription } from '@trainbord/core/workout';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -28,6 +28,11 @@ const GOALS: [TriGoal, string][] = [['sprint', 'Sprint'], ['quarter', 'Quarter']
 const LEVELS: [1 | 2 | 3, string][] = [[1, 'Recreational'], [2, 'Experienced'], [3, 'Competitive']];
 const WEAK: [Sport | '', string][] = [['', 'None'], ['swim', 'Swimming'], ['bike', 'Cycling'], ['run', 'Running']];
 const RACES: [string, string][] = [['', 'No recent result'], ['5000', '5 km'], ['10000', '10 km'], ['21097', 'Half marathon']];
+const WATER: [Water, string][] = [['pool', 'Swimming pool'], ['lake', 'Lake or canal'], ['sea', 'Sea']];
+const TERRAIN: [Terrain, string][] = [['flat', 'Flat'], ['hilly', 'Hilly'], ['mountain', 'Mountains']];
+const SPORTS: [Sport, string][] = [['swim', 'Swimming'], ['bike', 'Cycling'], ['run', 'Running']];
+const AIM: Record<TriGoal, Record<Sport, string>> = { sprint: { swim: '16:00', bike: '40:00', run: '27:00' }, quarter: { swim: '21:00', bike: '1:20', run: '55:00' }, olympic: { swim: '32:00', bike: '1:20', run: '55:00' }, half: { swim: '42:00', bike: '3:10', run: '2:05' }, full: { swim: '1:25', bike: '6:45', run: '4:40' } };   // examples
+const SAY = { no: 'not achievable yet', tight: 'just achievable', ample: 'well achievable' } as const;
 const PHASE: Record<TriPhase, [string, string]> = {
   base: ['Base', 'Easy volume and technique. Little hard work.'], build: ['Build-up', 'Longer and harder, with rides you finish with a run.'], peak: ['Race-specific', 'At the pace of the race.'],
   taper: ['Tapering', 'Less training, so you start rested.'], race: ['Race week', 'Short and fresh, then the race.'],
@@ -51,6 +56,12 @@ export function TriBuilder() {
   const [days, setDays] = useState<number[]>([2, 4, 6]);
   const [hours, setHours] = useState(TRI_HOURS.sprint);
   const [now, setNow] = useState({ hours: '', swim: '', bike: '', run: '' });   // nothing filled in for them: it decides where the program starts
+  const [water, setWater] = useState<Water>('lake');   // the course of the race
+  const [upBike, setUpBike] = useState<Terrain>('flat');
+  const [upRun, setUpRun] = useState<Terrain>('flat');
+  const [aim, setAim] = useState({ swim: '', bike: '', run: '' });   // a time for each part, as typed
+  const [speed, setSpeed] = useState('');
+  const [more, setMore] = useState(false);
   const [weak, setWeak] = useState<Sport | ''>('');
   const [gym, setGym] = useState(true);
   const [pool, setPool] = useState<number[]>([]);
@@ -112,6 +123,11 @@ export function TriBuilder() {
     if (h > 25 || s > 10000 || b > 300 || r > 60) return say('Check what you can do now: swimming is in metres, cycling and running in kilometres.');
     const a = t400.trim() ? swimTime(t400) : null, c = t200.trim() ? swimTime(t200) : null;
     if ((t400.trim() || t200.trim()) && !(a && c)) return say('Fill in both swimming times as minutes:seconds, for example 8:20 and 3:50.');
+    const aims = Object.fromEntries(SPORTS.map(([k]) => [k, aim[k].trim() ? parsePart(aim[k], k, goal) : null])) as Record<Sport, number | null>;
+    const wrong = SPORTS.find(([k]) => aim[k].trim() && !aims[k]);
+    if (wrong) return say('Check the time goal for {a}: fill it in as minutes or hours:minutes, for example {b}.', { a: tx(wrong[1]).toLowerCase(), b: AIM[goal][wrong[0]] });
+    const kmh = speed.trim() ? num(speed) : null;
+    if (kmh != null && !(kmh >= 12 && kmh <= 50)) return say('Check the speed on the bike: it is usually between 20 and 40 km per hour.');
     const w = ftp.trim() ? num(ftp) : null;
     if (w != null && !(w >= 60 && w <= 500)) return say('Check the FTP: it is usually between 100 and 350 watts.');
     const hr = rest ? Number(rest) : null, hx = max ? Number(max) : null;
@@ -121,7 +137,8 @@ export function TriBuilder() {
     if (race) { const m = Number(race), x = parseRaceTime(time, m); if (!x) return say('Fill in the time as minutes:seconds, for example 27:30.'); result = { m, s: x }; }
     if (until && until.weeks < lo) return say(until.weeks < 1 ? 'Choose a race date in the future.' : 'Only {n} full weeks are left until the race. This goal needs at least {m}.', { n: until.weeks, m: lo });
     show({ goal, level, weeks: until?.weeks ?? weeks, days, hours, now: { minutes: h * 60, swim: s, bike: b, run: r }, weak: weak || null, strength: gym, swimDays: pool.length ? pool : null,
-      swimTest: a && c ? { t400: a, t200: c } : null, ftp: w, hrRest: hr, hrMax: hx, race: result, raceDay: until ? weekdayOf(raceOn) : null }, until ? { date: raceOn, start: until.start } : null);
+      swimTest: a && c ? { t400: a, t200: c } : null, ftp: w, hrRest: hr, hrMax: hx, race: result, raceDay: until ? weekdayOf(raceOn) : null,
+      water, hills: { bike: upBike, run: upRun }, speed: kmh, aim: aims }, until ? { date: raceOn, start: until.start } : null);
   }
   function show(o: TriInput, on: { date: string; start: string } | null) {
     setPlan({ o, p: triPlan(o), race: on }); setWeek(1); setRisk(false); setFailed('');
@@ -134,12 +151,15 @@ export function TriBuilder() {
   const name = (g: TriGoal) => tx(GOALS.find(([k]) => k === g)![1]);
   const ways: { label: string; go: () => void }[] = [];
   if (plan && other) {
-    const { o, race: on } = plan;
+    const { o, p, race: on } = plan, over = SPORTS.filter(([k]) => p.parts[k].level === 'no');
+    if (over.length && p.check.distance !== 'no') ways.push({ label: tx('Take the times that are achievable'), go: () => {
+      const to = Object.fromEntries(over.map(([k]) => { const c = p.parts[k].can!, step = c >= 3600 ? 60 : 30; return [k, Math.ceil(c / step) * step]; }));
+      setAim({ ...aim, ...Object.fromEntries(Object.entries(to).map(([k, x]) => [k, raceTime(x)])) }); show({ ...o, aim: { ...o.aim, ...to } }, on); } });
     if (other.weeks) ways.push({ label: tx('Make it {n} weeks', { n: other.weeks }), go: () => { setWeeks(other.weeks!); show({ ...o, weeks: other.weeks! }, on); } });
     if (other.hours) ways.push({ label: tx('Go up to {n} hours a week', { n: other.hours }), go: () => { setHours(other.hours!); show({ ...o, hours: other.hours! }, on); } });
     if (other.goal) ways.push({ label: tx('First {goal}', { goal: name(other.goal) }), go: () => {
       const g = other.goal!, d = on ? toRace(on.date, TRI_WEEKS[g][1]) : null, n = d?.weeks ?? Math.min(o.weeks, TRI_WEEKS[g][1]);
-      setGoal(g); setWeeks(n); show({ ...o, goal: g, weeks: n }, on && d ? { date: on.date, start: d.start } : on); } });
+      setGoal(g); setWeeks(n); setAim({ swim: '', bike: '', run: '' }); show({ ...o, goal: g, weeks: n, aim: {} }, on && d ? { date: on.date, start: d.start } : on); } });
   }
 
   const slots = useMemo(() => plan?.p.weeks.flatMap((w) => w.sessions.map((s, i) => ({ id: `${w.week}-${i}`, week: w.week, day: s.day, position: i }))) ?? [], [plan]);
@@ -160,6 +180,8 @@ export function TriBuilder() {
   }
 
   if (!role) return <p className="text-muted">{tx('Loading…')}</p>;
+  const untold = !!plan && SPORTS.some(([k]) => plan.p.parts[k].aim && !plan.p.parts[k].level);   // a time goal nobody can judge without a test
+  const about = (n: number) => { const to = n >= 3600 ? 60 : 15; return raceTime(Math.round(n / to) * to); };   // an estimate is not worth seconds
   const nf = (n: number) => n.toLocaleString(dateLocale()), hm = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} ${tx('h')}${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}` : `${m} min`);
   const [ds, db, dr] = TRI_DIST[goal], shown = plan?.p.weeks.find((w) => w.week === week), top = plan ? Math.max(...plan.p.weeks.map((w) => w.minutes)) : 1;
   const hr = plan?.p.runZones.some((z) => z.hr), pace = plan?.p.runZones.some((z) => z.pace), watts = plan?.p.bikeZones.some((z) => z.watt);
@@ -181,8 +203,21 @@ export function TriBuilder() {
           )}
           <fieldset>
             <legend className="mb-1.5 text-sm font-semibold">{tx('Distance')}</legend>
-            <div className="flex flex-wrap gap-1.5">{GOALS.map(([k, l]) => <button key={k} type="button" aria-pressed={goal === k} onClick={() => { setGoal(k); setWeeks(TRI_WEEKS[k][2]); setHours(TRI_HOURS[k]); }} className={pill}>{tx(l)}</button>)}</div>
+            <div className="flex flex-wrap gap-1.5">{GOALS.map(([k, l]) => <button key={k} type="button" aria-pressed={goal === k} onClick={() => { setGoal(k); setWeeks(TRI_WEEKS[k][2]); setHours(TRI_HOURS[k]); if (k !== goal) setAim({ swim: '', bike: '', run: '' }); }} className={pill}>{tx(l)}</button>)}</div>
             <p aria-live="polite" className="mt-3 rounded-md bg-raised px-3 py-2.5 text-sm">{tx('{a} swimming, {b} km cycling, {c} km running', { a: ds < 1000 ? `${ds} m` : `${nf(ds / 1000)} km`, b: db, c: nf(dr) })}</p>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('The course of the race')}</legend>
+            {([['Swimming', WATER, water, setWater], ['Cycling', TERRAIN, upBike, setUpBike], ['Running', TERRAIN.slice(0, 2), upRun, setUpRun]] as [string, [string, string][], string, (v: never) => void][]).map(([l, list, v, set]) => (
+              <div key={l} role="group" aria-label={tx(l)} className="mt-2.5 first-of-type:mt-0"><p className="mb-1 text-xs text-muted">{tx(l)}</p>
+                <div className="flex flex-wrap gap-1.5">{list.map(([k, n]) => <button key={k} type="button" aria-pressed={v === k} onClick={() => set(k as never)} className={pill}>{tx(n)}</button>)}</div></div>
+            ))}
+            <p className="mt-2 text-xs text-muted">{tx('You find this on the website of the race. With hills you also train uphill, with open water you practise that too.')}</p>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Time goal for each part')} <span className="font-normal text-muted">{tx('(optional)')}</span></legend>
+            <div className="grid grid-cols-3 gap-2">{SPORTS.map(([k, l]) => <label key={k}><span className="mb-1 block text-xs text-muted">{tx(l)}</span><input value={aim[k]} onChange={(e) => { setAim({ ...aim, [k]: e.target.value }); setMore(true); }} placeholder={AIM[goal][k]} autoComplete="off" className="field min-w-0 tabular-nums" /></label>)}</div>
+            <p className="mt-1.5 text-xs text-muted">{SPORTS.some(([k]) => aim[k].trim()) ? tx('To see whether it is realistic, fill in the swimming test, the speed on the bike and a running result below.') : tx('Leave it empty if finishing is the goal.')}</p>
           </fieldset>
           <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Race date')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
             <input type="date" value={raceOn} min={isoDay(new Date())} onChange={(e) => setRaceOn(e.target.value)} className="field max-w-[260px]" />
@@ -220,7 +255,7 @@ export function TriBuilder() {
           </fieldset>
           <label className="flex min-h-11 items-start gap-3"><input type="checkbox" checked={gym} onChange={(e) => setGym(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--ink)]" />
             <span className="text-sm"><span className="block font-semibold">{tx('One strength workout a week')}</span><span className="text-muted">{tx('35 to 45 minutes with dumbbells, not in the last weeks before the race.')}</span></span></label>
-          <details className="rounded-md border border-line">
+          <details open={more} onToggle={(e) => setMore(e.currentTarget.open)} className="rounded-md border border-line">
             <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">{tx('More precise')} <span className="font-normal text-muted">{tx('(optional)')}</span></summary>
             <div className="space-y-6 border-t border-line p-4">
               <fieldset>
@@ -236,6 +271,10 @@ export function TriBuilder() {
                 </div>
                 <p className="mt-1.5 text-xs text-muted">{tx('Swim both as fast as you can, with 10 minutes of rest in between. Then you get your own swimming pace.')}</p>
               </fieldset>
+              <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Speed on the bike now')}</span>
+                <span className="flex items-center gap-2"><input value={speed} onChange={(e) => setSpeed(e.target.value)} inputMode="decimal" placeholder="28" className="field w-28" /><span className="text-sm">{tx('km per hour')}</span></span>
+                <span className="mt-1.5 block text-xs text-muted">{tx('The average over 20 to 40 km, ridden hard on flat roads.')}</span>
+              </label>
               <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('FTP on the bike')}</span>
                 <span className="flex items-center gap-2"><input value={ftp} onChange={(e) => setFtp(e.target.value)} inputMode="numeric" placeholder="200" className="field w-28" /><span className="text-sm">watt</span></span>
                 <span className="mt-1.5 block text-xs text-muted">{tx('Only with a power meter: 95% of your average power over 20 minutes as hard as you can.')}</span>
@@ -264,10 +303,23 @@ export function TriBuilder() {
           {!plan ? <p className="rounded-lg border border-dashed border-line p-6 text-sm text-muted">{tx('Your program appears here. Nothing is saved until you say so.')}</p> : (
             <>
               <h2 className="text-3xl">{exText(triTitle(plan.o))}</h2>
-              <GoalCheck level={plan.p.check.level} title={no ? tx('Not achievable this way') : plan.p.check.level === 'tight' ? tx('Just achievable') : tx('Well achievable')} coach={coach} instead={ways}
-                reasons={plan.p.check.reasons.map((r) => tx(r.k, r.v && Object.fromEntries(Object.entries(r.v).map(([k, x]) => [k, x.toLocaleString(dateLocale())]))))} small={tx('An estimate: sleep, heat, the course and the day itself count too.')} />
+              <GoalCheck level={plan.p.check.level} title={no ? (plan.p.check.distance === 'no' ? tx('Not achievable this way') : tx('The time goal is not achievable yet')) : untold ? (plan.p.check.level === 'tight' ? tx('The distance is just achievable') : tx('The distance is well achievable')) : plan.p.check.level === 'tight' ? tx('Just achievable') : tx('Well achievable')} coach={coach} instead={ways}
+                reasons={[...(no && plan.p.check.distance !== 'no' ? [tx('The distance itself works out, the times do not. In the table you see what is realistic.')] : []), ...plan.p.check.reasons.map((r) => tx(r.k, r.v && Object.fromEntries(Object.entries(r.v).map(([k, x]) => [k, x.toLocaleString(dateLocale())]))))]} small={tx('An estimate: sleep, heat, the course and the day itself count too.')} />
               {plan.p.warnings.map((w) => <p key={w.k} className="mt-3 rounded-md border border-volt/60 bg-raised px-4 py-3 text-sm">{tx(w.k, w.v)}</p>)}
 
+              {SPORTS.some(([k]) => plan.p.parts[k].now || plan.p.parts[k].aim) && (
+                <>
+                  <h3 className="mt-6 text-lg font-semibold">{tx('Times on this course')}</h3>
+                  <table className="mt-2 w-full text-sm">
+                    <thead><tr className="border-b border-line text-left text-muted"><th className="py-2 pr-2 font-normal"><span className="sr-only">{tx('Part')}</span></th><th className="px-2 py-2 text-right font-normal">{tx('Now')}</th><th className="px-2 py-2 text-right font-normal">{tx('After the program')}</th><th className="py-2 pl-2 text-right font-normal">{tx('Goal')}</th></tr></thead>
+                    <tbody className="divide-y divide-line">{SPORTS.map(([k, l]) => { const x = plan.p.parts[k]; return (
+                      <tr key={k} className="align-top"><th scope="row" className="py-2.5 pr-2 text-left font-medium">{tx(l)}</th><td className="whitespace-nowrap px-1 py-2.5 text-right tabular-nums text-muted">{x.now ? `± ${about(x.now)}` : '–'}</td><td className="whitespace-nowrap px-1 py-2.5 text-right tabular-nums">{x.can ? `± ${about(x.can)}` : '–'}</td>
+                        <td className="py-2.5 pl-2 text-right tabular-nums"><span className="font-semibold">{x.aim ? raceTime(x.aim) : '–'}</span>{x.aim ? <span className={`block text-xs ${x.level === 'no' ? 'font-semibold text-danger' : 'text-muted'}`}>{x.level ? tx(SAY[x.level]) : tx('not known: a test is missing')}</span> : null}</td></tr>); })}</tbody>
+                  </table>
+                  {SPORTS.every(([k]) => plan.p.parts[k].aim) && <p className="mt-2 text-sm">{tx('Together {t}, plus the time to change over.', { t: raceTime(SPORTS.reduce((a, [k]) => a + plan.p.parts[k].aim!, 0)) })}</p>}
+                  <p className="mt-2 text-xs text-muted">{tx('A rough estimate for the course you chose. Wind, waves, the steepness and the exact distance can change it by minutes. Always look at the course of the race itself.')}</p>
+                </>
+              )}
               <h3 className="mt-6 text-lg font-semibold">{tx('Time per week')}</h3>
               <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">{PARTS.filter(([k]) => plan.p.weeks.some((w) => w.by[k])).map(([k, l, c]) => <li key={k} className="flex items-center gap-1.5"><span className={`size-3 rounded-sm ${c}`} aria-hidden="true" />{tx(l)}</li>)}</ul>
               <div role="group" aria-label={tx('Week')} className="mt-3 flex h-44 items-end gap-1">
@@ -291,7 +343,7 @@ export function TriBuilder() {
                         <div className="flex items-baseline gap-3"><span className="w-8 shrink-0 text-sm text-muted">{s.day !== shown.sessions[i - 1]?.day ? tx(DAY[s.day - 1]) : ''}</span><span className="min-w-0 flex-1 font-semibold">{exText(s.title)}</span>{s.kind !== 'race' && !s.title.endsWith(` ${s.minutes} min`) && <span className="shrink-0 text-sm tabular-nums text-muted">{s.minutes} min</span>}</div>
                         <ol className="mt-2 space-y-2 sm:pl-11">
                           {s.items.map((it, j) => (
-                            <li key={j} className="text-sm"><span className="font-medium">{exName(it.exercise_name)}</span>{it.sets && (it.reps_min || !/\d/.test(it.exercise_name)) ? <span className="tabular-nums text-muted"> · {prescription({ sets: it.sets, reps_min: it.reps_min, reps_max: it.reps_max, duration_s: it.duration_s })[0].value}</span> : null}
+                            <li key={j} className="text-sm"><span className="font-medium">{exName(it.exercise_name)}</span>{it.sets && (it.reps_min || !/\d/.test(it.exercise_name)) ? <span className="tabular-nums text-muted"> · {prescription({ sets: it.sets, reps_min: it.reps_min, reps_max: it.reps_max, duration_s: it.duration_s })[0].value}</span> : it.pace_s_per_km ? <span className="tabular-nums text-muted"> · {clock(it.pace_s_per_km)} /km</span> : null}
                               {it.notes && <span className="block text-muted">{exText(it.notes)}</span>}</li>
                           ))}
                         </ol>

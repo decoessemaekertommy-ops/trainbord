@@ -3,7 +3,7 @@
 // triathlon follows common coaching practice: a base, build and race phase and a taper; about 80% of the time easy; never two
 // hard workouts on one day; two days between demanding runs; long rides and runs that grow slowly; a lighter fourth week.
 // Swim pace from two test swims (critical swim speed), bike power from the FTP. The numbers marked "choice" are ours.
-import { type Level, type RunZone, type Say, type ZoneKey, guide, tenKFrom, zones } from './running.ts';
+import { type Level, type RunZone, type Say, type ZoneKey, guide, predict, raceTime, tenKFrom, zones } from './running.ts';
 
 export type TriGoal = 'sprint' | 'quarter' | 'olympic' | 'half' | 'full';
 export type Sport = 'swim' | 'bike' | 'run';
@@ -13,14 +13,21 @@ export type TriInput = {
   weak?: Sport | null; strength?: boolean; swimDays?: number[] | null;             // swimDays: when the pool is possible; empty: always
   swimTest?: { t400: number; t200: number } | null; ftp?: number | null;
   hrRest?: number | null; hrMax?: number | null; race?: { m: number; s: number } | null; raceDay?: number | null;
+  water?: Water; hills?: { bike: Terrain; run: Terrain };          // the course of the race
+  speed?: number | null;                                           // km/h on the bike now, ridden hard on flat roads
+  aim?: Partial<Record<Sport, number | null>>;                     // a time to aim for in each part, in seconds
 };
+export type Water = 'pool' | 'lake' | 'sea';
+export type Terrain = 'flat' | 'hilly' | 'mountain';
+/** What somebody would need for one part now and after the program, on this course; null without a test. */
+export type Part = { aim: number | null; now: number | null; can: number | null; level: Level | null };
 export type TriItem = { exercise_name: string; sets: number | null; rest_s: number | null; duration_s: number | null; distance_m: number | null; pace_s_per_km: number | null; reps_min: number | null; reps_max: number | null; notes: string };
 export type TriKind = Sport | 'brick' | 'strength' | 'race';
 export type TriSession = { day: number; kind: TriKind; title: string; minutes: number; hard: number; by: Record<Sport, number>; items: TriItem[] };
 export type TriPhase = 'base' | 'build' | 'peak' | 'taper' | 'race';
 export type TriWeek = { week: number; phase: TriPhase; light: boolean; minutes: number; hard: number; by: Record<Sport | 'strength', number>; sessions: TriSession[] };
-export type TriCheck = { level: Level; sports: Record<Sport | 'time', Level>; reasons: Say[] };
-export type TriPlan = { weeks: TriWeek[]; css: number | null; runZones: RunZone[]; bikeZones: { k: string; pct: string; watt: [number, number] | null }[]; most: { swim: number; bike: number; run: number; minutes: number }; warnings: Say[]; check: TriCheck };
+export type TriCheck = { level: Level; distance: Level; time: Level | null; sports: Record<Sport | 'time', Level>; reasons: Say[] };   // sports.time: hours a week; time: the time goals
+export type TriPlan = { weeks: TriWeek[]; css: number | null; runZones: RunZone[]; bikeZones: { k: string; pct: string; watt: [number, number] | null }[]; most: { swim: number; bike: number; run: number; minutes: number }; parts: Record<Sport, Part>; warnings: Say[]; check: TriCheck };
 
 export const TRI_DIST: Record<TriGoal, [swim: number, bike: number, run: number]> = { sprint: [750, 20, 5], quarter: [1000, 40, 10], olympic: [1500, 40, 10], half: [1900, 90, 21.1], full: [3800, 180, 42.2] };
 export const TRI_WEEKS: Record<TriGoal, [least: number, most: number, usual: number]> = { sprint: [6, 16, 10], quarter: [8, 20, 12], olympic: [8, 20, 12], half: [12, 28, 16], full: [16, 32, 24] };   // choice
@@ -47,6 +54,34 @@ export function swimSpeed(t: { t400: number; t200: number } | null | undefined):
   if (!t) return null;
   const css = (t.t400 - t.t200) / 2;
   return css >= 55 && css <= 240 && css >= t.t200 / 2 * 0.98 ? css : null;   // the second half of 400 m is not faster than 200 m on its own
+}
+// ── times on this course ───────────────────────────────────────────────────────────────────────
+// All choices, careful averages: how much slower the race distance is than the test, what open water and climbing cost, and
+// how much somebody gains in a week of training (as in the running generator; on the bike half of it, because of the wind).
+const SWIM_FAR: Record<TriGoal, number> = { sprint: 1, quarter: 1.01, olympic: 1.03, half: 1.04, full: 1.08 }, RUN_TIRED: Record<TriGoal, number> = { sprint: 1.05, quarter: 1.06, olympic: 1.06, half: 1.08, full: 1.12 };
+const BIKE_FAR: Record<TriGoal, number> = { sprint: 1, quarter: 1.03, olympic: 1.03, half: 1.08, full: 1.14 };
+const WATER: Record<Water, number> = { pool: 1, lake: 1.05, sea: 1.1 }, BIKE_UP: Record<Terrain, number> = { flat: 1, hilly: 1.1, mountain: 1.28 }, RUN_UP: Record<Terrain, number> = { flat: 1, hilly: 1.04, mountain: 1.1 };
+const GAIN = [0.005, 0.0035, 0.002], GAIN_MOST = [0.1, 0.06, 0.03];
+export function partTimes(o: TriInput): Record<Sport, Part> {
+  const [ds, db, dr] = TRI_DIST[o.goal], css = swimSpeed(o.swimTest), gain = Math.min(GAIN_MOST[o.level - 1], GAIN[o.level - 1] * o.weeks);
+  const now: Record<Sport, number | null> = {
+    swim: css && css * ds / 100 * SWIM_FAR[o.goal] * WATER[o.water ?? 'lake'],
+    bike: o.speed ? db / o.speed * 3600 * BIKE_FAR[o.goal] * BIKE_UP[o.hills?.bike ?? 'flat'] : null,
+    run: o.race ? predict(tenKFrom(o.race), dr * 1000) * RUN_TIRED[o.goal] * RUN_UP[o.hills?.run ?? 'flat'] : null,
+  };
+  const part = (k: Sport): Part => {
+    const n = now[k], aim = o.aim?.[k] ?? null, can = n && n * (1 - gain * (k === 'bike' ? 0.5 : 1));
+    return { aim, now: n && Math.round(n), can: can && Math.round(can), level: !aim || !n || !can ? null : aim < can * 0.998 ? 'no' : aim < can + (n - can) * 0.35 ? 'tight' : 'ample' };
+  };
+  return { swim: part('swim'), bike: part('bike'), run: part('run') };
+}
+/** A time typed for one part: "35" is minutes, "1:15" minutes or hours, whichever is possible on this distance. */
+export function parsePart(v: string, k: Sport, goal: TriGoal): number | null {
+  const p = v.trim().toLowerCase().replace(/\s*(?:uur|hours?|heures?|[uh])\s*/, ':').replace(/\s*(?:min(?:uten|utes)?|')\s*$/, '').replace(/:$/, '').split(/[:.]/).map((x) => x.trim());
+  if (p.length > 3 || p.some((x) => !/^\d{1,3}$/.test(x)) || p.slice(1).some((x) => Number(x) > 59)) return null;
+  const [a, b = 0, c = 0] = p.map(Number), d = TRI_DIST[goal], read = p.length === 3 ? [a * 3600 + b * 60 + c] : [a * 60 + b, a * 3600 + b * 60];
+  const ok = (s: number) => (k === 'swim' ? s / d[0] * 100 >= 55 && s / d[0] * 100 <= 330 : k === 'bike' ? d[1] / s * 3600 >= 11 && d[1] / s * 3600 <= 55 : s / d[2] >= 160 && s / d[2] <= 800);
+  return read.find(ok) ?? null;
 }
 const five = (m: number) => Math.round(m / 5) * 5, fifty = (m: number) => Math.max(50, Math.round(m / 50) * 50);
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
@@ -136,6 +171,7 @@ const THRESH: [number, number][] = [[3, 3], [3, 4], [3, 5], [4, 5], [3, 8], [4, 
 const SHARP: [number, number][] = [[3, 2], [4, 2], [4, 3], [5, 3], [4, 4], [5, 4], [6, 4]];
 const RUNS: [number, number][] = [[3, 2], [3, 3], [3, 4], [4, 4], [3, 6], [4, 5], [3, 8], [4, 6], [3, 10], [4, 8]];
 /** The sets that fit the hard minutes; when several come close, they take turns from week to week. */
+const CLIMB: [number, number][] = [[3, 3], [4, 3], [4, 4], [5, 4], [4, 6], [5, 6], [6, 6]], LONG_CLIMB: [number, number][] = [[2, 6], [2, 8], [3, 8], [3, 10], [3, 12], [3, 15]], UPHILL: [number, number][] = [[3, 2], [4, 2], [5, 2], [4, 3], [5, 3], [6, 3]];
 const best = (l: [number, number][], budget: number, week = 0) => { const fit = l.filter(([a, b]) => a * b <= budget), top = Math.max(0, ...fit.map(([a, b]) => a * b)), near = fit.filter(([a, b]) => a * b >= top * 0.85); return near.length ? near[(near.length - 1 + week) % near.length] : null; };
 const BIKE_PCT: Record<string, [number, number]> = { easy: [56, 75], steady: [76, 88], race: [0, 0], hard: [91, 100], sharp: [106, 115] };
 const RACE_PCT: Record<TriGoal, [number, number]> = { sprint: [85, 90], quarter: [80, 86], olympic: [80, 85], half: [70, 77], full: [65, 72] };
@@ -152,6 +188,12 @@ export function triPlan(o: TriInput): TriPlan {
   const power = (k: string) => { const w = watt(k); return text(w && `Vermogen ${w[0]}–${w[1]} watt.`, k === 'race' ? RACE_FEEL[o.goal] : BIKE_FEEL[k]); };
   const per100 = (s: number) => css && `Tempo ${mss(css + s)} per 100 m.`;
 
+  // the course, and the pace to aim for: never faster than what is realistic
+  const water = o.water ?? 'lake', upBike = o.hills?.bike ?? 'flat', upRun = o.hills?.run ?? 'flat', parts = partTimes(o);
+  const goalOf = (k: Sport) => { const p = parts[k]; return p.aim && p.level ? Math.max(p.aim, p.can ?? 0) : null; };   // without a test the goal is no reason to train at that pace
+  const swimAim = goalOf('swim') && goalOf('swim')! / raceSwim * 100, bikeAim = goalOf('bike') && raceBike / goalOf('bike')! * 3600, runAim = goalOf('run') && Math.round(goalOf('run')! / raceRun);
+  const special = (p: TriPhase) => p === 'build' || p === 'peak';
+
   // shares, a little more for the weakest sport
   const share = { ...SHARE[o.goal] };
   if (o.weak) for (const s of ['swim', 'bike', 'run'] as Sport[]) share[s] += s === o.weak ? 0.06 : -0.03;
@@ -166,7 +208,7 @@ export function triPlan(o: TriInput): TriPlan {
   // what was the longest so far; it only grows in normal weeks
   const last = { swim: clamp(fifty(o.now.swim), 50, 6000), bike: clamp((o.now.bike / kmh) * 60, 30, LONG_BIKE[o.goal]), run: clamp((o.now.run * runPace) / 60, 15, LONG_RUN[o.goal]) };
   const most = { swim: 0, bike: 0, run: 0, minutes: 0 }, swimGoal = o.goal === 'sprint' ? 1000 : raceSwim;
-  let bricks = 0, turn = 0, week = 0;
+  let bricks = 0, turn = 0, week = 0, phaseNow: TriPhase = 'base';
   const nBricks = plan.filter((p, i) => i >= 1 && p.phase !== 'race' && !p.light).length;
 
   // ── a swim: warm-up, drills, the main part, cool-down ──
@@ -175,15 +217,16 @@ export function triPlan(o: TriInput): TriPlan {
     const warm = room >= 1400 ? 300 : room >= 900 ? 200 : 100, cool = room >= 1400 ? 200 : 100, drill = 200;
     const items = [item(`Inzwemmen ${warm} m`, { distance_m: warm, notes: 'Wisselend crawl en schoolslag, rustig.' }), item('Techniek 4× 50 m', { sets: 4, distance_m: drill, rest_s: 20, notes: 'Drills: catch-up en 6-kick zijligging, lange slag.' })];
     const left = room - warm - cool - drill; let core = 0, sec = 0, fast = 0;
-    const reps = (n: number, m: number, rest: number, what: string, note: string) => { items.push(item(`${n}× ${m} m ${what}`, { sets: n, distance_m: n * m, rest_s: rest, notes: note })); core += n * m; sec += n * rest; };
+    const reps = (n: number, m: number, rest: number, what: string, note: string) => { items.push(n === 1 ? item(`${m} m ${what}`, { distance_m: m, notes: note }) : item(`${n}× ${m} m ${what}`, { sets: n, distance_m: n * m, rest_s: rest, notes: note })); core += n * m; sec += n * rest; };
     const SAME = 'Stevig en gelijkmatig: alle herhalingen even snel.';
     if (kind === 'swimL') {
-      items.push(item(`${D} m aan één stuk`, { distance_m: D, notes: text(per100(10), 'Rustig tempo, adem om de 3 slagen.', open && 'Kan het veilig in open water? Zwem daar nooit alleen en draag een opvallende badmuts.') })); core += D;
+      items.push(item(`${D} m aan één stuk`, { distance_m: D, notes: text(per100(10), 'Rustig tempo, adem om de 3 slagen.', open && 'Kan het veilig in open water? Zwem daar nooit alleen en draag een opvallende badmuts.', open && 'Kijk om de 6 slagen even vooruit om recht te zwemmen.', open && water === 'sea' && 'Oefen in zee bij rustig weer en blijf dicht bij de kant.') })); core += D;
       const m = weakSwimmer ? 50 : 100, n = Math.floor((left - D) / m);
       if (n >= 2) reps(Math.min(n, 10), m, 20, 'borstcrawl', text(per100(5), SAME));
     } else if (kind === 'swimT' && hard > 0) {
       const m = weakSwimmer ? 50 : 100, n = clamp(Math.floor(Math.min(left, ((hard * 60) / swimPace) * 100) / m), 4, 20);
-      reps(n, m, weakSwimmer ? 20 : 15, 'borstcrawl', text(per100(0), SAME, 'Kijk om de 6 slagen even vooruit, zoals in open water.')); fast = (n * m * swimPace) / 6000;
+      if (swimAim && week % 2 && !weakSwimmer) reps(n, m, 10, 'op wedstrijdtempo', text(`Tempo ${mss(swimAim)} per 100 m.`, 'Korte rust: zo went je lichaam aan je wedstrijdtempo.'));
+      else reps(n, m, weakSwimmer ? 20 : 15, 'borstcrawl', text(per100(0), SAME, water !== 'pool' && 'Kijk om de 6 slagen even vooruit, zoals in open water.')); fast = (n * m * swimPace) / 6000;
       const k = Math.floor((left - n * m) / 200); if (k >= 1 && !weakSwimmer) reps(Math.min(k, 6), 200, 20, 'rustig', text(per100(10), 'Rustig tempo, adem om de 3 slagen.'));
     } else {
       const m = weakSwimmer ? 50 : left >= 1200 ? 200 : 100; reps(clamp(Math.floor(left / m), 3, 12), m, 20, 'rustig', text(per100(10), 'Rustig tempo, adem om de 3 slagen.'));
@@ -195,35 +238,38 @@ export function triPlan(o: TriInput): TriPlan {
   // ── a ride ──
   const ride = (day: number, minutes: number, hard: number, phase: TriPhase, title = 'Fietsen'): TriSession => {
     const m = Math.max(30, five(minutes)), by = { swim: 0, bike: m, run: 0 };
-    const kind = phase === 'base' ? 'steady' : phase !== 'build' && o.level >= 2 && turn++ % 2 ? 'sharp' : 'hard';
-    const p = hard > 0 ? best(kind === 'steady' ? STEADY : kind === 'sharp' ? SHARP : THRESH, Math.min(hard, (m - 20) * 0.65), week) : null;
+    const climb = upBike !== 'flat' && special(phase) && week % 2 === 0;   // every other week uphill, for a race with hills
+    const kind = phase === 'base' ? 'steady' : climb ? 'hard' : phase !== 'build' && o.level >= 2 && turn++ % 2 ? 'sharp' : 'hard';
+    const p = hard > 0 ? best(climb ? (upBike === 'mountain' ? LONG_CLIMB : CLIMB) : kind === 'steady' ? STEADY : kind === 'sharp' ? SHARP : THRESH, Math.min(hard, (m - 20) * 0.65), week) : null;
     if (!p) return { day, kind: 'bike', title: `${title}: ${m} min`, minutes: m, hard: 0, by, items: [item(`${m} min fietsen`, { duration_s: m * 60, notes: text(power('easy'), m > 90 && 'Eet en drink elk half uur.') })] };
-    const [k, x] = p, rest = kind === 'sharp' ? x : Math.max(2, Math.round(x / 3)), left = m - k * x - (k - 1) * rest, warm = clamp(five(left * 0.6), 10, 30), cool = Math.max(5, left - warm);
-    const word = { steady: 'stevig', hard: 'hard', sharp: 'heel hard' }[kind];
+    const [k, x] = p, rest = climb ? Math.max(3, Math.round(x * 0.6)) : kind === 'sharp' ? x : Math.max(2, Math.round(x / 3)), left = m - k * x - (k - 1) * rest, warm = clamp(five(left * 0.6), 10, 30), cool = Math.max(5, left - warm);
+    const word = climb ? 'bergop' : { steady: 'stevig', hard: 'hard', sharp: 'heel hard' }[kind];
     return { day, kind: 'bike', title: `${title}: ${k}× ${x} min ${word}`, minutes: warm + k * x + (k - 1) * rest + cool, hard: k * x, by: { ...by, bike: warm + k * x + (k - 1) * rest + cool }, items: [
       item(`Infietsen ${warm} min`, { duration_s: warm * 60, notes: text(power('easy'), 'Rustig opbouwen, 3× 30 s sneller.') }),
-      item(`${k}× ${x} min ${word}, ${rest} min rustig`, { sets: k, duration_s: x * 60, rest_s: rest * 60, notes: power(kind) }), item(`Uitfietsen ${cool} min`, { duration_s: cool * 60 })] };
+      item(`${k}× ${x} min ${word}, ${rest} min rustig${climb ? ' terug' : ''}`, { sets: k, duration_s: x * 60, rest_s: rest * 60, notes: text(power(kind), climb && 'Blijf zitten en trap rond. Geen helling in de buurt? Neem een zware versnelling, 60 tot 70 toeren per minuut.') }), item(`Uitfietsen ${cool} min`, { duration_s: cool * 60 })] };
   };
   // ── a run ──
   const run = (day: number, minutes: number, hard: number, role: 'runL' | 'runQ' | 'runE', spice: boolean): TriSession => {
     const m = Math.max(15, minutes >= 40 ? five(minutes) : Math.round(minutes)), by = { swim: 0, bike: 0, run: m };
-    const p = hard >= 7 ? best(RUNS, Math.min(hard, (m - 12) * 0.6), week) : null;
+    const forms = (['tempo', upRun !== 'flat' && special(phaseNow) && 'hills', runAim && phaseNow !== 'base' && 'race'] as const).filter(Boolean), form = forms[week % forms.length];
+    const p = hard >= 6 ? best(form === 'hills' ? UPHILL : RUNS, Math.min(hard, (m - 12) * 0.6), week) : null;
     if (p) {
-      const [k, x] = p, rest = 2, left = m - k * x - (k - 1) * rest, warm = clamp(five(left * 0.6), 8, 20), cool = Math.max(4, left - warm), sum = warm + k * x + (k - 1) * rest + cool;
-      return { day, kind: 'run', title: `Lopen: ${k}× ${x} min op drempeltempo`, minutes: sum, hard: k * x, by: { ...by, run: sum }, items: [item(`Inlopen ${warm} min`, { duration_s: warm * 60, notes: guide(Z.lsd) }),
-        item(`${k}× ${x} min op drempeltempo, ${rest} min joggen`, { sets: k, duration_s: x * 60, rest_s: rest * 60, notes: guide(Z.tempo) }), item(`Uitlopen ${cool} min`, { duration_s: cool * 60, notes: guide(Z.lsd, false) })] };
+      const [k, x] = p, rest = 2, left = m - k * x - (k - 1) * rest, warm = clamp(five(left * 0.6), 8, 20), cool = Math.max(4, left - warm), word = form === 'hills' ? 'bergop' : form === 'race' ? 'op wedstrijdtempo' : 'op drempeltempo', sum = warm + k * x + (k - 1) * rest + cool;
+      return { day, kind: 'run', title: `Lopen: ${k}× ${x} min ${word}`, minutes: sum, hard: k * x, by: { ...by, run: sum }, items: [item(`Inlopen ${warm} min`, { duration_s: warm * 60, notes: guide(Z.lsd) }),
+        item(`${k}× ${x} min ${word}, ${rest} min ${form === 'hills' ? 'rustig terug' : 'joggen'}`, { sets: k, duration_s: x * 60, rest_s: rest * 60, ...(form === 'race' ? { pace_s_per_km: runAim } : {}),
+          notes: form === 'hills' ? text(guide(Z.tempo, false), 'Loop bergop met korte passen. Geen helling in de buurt? Neem een brug of de loopband.') : form === 'race' ? `Tempo ${mss(runAim as number)} per km. Loop ontspannen: dit tempo moet je na het fietsen volhouden.` : guide(Z.tempo) }), item(cool > 15 ? `${cool} min rustig lopen` : `Uitlopen ${cool} min`, { duration_s: cool * 60, notes: guide(Z.lsd, false) })] };
     }
     if (spice && m >= 30) return { day, kind: 'run', title: `Duurloop: ${m} min + versnellingen`, minutes: m, hard: 0, by, items: [item(`Inlopen ${m - 23} min`, { duration_s: (m - 23) * 60, notes: guide(Z.lsd) }), item('5× 20 s versnellingen, 4 min rustig', { sets: 5, duration_s: 20, rest_s: 240, notes: 'Snel maar ontspannen, geen sprint.' }), item('Uitlopen 5 min', { duration_s: 300, notes: guide(Z.lsd, false) })] };
     const long = role === 'runL';
-    return { day, kind: 'run', title: `${long ? 'Lange duurloop' : 'Duurloop'} ${m} min`, minutes: m, hard: 0, by, items: [item(`${m} min ${long ? 'lange duurloop' : 'rustig lopen'}`, { duration_s: m * 60, notes: text(guide(long ? Z.lsd : Z.recovery), m > 75 && 'Neem drinken mee.') })] };
+    return { day, kind: 'run', title: `${long ? 'Lange duurloop' : 'Duurloop'} ${m} min`, minutes: m, hard: 0, by, items: [item(`${m} min ${long ? 'lange duurloop' : 'rustig lopen'}`, { duration_s: m * 60, notes: text(guide(long ? Z.lsd : Z.recovery), m > 75 && 'Neem drinken mee.', long && upRun !== 'flat' && special(phaseNow) && 'Kies een heuvelachtig parcours.') })] };
   };
   // ── ride and run straight after each other ──
   const brick = (day: number, bike: number, legs: number, hard: number, first: boolean): TriSession => {
     const b = Math.max(30, five(bike)), fast = hard >= 8 && b >= 40 ? five(Math.min(hard, b * 0.4)) : 0;
     return { day, kind: 'brick', title: `Fiets ${b} min + meteen lopen ${legs} min`, minutes: b + legs, hard: fast, by: { swim: 0, bike: b, run: legs }, items: [
-      item(`${b - fast} min fietsen`, { duration_s: (b - fast) * 60, notes: text(power('easy'), b > 90 && 'Eet en drink elk half uur.', b > 150 && 'Oefen je wedstrijdvoeding: bouw op naar 60 g koolhydraten per uur.') }),
-      ...(fast ? [item(`${fast} min fietsen op wedstrijdtempo`, { duration_s: fast * 60, notes: power('race') })] : []),
-      item(`Meteen ${legs} min lopen`, { duration_s: legs * 60, notes: text(guide(Z.lsd), 'Wissel snel: je benen voelen eerst zwaar, dat went.', first && 'Leg je loopschoenen vooraf klaar.', 'Oefen ook je wissel (helm af, schoenen aan).') })] };
+      item(`${b - fast} min fietsen`, { duration_s: (b - fast) * 60, notes: text(power('easy'), b > 90 && 'Eet en drink elk half uur.', b > 150 && 'Oefen je wedstrijdvoeding: bouw op naar 60 g koolhydraten per uur.', special(phaseNow) && upBike === 'hilly' && 'Kies een heuvelachtig parcours.', special(phaseNow) && upBike === 'mountain' && 'Zoek lange beklimmingen op en oefen ook rustig dalen.') }),
+      ...(fast ? [item(`${fast} min fietsen op wedstrijdtempo`, { duration_s: fast * 60, notes: text(power('race'), bikeAim && `Je doel is gemiddeld ${nl(Math.round(bikeAim * 10) / 10)} km per uur op het parcours van de wedstrijd.`) })] : []),
+      item(`Meteen ${legs} min lopen`, { duration_s: legs * 60, notes: text(guide(Z.lsd), runAim && special(phaseNow) && `Zoek op het einde je wedstrijdtempo: ${mss(runAim)} per km.`, 'Wissel snel: je benen voelen eerst zwaar, dat went.', first && 'Leg je loopschoenen vooraf klaar.', 'Oefen ook je wissel (helm af, schoenen aan).') })] };
   };
   const gym = (day: number, phase: TriPhase, light: boolean): TriSession => {
     const n = light || phase === 'base' ? 2 : 3, r: [number, number] = phase === 'base' ? [12, 15] : [8, 10], x = (name: string, notes = '') => item(name, { sets: n, reps_min: r[0], reps_max: r[1], rest_s: phase === 'base' ? 60 : 90, notes });
@@ -232,7 +278,7 @@ export function triPlan(o: TriInput): TriPlan {
   };
 
   const weeks = plan.map(({ minutes: V0, phase, light }, i): TriWeek => {
-    week = i;
+    week = i; phaseNow = phase;
     const w = i + 1, sessions: TriSession[] = [], normal = !light && (phase === 'base' || phase === 'build' || phase === 'peak');
     if (phase === 'race') {
       const race = o.raceDay ?? days.at(-1)!;
@@ -243,7 +289,7 @@ export function triPlan(o: TriInput): TriPlan {
         const kind = (['swim', 'bike', 'run', 'swim'] as const)[(k + (l.length === 1 ? 1 : 0)) % 4];   // with only one day: a short ride
         sessions.push(kind === 'swim' ? swim(day, 'swimT', Math.min(35, m), last.swim, k === 0 ? 5 : 0, false) : kind === 'bike' ? ride(day, Math.min(50, m), 6, 'taper') : run(day, Math.min(30, m * 0.8), 0, 'runE', true));
       });
-      sessions.push({ day: race, kind: 'race', title: `Wedstrijd: ${RACE_NL[o.goal]}`, minutes: Math.min(600, RACE_MIN[o.goal]), hard: 0, by: { swim: 0, bike: 0, run: 0 }, items: [item(`Wedstrijd: ${RACE_NL[o.goal]}`, { duration_s: RACE_MIN[o.goal] * 60, notes: `${RACE_NOTE} ${distText(o.goal)}` })] });
+      sessions.push({ day: race, kind: 'race', title: `Wedstrijd: ${RACE_NL[o.goal]}`, minutes: Math.min(600, RACE_MIN[o.goal]), hard: 0, by: { swim: 0, bike: 0, run: 0 }, items: [item(`Wedstrijd: ${RACE_NL[o.goal]}`, { duration_s: RACE_MIN[o.goal] * 60, notes: text(RACE_NOTE, distText(o.goal), ...(['swim', 'bike', 'run'] as Sport[]).map((k) => parts[k].aim && `Doel ${{ swim: 'zwemmen', bike: 'fietsen', run: 'lopen' }[k]}: ${raceTime(parts[k].aim!)}.`)) })] });
     } else {
       const doGym = withGym && phase !== 'taper' && V0 >= 150, V = V0 - (doGym ? 35 : 0);
       const roles = all.slice(0, clamp(Math.floor(V / 30), Math.min(3, all.length), all.length)), n = (s: Sport) => roles.filter((r) => sportOf(r) === s).length;
@@ -265,7 +311,7 @@ export function triPlan(o: TriInput): TriPlan {
       const swims = roles.filter((r) => sportOf(r) === 'swim');
       swims.forEach((r) => {
         const rest = Math.max(30, (swimMin - longSwim) / Math.max(1, swims.length - 1));
-        sessions.push(swim(where.get(r)!, r as 'swimL', r === 'swimL' ? (one ? Math.max(longSwim, Math.min(60, swimMin)) : longSwim) : Math.min(75, rest), DR, hard(r), phase !== 'base' && !light && w % 3 === 0));
+        sessions.push(swim(where.get(r)!, r as 'swimL', r === 'swimL' ? (one ? Math.max(longSwim, Math.min(60, swimMin)) : longSwim) : Math.min(75, rest), DR, hard(r), water !== 'pool' && phase !== 'base' && !light && w % (water === 'sea' ? 2 : 3) === 0));
       });
       if (normal) { last.swim = Math.max(last.swim, DR); most.swim = Math.max(most.swim, DR); }
       const swam = sessions.reduce((a, s) => a + s.minutes, 0), land = Math.max(60, V - swam), bikeAll = land * share.bike / (share.bike + share.run), runAll = land - bikeAll;
@@ -311,31 +357,34 @@ export function triPlan(o: TriInput): TriPlan {
   const runNeed: [number, number] = o.goal === 'full' ? [0.5, 0.62] : o.goal === 'half' ? [0.55, 0.72] : [0.65, 0.85];
   const hours = most.minutes / 60;
   const sports: TriCheck['sports'] = { swim: grade(most.swim / raceSwim, 0.8, 1), bike: grade(most.bike / raceBike, 0.6, 0.78), run: grade(most.run / raceRun, ...runNeed), time: grade(hours + 0.1, ...NEED[o.goal]) };
-  const RANK: Level[] = ['ample', 'tight', 'no'], level = RANK[Math.max(...Object.values(sports).map((l) => RANK.indexOf(l)))];
+  const RANK: Level[] = ['ample', 'tight', 'no'], worst = (l: Level[]) => RANK[Math.max(...l.map((x) => RANK.indexOf(x)))], distance = worst(Object.values(sports));
+  const times = Object.values(parts).flatMap((p) => p.level ?? []), time = times.length ? worst(times) : null, level = worst([distance, ...times]);
   const one = (x: number) => Math.round(x * 10) / 10, reasons: Say[] = [];
   const say = (l: Level, no: string, tight: string, v: Record<string, string | number>) => { if (l !== 'ample') reasons.push({ k: l === 'no' ? no : tight, v }); };
   say(sports.swim, 'Swimming: you get to about {a} m without stopping. That is too little for {b} m.', 'Swimming: you get to about {a} m without stopping. That is just short of {b} m, so it will be close.', { a: most.swim, b: raceSwim });
   say(sports.bike, 'Cycling: the longest ride becomes about {a} km. That is too short for {b} km.', 'Cycling: the longest ride becomes about {a} km. That is just enough for {b} km.', { a: Math.round(most.bike), b: raceBike });
   say(sports.run, 'Running: the longest run becomes about {a} km. That is too short for {b} km.', 'Running: the longest run becomes about {a} km. That is just enough for {b} km.', { a: Math.round(most.run), b: raceRun });
   say(sports.time, 'You get to about {a} hours a week. This distance needs at least {b}.', 'You get to about {a} hours a week. From {b} hours on this distance goes comfortably.', { a: one(hours), b: sports.time === 'no' ? NEED[o.goal][0] : NEED[o.goal][1] });
-  if (level === 'ample') reasons.push({ k: 'You get to {a} m of swimming without stopping, {b} km of cycling and {c} km of running. That is a good basis for this distance.', v: { a: most.swim, b: Math.round(most.bike), c: Math.round(most.run) } });
+  if (distance === 'ample') reasons.push({ k: 'You get to {a} m of swimming without stopping, {b} km of cycling and {c} km of running. That is a good basis for this distance.', v: { a: most.swim, b: Math.round(most.bike), c: Math.round(most.run) } });
   reasons.sort((a, b) => Number(/too|at least/.test(b.k)) - Number(/too|at least/.test(a.k)));
 
   const warnings: Say[] = [];
   if (o.now.swim < 200) warnings.push({ k: 'Swimming less than 200 m without stopping? Take a few swimming lessons first: technique counts most.' });
   if (o.swimDays?.length && all.some((r) => sportOf(r) === 'swim' && !o.swimDays!.includes(where.get(r)!))) warnings.push({ k: 'None of the swimming days is a training day. Add one, or the swim is on another day.' });
   if (o.swimTest && !css) warnings.push({ k: 'The two swimming times do not fit together, so they are not used.' });
-  return { weeks, css, runZones: zs, most, warnings, check: { level, sports, reasons },
+  return { weeks, css, runZones: zs, most, warnings, parts, check: { level, distance, time, sports, reasons },
     bikeZones: (['easy', 'steady', 'race', 'hard', 'sharp'] as const).map((k) => { const p = k === 'race' ? RACE_PCT[o.goal] : BIKE_PCT[k]; return { k, pct: `${p[0]}–${p[1]}%`, watt: watt(k) }; }) };
 }
 
 /** When it is not achievable: the fewest weeks or hours with which it is, and the longest shorter distance that fits. */
 export function insteadTri(o: TriInput, fixedWeeks: boolean): { weeks: number | null; hours: number | null; goal: TriGoal | null } {
+  const onlyTime = triPlan(o).check.distance !== 'no';   // more hours or a shorter race are no answer to a time that is too fast
   const fits = (x: TriInput) => triPlan(x).check.level !== 'no';
   let weeks: number | null = null, hours: number | null = null;
   if (!fixedWeeks) for (let w = o.weeks + 1; w <= TRI_WEEKS[o.goal][1] && !weeks; w++) if (fits({ ...o, weeks: w })) weeks = w;
-  for (let h = Math.floor(o.hours) + 1; h <= Math.min(16, o.hours + 6) && !hours; h++) if (fits({ ...o, hours: h })) hours = h;
+  if (onlyTime) return { weeks, hours, goal: null };
+  for (let h = Math.floor(o.hours) + 1; h <= Math.min(16, o.hours + 6) && !hours; h++) if (fits({ ...o, aim: {}, hours: h })) hours = h;
   const list: TriGoal[] = ['full', 'half', 'olympic', 'quarter', 'sprint'];
-  const goal = list.slice(list.indexOf(o.goal) + 1).find((g) => o.weeks >= TRI_WEEKS[g][0] && fits({ ...o, goal: g, weeks: Math.min(o.weeks, TRI_WEEKS[g][1]) })) ?? null;
+  const goal = list.slice(list.indexOf(o.goal) + 1).find((g) => o.weeks >= TRI_WEEKS[g][0] && fits({ ...o, goal: g, aim: {}, weeks: Math.min(o.weeks, TRI_WEEKS[g][1]) })) ?? null;
   return { weeks, hours, goal };
 }

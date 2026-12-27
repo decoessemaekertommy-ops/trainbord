@@ -2,14 +2,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { exerciseName, exerciseText } from './exercise-text.ts';
-import { TRI_DIST, TRI_HOURS, TRI_WEEKS, type TriGoal, type TriInput, distText, insteadTri, place, swimSpeed, triPlan } from './triathlon.ts';
+import { TRI_DIST, TRI_HOURS, TRI_WEEKS, type TriGoal, type TriInput, distText, insteadTri, parsePart, partTimes, place, swimSpeed, triPlan } from './triathlon.ts';
 
 const NOW = { sprint: { minutes: 150, swim: 300, bike: 20, run: 4 }, quarter: { minutes: 240, swim: 500, bike: 35, run: 7 }, olympic: { minutes: 240, swim: 600, bike: 35, run: 7 }, half: { minutes: 360, swim: 1000, bike: 55, run: 12 }, full: { minutes: 540, swim: 1800, bike: 90, run: 18 } };
 const GOALS = Object.keys(TRI_DIST) as TriGoal[];
 const base = (goal: TriGoal, o: Partial<TriInput> = {}): TriInput => ({ goal, level: 1, weeks: TRI_WEEKS[goal][2], days: [2, 3, 4, 6, 7], hours: TRI_HOURS[goal], now: NOW[goal], strength: true, ...o });
 function* cases(): Generator<TriInput> {
   for (const goal of GOALS) for (const level of [1, 2, 3] as const) for (const days of [[2, 4, 6], [1, 3, 5], [2, 3, 5, 6], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6, 7], [2, 3, 4, 5, 6, 7]]) for (const weeks of TRI_WEEKS[goal])
-    for (const x of [{}, { weak: 'swim' as const, swimTest: { t400: 440, t200: 205 }, ftp: 230, hrRest: 50, hrMax: 188, race: { m: 10000, s: 2700 } }, { weak: 'run' as const, strength: false, hours: 4, raceDay: 7 }, { weak: 'bike' as const, hours: 16, swimDays: [2, 5] }]) yield base(goal, { level, days, weeks, ...x });
+    for (const x of [{}, { weak: 'swim' as const, swimTest: { t400: 440, t200: 205 }, ftp: 230, hrRest: 50, hrMax: 188, race: { m: 10000, s: 2700 } }, { weak: 'run' as const, strength: false, hours: 4, raceDay: 7 }, { weak: 'bike' as const, hours: 16, swimDays: [2, 5] },
+      { water: 'sea' as const, hills: { bike: 'mountain' as const, run: 'hilly' as const }, speed: 28, swimTest: { t400: 440, t200: 205 }, race: { m: 10000, s: 2900 }, aim: { swim: TRI_DIST[goal][0] * 1.3, bike: TRI_DIST[goal][1] / 24 * 3600, run: TRI_DIST[goal][2] * 320 } },
+      { water: 'pool' as const, hills: { bike: 'hilly' as const, run: 'flat' as const } }]) yield base(goal, { level, days, weeks, ...x });
 }
 const all = [...cases()];
 test('every program: numbers that can be used, on the chosen days', () => {
@@ -60,6 +62,20 @@ test('achievable or not, and what does work', () => {
   assert.equal(c.level, 'no'); assert.ok(c.reasons.length >= 3);
   const i = insteadTri(o, true); assert.equal(i.weeks, null); assert.ok(i.goal);
   assert.notEqual(triPlan({ ...o, goal: i.goal!, weeks: Math.min(o.weeks, TRI_WEEKS[i.goal!][1]) }).check.level, 'no');
+});
+test('the course and a time for each part: in the estimate, the verdict and the training', () => {
+  const o = base('olympic', { level: 2, days: [2, 3, 4, 5, 6, 7], hours: 8, swimTest: { t400: 400, t200: 190 }, speed: 30, race: { m: 10000, s: 2700 } }), flat = partTimes(o);
+  const up = partTimes({ ...o, water: 'sea', hills: { bike: 'hilly', run: 'hilly' } });
+  for (const k of ['swim', 'bike', 'run'] as const) { assert.ok(up[k].now! > flat[k].now!); assert.ok(flat[k].can! < flat[k].now!); assert.equal(flat[k].level, null); }
+  assert.equal(triPlan({ ...o, aim: { run: flat.run.can! - 120 } }).check.time, 'no'); assert.equal(triPlan({ ...o, aim: { run: flat.run.now! } }).check.time, 'ample');
+  assert.equal(triPlan({ ...o, aim: { run: 2000 }, race: null }).check.time, null);   // no result: nothing to say about it
+  const all = (x: TriInput) => JSON.stringify(triPlan(x).weeks);
+  assert.doesNotMatch(all(o), /bergop|heuvelachtig/); assert.match(all({ ...o, hills: { bike: 'hilly', run: 'flat' } }), /Fietsen: [^"]*bergop/); assert.match(all({ ...o, hills: { bike: 'flat', run: 'hilly' } }), /Lopen: [^"]*bergop/);
+  assert.doesNotMatch(all({ ...o, water: 'pool' }), /open water/); assert.match(all({ ...o, water: 'sea' }), /Oefen in zee/);
+  // a goal that is too fast is not trained at: the pace stops at what is realistic
+  const fast = triPlan({ ...o, aim: { run: 1800 } }).weeks.flatMap((w) => w.sessions.flatMap((s) => s.items.flatMap((i) => i.pace_s_per_km ?? []))); assert.ok(fast.length && fast.every((p) => p >= Math.floor(flat.run.can! / 10)));
+  assert.equal(insteadTri({ ...o, aim: { run: 1800 } }, true).goal, null);
+  assert.deepEqual([parsePart('35', 'swim', 'half'), parsePart('1:15', 'bike', 'olympic'), parsePart('2:45', 'bike', 'half'), parsePart('1:15', 'swim', 'full'), parsePart('x', 'run', 'sprint')], [2100, 4500, 9900, 4500, null]);
 });
 test('all texts exist in English and French', () => {
   const d = Object.fromEntries((['en', 'fr'] as const).map((l) => [l, JSON.parse(readFileSync(new URL(`../../../apps/web/public/exercises-${l}.json`, import.meta.url), 'utf8'))]));
