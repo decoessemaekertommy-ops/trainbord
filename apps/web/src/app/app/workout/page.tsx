@@ -244,7 +244,7 @@ function Workout() {
         {(coach || people.length > 1) && <p className="mt-1 text-muted">{people.join(', ')}</p>}
         {pw?.plans && (
           <p className={`mt-3 text-sm ${off(step > 0)}`}>
-            {coach ? <Link href={`/app/programs/edit?id=${pw.plan_id}`} className="font-semibold underline-offset-4 hover:underline">{tx(pw.plans.title)}</Link> : <span className="font-semibold">{tx(pw.plans.title)}</span>}
+            {coach ? <Link href={`/app/programs/edit?id=${pw.plan_id}`} className="font-semibold underline-offset-4 hover:underline">{exText(pw.plans.title)}</Link> : <span className="font-semibold">{exText(pw.plans.title)}</span>}
             <span className="text-muted"> {tx('· Week')}{' '}{pw.week}{pw.plans.duration_weeks ? ` ${tx('of {n}', { n: pw.plans.duration_weeks })}` : ''}{pw.day ? ` · ${tx(DAYS[pw.day - 1])}` : ''}</span>
           </p>
         )}

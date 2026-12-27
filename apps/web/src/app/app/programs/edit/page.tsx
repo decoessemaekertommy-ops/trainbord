@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { toast } from '@/lib/toast';
 import { DuplicateProgram } from '@/components/duplicate-program';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
+import { exProgram, exText } from '@/lib/i18n/exercises';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { type AthleteOption, GOALS, LEVELS, type Kind, isoDay, kindBorder, kinds, myAthletes } from '@/lib/data';
@@ -107,7 +108,7 @@ function Editor() {
 
   return (
     <>
-      <title>{`${tx(plan.title)} · Trainbord`}</title>
+      <title>{`${exText(plan.title)} · Trainbord`}</title>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/app/library?tab=programs" className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('All programs')}</Link>
         <DuplicateProgram key={id} planId={id} className="btn btn-quiet min-h-9 px-3 text-sm" />
@@ -115,12 +116,12 @@ function Editor() {
       {copied && mine && <p role="status" className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">{tx('This is your copy. Change it as you like; the original stays as it was.')}</p>}
       {!mine && <p className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">{tx('A colleague shared this program with')}{' '}{sharedIn?.name ?? tx('your company')}{tx('. You can give it to your clients; only the coach who made it can change it.')}</p>}
       <fieldset disabled={!mine} className="contents">
-      <input aria-label={tx('Program name')} defaultValue={tx(plan.title)} maxLength={120}
-        onBlur={(e) => e.target.value.trim() && e.target.value !== tx(plan.title) && savePlan({ title: e.target.value.trim() })}
+      <input key={exText(plan.title)} aria-label={tx('Program name')} defaultValue={exText(plan.title)} maxLength={120}
+        onBlur={(e) => e.target.value.trim() && e.target.value !== exText(plan.title) && savePlan({ title: e.target.value.trim() })}
         className="mt-3 w-full rounded-md bg-transparent font-display text-[clamp(36px,4.5vw,52px)] font-normal leading-tight tracking-[-0.02em] outline-none focus:bg-surface" />
       <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_150px_150px_140px_100px]">
-        <textarea aria-label={tx('Description')} defaultValue={plan.description} rows={2} maxLength={2000} placeholder={tx('What this program is for, who it suits')}
-          onBlur={(e) => e.target.value !== plan.description && savePlan({ description: e.target.value })} className="field py-2.5" />
+        <textarea key={exProgram(plan.description)} aria-label={tx('Description')} defaultValue={exProgram(plan.description)} rows={2} maxLength={2000} placeholder={tx('What this program is for, who it suits')}
+          onBlur={(e) => e.target.value !== exProgram(plan.description) && savePlan({ description: e.target.value })} className="field py-2.5" />
         <select aria-label={tx('Type')} value={plan.kind} onChange={(e) => savePlan({ kind: e.target.value as Kind })} className="field">
           {kinds.map((k) => <option key={k.v} value={k.v}>{tx(k.l)}</option>)}
         </select>

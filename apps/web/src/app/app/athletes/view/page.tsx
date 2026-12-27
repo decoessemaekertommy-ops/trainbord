@@ -299,7 +299,7 @@ function Overview({ d, today, first, onTab }: { d: Data; today: string; first: s
       {pain && <p role="note" className="mb-6 rounded-lg border border-danger/40 bg-surface px-4 py-3 text-sm"><span className="font-semibold text-danger">{tx('{n} reported pain', { n: first })}</span> {tx('after {s} on {d}.', { s: pain.title, d: pain.scheduled_at ? fmt(pain.scheduled_at) : '' })} {tx('Check in before the next session.')}</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card onTab={onTab} label={tx('Program')} to="training">
-          {as && pr ? <><span className="block font-semibold">{tx(as.plans?.title ?? '')}</span><span className="text-sm text-muted">{tx('{a} of {b} done', { a: pr.done, b: pr.total })}{programWeek(as.start_date, today, as.plans?.duration_weeks ?? null) === 0 ? ` · ${tx('starts {d}', { d: fmt(as.start_date) })}` : ''}</span></>
+          {as && pr ? <><span className="block font-semibold">{exText(as.plans?.title ?? '')}</span><span className="text-sm text-muted">{tx('{a} of {b} done', { a: pr.done, b: pr.total })}{programWeek(as.start_date, today, as.plans?.duration_weeks ?? null) === 0 ? ` · ${tx('starts {d}', { d: fmt(as.start_date) })}` : ''}</span></>
             : <span className="font-semibold">{tx('No program yet')}</span>}
         </Card>
         <Card onTab={onTab} label={tx('Next session')} to="training">

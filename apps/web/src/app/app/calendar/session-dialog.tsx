@@ -1,6 +1,7 @@
 'use client';
 import { exName } from '@/lib/i18n/exercises';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
+import { exText } from '@/lib/i18n/exercises';
 import { DateField } from '@/components/date-field';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -124,7 +125,7 @@ export function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: U
       {coach && own && <p className="mt-1 text-sm text-muted">{tx('Planned by the athlete as their own training.')}</p>}
       {s.plan_workouts?.plans && (
         <p className="mt-1 text-sm text-muted">
-          {tx(s.plan_workouts.plans.title)} · {workoutLabel(s.plan_workouts)}{s.plan_workouts.plans.duration_weeks ? ` ${tr('(of {n} weeks)', { n: s.plan_workouts.plans.duration_weeks })}` : ''}
+          {exText(s.plan_workouts.plans.title)} · {workoutLabel(s.plan_workouts)}{s.plan_workouts.plans.duration_weeks ? ` ${tr('(of {n} weeks)', { n: s.plan_workouts.plans.duration_weeks })}` : ''}
         </p>
       )}
       {coach && group && (

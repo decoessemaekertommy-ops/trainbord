@@ -15,7 +15,7 @@ export function NewAthlete({ onAdded }: { onAdded: () => void }) {
   const [way, setWay] = useState<'add' | 'invite'>('add');
   return (
     <section aria-labelledby="h-new-athlete" className="rounded-lg border border-line bg-surface">
-      <h2 id="h-new-athlete" className="px-5 pt-5 text-[24px]">{tx('New athlete')}</h2>
+      <h2 id="h-new-athlete" className="px-5 pt-5 text-[24px]">{tx('Add a client')}</h2>
       <div role="tablist" aria-label={tx('How to add an athlete')} className="mt-4 grid gap-2 px-5 sm:grid-cols-2">
         {WAYS.map((w) => (
           <button key={w.k} role="tab" id={`tab-${w.k}`} aria-selected={way === w.k} aria-controls={`panel-${w.k}`} onClick={() => setWay(w.k)}

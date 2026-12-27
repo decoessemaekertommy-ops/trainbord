@@ -97,14 +97,14 @@ function View() {
 
   return (
     <div className="max-w-4xl">
-      <title>{`${tx(d.plan.title)} · Trainbord`}</title>
+      <title>{`${exText(d.plan.title)} · Trainbord`}</title>
       <Link href="/app/programs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← All programs')}</Link>
       {GOAL_PHOTO[d.plan.goal] && (
         <div className="mt-4 aspect-[2/1] max-h-80 w-full overflow-hidden rounded-lg bg-raised sm:aspect-[3/1]">
           <Photo name={GOAL_PHOTO[d.plan.goal].name} alt={tx(GOAL_PHOTO[d.plan.goal].alt)} position={GOAL_PHOTO[d.plan.goal].position} sizes="(min-width: 1024px) 900px, 100vw" eager />
         </div>
       )}
-      <h1 className="mt-4 text-[clamp(32px,4.5vw,52px)]">{tx(d.plan.title)}</h1>
+      <h1 className="mt-4 text-[clamp(32px,4.5vw,52px)]">{exText(d.plan.title)}</h1>
       <p className="mt-1 text-muted">
         {[tx(goalLabel(d.plan.goal)), levelLabel(d.plan.level) && tx(levelLabel(d.plan.level)), d.plan.sessions_per_week > 0 && tx('{n}× per week', { n: d.plan.sessions_per_week }), d.plan.duration_weeks && tx('{n} weeks', { n: d.plan.duration_weeks })].filter(Boolean).join(' · ')}
       </p>
@@ -131,7 +131,7 @@ function View() {
             <button onClick={begin} disabled={busy} className="btn btn-volt">{busy ? tx('Starting…') : tx('Start this program')}</button>
             <p className="w-full text-sm text-ground/70">
               {lockedWeeks.size ? tx('Week 1 is free. ') : ''}
-              {replaces.length ? `${tx('This replaces {a}.', { a: replaces.map((a) => tx(a.plans?.title ?? 'your program')).join(' + ') })} ` : ''}
+              {replaces.length ? `${tx('This replaces {a}.', { a: replaces.map((a) => exText(a.plans?.title ?? 'your program')).join(' + ') })} ` : ''}
               {tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}
             </p>
           </div>

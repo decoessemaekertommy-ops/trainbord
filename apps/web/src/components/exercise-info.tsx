@@ -9,6 +9,7 @@ import { Modal } from '@/components/modal';
 import { gear, stepsIn } from '@/components/exercise-library';
 import { holdCue } from '@trainbord/core/stretching';
 import { useAlone } from '@/lib/my-coaches';
+import { useRole } from '@/lib/role';
 import { loadData } from '@/lib/generator';
 import { supabase } from '@/lib/supabase';
 import { EasierHarder } from '@/components/easier-harder';
@@ -33,7 +34,7 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
   /** Straight from the "Other exercise" button: only the similar exercises to swap to. */
   swapOnly?: boolean;
 }) {
-  const tx = useT(), alone = useAlone(canSwap);
+  const tx = useT(), coach = useRole() === 'coach', alone = useAlone(canSwap && !coach);
   const [db, setDb] = useState<Db | null | undefined>(undefined);
   const [gen, setGen] = useState<{ say?: string; me: GenExercise | null; all: GenExercise[]; alts: GenExercise[] } | null>(null);
   const [state, setState] = useState('');
@@ -100,7 +101,7 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
                   </li>
                 ))}
               </ul>
-              {canSwap && <p className="mt-2 text-xs text-muted">{alone ? tx('The sets and reps stay the same.') : tx('The sets and reps stay the same. Your coach sees what you did instead.')}</p>}
+              {canSwap && <p className="mt-2 text-xs text-muted">{alone || coach ? tx('The sets and reps stay the same.') : tx('The sets and reps stay the same. Your coach sees what you did instead.')}</p>}
               <p className="mt-1 text-sm text-muted" aria-live="polite">{tx(state)}</p>
             </section>
           )}

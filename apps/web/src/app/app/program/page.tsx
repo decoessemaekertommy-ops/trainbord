@@ -102,7 +102,7 @@ function Program() {
     if (s && s.status !== 'planned') return false;
     if (s) return !!s.scheduled_at && isoDay(new Date(s.scheduled_at)) < d.today;
     return isoDay(suggestedDay(d.a.start_date, w)) < d.today;
-  }).map((w) => ({ a: d.a, w, existing: by.get(w.id), program: tx(d.plan.title) }));
+  }).map((w) => ({ a: d.a, w, existing: by.get(w.id), program: exText(d.plan.title) }));
   const busyDays = new Set(d.linked.filter((l) => l.status === 'planned' && l.scheduled_at).map((l) => isoDay(new Date(l.scheduled_at!))));
 
   async function stop() {
@@ -124,7 +124,7 @@ function Program() {
         <Link href="/app" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Home')}</Link>
         {self && <button onClick={stop} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Stop this program')}</button>}
       </div>
-      <h1 className="mt-4 text-[clamp(36px,5vw,56px)]">{tx(d.plan.title)}</h1>
+      <h1 className="mt-4 text-[clamp(36px,5vw,56px)]">{exText(d.plan.title)}</h1>
       <p className="mt-1 text-muted">
         {d.plan.duration_weeks ? `${tx('{n} weeks', { n: d.plan.duration_weeks })} · ` : ''}{perWeek}{tx('× per week')}
         {nowWeek >= 1 && d.plan.duration_weeks && nowWeek <= d.plan.duration_weeks ? tx(' · you are in week {a}', { a: nowWeek }) : ''}

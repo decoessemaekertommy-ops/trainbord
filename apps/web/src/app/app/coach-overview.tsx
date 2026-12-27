@@ -1,5 +1,6 @@
 'use client';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
+import { exText } from '@/lib/i18n/exercises';
 // The coach's home: who needs attention this week (at most 5: low readiness today, behind on their program,
 // no training for a week, pain reported, very hard sessions in a row, program almost done), with a short summary of all athletes above it. With many athletes the list stays short.
 import Link from 'next/link';
@@ -95,7 +96,7 @@ export function CoachOverview() {
           const st = programStatus(current.start_date, withDates(current, pws.filter((p) => p.plan_id === current.plan_id).map((p) => ({ id: p.id, week: p.week ?? 1, day: p.day, position: p.position }))),
             linked.filter((l) => l.assignment_id === current.id) as Linked[], new Date());
           const weeks = current.plans?.duration_weeks;
-          program = { title: tx(current.plans?.title ?? 'Program'), ...st, left: weeks ? daysLeft(current.start_date, weeks) : null };
+          program = { title: exText(current.plans?.title ?? 'Program'), ...st, left: weeks ? daysLeft(current.start_date, weeks) : null };
         }
         const done = (sessions.data ?? []).filter((s) => s.athlete_id === a.athlete);
         const last = done[0];

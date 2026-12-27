@@ -1,5 +1,6 @@
 'use client';
 import { t as tr, useT } from '@/lib/i18n';
+import { exText } from '@/lib/i18n/exercises';
 // The catalogue programs that fit a sport profile best, with the reason. Opens the program to start (athlete) or assign (coach).
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -25,7 +26,7 @@ export function ProgramSuggestions({ profile, coach }: { profile: Profile; coach
       {list.map(({ plan, why }) => (
         <li key={plan.id}>
           <Link href={`/app/programs/${coach ? 'edit' : 'view'}?id=${plan.id}`} className="block px-5 py-4 hover:bg-raised">
-            <span className="block font-semibold">{tx(plan.title)}</span>
+            <span className="block font-semibold">{exText(plan.title)}</span>
             <span className="block text-sm text-muted">{reasons(why)}{plan.duration_weeks ? ` · ${tr('{n} weeks', { n: plan.duration_weeks })}` : ''}</span>
           </Link>
         </li>

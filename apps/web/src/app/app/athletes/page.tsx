@@ -115,7 +115,7 @@ export default function AthletesPage() {
         </span>
       </div>
       {/* the list comes first; the form opens from the button, or by itself while there is nobody yet */}
-      {!!rows?.length && <button onClick={() => setAdding((x) => !x)} aria-expanded={adding} className={`btn mt-5 ${adding ? 'btn-quiet' : 'btn-primary'}`}>{adding ? tx('Close') : tx('New athlete')}</button>}
+      {!!rows?.length && <button onClick={() => setAdding((x) => !x)} aria-expanded={adding} className={`btn mt-5 ${adding ? 'btn-quiet' : 'btn-primary'}`}>{adding ? tx('Close') : tx('Add a client')}</button>}
       {(adding || (rows && !rows.length)) && <div className="mt-5"><NewAthlete onAdded={() => setV((x) => x + 1)} /></div>}
       {error ? (
         <p role="alert" className="mt-8 text-danger">{tx('Your athletes could not be loaded. Reload the page to try again.')}</p>
