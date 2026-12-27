@@ -25,8 +25,16 @@ test('each phase builds up and ends lighter when another one follows', () => {
   assert.deepEqual(light, [4, 8]);
   for (const w of light) assert.ok(p.weeks[w - 1].sets < p.weeks[w - 2].sets);
 });
-test('the exercises stay the same within a phase', () => {
-  const p = gymPlan(base), lifts = (w: number) => p.weeks[w - 1].sessions.map((s) => s.items.filter((i) => i.sets).map((i) => i.exercise_name));
+const CORE = /dead bug|plank|zijbrug|hollow|pallof|bird dog|suitcase|superman|marcheren|fitbal|rollout|fallout|kabel|crunch|russian|elleboog naar|buigen|tikken|knee raises|leg raises|schaar|back extensions|punches/i;
+test('the core has a lot of variation, and every job of the core comes back', () => {
+  for (const [gear, n] of [[['gym'], 15], [['dumbbells'], 13], [[], 11]] as [Gear[], number][]) for (const goal of ['fit', 'muscle', 'strength', 'runner'] as const) for (const level of [1, 2, 3] as const) {
+    const p = gymPlan({ ...base, goal, level, gear, weeks: 12, days: [1, 3, 5] }), first = p.weeks.flatMap((w) => w.sessions.map((s) => s.items.filter((i) => i.sets && CORE.test(i.exercise_name)).map((i) => i.exercise_name)));
+    const all = new Set(first.flat()); assert.ok(all.size >= n, `${goal} ${level} ${gear}: ${all.size}`);
+    for (const w of p.weeks) { const c = w.sessions.map((s) => s.items.filter((i) => i.sets)[0].exercise_name); assert.equal(new Set(c).size, c.length, `week ${w.week}: ${c}`); }
+  }
+});
+test('the lifts stay the same within a phase; the core changes halfway', () => {
+  const p = gymPlan(base), lifts = (w: number) => p.weeks[w - 1].sessions.map((s) => s.items.filter((i) => i.sets && !CORE.test(i.exercise_name)).map((i) => i.exercise_name));
   assert.deepEqual(lifts(9), lifts(11));
   assert.notDeepEqual(lifts(3), lifts(7));
 });

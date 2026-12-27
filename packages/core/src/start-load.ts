@@ -11,6 +11,9 @@ type Lift = [match: RegExp, ratio: number, area: 'up' | 'low', tool: Tool];   //
 
 // the first match counts, so the special ones come first
 const LIFTS: Lift[] = [
+  [/lateral raise machine|reverse fly machine/i, 0.12, 'up', 'stack'], [/chest press machine/i, 0.5, 'up', 'stack'], [/shoulder press machine/i, 0.3, 'up', 'stack'], [/standing calf raise machine/i, 0.6, 'low', 'stack'], [/kuitpress/i, 0.9, 'low', 'stack'],
+  [/dumbbell split squat/i, 0.11, 'low', 'hand'], [/dumbbell fly/i, 0.07, 'up', 'hand'], [/floor press met dumbbells/i, 0.17, 'up', 'hand'], [/barbell step-ups/i, 0.3, 'low', 'bar'], [/barbell glute bridge/i, 0.8, 'low', 'bar'], [/^pull-through$/i, 0.35, 'low', 'stack'],
+  [/^box squat$/i, 0.65, 'low', 'bar'], [/^cable curl$/i, 0.22, 'up', 'stack'], [/preacher curl$|skull crusher met (ez|langhalter)/i, 0.2, 'up', 'curlbar'], [/houthakker aan de kabel|staande lift aan de kabel/i, 0.12, 'up', 'stack'], [/zijwaarts buigen met dumbbell/i, 0.15, 'up', 'one'], [/^russian twist$/i, 0.06, 'up', 'one'],
   [/kettlebell (swing|clean|high pull)|kettlebell swings/i, 0.3, 'low', 'kettle'],
   [/goblet split squat|reverse lunge met kettlebell|single-leg rdl/i, 0.16, 'low', 'kettle'],
   [/front squat met kettlebell|goblet squat|box squat met dumbbell/i, 0.27, 'low', 'one'],

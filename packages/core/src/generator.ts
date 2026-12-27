@@ -214,6 +214,9 @@ type Ctx = { o: Options; b: BlockOptions; rand: () => number; used: Set<string>;
   need?: Set<string>;   // material the coach wants used that has no exercise yet and belongs in this block
   needLoose?: boolean };   // it fits the focus but no goal of any block: then the focus is enough
 
+/** Stretches that the data calls strength: no place in a strength or conditioning block. */
+const LOOSEN = /^(sfinx|opwaartse hond|tenen aantikken (met beide handen|links en rechts))/i;
+
 function candidates(ctx: Ctx, pool: GenExercise[], repsForm: boolean) {
   const { o, b } = ctx, inj = o.injuries;
   const n = need(b.form, o.people, b.count);
@@ -223,7 +226,7 @@ function candidates(ctx: Ctx, pool: GenExercise[], repsForm: boolean) {
     if (o.level !== 'gevorderd' && (e.lvl === 'expert' || ADVANCED.test(e.n))) continue;
     if (o.level === 'beginner' && NOT_BEGINNER.test(e.n)) continue;
     if (repsForm && (STATIC.test(e.n) || e.fo === 'static' || (e.f ?? '').includes('r'))) continue;
-    if (b.goal !== 'mobiliteit' && (e.g ?? '') === 'm') continue;   // pure mobility only in a mobility block
+    if (b.goal !== 'mobiliteit' && ((e.g ?? '') === 'm' || LOOSEN.test(e.n))) continue;   // pure mobility only in a mobility block
     const use = usable(e, o, ctx.left, n, b.form === 'circuit');
     if (use) out.push({ e, use });
   }

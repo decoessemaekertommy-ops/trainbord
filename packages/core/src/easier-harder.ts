@@ -10,6 +10,16 @@ export type Steps = { easier: string; harder: string };
 const NONE = /^(opwarm|dynamische opwarming|warm[- ]?up|cool|lichte cooldown|inlopen|uitlopen|loslopen|inzwemmen|uitzwemmen|infietsen|uitfietsen|inrijden|uitrijden|rust\b|rustdag|rustig(?!.*(hometrainer|duurloop|duurwerk|cardio))|pauze|test\b|wedstrijd|savasana)|simulatie/;
 
 const RULES: Rule[] = [
+  // core exercises (and one lunge) that the wider rules below would describe wrongly
+  [/knieën intrekken op een (fitbal|swissball)/, 'Alleen de plank met je schenen op de bal', 'Heupen hoog intrekken met gestrekte benen'],
+  [/reverse crunch aan de trx/, 'Alleen de plank met je voeten in de TRX', 'Benen gestrekt en heupen hoog'],
+  [/omgekeerde plank/, 'Omgekeerde plank zonder het been te heffen', 'Been 2 s bovenaan houden'],
+  [/zijbrug met heupabductie/, 'Gewone zijplank, of op de knieën', 'Bovenste been 3 s hoog houden'],
+  [/fietscrunch|elleboog naar knie/, 'Eén voet op de grond, en één kant per keer', 'Benen lager strekken, en 2 s aanspannen per kant'],
+  [/hielen tikken/, 'Schouders lager houden, en kleinere tikken', 'Voeten verder weg zetten, en trager tikken'],
+  [/zijwaarts buigen met dumbbell/, 'Lichter, met een kleinere beweging', 'Zwaarder, en 3 s zakken'],
+  [/houthakker aan de kabel|^staande lift aan de kabel/, 'Lichter, op beide knieën', 'In uitvalspas, of 3 s terug'],
+  [/lateral lunge/, 'Kleinere stap opzij, en minder diep zakken', 'Met een dumbbell voor de borst, of 2 s stil onderaan'],
   [/circuit|finisher|small-sided|^(amrap|emom|tabata|hiit|\d+ rondes|\d+ rounds|for time|metcon|hyrox)/, 'Minder rondes, of na elke ronde 30 s extra rust', 'Eén ronde meer, of dezelfde rondes sneller'],
   [/foamroll|foam roll|op de foamroller/, 'Meer steunen op handen en voeten, zodat er minder druk is', 'Meer gewicht op de rol, en 30 s stilhouden op een stijve plek'],
   [/stretch|\brek(ken)?\b|yoga|spreidzit|spreidhouding|childs?.?s? pose|kindhouding|^(?!.*push-?up).*(cobra|sfinx|sphinx)|enkel op de knie|knie(ën)? naar de borst|knie over het lichaam|liggende cross-over|naar het plafond|tenen aantikken|staand tenen|spagaat|figuur 4|forward fold|voorwaartse buiging|duif|duiven|pigeon|\bhond\b|downward|krijger|warrior|zonnegroet|happy baby|adelaar|borst openen|groiners/, 'Minder ver gaan, en steunen op een stoel, band of kussen', '45 tot 60 s vasthouden en bij elke uitademing iets verder gaan'],
