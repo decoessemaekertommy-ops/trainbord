@@ -3,7 +3,7 @@ import { useT, dateLocale } from '@/lib/i18n';
 import { DateField } from '@/components/date-field';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { workoutLabel } from '@trainbord/core/progress';
+import { workoutLabel } from '@/lib/plan-label';
 import { Modal } from '@/components/modal';
 import { isoDay } from '@/lib/data';
 import { planProgramWorkout, startProgramWorkout } from '@/lib/program';

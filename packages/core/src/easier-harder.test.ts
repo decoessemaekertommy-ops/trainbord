@@ -23,7 +23,7 @@ test('warm-up, cool-down and rest have none', () => {
 test('the right kind of movement', () => {
   const is = (n: string, x: RegExp) => assert.match(easierHarder(n)!.easier, x, n);
   is('Push-ups', /knieën/); is('Push-up op de knieën', /muur/); is('Pull-ups', /hulpband/); is('Back squat of goblet squat', /^Goblet squat/); is('Goblet squat', /bank/);
-  is('Roemeense deadlift', /onder de knie/); is('Roeien', /praattempo/); is('Roeien met kettlebell, twee armen', /bank/); is('Duurloop: 40 min', /wandel/); is('Staand kuitheffen met dumbbells', /steun/);
+  is('Roemeense deadlift', /onder de knie/); is('Roeien', /praattempo/); is('Roeien met kettlebell, twee armen', /bank/); is('Duurloop: 40 min', /wandel/); is('Rustige duurloop 42 min', /wandel/); is('Rustig duurwerk 24 min', /wandel/); is('Staand kuitheffen met dumbbells', /steun/);
 });
 test('every text is translated', () => {
   for (const f of ['exercises-en.json', 'exercises-fr.json']) { const d = read(f).s; for (const t of allSteps()) assert.ok(d[t], `${f}: ${t}`); }

@@ -1,4 +1,5 @@
 'use client';
+import { ExerciseInfo } from '@/components/exercise-info';
 import { exName, exProgram, exText } from '@/lib/i18n/exercises';
 import { t as tr, useT } from '@/lib/i18n';
 import { DateField } from '@/components/date-field';
@@ -40,6 +41,7 @@ function View() {
   const id = useSearchParams().get('id') ?? '';
   const router = useRouter();
   const [d, setD] = useState<Data | null>(null);
+  const [info, setInfo] = useState('');   // the exercise that was tapped: how to, easier and harder
   const [error, setError] = useState('');
   const [week, setWeek] = useState(1);
   const [start, setStart] = useState(isoDay(new Date()));
@@ -171,7 +173,7 @@ function View() {
                   {[...w.plan_items].sort((a, b) => a.position - b.position).map((it) => (
                     <li key={it.position} className="px-5 py-3">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                        <span className="font-medium">{exName(it.exercise_name)}</span>
+                        <button type="button" onClick={() => setInfo(it.exercise_name)} className="text-left font-medium underline decoration-line underline-offset-4 hover:decoration-ink">{exName(it.exercise_name)}</button>
                         <span className="text-sm tabular-nums text-muted">{prescription(it).map((f) => f.value).join(' · ')}</span>
                       </div>
                       {it.notes && <p className="mt-1 text-sm text-muted">{exText(it.notes)}</p>}
@@ -184,6 +186,7 @@ function View() {
           ))}
         </ul>
       )}
+      {info && <ExerciseInfo name={info} canSwap={false} preview onSwap={async () => null} onClose={() => setInfo('')} />}
     </div>
   );
 }

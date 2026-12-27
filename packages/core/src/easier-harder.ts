@@ -7,7 +7,7 @@ type Rule = [RegExp, Choice | Choice[], Choice | Choice[]];
 export type Steps = { easier: string; harder: string };
 
 /** Not an exercise you make easier or harder: warm-up, cool-down, rest. */
-const NONE = /^(opwarm|dynamische opwarming|warm[- ]?up|cool|lichte cooldown|inlopen|uitlopen|loslopen|inzwemmen|uitzwemmen|infietsen|uitfietsen|inrijden|uitrijden|rust\b|rustdag|rustig(?!.*hometrainer)|pauze|test\b|wedstrijd|savasana)|simulatie/;
+const NONE = /^(opwarm|dynamische opwarming|warm[- ]?up|cool|lichte cooldown|inlopen|uitlopen|loslopen|inzwemmen|uitzwemmen|infietsen|uitfietsen|inrijden|uitrijden|rust\b|rustdag|rustig(?!.*(hometrainer|duurloop|duurwerk|cardio))|pauze|test\b|wedstrijd|savasana)|simulatie/;
 
 const RULES: Rule[] = [
   [/circuit|finisher|small-sided|^(amrap|emom|tabata|hiit|\d+ rondes|\d+ rounds|for time|metcon|hyrox)/, 'Minder rondes, of na elke ronde 30 s extra rust', 'Eén ronde meer, of dezelfde rondes sneller'],
@@ -133,7 +133,7 @@ const RULES: Rule[] = [
   [/hakken-billen|snelle voeten|carioca|ladder|shuttle|spiegel|reactie|skistap|shuffle|heen-en-weer|klauwreeks|knieheffen|starttechniek|terugduwen/, 'Trager, eerst de juiste passen', 'Sneller, of van richting veranderen op een teken'],
   [/wandel/, 'Korter en vlak', 'Sneller, langer of bergop'],
   [/interval|\d+ ?[x×] ?\d|sprint|versnelling|strides|heuvel|tempo|drempel|threshold|vo2|race ?pace|fartlek/, 'Eén herhaling minder, met meer rust', 'Eén herhaling meer aan hetzelfde tempo'],
-  [/loop\b|lopen|loopband|joggen|\brun\b|running|lsd|\bkm\b|duurloop|trail/, 'Trager of korter, en wandel een stukje tussendoor', 'Iets langer, aan hetzelfde rustige tempo'],
+  [/loop\b|lopen|loopband|joggen|\brun\b|running|lsd|\bkm\b|duurloop|duurwerk|rustig cardio|trail/, 'Trager of korter, en wandel een stukje tussendoor', 'Iets langer, aan hetzelfde rustige tempo'],
   [/onverhard|min rustig|min vlot|halve afstand|\d+ min\b.*(zone|z[1-5])/, 'Korter, aan praattempo', 'Iets langer, aan hetzelfde tempo'],
 ];
 /** For a strength exercise that no rule knows. */

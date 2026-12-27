@@ -5,7 +5,8 @@ import { exText } from '@/lib/i18n/exercises';
 import { DateField } from '@/components/date-field';
 import Link from 'next/link';
 import { useState } from 'react';
-import { workoutLabel } from '@trainbord/core/progress';
+import { workoutLabel } from '@/lib/plan-label';
+import { ExerciseInfo } from '@/components/exercise-info';
 import { Modal } from '@/components/modal';
 import { classTitle, formatLabel, fullName, isoDay } from '@/lib/data';
 import { bookingError } from '@/lib/classes';
@@ -19,6 +20,7 @@ export function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: U
   const tx = useT();
   const s = u.s, ids = u.all.map((x) => x.id), cls = u.cls;
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
   const [minutes, setMinutes] = useState(s.planned_minutes);
   const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState(false);
@@ -118,6 +120,7 @@ export function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: U
   }
 
   return (
+    <>
     <Modal title={coach ? (group ? (cls ? classTitle(cls) : formatLabel(s.format)) : fullName(s.athletes)) : tx(s.title)} onClose={onClose}>
       <p className="text-muted">{range} · {status(s.status)}{cls?.location ? ` · ${cls.location}` : ''}</p>
       <p className="mt-3 text-xl font-semibold">{coach ? tx(s.title) : formatLabel(s.format)}</p>
@@ -145,7 +148,7 @@ export function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: U
         </>
       ) : <>
       {s.hidden_content ? <p className="mt-3">{tx('Your coach has this training ready. Afterwards you see here what you did.')}</p> : ex.length ? (
-        <ol className="mt-4 list-decimal space-y-1 pl-5">{ex.map((e) => <li key={e.position + e.exercise_name}>{exName(e.exercise_name)}</li>)}</ol>
+        <ol className="mt-4 list-decimal space-y-1 pl-5">{ex.map((e) => <li key={e.position + e.exercise_name}><button type="button" onClick={() => setInfo(e.exercise_name)} className="text-left underline decoration-line underline-offset-4 hover:decoration-ink">{exName(e.exercise_name)}</button></li>)}</ol>
       ) : <p className="mt-3 text-sm text-muted">{coach || !own ? (coach ? tx('No exercises yet.') : tx('Your coach has not added exercises yet.')) : tx('No exercises listed.')}</p>}
       {!s.hidden_content && <Link href={`/app/workout?id=${s.id}`} className="btn btn-primary mt-5 w-full">{tx('Open workout')}</Link>}
       </>}
@@ -175,6 +178,8 @@ export function SessionDialog({ u, coach, onClose, onChanged, onManage }: { u: U
       )}
       {!coach && cls && s.status === 'planned' && future && <button onClick={() => unbook()} disabled={busy} className="btn btn-quiet mt-6 text-danger">{tx('Cancel my booking')}</button>}
     </Modal>
+    {info && <ExerciseInfo name={info} canSwap={false} preview onSwap={async () => null} onClose={() => setInfo('')} />}
+    </>
   );
 }
 

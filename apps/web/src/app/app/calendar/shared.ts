@@ -33,7 +33,7 @@ export const SEL = 'id, athlete_id, plan_workout_id, group_id, format, purpose, 
 export const monday = (d: Date) => { const m = new Date(d); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; };
 export const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 export const hhmm = (t: number | string | Date) => new Date(t).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
-export const status = (s: string) => (s === 'completed' ? 'Done' : s === 'in_progress' ? 'Running' : s === 'skipped' ? 'Skipped' : 'Planned');
+export const status = (s: string) => tr(s === 'completed' ? 'Done' : s === 'in_progress' ? 'In progress' : s === 'skipped' ? 'Skipped' : 'Planned');
 
 /** overlapping sessions get side-by-side lanes */
 export function lanes(list: Omit<Ev, 'lane' | 'lanes'>[]): Ev[] {
