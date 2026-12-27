@@ -81,13 +81,14 @@ function Calendar() {
     let live = true;
     (async () => {
       // the week as it was last time, at once; fresh data replaces it a moment later
-      const ck = `cal:${coach ? 'c' : 'a'}:${monKey}:${showOwn ? 1 : 0}`;
+      const ck = `cal:${coach ? 'c' : 'own'}:${monKey}:${showOwn ? 1 : 0}`;
       const had = readCache<{ s: Session[]; c: Cls[]; t: Session[] }>(ck);
       if (had) { setSessions(had.s); setClasses(had.c); setTomorrow(had.t); }
       // coach: everything they planned; athlete: their own sessions, whoever planned them
       const [col, id] = coach ? ['coach_id', await userId()] : ['athlete_id', await myAthleteId().catch(() => '')];
       // a coach in more than one company sees the company they work in now (and their own training)
       const co = coach ? await workingCompany() : null;
+      const mine = coach ? null : await userId();   // a coach looking at their own training: not the classes they give themselves
       const from = new Date(`${monKey}T00:00`);
       const t0 = new Date(); t0.setHours(0, 0, 0, 0); const tm = addDays(t0, 1);
       let wq = supabase.from('workouts').select(SEL).eq(col, id).gte('scheduled_at', from.toISOString()).lt('scheduled_at', addDays(from, 7).toISOString());
@@ -99,6 +100,7 @@ function Calendar() {
           : Promise.resolve({ data: [] }),
         // classes: the coach's own; for an athlete the classes of their coaches (row-level security decides)
         (co ? supabase.from('group_classes').select('id, format, title, starts_at, ends_at, location, capacity, booked, info').eq('company_id', co)
+          : mine ? supabase.from('group_classes').select('id, format, title, starts_at, ends_at, location, capacity, booked, info').neq('coach_id', mine)
           : supabase.from('group_classes').select('id, format, title, starts_at, ends_at, location, capacity, booked, info'))
           .gte('starts_at', from.toISOString()).lt('starts_at', addDays(from, 7).toISOString()).order('starts_at'),
       ]);
@@ -116,9 +118,12 @@ function Calendar() {
     if (coach) return;
     let live = true;
     (async () => {
-      const had = readCache<Mine>('cal:mine');
+      const had = readCache<Mine>('cal:own');
       if (had) setMine(had);
-      const [{ data: assigns }, own] = await Promise.all([supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, minutes, plans(title, duration_weeks)').eq('status', 'active'), myCoached()]);
+      // only their own programs: a coach may also read those of their clients, and these are not their training
+      const me = await myAthleteId().catch(() => '');
+      if (!me) { if (live) setMine({ assigns: [], workouts: [], linked: [] }); return; }
+      const [{ data: assigns }, own] = await Promise.all([supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, minutes, plans(title, duration_weeks)').eq('athlete_id', me).eq('status', 'active'), myCoached()]);
       const list = ((assigns ?? []) as Mine['assigns']).filter((a) => !own.programs.some((x) => x.id === a.id));   // a program the coach keeps closed is not theirs to plan
       if (!list.length) { if (live) setMine({ assigns: [], workouts: [], linked: [] }); return; }
       const [w, l] = await Promise.all([
@@ -126,7 +131,7 @@ function Calendar() {
         supabase.from('workouts').select('id, plan_workout_id, assignment_id, status, scheduled_at').in('assignment_id', list.map((a) => a.id)),
       ]);
       const fresh: Mine = { assigns: list, workouts: ((w.data ?? []) as (PlanWorkout & { plan_id: string })[]).sort(byProgramOrder), linked: (l.data ?? []) as Mine['linked'] };
-      writeCache('cal:mine', fresh);
+      writeCache('cal:own', fresh);
       if (live) setMine(fresh);
     })();
     return () => { live = false; };

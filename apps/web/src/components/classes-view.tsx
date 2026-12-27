@@ -8,7 +8,8 @@ import { Modal } from '@/components/modal';
 import { type ClassFormat, classFormats, classTitle, fullName, isoDay } from '@/lib/data';
 import { bookingError } from '@/lib/classes';
 import { useRole } from '@/lib/role';
-import { supabase } from '@/lib/supabase';
+import { myAthleteId } from '@/lib/nutrition';
+import { supabase, userId } from '@/lib/supabase';
 import { SubmitButton } from '@/components/submit-button';
 
 // Group classes: group training, spinning and Swiss Jump. Shown in a panel of the calendar, for coaches (publish, edit,
@@ -51,6 +52,9 @@ export function ClassesView({ embedded = false, onChange, focus }: { embedded?: 
       let q = supabase.from('group_classes').select(SEL);
       const co = coach ? await workingCompany() : null;
       if (co) q = q.eq('company_id', co);
+      // a coach looking at their own training: not the classes they give, and only their own places, though they may read more
+      const me = coach ? '' : await myAthleteId().catch(() => '');
+      if (!coach) q = q.neq('coach_id', await userId());
       q = past ? q.gte('starts_at', from.toISOString()).lt('starts_at', now.toISOString()).order('starts_at', { ascending: false })
         : q.gte('ends_at', now.toISOString()).order('starts_at');
       const { data, error } = await q.limit(100);
@@ -64,8 +68,9 @@ export function ClassesView({ embedded = false, onChange, focus }: { embedded?: 
       if (!live) return;
       if (error) setError(tr('The classes could not be loaded. Reload the page to try again.'));
       setList((data as Cls[] | null) ?? []);
-      setBookings((b.data as Booking[] | null) ?? []);
-      setWaiting((w.data as Booking[] | null) ?? []);
+      const own = (l: unknown) => ((l as Booking[] | null) ?? []).filter((x) => coach || x.athlete_id === me);
+      setBookings(own(b.data));
+      setWaiting(own(w.data));
       setMyPlace(new Map((mine.data ?? []).map((r) => [r.class_id, r.place])));
       setNotes(n.data ?? []);
       if ((n.data ?? []).some((x) => !x.read_at)) await supabase.rpc('mark_notifications_read', { p_kind_prefix: 'class_' });
