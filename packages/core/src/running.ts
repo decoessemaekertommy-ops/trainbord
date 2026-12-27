@@ -17,13 +17,14 @@ export type RunInput = {
   hrRest?: number | null; hrMax?: number | null;
   raceDay?: number | null;                    // weekday of the race in the last week; without one: the last running day
   race?: { m: number; s: number } | null;     // a recent result: metres and seconds (Cooper: 720 s)
+  target?: number | null;                     // the time to run the race in, in seconds; without one the goal is to finish
 };
 export type RunItem = { exercise_name: string; sets: number | null; rest_s: number | null; duration_s: number | null; distance_m: number | null; pace_s_per_km: number | null; notes: string };
-export type RunKind = 'recovery' | 'lsd' | 'ext' | 'int' | 'fartlek' | 'hills' | 'tempo' | 'strides' | 'runwalk' | 'race';
+export type RunKind = 'recovery' | 'lsd' | 'ext' | 'int' | 'fartlek' | 'hills' | 'tempo' | 'strides' | 'runwalk' | 'pace' | 'race';   // pace: at the pace of the race
 export type RunSession = { day: number; kind: RunKind; title: string; minutes: number; hard: number; items: RunItem[] };   // hard: minutes in the hard zones
 export type Phase = 'build' | 'light' | 'taper' | 'race';   // light: every fourth week; taper: less running before the race
 export type RunWeek = { week: number; phase: Phase; minutes: number; hard: number; sessions: RunSession[] };
-export type RunPlan = { weeks: RunWeek[]; zones: RunZone[]; tenK: number | null; warnings: Say[] };
+export type RunPlan = { weeks: RunWeek[]; zones: RunZone[]; tenK: number | null; warnings: Say[]; target: Target | null };
 export type RunZone = { k: ZoneKey; pct: string; hr: [number | null, number | null] | null; pace: [number, number] | null };   // pace: slow, fast in s/km
 export type Say = { k: string; v?: Record<string, string | number> };
 
@@ -64,6 +65,32 @@ export function repPace(tenK: number, m: number): number {
   const p = tenK / 10;
   return Math.round(m >= 2000 ? p + 8 : m >= 1600 ? p + 4 : m >= 1200 ? p : m >= 1000 ? p - 2.5 : p - 6);   // 1200 m: choice, between its neighbours
 }
+
+// ── a time to aim for ────────────────────────────────────────────────────────────────────────────────────
+// now: what the recent result is worth on this distance; can: what is realistic at the end of the program.
+export type Target = { s: number; pace: number; tenK: number; now: number | null; can: number | null; verdict: 'unknown' | 'easy' | 'ok' | 'hard' };
+// Choice: how much faster somebody gets in a week of training, and in one program at most. The better the runner, the less there is to win.
+const GAIN = [0.005, 0.0035, 0.002], GAIN_MOST = [0.1, 0.06, 0.03];
+
+export function target(o: Pick<RunInput, 'goal' | 'level' | 'weeks' | 'race' | 'target'>): Target | null {
+  const m = GOAL_M[o.goal];
+  if (!o.target || !m || o.goal === 'start') return null;
+  const now = o.race ? predict(tenKFrom(o.race), m) : null;
+  const can = now && Math.round(now * (1 - Math.min(GAIN_MOST[o.level - 1], GAIN[o.level - 1] * o.weeks)));
+  return { s: o.target, pace: Math.floor(o.target / (m / 1000)), tenK: tenKFrom({ m, s: o.target }), now, can,   // rounded down: "under 3 hours" is under it
+    verdict: !now || !can ? 'unknown' : o.target < can ? 'hard' : o.target > now * 1.03 ? 'easy' : 'ok' };
+}
+
+/** A time typed for a distance: "3:00" is three hours for a marathon and "25" is 25 minutes for 5 km. Null when it cannot be meant. */
+export function parseRaceTime(v: string, m: number): number | null {
+  const p = v.trim().toLowerCase().replace(/\s*(?:uur|hours?|heures?|[uh])\s*/, ':').replace(/\s*(?:min(?:uten|utes)?|')\s*$/, '').replace(/:$/, '').split(/[:.]/).map((x) => x.trim());
+  if (p.length > 3 || p.some((x) => !/^\d{1,3}$/.test(x)) || p.slice(1).some((x) => Number(x) > 59)) return null;
+  const [a, b = 0, c = 0] = p.map(Number);
+  const read = p.length === 3 ? [a * 3600 + b * 60 + c] : [a * 60 + b, a * 3600 + b * 60];   // minutes first, then hours
+  return read.find((s) => s / (m / 1000) >= 150 && s / (m / 1000) <= 720) ?? null;
+}
+/** 10800 → 3:00:00, 1500 → 25:00 */
+export const raceTime = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(Math.round(s % 60)).padStart(2, '0')}` : mmss(s));
 
 // ── text ─────────────────────────────────────────────────────────────────────────────────────────────────
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
@@ -160,6 +187,11 @@ const LONG: Record<RunGoal, number> = { start: 0, '5k': 75, '10k': 100, half: 14
 const HARD = [0.3, 0.2, 0.1];
 
 const INT: [number, number][] = [[2, 3], [3, 3], [2, 5], [3, 4], [3, 5], [3, 6], [2, 9], [3, 7], [3, 8], [3, 9], [3, 10], [3, 12], [3, 15]];
+// repetitions at race pace, times × minutes, shorter for a shorter race (choice)
+const PACE: Partial<Record<RunGoal, [number, number][]>> = {
+  '5k': [[3, 2], [4, 2], [5, 2], [4, 3], [5, 3], [6, 3]], '10k': [[2, 4], [3, 4], [4, 4], [3, 6], [4, 6], [3, 8], [3, 10]],
+  half: [[2, 5], [2, 8], [3, 8], [2, 15], [3, 12], [3, 15]], marathon: [[2, 6], [2, 10], [3, 10], [2, 20], [3, 15], [3, 20]],
+};
 const TEMPO: [number, number][] = [[2, 3], [3, 3], [4, 3], [4, 4], [5, 4], [6, 4]];
 const TRACK: [number, number][][] = [   // sets × metres; from the course's schedule and its equal sessions
   [[3, 1000]], [[4, 800]], [[4, 1000]], [[5, 800]], [[2, 2000]], [[3, 1600]], [[2, 1600], [2, 1000]], [[3, 2000]], [[2, 1600], [3, 1000]], [[1, 2000], [1, 1600], [1, 1200], [1, 1000], [1, 800]],
@@ -169,7 +201,7 @@ const TRACK: [number, number][][] = [   // sets × metres; from the course's sch
 export function runPlan(o: RunInput): RunPlan {
   const zs = zones(o), Z = Object.fromEntries(zs.map((z) => [z.k, z])) as Record<ZoneKey, RunZone>;
   const tenK = o.race ? tenKFrom(o.race) : null, warnings: Say[] = [];
-  if (o.goal === 'start') return { weeks: startToRun(o), zones: [], tenK, warnings };
+  if (o.goal === 'start') return { weeks: startToRun(o), zones: [], tenK, warnings, target: null };
 
   const days = roles(o.days), n = days.length, share = SHARE[n];
   const easy = Z.lsd.pace ? (Z.lsd.pace[0] + Z.lsd.pace[1]) / 2 : null;                      // s/km
@@ -178,6 +210,14 @@ export function runPlan(o: RunInput): RunPlan {
   const step = o.minutes >= 120 ? 5 : 1, round = (m: number) => Math.round(m / step) * step;
   const track = !!tenK && o.level >= 2 && o.goal !== 'base' && o.minutes >= 150;
   let turn = 0;
+
+  // ── race pace: from what the runner can do now towards the goal, but never faster than what is realistic ──
+  const aim = target(o), km = (GOAL_M[o.goal] ?? 0) / 1000;
+  const to = aim ? Math.max(aim.pace, aim.can ? Math.floor(aim.can / km) : 0) : 0, from = aim ? Math.max(to, aim.now ? Math.floor(aim.now / km) : 0) : 0;
+  const lastBuild = Math.max(2, plan.filter((x) => x.phase !== 'taper' && x.phase !== 'race').length);
+  const paceIn = (w: number) => Math.round(from + (to - from) * Math.min(1, (w - 1) / (lastBuild - 1)));
+  const paceNote = (w: number) => (paceIn(w) > aim!.pace ? 'Zo groei je week na week naar je doel.' : 'Dit is het tempo van je doel: loop gelijkmatig en niet sneller.');
+  let specific = 0;   // race-pace runs so far: in turn as repetitions and at the end of the long run
 
   const run = (day: number, kind: 'recovery' | 'lsd' | 'ext', m: number): RunSession => {
     const z = Z[kind], name = { recovery: 'herstelloop', lsd: 'lange duurloop', ext: 'extensieve duurloop' }[kind];
@@ -201,6 +241,17 @@ export function runPlan(o: RunInput): RunPlan {
     const title = { int: 'Intensieve duurloop', fartlek: 'Fartlek', hills: 'Heuvels' }[kind];
     return around(day, kind, `${title}: ${k}× ${m} min`, total, [item(`${k}× ${m} min ${what}, ${rest} min ${back}`, { sets: k, duration_s: m * 60, rest_s: rest * 60, notes: `${guide(Z.int, kind === 'int')}${note ? ` ${note}` : ''}` })], k * m + (k - 1) * rest, k * m);
   };
+  const atPace = (day: number, total: number, budget: number, w: number): RunSession | null => {
+    const p = best(PACE[o.goal]!, Math.min(budget, (total - 15) * 0.7));
+    if (!p) return null;
+    const [k, m] = p, rest = m <= 4 ? 2 : 3;
+    return around(day, 'pace', `Wedstrijdtempo: ${k}× ${m} min`, total, [item(`${k}× ${m} min op wedstrijdtempo, ${rest} min joggen`, { sets: k, duration_s: m * 60, rest_s: rest * 60, pace_s_per_km: paceIn(w), notes: paceNote(w) })], k * m + (k - 1) * rest, k * m);
+  };
+  const longAtPace = (day: number, m: number, fast: number, w: number): RunSession => ({
+    day, kind: 'lsd', title: `Lange duurloop (LSD): ${m} min, laatste ${fast} min op wedstrijdtempo`, minutes: m, hard: fast,
+    items: [item(`${m - fast} min lange duurloop`, { duration_s: (m - fast) * 60, notes: `${guide(Z.lsd)}${m > 75 ? ' Neem drinken mee.' : ''}` }),
+      item(`${fast} min op wedstrijdtempo`, { duration_s: fast * 60, pace_s_per_km: paceIn(w), notes: paceNote(w) })],
+  });
   const tempo = (day: number, total: number, budget: number, at: number): RunSession | null => {
     if (track) {
       const time = (s: [number, number][]) => s.reduce((a, [k, m]) => a + (k * m * repPace(tenK!, m)) / 60000, 0);
@@ -231,26 +282,37 @@ export function runPlan(o: RunInput): RunPlan {
       if (before.length > 2 && before.at(-1) === race - 1) before = before.slice(0, -1);   // choice: rest on the day before the race
       before.forEach((day, k) => {
         const m = Math.max(20, Math.min(45, round((V * (k ? 0.3 : 0.4)) / Math.max(1, before.length / 3))));
-        sessions.push((k === 0 && before.length > 1 && race - day >= 3 ? intensive(day, Math.max(30, m), 10, 'int') : null) ?? run(day, 'recovery', m));
+        const sharp = k === 0 && before.length > 1 && race - day >= 3;
+        sessions.push((sharp ? (aim && atPace(day, Math.max(30, m), 12, w)) || intensive(day, Math.max(30, m), 10, 'int') : null) ?? run(day, 'recovery', m));
       });
-      const m = GOAL_M[o.goal]!, km = { '5k': '5 km', '10k': '10 km', half: 'Halve marathon', marathon: 'Marathon' }[o.goal as '5k'], t = tenK ? predict(tenK, m) : null;
-      sessions.push({ day: race, kind: 'race', title: `${km}: wedstrijd of test`, minutes: Math.min(600, Math.round((t ?? (m / 1000) * 390) / 60)), hard: 0,
-        items: [item(`${km} wedstrijd of test`, { distance_m: m, notes: 'Rustig vertrekken en gelijkmatig lopen. Noteer je tijd.' })] });
+      const m = GOAL_M[o.goal]!, name = { '5k': '5 km', '10k': '10 km', half: 'Halve marathon', marathon: 'Marathon' }[o.goal as '5k'], t = aim?.s ?? (tenK ? predict(tenK, m) : null);
+      sessions.push({ day: race, kind: 'race', title: `${name}: wedstrijd of test`, minutes: Math.min(600, Math.round((t ?? (m / 1000) * 390) / 60)), hard: 0,
+        items: [item(`${name} wedstrijd of test`, { distance_m: m, ...(aim && aim.verdict !== 'hard' && aim.verdict !== 'unknown' ? { pace_s_per_km: aim.pace } : {}),
+          notes: !aim ? 'Rustig vertrekken en gelijkmatig lopen. Noteer je tijd.'
+            : `Doel: onder ${raceTime(aim.s)}, dat is ${mmss(aim.pace)} per km. ${aim.verdict === 'hard' || aim.verdict === 'unknown' ? 'Kies je starttempo volgens hoe de laatste trainingen op wedstrijdtempo gingen.' : 'Vertrek niet sneller dan dat.'} Noteer je tijd.` })] });
     } else {
       const calm = phase === 'light' || (   // while tapering the week gets shorter, but the fast running stays, as in the marathon case
         o.level === 1 && w <= 2 && o.weeks > 5);   // first volume, then intensity
+      // race pace: every fourth week in the first half, two weeks out of four in the second, and while tapering
+      const special = !!aim && !calm && (phase === 'taper' || at === 2 || (w > plan.length / 2 && at === 0));
+      const L = Math.max(15, Math.min(round(V * share.L), round(longest))), far = o.goal === 'half' || o.goal === 'marathon';
+      const end = special && far && phase === 'build' && specific % 2 === 1 ? Math.floor(Math.min(budget * 0.6, L * 0.35, o.goal === 'half' ? 40 : 60) / 5) * 5 : 0;
+      const finish = end >= 10 ? end : 0;
+      if (special) specific++;
       for (const { day, role } of days) {
         const m = Math.max(15, round(V * share[role]));
         if (phase === 'taper' && (o.raceDay ?? 7) <= 3 && role === 'L') sessions.push(run(day, 'recovery', Math.min(45, m)));   // the race is only days away
+        else if (role === 'L' && finish) sessions.push(longAtPace(day, L, finish, w));
         else if (role === 'L') sessions.push(run(day, 'lsd', Math.max(15, Math.min(m, round(longest)))));
         else if (role === 'R') sessions.push(run(day, 'recovery', Math.min(45, m)));
         else if (role === 'E') sessions.push(run(day, 'ext', Math.min(90, m)));
-        else if (role === 'I') sessions.push((!calm && intensive(day, Math.min(75, m), track ? budget * 0.5 : budget * 0.4, 'int')) || run(day, 'ext', Math.min(90, m)));
+        else if (role === 'I') sessions.push((!calm && !finish && intensive(day, Math.min(75, m), track ? budget * 0.5 : budget * 0.4, 'int')) || run(day, 'ext', Math.min(90, m)));
         else {
-          const cap = Math.min(90, m), mine = share.I ? budget * (track ? 0.5 : 0.6) : budget;
+          const cap = Math.min(90, m), mine = finish ? budget - finish : share.I ? budget * (track ? 0.5 : 0.6) : budget;
           const spice = (['fartlek', 'hills'] as const)[turn % 2];
           let s: RunSession | null = null;
-          if (!calm) s = track || at === 2 ? tempo(day, cap, mine, at) : intensive(day, cap, mine, at === 1 ? spice : 'int');
+          if (special && !finish) s = atPace(day, cap, mine, w);
+          if (!calm && !s) s = track || at === 2 ? tempo(day, cap, mine, at) : intensive(day, cap, mine, at === 1 ? spice : 'int');
           if (!calm && !track && at === 1) turn++;
           if (phase === 'light' && o.level >= 2 && cap >= 30) s = around(day, 'strides', `Duurloop: ${cap} min + versnellingen`, cap, [item('5× 20 s versnellingen, 4 min rustig', { sets: 5, duration_s: 20, rest_s: 240, notes: 'Snel maar ontspannen, geen sprint.' })], 18, 0);
           sessions.push(s ?? run(day, 'ext', cap));
@@ -269,5 +331,5 @@ export function runPlan(o: RunInput): RunPlan {
   if (o.goal === 'marathon') { const l = weeks.slice(-12), km = l.reduce((a, x) => a + x.minutes, 0) / l.length * 60 / pace; if (km < 40) warnings.push({ k: 'For a marathon, 40 to 50 km a week on average during 12 weeks is advised. This program reaches about {a} km.', v: { a: Math.round(km) } }); }
   if (o.minutes / n < 15) warnings.push({ k: 'That is many days for your current volume. Fewer days give longer, more useful runs.' });
   if (n >= 2 && [...o.days].sort((a, b) => a - b).every((d, i, l) => !i || d - l[i - 1] === 1) && n <= 4) warnings.push({ k: 'Your running days follow each other. With rest days in between you recover better.' });
-  return { weeks, zones: zs, tenK, warnings };
+  return { weeks, zones: zs, tenK, warnings, target: aim };
 }

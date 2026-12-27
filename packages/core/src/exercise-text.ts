@@ -118,6 +118,10 @@ const RULES: Rule[] = [
   [/^(Start to run|5 km|10 km|Halve marathon|Marathon|Uithouding opbouwen|Fitter worden|Afvallen|Athletic build|Spieropbouw|Sterker worden|Explosiever worden|Betere conditie|Terug opstarten|Fit en sterk vanaf 55|Billen en benen|Bovenlichaam|Sterke core|Betere houding|Kracht voor lopers|Kracht voor fietsers|Kracht voor ploegsport|Kracht voor Hyrox) op maat: (\d+) weken( \(.+\))?$/, ([, g, n, w = '']) => { const x = RUN_GOAL[g] ?? [g, g]; return [`${x[0]} made to measure: ${n} weeks${w}`, `${x[1]} sur mesure : ${n} semaines${w}`]; }],
   [/^(Lange duurloop \(LSD\)|Extensieve duurloop|Intensieve duurloop|Fartlek|Heuvels): ((?:\d+× )?\d+ min)$/, ([, k, d]) => [`${RUN_KIND[k][0]}: ${d}`, `${RUN_KIND[k][1]} : ${d}`]],
   [/^Duurloop: (\d+ min) \+ versnellingen$/, ([, d]) => [`Easy run: ${d} + accelerations`, `Footing : ${d} + accélérations`]],
+  [/^(5 km|10 km|Halve marathon|Marathon) onder ([\d:]+) op maat: (\d+) weken( \(.+\))?$/, ([, g, t, n, w = '']) => { const x = RUN_GOAL[g] ?? [g, g]; return [`${x[0]} under ${t}, made to measure: ${n} weeks${w}`, `${x[1]} en moins de ${t}, sur mesure : ${n} semaines${w}`]; }],
+  [/^Lange duurloop \(LSD\): (\d+ min), laatste (\d+ min) op wedstrijdtempo$/, ([, a, b]) => [`Long slow run (LSD): ${a}, last ${b} at race pace`, `Longue sortie lente (LSD) : ${a}, les ${b.replace(' min', ' dernières min')} à l’allure de course`]],
+  [/^Wedstrijdtempo: (\d+× \d+ min)$/, ([, d]) => [`Race pace: ${d}`, `Allure de course : ${d}`]],
+  [/^(Doel|Tijdsdoel): onder ([\d:]+), dat is ([\d:]+) per km$/, ([, k, t, p]) => [`${k === 'Doel' ? 'Goal' : 'Time goal'}: under ${t}, that is ${p} per km`, `${k === 'Doel' ? 'Objectif' : 'Objectif de temps'} : moins de ${t}, soit ${p} par km`]],
   [/^Tempo-interval: ([\d× m+-]+)$/, ([, d]) => [`Tempo interval: ${d}`, `Intervalles au tempo : ${d}`]],
   [/^(5 km|10 km|Halve marathon|Marathon):? wedstrijd of test$/, ([, g]) => { const x = RUN_GOAL[g] ?? [g, g]; return [`${x[0]}: race or test`, `${x[1]} : course ou test`]; }],
   [/^(Inlopen|Uitlopen) (\d+ min)$/, ([, k, d]) => (k === 'Inlopen' ? [`Warm-up jog ${d}`, `Échauffement en trottinant ${d}`] : [`Cool-down jog ${d}`, `Retour au calme en trottinant ${d}`])],
@@ -186,14 +190,14 @@ const RUN_KIND: Record<string, [string, string]> = { 'Lange duurloop (LSD)': ['L
 const ENDURO: Record<string, [string, string]> = {
   herstelloop: ['recovery run', 'de footing de récupération'], 'lange duurloop': ['long slow run', 'de longue sortie lente'], 'extensieve duurloop': ['extensive endurance run', 'd’endurance extensive'],
   'rustig lopen': ['easy run', 'de course tranquille'], 'heel rustig lopen': ['very easy run', 'de course très tranquille'], lopen: ['run', 'de course'], rustig: ['easy', 'tranquille'], 'rustig doorlopen': ['steady easy run', 'de course tranquille sans arrêt'],
-  'op drempeltempo': ['at threshold pace', 'à l’allure seuil'], tempo: ['tempo', 'au tempo'], 'op marathontempo': ['at marathon pace', 'à l’allure marathon'], 'lopen in zone 2': ['run in zone 2', 'de course en zone 2'],
+  'op drempeltempo': ['at threshold pace', 'à l’allure seuil'], tempo: ['tempo', 'au tempo'], 'op wedstrijdtempo': ['at race pace', 'à l’allure de course'], 'op marathontempo': ['at marathon pace', 'à l’allure marathon'], 'lopen in zone 2': ['run in zone 2', 'de course en zone 2'],
   'op onverhard terrein': ['off-road', 'sur chemin'], 'rustige duurloop': ['easy long run', 'de footing tranquille'], tijdrit: ['time trial', 'contre-la-montre'], herstelrit: ['recovery ride', 'de vélo de récupération'],
   'op halvemarathontempo': ['at half-marathon pace', 'à l’allure semi-marathon'], wedstrijd: ['race', 'de course officielle'], 'wedstrijd of test': ['race or test', 'de course officielle ou de test'], 'lopen zonder stoppen': ['run without stopping', 'de course sans arrêt'],
   fietsen: ['ride', 'de vélo'], 'rustig fietsen': ['easy ride', 'de vélo tranquille'],
 };
 const REPEAT: Record<string, [string, string]> = {
   'intensieve duur': ['intensive endurance', 'd’endurance intensive'], 'sneller op gevoel': ['faster by feel', 'plus vite, au feeling'], bergop: ['uphill', 'en montée'], 'tempo-interval': ['tempo interval', 'au tempo'],
-  lopen: ['run', 'de course'], 'op marathontempo': ['at marathon pace', 'à l’allure marathon'], 'op HM-tempo': ['at half-marathon pace', 'à l’allure semi-marathon'], 'op 10 km-tempo': ['at 10 km pace', 'à l’allure 10 km'],
+  lopen: ['run', 'de course'], 'op wedstrijdtempo': ['at race pace', 'à l’allure de course'], 'op marathontempo': ['at marathon pace', 'à l’allure marathon'], 'op HM-tempo': ['at half-marathon pace', 'à l’allure semi-marathon'], 'op 10 km-tempo': ['at 10 km pace', 'à l’allure 10 km'],
   'op 5 km-tempo': ['at 5 km pace', 'à l’allure 5 km'], 'op Hyrox-looptempo': ['at Hyrox running pace', 'à l’allure de course Hyrox'],
   borstcrawl: ['front crawl', 'crawl'], wisselslag: ['medley', '4 nages'], 'rug of schoolslag': ['backstroke or breaststroke', 'dos ou brasse'], 'snel heuvel op': ['fast uphill', 'rapide en côte'], snel: ['fast', 'rapide'], sprint: ['sprint', 'sprint'],
   'heuvel op': ['uphill', 'en côte'], drempeltempo: ['threshold pace', 'allure seuil'], 'op drempeltempo': ['at threshold pace', 'à l’allure seuil'], 'op vlot': ['brisk', 'à bon rythme'], tempo: ['tempo', 'tempo'], hard: ['hard', 'rapide'], versnellingen: ['accelerations', 'd’accélérations'],

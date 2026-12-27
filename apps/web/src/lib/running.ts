@@ -1,5 +1,5 @@
 // A generated running program in the app: what is already known about the runner, and saving it as a program.
-import { type RunGoal, type RunInput, type RunPlan, ZONE_NAME, estimateMaxHr } from '@trainbord/core/running';
+import { type RunGoal, type RunInput, type RunPlan, ZONE_NAME, estimateMaxHr, raceTime } from '@trainbord/core/running';
 import { t } from '@/lib/i18n';
 import { supabase } from './supabase';
 
@@ -31,7 +31,7 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 export const clock = mmss;
 export { ZONE_NAME };
 
-export const planTitle = (o: RunInput, p: RunPlan, who = '') => `${NAME[o.goal]} op maat: ${p.weeks.length} weken${who ? ` (${who})` : ''}`;
+export const planTitle = (o: RunInput, p: RunPlan, who = '') => `${NAME[o.goal]}${p.target ? ` onder ${raceTime(p.target.s)}` : ''} op maat: ${p.weeks.length} weken${who ? ` (${who})` : ''}`;
 
 /** Saves the program (all of it or nothing) and returns its id. The content is Dutch, as in every program; the app translates it. */
 export async function saveRunPlan(o: RunInput, p: RunPlan, title: string, race: { date: string; start: string } | null = null): Promise<string> {
@@ -41,6 +41,7 @@ export async function saveRunPlan(o: RunInput, p: RunPlan, title: string, race: 
     o.goal === 'start' ? 'Van wandelen naar 5 km lopen, stap voor stap. Laat minstens 1 dag rust tussen twee trainingen en loop zo rustig dat je kan blijven praten.'
       : `Loopschema op maat. Het volume stijgt met hoogstens 10 à 15% per week en elke vierde week is lichter. De meeste kilometers zijn rustig.${p.weeks.some((w) => w.phase === 'race') ? ' Op het einde is er een tapering: minder lopen, zodat je uitgerust aan de start staat.' : ''}`,
     race ? `Wedstrijd op ${nl(race.date)}. Start het schema op maandag ${nl(race.start)}.` : '',
+    p.target ? `Tijdsdoel: onder ${raceTime(p.target.s)}, dat is ${mmss(p.target.pace)} per km.` : '',
     zones.length ? `Zones\n${zones.join('\n')}` : '',
     'Pijn die blijft of erger wordt? Stop en raadpleeg een arts of kinesitherapeut.',
   ].filter(Boolean).join('\n\n');

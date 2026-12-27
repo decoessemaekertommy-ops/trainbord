@@ -1,9 +1,9 @@
 'use client';
 // Running program: answer a few questions, see every week with its heart rates and paces, and save it. A coach gets it
 // as a program to check, change and assign; someone who trains on their own starts it straight away.
-import { type RunGoal, type RunInput, type RunLevel, type RunPlan, WEEKS, runPlan } from '@trainbord/core/running';
+import { type RunGoal, type RunInput, type RunLevel, type RunPlan, type Target, GOAL_M, WEEKS, parseRaceTime, raceTime, runPlan } from '@trainbord/core/running';
 import { mondayOfIso, programStart } from '@trainbord/core/schedule';
-import { parseClock, prescription } from '@trainbord/core/workout';
+import { prescription } from '@trainbord/core/workout';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -25,6 +25,7 @@ const GOALS: [RunGoal, string, string][] = [
 const LEVELS: [RunLevel, string][] = [[1, 'Recreational'], [2, 'Experienced'], [3, 'Competitive']];
 const SPEED = [['slower', 'Slower (14 weeks)'], ['normal', 'Normal (10 weeks)'], ['faster', 'Faster (7 weeks)']] as const;
 const RACES: [string, string][] = [['', 'No recent result'], ['3000', '3 km'], ['5000', '5 km'], ['10000', '10 km'], ['21097', 'Half marathon'], ['cooper', 'Cooper test (12 min)']];
+const AIM: Partial<Record<RunGoal, string>> = { '5k': '25:00', '10k': '50:00', half: '1:45', marathon: '3:30' };   // an example of a time goal
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const pill = 'min-h-11 rounded-full border border-line px-4 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface';
 
@@ -48,6 +49,7 @@ export function RunBuilder() {
   const [level, setLevel] = useState<RunLevel>(1);
   const [weeks, setWeeks] = useState(12);
   const [raceOn, setRaceOn] = useState('');   // date of the race: it decides the number of weeks and the start
+  const [aim, setAim] = useState('');         // the time to run the race in, as typed
   const [speed, setSpeed] = useState<'slower' | 'normal' | 'faster'>('normal');
   const [days, setDays] = useState<number[]>([2, 4, 7]);
   const [mins, setMins] = useState('90');
@@ -98,6 +100,7 @@ export function RunBuilder() {
   }
 
   const begin = goal === 'start', dated = !begin && goal !== 'base';
+  const aimS = dated && aim.trim() ? parseRaceTime(aim, GOAL_M[goal]!) : null;
   const until = dated && raceOn ? toRace(raceOn, WEEKS[goal][1]) : null;
   function make(e: React.FormEvent) {
     e.preventDefault(); setError(''); setFailed('');
@@ -113,11 +116,13 @@ export function RunBuilder() {
     let result: RunInput['race'] = null;
     if (!begin && race) {
       if (race === 'cooper') { const d = Number(time.replace(/[.\s]/g, '')); if (!(d >= 800 && d <= 4500)) return say('Fill in the metres of the Cooper test, for example 2400.'); result = { m: d, s: 720 }; }
-      else { const s = parseClock(time), d = Number(race); if (!s || s / (d / 1000) < 150 || s / (d / 1000) > 720) return say('Fill in the time as minutes:seconds, for example 27:30.'); result = { m: d, s }; }
+      else { const d = Number(race), s = parseRaceTime(time, d); if (!s) return say('Fill in the time as minutes:seconds, for example 27:30.'); result = { m: d, s }; }
     }
+    const aimed = dated && aim.trim() ? parseRaceTime(aim, GOAL_M[goal]!) : null;
+    if (dated && aim.trim() && !aimed) return say('Fill in the time goal as hours:minutes or minutes:seconds, for example {a}.', { a: AIM[goal]! });
     const [lo, hi] = WEEKS[goal];
     if (until && until.weeks < lo) return say(until.weeks < 1 ? 'Choose a race date in the future.' : 'Only {n} full weeks are left until the race. This goal needs at least {m}.', { n: until.weeks, m: lo });
-    const o: RunInput = { goal, level, weeks: until?.weeks ?? Math.min(hi, Math.max(lo, weeks)), raceDay: until ? weekdayOf(raceOn) : null, days, minutes: begin ? 0 : m, speed, hrRest: r, hrMax: x, race: result };
+    const o: RunInput = { goal, level, weeks: until?.weeks ?? Math.min(hi, Math.max(lo, weeks)), raceDay: until ? weekdayOf(raceOn) : null, days, minutes: begin ? 0 : m, speed, hrRest: r, hrMax: x, race: result, target: aimed };
     setPlan({ o, p: runPlan(o), race: until ? { date: raceOn, start: until.start } : null }); setWeek(1);
     requestAnimationFrame(() => { if (window.innerWidth < 1024) document.getElementById('run-plan')?.scrollIntoView({ behavior: 'smooth' }); });
   }
@@ -162,7 +167,7 @@ export function RunBuilder() {
           )}
           <fieldset>
             <legend className="mb-1.5 text-sm font-semibold">{tx('Goal')}</legend>
-            <div className="flex flex-wrap gap-1.5">{GOALS.map(([k, l]) => <button key={k} type="button" aria-pressed={goal === k} onClick={() => { setGoal(k); setWeeks(WEEKS[k][2]); }} className={pill}>{tx(l)}</button>)}</div>
+            <div className="flex flex-wrap gap-1.5">{GOALS.map(([k, l]) => <button key={k} type="button" aria-pressed={goal === k} onClick={() => { setGoal(k); setWeeks(WEEKS[k][2]); if (k !== goal) setAim(''); }} className={pill}>{tx(l)}</button>)}</div>
             {GOALS.find(([k]) => k === goal)?.[2] && <p className="mt-2 text-sm text-muted">{tx(GOALS.find(([k]) => k === goal)![2])}</p>}
           </fieldset>
           {begin ? (
@@ -173,6 +178,12 @@ export function RunBuilder() {
             </fieldset>
           ) : (
             <>
+            {dated && (
+              <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Time goal')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+                <span className="flex items-center gap-2"><span className="text-sm">{tx('Under')}</span><input value={aim} onChange={(e) => setAim(e.target.value)} placeholder={AIM[goal]} autoComplete="off" className="field w-32 tabular-nums" /></span>
+                <span className="mt-1.5 block text-xs text-muted" aria-live="polite">{aimS ? tx('{t}, that is {p} per km.', { t: raceTime(aimS), p: clock(Math.floor(aimS / (GOAL_M[goal]! / 1000))) }) : tx('Leave it empty if finishing is the goal. With a time you also train at the pace of the race.')}</span>
+              </label>
+            )}
             {dated && (
               <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Race date')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
                 <input type="date" value={raceOn} min={isoDay(new Date())} onChange={(e) => setRaceOn(e.target.value)} className="field max-w-[260px]" />
@@ -211,9 +222,9 @@ export function RunBuilder() {
                 <legend className="mb-1.5 text-sm font-semibold">{tx('Recent result')} <span className="font-normal text-muted">{tx('(optional)')}</span></legend>
                 <div className="grid grid-cols-2 gap-3">
                   <select aria-label={tx('Distance')} value={race} onChange={(e) => { setRace(e.target.value); setTime(''); }} className="field">{RACES.map(([v, l]) => <option key={v} value={v}>{tx(l)}</option>)}</select>
-                  {race && <input aria-label={race === 'cooper' ? tx('Metres') : tx('Time')} value={time} onChange={(e) => setTime(e.target.value)} inputMode={race === 'cooper' ? 'numeric' : 'text'} placeholder={race === 'cooper' ? '2400 m' : '27:30'} className="field" />}
+                  {race && <input aria-label={race === 'cooper' ? tx('Metres') : tx('Time')} value={time} onChange={(e) => setTime(e.target.value)} inputMode={race === 'cooper' ? 'numeric' : 'text'} placeholder={race === 'cooper' ? '2400 m' : race === '21097' ? '1:55' : '27:30'} className="field" />}
                 </div>
-                <p className="mt-1.5 text-xs text-muted">{tx('With a result you also get your own paces per kilometre.')}</p>
+                <p className="mt-1.5 text-xs text-muted">{dated && aim.trim() && !race ? tx('Fill this in too: then you see whether the time goal is realistic.') : tx('With a result you also get your own paces per kilometre.')}</p>
               </fieldset>
             </>
           )}
@@ -225,6 +236,7 @@ export function RunBuilder() {
           {!plan ? <p className="rounded-lg border border-dashed border-line p-6 text-sm text-muted">{tx('Your program appears here. Nothing is saved until you say so.')}</p> : (
             <>
               <h2 className="text-3xl">{exText(planTitle(plan.o, plan.p))}</h2>
+              {plan.p.target && <TimeGoal t={plan.p.target} o={plan.o} />}
               {plan.p.warnings.map((w) => <p key={w.k} className="mt-3 rounded-md border border-volt/60 bg-raised px-4 py-3 text-sm">{tx(w.k, w.v)}</p>)}
 
               <h3 className="mt-6 text-lg font-semibold">{tx('Minutes per week')}</h3>
@@ -265,6 +277,7 @@ export function RunBuilder() {
                     <tbody className="divide-y divide-line">
                       {plan.p.zones.map((z) => <tr key={z.k}><th scope="row" className="px-4 py-2 text-left font-medium sm:px-5">{tx(ZONE_NAME[z.k])} <span className="block text-xs font-normal text-muted">{z.pct}</span></th>
                         {hr && <td className="px-2 py-2 tabular-nums">{z.hr ? (z.hr[0] == null ? `< ${z.hr[1]}` : `${z.hr[0]}–${z.hr[1]}`) : ''}</td>}{pace && <td className="px-2 py-2 pr-4 tabular-nums">{z.pace ? `${clock(z.pace[0])}–${clock(z.pace[1])}` : ''}</td>}</tr>)}
+                      {plan.p.target && <tr><th scope="row" className="px-4 py-2 text-left font-medium sm:px-5">{tx('Race pace of your goal')}</th>{hr && <td />}{pace && <td className="px-2 py-2 pr-4 tabular-nums">{clock(plan.p.target.pace)}</td>}</tr>}
                     </tbody>
                   </table>
                   <p className="border-t border-line px-5 py-3 text-xs text-muted">{tx('Heart rate by the Karvonen formula: percentages of the range between resting and maximum. Paces are an estimate from your result.')}</p>
@@ -284,5 +297,24 @@ export function RunBuilder() {
         </section>
       </div>
     </>
+  );
+}
+
+/** The time goal and an honest word about it, from the recent result. */
+function TimeGoal({ t, o }: { t: Target; o: RunInput }) {
+  const tx = useT(), about = (n: number | null) => { const to = (n ?? 0) >= 3600 ? 60 : 10; return raceTime(Math.round((n ?? 0) / to) * to); };   // an estimate is not worth seconds
+  const v = { t: raceTime(t.s), now: about(t.now), can: about(t.can), n: o.weeks, k: about(t.tenK) };
+  const say = {
+    unknown: 'Fill in a recent result and generate again: then you see whether this is realistic, and the pace grows from what you can do now. As a guide: this time matches about {k} on 10 km.',
+    easy: 'Your recent result already points to about {now}. You can aim for a faster time.',
+    ok: 'Your recent result now points to about {now}. With {n} weeks of training this goal is realistic.',
+    hard: 'Your recent result now points to about {now}. After this program about {can} is realistic, so {t} is too ambitious for now. That is why the paces in training stop at {can}. Take more weeks, or choose a goal in between first.',
+  }[t.verdict];
+  return (
+    <div className={`mt-4 rounded-lg border bg-surface px-5 py-4 ${t.verdict === 'hard' ? 'border-volt' : 'border-line'}`}>
+      <p className="font-display text-[24px] leading-tight">{tx('Under {t}', v)} <span className="text-muted">· {tx('{p} per km', { p: clock(t.pace) })}</span></p>
+      <p className="mt-2 text-sm">{tx(say, v)}</p>
+      <p className="mt-1 text-xs text-muted">{tx('An estimate: sleep, heat, the course and the day itself count too.')}</p>
+    </div>
   );
 }

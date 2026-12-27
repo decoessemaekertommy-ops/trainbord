@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { exerciseName, exerciseText } from './exercise-text.ts';
-import { type RunGoal, type RunInput, WEEKS, estimateMaxHr, karvonen, repPace, roles, runPlan, volume, zones } from './running.ts';
+import { type RunGoal, type RunInput, WEEKS, estimateMaxHr, karvonen, parseRaceTime, raceTime, repPace, roles, runPlan, target, volume, zones } from './running.ts';
 
 const KRIS: RunInput = { goal: 'marathon', level: 2, weeks: 12, days: [2, 3, 4, 6, 7], minutes: 245, hrRest: 50, hrMax: 185, race: { m: 10000, s: 2540 } };
 function* cases(): Generator<RunInput> {
   for (const goal of ['5k', '10k', 'half', 'marathon', 'base'] as RunGoal[]) for (const level of [1, 2, 3] as const) for (const minutes of [45, 90, 180, 320, 500])
     for (const days of [[3, 7], [1, 3, 5], [2, 4, 7], [1, 3, 4, 6], [2, 4, 5, 7], [2, 3, 4, 6, 7], [1, 2, 3, 4, 6, 7]]) for (const known of [false, true])
-      for (const weeks of WEEKS[goal]) yield { goal, level, minutes, days, weeks, ...(known ? { hrRest: 60, hrMax: 190, race: { m: 5000, s: 1500 } } : {}) };
+      for (const weeks of WEEKS[goal]) yield { goal, level, minutes, days, weeks, ...(known ? { hrRest: 60, hrMax: 190, race: { m: 5000, s: 1500 } } : {}),
+        ...(goal !== 'base' && weeks !== WEEKS[goal][1] ? { target: { '5k': 1440, '10k': 3000, half: 6600, marathon: 14000 }[goal as '5k'] } : {}) };   // most with a time goal, some without
 }
 
 test('Karvonen: the worked example of the course (rest 60, max 180)', () => {
@@ -80,12 +81,37 @@ test('working towards a race: less running at the end, some speed stays, and the
     assert.equal(last.sessions.at(-1)!.kind, 'race'); assert.equal(last.sessions.at(-1)!.day, raceDay); assert.ok(last.sessions.slice(0, -1).every((s) => s.day < raceDay));
   }
 });
+test('a time as people type it: 3:00 is three hours for a marathon and 25 is 25 minutes for 5 km', () => {
+  const t = (v: string, m: number) => parseRaceTime(v, m);
+  assert.deepEqual(['3:00', '3', '180', '3:00:00', '3u', '3u15', '3h', '2:59:59', '3 uur'].map((v) => t(v, 42195)), [10800, 10800, 10800, 10800, 10800, 11700, 10800, 10799, 10800]);
+  assert.deepEqual(['1:45', '105', '1:45:30'].map((v) => t(v, 21097)), [6300, 6300, 6330]);
+  assert.deepEqual(['25', '25:00', '19:30', '25 min'].map((v) => t(v, 5000)), [1500, 1500, 1170, 1500]);
+  assert.deepEqual(['', 'abc', '5', '3:75', '1:00', '-3'].map((v) => t(v, 42195)), [null, null, 18000, null, null, null]);
+  assert.deepEqual([10800, 1500, 6330].map(raceTime), ['3:00:00', '25:00', '1:45:30']);
+});
+test('a marathon under 3 hours: race pace in training, growing towards the goal, never faster than realistic', () => {
+  const p = runPlan({ ...KRIS, race: { m: 10000, s: 2400 }, target: 10800 }), t = p.target!;   // 40:00 on 10 km
+  assert.equal(t.pace, 255); assert.ok(t.pace * 42.195 < 10800); assert.equal(t.verdict, 'ok');
+  const runs = p.weeks.flatMap((w) => w.sessions.flatMap((s) => s.items.filter((i) => /wedstrijdtempo/.test(i.exercise_name)).map((i) => ({ w: w.week, kind: s.kind, pace: i.pace_s_per_km! }))));
+  assert.ok(runs.length >= 5, String(runs.length)); assert.ok(runs.some((x) => x.kind === 'lsd') && runs.some((x) => x.kind === 'pace'));
+  assert.ok(runs.every((x, i) => x.pace >= 255 && (!i || x.pace <= runs[i - 1].pace))); assert.equal(runs.at(-1)!.pace, 255);
+  assert.match(p.weeks.at(-1)!.sessions.at(-1)!.items[0].notes, /onder 3:00:00, dat is 4:15 per km/);
+  // too ambitious: said so, and the training paces stop at what is realistic
+  const hard = runPlan({ ...KRIS, target: 10800 }), slowest = Math.floor(hard.target!.can! / 42.195);
+  assert.equal(hard.target!.verdict, 'hard');
+  assert.ok(hard.weeks.flatMap((w) => w.sessions).filter((s) => s.kind === 'pace' || s.kind === 'lsd').every((s) => s.items.every((i) => i.pace_s_per_km == null || i.pace_s_per_km >= slowest)));
+  assert.equal(runPlan({ ...KRIS, race: null, target: 10800 }).target!.verdict, 'unknown'); assert.equal(target({ ...KRIS, target: 14400 })!.verdict, 'easy');
+  assert.equal(runPlan(KRIS).target, null); assert.equal(target({ ...KRIS, goal: 'base', target: 10800 }), null);
+});
+test('without a time goal nothing changes', () => {
+  assert.ok(runPlan(KRIS).weeks.every((w) => w.sessions.every((s) => s.kind !== 'pace' && s.items.every((i) => !/wedstrijdtempo/.test(i.exercise_name)))));
+});
 test('all texts exist in English and French', () => {
   const d = Object.fromEntries((['en', 'fr'] as const).map((l) => [l, JSON.parse(readFileSync(new URL(`../../../apps/web/public/exercises-${l}.json`, import.meta.url), 'utf8'))]));
   const names = new Set<string>(), texts = new Set<string>();
-  const all = [...cases()].filter((_, i) => i % 7 === 0).concat([KRIS, { goal: 'start', level: 1, weeks: 10, days: [1, 3, 5], minutes: 0 }]);
+  const all = [...cases()].filter((_, i) => i % 7 === 0).concat([KRIS, { ...KRIS, target: 11400 }, { ...KRIS, target: 10800 }, { goal: 'start', level: 1, weeks: 10, days: [1, 3, 5], minutes: 0 }]);
   for (const o of all) for (const w of runPlan(o).weeks) for (const s of w.sessions) { texts.add(s.title); for (const i of s.items) { names.add(i.exercise_name); if (i.notes) texts.add(i.notes); } }
-  const DUTCH = /\b(lopen|inlopen|uitlopen|duur|duurloop|rustig|hartslag|je|joggen|wandelen|wedstrijd|heuvels|herhaling|versnellingen|weken)\b/i;
+  const DUTCH = /\b(lopen|inlopen|uitlopen|duur|duurloop|rustig|hartslag|je|joggen|wandelen|wedstrijd|heuvels|herhaling|versnellingen|weken|wedstrijdtempo|doel|laatste)\b/i;
   const bad: string[] = [];
   for (const l of ['en', 'fr'] as const) {
     for (const x of names) { const h = exerciseName(x, d[l]), t = h === x ? exerciseText(x, l, d[l]) : h; if (DUTCH.test(t)) bad.push(`${l}: ${x} → ${t}`); }
