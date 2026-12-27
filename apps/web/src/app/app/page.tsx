@@ -9,6 +9,7 @@ import { workingCompany } from '@/lib/company';
 import { supabase, userId } from '@/lib/supabase';
 import { AthleteHome } from './athlete-home';
 import { CoachOverview } from './coach-overview';
+import { HowVideoCard } from '@/components/how-video';
 import { GettingStarted } from '@/components/getting-started';
 import { ActivityFeed } from '@/components/activity-feed';
 import { Stat, StatRow } from '@/components/stat';
@@ -91,6 +92,7 @@ function CoachHome() {
       <title>{tx('Trainbord')}</title>
       <p className="text-muted">{now.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <h1 className="mt-1 text-[clamp(44px,6vw,72px)]">{tx(greeting(now.getHours()))}{c?.name ? `, ${c.name}` : ''}</h1>
+      <HowVideoCard who="coach" />
       <GettingStarted role="coach" />
 
       {/* next up: the one thing to know right now */}

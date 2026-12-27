@@ -269,7 +269,7 @@ export function AthleteHome() {
         </section>
       )}
 
-      <HowVideoCard coached={!!coach || !!d.withCoach} />
+      <HowVideoCard who={coach || d.withCoach ? 'coached' : 'alone'} />
 
       {/* today: everything to do, in one place */}
       <section aria-labelledby="h-today" className="mt-6 rounded-lg bg-ink p-5 text-ground sm:p-7">
