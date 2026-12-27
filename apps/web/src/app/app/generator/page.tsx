@@ -11,9 +11,10 @@ import { HyroxBuilder } from './hyrox-builder';
 import { OwnBuilder } from './own-builder';
 import { GymBuilder } from './gym-builder';
 import { RunBuilder } from './run-builder';
+import { TriBuilder } from './tri-builder';
 import { SavedWorkouts } from '@/components/saved-workouts';
 
-// The generator, in groups: programs of several weeks (gym, running), single workouts (personal, duo, group, Hyrox, your own) and classes. The exercise finder is the Library.
+// The generator, in groups: programs of several weeks (gym, running, triathlon), single workouts (personal, duo, group, Hyrox, your own) and classes. The exercise finder is the Library.
 
 const OWN = { k: 'own', n: 'Build your own workout', d: 'Choose personal, duo or group, add your own exercises in blocks and run it with the timer.' };
 
@@ -31,6 +32,7 @@ function Generator() {
   if (mode === 'spinning' || mode === 'swissjump' || mode === 'boxing') return <ClassBuilder key={mode} kind={mode} />;
   if (mode === 'program') return <GymBuilder />;
   if (mode === 'run') return <RunBuilder />;
+  if (mode === 'tri') return <TriBuilder />;
   if (mode === 'own') return <OwnBuilder />;
 
   return (

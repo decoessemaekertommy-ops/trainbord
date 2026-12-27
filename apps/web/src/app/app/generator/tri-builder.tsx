@@ -1,0 +1,331 @@
+'use client';
+// Triathlon program: the distance, the days and hours, and what somebody can do now in each sport. Every week is written out:
+// swimming, cycling, running, a ride with a run straight after it, and strength. A coach gets it as a program to check, change
+// and assign; someone who trains on their own starts it straight away.
+import { ZONE_NAME as ZONE, parseRaceTime, raceTime } from '@trainbord/core/running';
+import { programStart } from '@trainbord/core/schedule';
+import { TRI_DIST, TRI_HOURS, TRI_WEEKS, type Sport, type TriGoal, type TriInput, type TriPhase, type TriPlan, insteadTri, mss, triPlan } from '@trainbord/core/triathlon';
+import { prescription } from '@trainbord/core/workout';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
+import { DateField } from '@/components/date-field';
+import { GoalCheck, OwnRisk } from '@/components/goal-check';
+import { ModeIcon } from '@/components/modes';
+import { DayChips, FirstWeek } from '@/components/program-days';
+import { type AthleteOption, isoDay, myAthletes } from '@/lib/data';
+import { friendly } from '@/lib/errors';
+import { dateLocale, useT } from '@/lib/i18n';
+import { exName, exText } from '@/lib/i18n/exercises';
+import { myAthleteId } from '@/lib/nutrition';
+import { long, toRace, weekdayOf } from '@/lib/race-date';
+import { useRole } from '@/lib/role';
+import { type Known, clock, knownRunner } from '@/lib/running';
+import { supabase, userId } from '@/lib/supabase';
+import { saveTriPlan, triTitle } from '@/lib/triathlon';
+
+const GOALS: [TriGoal, string][] = [['sprint', 'Sprint'], ['quarter', 'Quarter'], ['olympic', 'Olympic'], ['half', 'Half'], ['full', 'Full']];
+const LEVELS: [1 | 2 | 3, string][] = [[1, 'Recreational'], [2, 'Experienced'], [3, 'Competitive']];
+const WEAK: [Sport | '', string][] = [['', 'None'], ['swim', 'Swimming'], ['bike', 'Cycling'], ['run', 'Running']];
+const RACES: [string, string][] = [['', 'No recent result'], ['5000', '5 km'], ['10000', '10 km'], ['21097', 'Half marathon']];
+const PHASE: Record<TriPhase, [string, string]> = {
+  base: ['Base', 'Easy volume and technique. Little hard work.'], build: ['Build-up', 'Longer and harder, with rides you finish with a run.'], peak: ['Race-specific', 'At the pace of the race.'],
+  taper: ['Tapering', 'Less training, so you start rested.'], race: ['Race week', 'Short and fresh, then the race.'],
+};
+const PARTS = [['bike', 'Cycling', 'bg-ink'], ['run', 'Running', 'bg-lane'], ['swim', 'Swimming', 'bg-turf'], ['strength', 'Strength', 'bg-line']] as const;
+const BIKE_NAME: Record<string, string> = { easy: 'Easy', steady: 'Steady', race: 'Race pace', hard: 'Hard', sharp: 'Very hard' };
+const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const pill = 'min-h-11 rounded-full border border-line px-4 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface';
+const num = (v: string) => Number(v.trim().replace(',', '.') || NaN);
+const swimTime = (v: string) => { const m = v.trim().match(/^(\d{1,2})[:.](\d{2})$/); return m && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : null; };
+
+export function TriBuilder() {
+  const tx = useT();
+  const role = useRole();
+  const router = useRouter();
+  const coach = role === 'coach';
+  const [goal, setGoal] = useState<TriGoal>('sprint');
+  const [level, setLevel] = useState<1 | 2 | 3>(1);
+  const [raceOn, setRaceOn] = useState('');
+  const [weeks, setWeeks] = useState(TRI_WEEKS.sprint[2]);
+  const [days, setDays] = useState<number[]>([2, 4, 6]);
+  const [hours, setHours] = useState(TRI_HOURS.sprint);
+  const [now, setNow] = useState({ hours: '', swim: '', bike: '', run: '' });   // nothing filled in for them: it decides where the program starts
+  const [weak, setWeak] = useState<Sport | ''>('');
+  const [gym, setGym] = useState(true);
+  const [pool, setPool] = useState<number[]>([]);
+  const [t400, setT400] = useState('');
+  const [t200, setT200] = useState('');
+  const [ftp, setFtp] = useState('');
+  const [rest, setRest] = useState('');
+  const [max, setMax] = useState('');
+  const [race, setRace] = useState('');
+  const [time, setTime] = useState('');
+  const [clients, setClients] = useState<AthleteOption[]>([]);
+  const [who, setWho] = useState('');
+  const [plan, setPlan] = useState<{ o: TriInput; p: TriPlan; race: { date: string; start: string } | null } | null>(null);
+  const [week, setWeek] = useState(1);
+  const [start, setStart] = useState(isoDay(new Date()));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [failed, setFailed] = useState('');
+  const [risk, setRisk] = useState(false);   // the goal is not achievable and they want to try anyway
+  const [old, setOld] = useState<{ id: string; title: string }[]>([]);   // running and triathlon programs they started themselves: the new one takes their place
+
+  function fill(k: Known) {
+    if (k.days.length >= 3) setDays(k.days);
+    if (k.level) setLevel(k.level);
+    setRest(k.hrRest ? String(k.hrRest) : ''); setMax(k.hrMax ? String(k.hrMax) : '');
+    const known = k.race && k.race.s !== 720 && RACES.some(([v]) => v === String(k.race!.m));
+    setRace(known ? String(k.race!.m) : ''); setTime(known ? clock(Math.round(k.race!.s)) : '');
+  }
+  useEffect(() => {
+    if (!role) return;
+    let live = true;
+    (async () => {
+      try {
+        if (role === 'coach') { const l = await myAthletes(); if (live) setClients(l); }
+        else {
+          const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
+          const [k, m] = await Promise.all([knownRunner(athlete), supabase.from('plan_assignments').select('id, plans(title, goal)').eq('athlete_id', athlete).eq('status', 'active').eq('assigned_by', me)]);
+          if (!live) return;
+          setOld((m.data ?? []).filter((a) => ['running', 'triathlon'].includes((a.plans as { goal: string } | null)?.goal ?? '')).map((a) => ({ id: a.id, title: (a.plans as { title: string }).title })));
+          fill(k);
+        }
+      } catch { /* the form also works empty */ }
+    })();
+    return () => { live = false; };
+  }, [role]);
+  async function pick(id: string) {
+    setWho(id); setPlan(null); setError('');
+    if (!id) return;
+    try { fill(await knownRunner(id)); } catch (e) { setError(friendly(e)); }
+  }
+
+  const [lo, hi, usual] = TRI_WEEKS[goal], until = raceOn ? toRace(raceOn, hi) : null;
+  function make(e: React.FormEvent) {
+    e.preventDefault(); setError(''); setFailed('');
+    const say = (t: string, v?: Record<string, string | number>) => { setPlan(null); setError(tx(t, v)); };
+    if (days.length < 3) return say('Choose at least three days: one for each sport.');
+    const h = num(now.hours), s = num(now.swim), b = num(now.bike), r = num(now.run);
+    if (![h, s, b, r].every((x) => x >= 0)) return say('Fill in what you can do now: hours a week and the longest distance in each sport. Never done it? Then fill in 0.');
+    if (h > 25 || s > 10000 || b > 300 || r > 60) return say('Check what you can do now: swimming is in metres, cycling and running in kilometres.');
+    const a = t400.trim() ? swimTime(t400) : null, c = t200.trim() ? swimTime(t200) : null;
+    if ((t400.trim() || t200.trim()) && !(a && c)) return say('Fill in both swimming times as minutes:seconds, for example 8:20 and 3:50.');
+    const w = ftp.trim() ? num(ftp) : null;
+    if (w != null && !(w >= 60 && w <= 500)) return say('Check the FTP: it is usually between 100 and 350 watts.');
+    const hr = rest ? Number(rest) : null, hx = max ? Number(max) : null;
+    if ((hr == null) !== (hx == null)) return say('For heart rate zones we need both: resting and maximum heart rate. Or leave both empty.');
+    if (hr != null && hx != null && !(hr >= 30 && hr <= 110 && hx >= 120 && hx <= 230 && hx - hr >= 40)) return say('Check the heart rates: resting is usually 40 to 80, maximum 150 to 210.');
+    let result: TriInput['race'] = null;
+    if (race) { const m = Number(race), x = parseRaceTime(time, m); if (!x) return say('Fill in the time as minutes:seconds, for example 27:30.'); result = { m, s: x }; }
+    if (until && until.weeks < lo) return say(until.weeks < 1 ? 'Choose a race date in the future.' : 'Only {n} full weeks are left until the race. This goal needs at least {m}.', { n: until.weeks, m: lo });
+    show({ goal, level, weeks: until?.weeks ?? weeks, days, hours, now: { minutes: h * 60, swim: s, bike: b, run: r }, weak: weak || null, strength: gym, swimDays: pool.length ? pool : null,
+      swimTest: a && c ? { t400: a, t200: c } : null, ftp: w, hrRest: hr, hrMax: hx, race: result, raceDay: until ? weekdayOf(raceOn) : null }, until ? { date: raceOn, start: until.start } : null);
+  }
+  function show(o: TriInput, on: { date: string; start: string } | null) {
+    setPlan({ o, p: triPlan(o), race: on }); setWeek(1); setRisk(false); setFailed('');
+    requestAnimationFrame(() => { if (window.innerWidth < 1024) document.getElementById('tri-plan')?.scrollIntoView({ behavior: 'smooth' }); });
+  }
+
+  // not achievable: what does work, one tap away. The form follows.
+  const no = plan?.p.check.level === 'no';
+  const other = useMemo(() => (plan?.p.check.level === 'no' ? insteadTri(plan.o, !!plan.race) : null), [plan]);
+  const name = (g: TriGoal) => tx(GOALS.find(([k]) => k === g)![1]);
+  const ways: { label: string; go: () => void }[] = [];
+  if (plan && other) {
+    const { o, race: on } = plan;
+    if (other.weeks) ways.push({ label: tx('Make it {n} weeks', { n: other.weeks }), go: () => { setWeeks(other.weeks!); show({ ...o, weeks: other.weeks! }, on); } });
+    if (other.hours) ways.push({ label: tx('Go up to {n} hours a week', { n: other.hours }), go: () => { setHours(other.hours!); show({ ...o, hours: other.hours! }, on); } });
+    if (other.goal) ways.push({ label: tx('First {goal}', { goal: name(other.goal) }), go: () => {
+      const g = other.goal!, d = on ? toRace(on.date, TRI_WEEKS[g][1]) : null, n = d?.weeks ?? Math.min(o.weeks, TRI_WEEKS[g][1]);
+      setGoal(g); setWeeks(n); show({ ...o, goal: g, weeks: n }, on && d ? { date: on.date, start: d.start } : on); } });
+  }
+
+  const slots = useMemo(() => plan?.p.weeks.flatMap((w) => w.sessions.map((s, i) => ({ id: `${w.week}-${i}`, week: w.week, day: s.day, position: i }))) ?? [], [plan]);
+  const used = [...new Set([...(plan?.o.days ?? []), ...slots.map((s) => s.day)])].sort((a, b) => a - b);   // the race can be on a day of its own
+  async function save() {
+    if (!plan || (no && !risk)) return;
+    setBusy(true); setFailed('');
+    try {
+      const first = clients.find((c) => c.athlete === who)?.name.split(' ')[0] ?? '';
+      const id = await saveTriPlan(plan.o, plan.p, triTitle(plan.o, first), plan.race, no);
+      if (coach) return router.push(`/app/programs/edit?id=${id}${plan.race ? `&start=${plan.race.start}` : ''}`);
+      const athlete = await myAthleteId();
+      const { data, error } = await supabase.from('plan_assignments').insert({ plan_id: id, athlete_id: athlete, start_date: plan.race?.start ?? programStart(start, slots, used), days: used }).select('id').single();
+      if (error || !data) { await supabase.from('plans').delete().eq('id', id); throw new Error(tx('The program could not be started. Check your connection and try again.')); }
+      for (const a of old) await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', a.id);
+      router.push(`/app/program?a=${data.id}`);
+    } catch (e) { setFailed(friendly(e)); setBusy(false); }
+  }
+
+  if (!role) return <p className="text-muted">{tx('Loading…')}</p>;
+  const nf = (n: number) => n.toLocaleString(dateLocale()), hm = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} ${tx('h')}${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}` : `${m} min`);
+  const [ds, db, dr] = TRI_DIST[goal], shown = plan?.p.weeks.find((w) => w.week === week), top = plan ? Math.max(...plan.p.weeks.map((w) => w.minutes)) : 1;
+  const hr = plan?.p.runZones.some((z) => z.hr), pace = plan?.p.runZones.some((z) => z.pace), watts = plan?.p.bikeZones.some((z) => z.watt);
+
+  return (
+    <>
+      <title>{tx('Triathlon generator · Trainbord')}</title>
+      <Link href={coach ? '/app/generator' : '/app/programs'} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{coach ? tx('← Generator') : tx('← All programs')}</Link>
+      <div className="mt-3 flex items-center gap-3"><ModeIcon k="tri" /><h1 className="text-[clamp(32px,4vw,44px)]">{tx('Triathlon generator')}</h1></div>
+      <p className="mt-2 max-w-[60ch] text-muted">{coach ? tx('Fill this in with your client. You get every week written out, and you can still change everything before you assign it.') : tx('Answer a few questions and get every week written out, on your own days.')}</p>
+
+      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[380px_minmax(0,1fr)]">
+        <form onSubmit={make} aria-label={tx('Settings')} className="min-w-0 space-y-6 rounded-lg border border-line bg-surface p-5">
+          {coach && clients.length > 0 && (
+            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('For whom')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+              <select value={who} onChange={(e) => pick(e.target.value)} className="field"><option value="">{tx('Nobody in particular')}</option>{clients.map((c) => <option key={c.athlete} value={c.athlete}>{c.name}</option>)}</select>
+              <span className="mt-1.5 block text-xs text-muted">{tx('Days, heart rate and running tests are filled in from the profile.')}</span>
+            </label>
+          )}
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Distance')}</legend>
+            <div className="flex flex-wrap gap-1.5">{GOALS.map(([k, l]) => <button key={k} type="button" aria-pressed={goal === k} onClick={() => { setGoal(k); setWeeks(TRI_WEEKS[k][2]); setHours(TRI_HOURS[k]); }} className={pill}>{tx(l)}</button>)}</div>
+            <p aria-live="polite" className="mt-3 rounded-md bg-raised px-3 py-2.5 text-sm">{tx('{a} swimming, {b} km cycling, {c} km running', { a: ds < 1000 ? `${ds} m` : `${nf(ds / 1000)} km`, b: db, c: nf(dr) })}</p>
+          </fieldset>
+          <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Race date')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+            <input type="date" value={raceOn} min={isoDay(new Date())} onChange={(e) => setRaceOn(e.target.value)} className="field max-w-[260px]" />
+            <span className="mt-1.5 block text-xs text-muted">{until && until.weeks >= lo ? tx('{n} weeks, from {a} until the race on {b}.', { n: until.weeks, a: long(until.start), b: long(raceOn) }) : tx('The program then ends exactly on that day, with a taper before it.')}</span>
+          </label>
+          {!until && <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Number of weeks')}</span>
+            <select value={weeks} onChange={(e) => setWeeks(Number(e.target.value))} className="field max-w-[260px]">{Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((n) => <option key={n} value={n}>{tx('{n} weeks', { n })}{n === usual ? ` · ${tx('usual')}` : ''}</option>)}</select>
+          </label>}
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Training days')}</legend>
+            <DayChips value={days} onChange={setDays} />
+            <p className="mt-1.5 text-xs text-muted">{tx('With many hours, some days get two short workouts.')}</p>
+          </fieldset>
+          <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Hours a week at most')}</span>
+            <select value={hours} onChange={(e) => setHours(Number(e.target.value))} className="field max-w-[260px]">{Array.from({ length: 14 }, (_, i) => i + 3).map((n) => <option key={n} value={n}>{tx('{n} hours', { n })}{n === TRI_HOURS[goal] ? ` · ${tx('usual')}` : ''}</option>)}</select>
+            <span className="mt-1.5 block text-xs text-muted">{tx('The program starts from what you do now and grows towards this.')}</span>
+          </label>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{coach ? tx('What your client can do now') : tx('What you can do now')}</legend>
+            <div className="grid grid-cols-2 gap-3">
+              {([['hours', 'Training a week', 'hours', '3'], ['swim', 'Longest swim', 'm', '400'], ['bike', 'Longest ride', 'km', '30'], ['run', 'Longest run', 'km', '5']] as const).map(([k, l, u, eg]) => (
+                <label key={k}><span className="mb-1 block text-xs text-muted">{tx(l)}</span><span className="flex items-center gap-2"><input value={now[k]} onChange={(e) => setNow({ ...now, [k]: e.target.value })} inputMode="decimal" placeholder={eg} autoComplete="off" className="field min-w-0" /><span className="shrink-0 text-sm">{u === 'hours' ? tx('hours') : u}</span></span></label>
+              ))}
+            </div>
+            <p className="mt-1.5 text-xs text-muted">{tx('Without stopping, in the last four weeks. Be honest: the program starts there.')}</p>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Level')}</legend>
+            <div className="flex flex-wrap gap-1.5">{LEVELS.map(([k, l]) => <button key={k} type="button" aria-pressed={level === k} onClick={() => setLevel(k)} className={pill}>{tx(l)}</button>)}</div>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Weakest sport')}</legend>
+            <div className="flex flex-wrap gap-1.5">{WEAK.map(([k, l]) => <button key={k} type="button" aria-pressed={weak === k} onClick={() => setWeak(k)} className={pill}>{tx(l)}</button>)}</div>
+            <p className="mt-1.5 text-xs text-muted">{tx('That sport gets more time and comes first.')}</p>
+          </fieldset>
+          <label className="flex min-h-11 items-start gap-3"><input type="checkbox" checked={gym} onChange={(e) => setGym(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--ink)]" />
+            <span className="text-sm"><span className="block font-semibold">{tx('One strength workout a week')}</span><span className="text-muted">{tx('35 to 45 minutes with dumbbells, not in the last weeks before the race.')}</span></span></label>
+          <details className="rounded-md border border-line">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">{tx('More precise')} <span className="font-normal text-muted">{tx('(optional)')}</span></summary>
+            <div className="space-y-6 border-t border-line p-4">
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-semibold">{tx('Days you can swim')}</legend>
+                <DayChips value={pool} onChange={setPool} />
+                <p className="mt-1.5 text-xs text-muted">{tx('Leave this empty if every day is possible.')}</p>
+              </fieldset>
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-semibold">{tx('Swimming test')}</legend>
+                <div className="grid grid-cols-2 gap-3">
+                  <label><span className="mb-1 block text-xs text-muted">{tx('Time on 400 m')}</span><input value={t400} onChange={(e) => setT400(e.target.value)} placeholder="8:20" autoComplete="off" className="field" /></label>
+                  <label><span className="mb-1 block text-xs text-muted">{tx('Time on 200 m')}</span><input value={t200} onChange={(e) => setT200(e.target.value)} placeholder="3:50" autoComplete="off" className="field" /></label>
+                </div>
+                <p className="mt-1.5 text-xs text-muted">{tx('Swim both as fast as you can, with 10 minutes of rest in between. Then you get your own swimming pace.')}</p>
+              </fieldset>
+              <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('FTP on the bike')}</span>
+                <span className="flex items-center gap-2"><input value={ftp} onChange={(e) => setFtp(e.target.value)} inputMode="numeric" placeholder="200" className="field w-28" /><span className="text-sm">watt</span></span>
+                <span className="mt-1.5 block text-xs text-muted">{tx('Only with a power meter: 95% of your average power over 20 minutes as hard as you can.')}</span>
+              </label>
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-semibold">{tx('Recent running result')}</legend>
+                <div className="grid grid-cols-2 gap-3">
+                  <select aria-label={tx('Distance')} value={race} onChange={(e) => { setRace(e.target.value); setTime(''); }} className="field">{RACES.map(([v, l]) => <option key={v} value={v}>{tx(l)}</option>)}</select>
+                  {race && <input aria-label={tx('Time')} value={time} onChange={(e) => setTime(e.target.value)} placeholder={race === '21097' ? '1:55' : race === '10000' ? '55:00' : '27:30'} className="field" />}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-semibold">{tx('Heart rate')}</legend>
+                <div className="grid grid-cols-2 gap-3">
+                  <label><span className="mb-1 block text-xs text-muted">{tx('At rest')}</span><input type="number" inputMode="numeric" value={rest} onChange={(e) => setRest(e.target.value)} placeholder="60" className="field" /></label>
+                  <label><span className="mb-1 block text-xs text-muted">{tx('Maximum')}</span><input type="number" inputMode="numeric" value={max} onChange={(e) => setMax(e.target.value)} placeholder="185" className="field" /></label>
+                </div>
+              </fieldset>
+            </div>
+          </details>
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          <button className="btn btn-primary w-full">{plan ? tx('Generate again') : tx('Generate')}</button>
+        </form>
+
+        <section id="tri-plan" aria-label={tx('Program')} className="min-w-0 scroll-mt-20">
+          {!plan ? <p className="rounded-lg border border-dashed border-line p-6 text-sm text-muted">{tx('Your program appears here. Nothing is saved until you say so.')}</p> : (
+            <>
+              <h2 className="text-3xl">{exText(triTitle(plan.o))}</h2>
+              <GoalCheck level={plan.p.check.level} title={no ? tx('Not achievable this way') : plan.p.check.level === 'tight' ? tx('Just achievable') : tx('Well achievable')} coach={coach} instead={ways}
+                reasons={plan.p.check.reasons.map((r) => tx(r.k, r.v && Object.fromEntries(Object.entries(r.v).map(([k, x]) => [k, x.toLocaleString(dateLocale())]))))} small={tx('An estimate: sleep, heat, the course and the day itself count too.')} />
+              {plan.p.warnings.map((w) => <p key={w.k} className="mt-3 rounded-md border border-volt/60 bg-raised px-4 py-3 text-sm">{tx(w.k, w.v)}</p>)}
+
+              <h3 className="mt-6 text-lg font-semibold">{tx('Time per week')}</h3>
+              <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">{PARTS.filter(([k]) => plan.p.weeks.some((w) => w.by[k])).map(([k, l, c]) => <li key={k} className="flex items-center gap-1.5"><span className={`size-3 rounded-sm ${c}`} aria-hidden="true" />{tx(l)}</li>)}</ul>
+              <div role="group" aria-label={tx('Week')} className="mt-3 flex h-44 items-end gap-1">
+                {plan.p.weeks.map((w) => (
+                  <button key={w.week} type="button" aria-pressed={w.week === week} onClick={() => setWeek(w.week)} aria-label={tx('Week {a}: {b} min', { a: w.week, b: w.minutes })} className="group flex h-full min-w-0 flex-1 flex-col justify-end">
+                    <span className={`flex flex-col-reverse gap-px overflow-hidden rounded-t-sm ${w.week === week ? '' : 'opacity-55 group-hover:opacity-100'}`} style={{ height: `${Math.max(6, (w.minutes / top) * 100)}%` }}>
+                      {PARTS.map(([k, , c]) => (w.by[k] ? <span key={k} className={`block min-h-0 ${c}`} style={{ flexGrow: w.by[k], flexBasis: 0 }} /> : null))}
+                    </span>
+                    <span className={`mt-1 block text-center text-xs tabular-nums ${plan.p.weeks.length > 20 ? 'max-sm:text-[9px]' : ''} ${w.week === week ? 'font-semibold' : 'text-muted'}`}>{w.week}</span>
+                  </button>
+                ))}
+              </div>
+              {shown && (
+                <>
+                  <p className="mt-4"><span className="font-semibold">{tx('Week {a}', { a: shown.week })}</span> <span className="text-muted">· {hm(shown.minutes)}{shown.phase === 'race' ? ` + ${tx('race')}` : ''}{shown.light ? ` · ${tx('lighter week')}` : ''}</span></p>
+                  <p className="text-sm text-muted">{PARTS.filter(([k]) => shown.by[k]).map(([k, l]) => `${tx(l)} ${hm(shown.by[k])}`).join(' · ')}</p>
+                  <p className="mt-2 text-sm"><span className="font-semibold">{tx(PHASE[shown.phase][0])}:</span> {tx(PHASE[shown.phase][1])}</p>
+                  <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
+                    {shown.sessions.map((s, i) => (
+                      <li key={i} className="px-4 py-4 sm:px-5">
+                        <div className="flex items-baseline gap-3"><span className="w-8 shrink-0 text-sm text-muted">{s.day !== shown.sessions[i - 1]?.day ? tx(DAY[s.day - 1]) : ''}</span><span className="min-w-0 flex-1 font-semibold">{exText(s.title)}</span>{s.kind !== 'race' && !s.title.endsWith(` ${s.minutes} min`) && <span className="shrink-0 text-sm tabular-nums text-muted">{s.minutes} min</span>}</div>
+                        <ol className="mt-2 space-y-2 sm:pl-11">
+                          {s.items.map((it, j) => (
+                            <li key={j} className="text-sm"><span className="font-medium">{exName(it.exercise_name)}</span>{it.sets && (it.reps_min || !/\d/.test(it.exercise_name)) ? <span className="tabular-nums text-muted"> · {prescription({ sets: it.sets, reps_min: it.reps_min, reps_max: it.reps_max, duration_s: it.duration_s })[0].value}</span> : null}
+                              {it.notes && <span className="block text-muted">{exText(it.notes)}</span>}</li>
+                          ))}
+                        </ol>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+
+              {(hr || pace || watts || plan.p.css) && (
+                <details className="mt-6 rounded-lg border border-line bg-surface">
+                  <summary className="cursor-pointer px-5 py-4 font-semibold">{tx('Training zones')}</summary>
+                  <div className="space-y-4 border-t border-line px-5 py-4 text-sm">
+                    {plan.p.css && <p><span className="font-semibold">{tx('Swimming')}:</span> {tx('a pace you can hold for long is {t} per 100 m.', { t: mss(plan.p.css) })}</p>}
+                    {watts && <div><p className="font-semibold">{tx('Cycling')}</p><ul className="mt-1 divide-y divide-line">{plan.p.bikeZones.map((z) => <li key={z.k} className="flex gap-3 py-1.5"><span className="flex-1">{tx(BIKE_NAME[z.k])}</span><span className="text-muted">{z.pct} FTP</span><span className="w-28 text-right tabular-nums">{z.watt![0]}–{z.watt![1]} watt</span></li>)}</ul></div>}
+                    {(hr || pace) && <div><p className="font-semibold">{tx('Running')}</p><ul className="mt-1 divide-y divide-line">{plan.p.runZones.map((z) => <li key={z.k} className="flex gap-3 py-1.5"><span className="flex-1">{tx(ZONE[z.k])}</span>{z.hr && <span className="tabular-nums text-muted">{z.hr[0] == null ? `< ${z.hr[1]}` : `${z.hr[0]}–${z.hr[1]}`}</span>}{z.pace && <span className="w-28 text-right tabular-nums">{raceTime(z.pace[0])}–{raceTime(z.pace[1])} /km</span>}</li>)}</ul></div>}
+                    {hr && <p className="text-xs text-muted">{tx('These heart rates are for running. On the bike they are usually 5 to 10 beats lower.')}</p>}
+                  </div>
+                </details>
+              )}
+
+              <div className="mt-6 rounded-lg bg-ink p-5 text-ground">
+                {plan.race && <p>{tx('{n} weeks, from {a} until the race on {b}.', { n: plan.p.weeks.length, a: long(plan.race.start), b: long(plan.race.date) })}</p>}
+                {!coach && !plan.race && <><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark />
+                  <FirstWeek start={start} slots={slots} days={used} className="mt-3" /></>}
+                {no && <OwnRisk ok={risk} onChange={setRisk} coach={coach} />}
+                <button type="button" onClick={save} disabled={busy || (no && !risk)} className={`btn btn-volt ${coach && !plan.race ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>
+                <p className="mt-3 text-sm text-ground/70">{!coach && old.length > 0 && `${tx('This replaces {a}.', { a: old.map((x) => exText(x.title)).join(' + ') })} `}{coach ? tx('You go to the program, where you can change every workout and assign it to a client.') : tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}</p>
+                {failed && <p role="alert" className="mt-2 text-sm text-volt">{failed}</p>}
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}

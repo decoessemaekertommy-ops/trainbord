@@ -2,7 +2,7 @@
 // Running program: answer a few questions, see every week with its heart rates and paces, and save it. A coach gets it
 // as a program to check, change and assign; someone who trains on their own starts it straight away.
 import { type RunGoal, type RunInput, type RunLevel, type RunPlan, GOAL_M, WEEKS, instead, parseRaceTime, raceTime, runPlan } from '@trainbord/core/running';
-import { mondayOfIso, programStart } from '@trainbord/core/schedule';
+import { programStart } from '@trainbord/core/schedule';
 import { prescription } from '@trainbord/core/workout';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -18,6 +18,7 @@ import { exName, exText } from '@/lib/i18n/exercises';
 import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
 import { type Known, ZONE_NAME, clock, knownRunner, planTitle, saveRunPlan } from '@/lib/running';
+import { long, toRace, weekdayOf } from '@/lib/race-date';
 import { supabase, userId } from '@/lib/supabase';
 
 const GOALS: [RunGoal, string, string][] = [
@@ -29,17 +30,6 @@ const RACES: [string, string][] = [['', 'No recent result'], ['3000', '3 km'], [
 const AIM: Partial<Record<RunGoal, string>> = { '5k': '25:00', '10k': '50:00', half: '1:45', marathon: '3:30' };   // an example of a time goal
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const pill = 'min-h-11 rounded-full border border-line px-4 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface';
-
-const long = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
-const weekdayOf = (iso: string) => ((new Date(`${iso}T12:00`).getDay() + 6) % 7) + 1;
-/** Full weeks from the coming Monday up to the week of the race (at most `most`), and the Monday to start on. */
-function toRace(race: string, most: number): { weeks: number; start: string } {
-  const now = isoDay(new Date()), d = new Date(`${mondayOfIso(now)}T12:00`);
-  if (weekdayOf(now) !== 1) d.setDate(d.getDate() + 7);
-  const end = new Date(`${mondayOfIso(race)}T12:00`), n = Math.round((end.getTime() - d.getTime()) / 6048e5) + 1, weeks = Math.min(most, n);
-  end.setDate(end.getDate() - (weeks - 1) * 7);
-  return { weeks, start: isoDay(end) };
-}
 
 export function RunBuilder() {
   const tx = useT();

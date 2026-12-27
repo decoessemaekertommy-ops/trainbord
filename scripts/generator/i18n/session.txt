@@ -748,3 +748,32 @@ Dit is het tempo van je doel: loop gelijkmatig en niet sneller=This is the pace 
 Vertrek niet sneller dan dat=Do not start faster than that=Ne pars pas plus vite que ça
 Noteer je tijd=Write down your time=Note ton temps
 Kies je starttempo volgens hoe de laatste trainingen op wedstrijdtempo gingen=Choose your starting pace by how the last runs at race pace went=Choisis ton allure de départ selon tes dernières séances à l’allure de course
+Wedstrijd: kwarttriatlon=Race: quarter triathlon=Compétition : quart de triathlon
+Zwemmen: techniek=Swim: technique=Natation : technique
+Zwemmen: techniek en snelheid=Swim: technique and speed=Natation : technique et vitesse
+Kracht voor triatlon=Strength for triathlon=Renforcement pour le triathlon
+Wisselend crawl en schoolslag, rustig=Alternate front crawl and breaststroke, easy=Alterne crawl et brasse, tranquille
+Drills: catch-up en 6-kick zijligging, lange slag=Drills: catch-up and 6-kick on your side, long strokes=Éducatifs : rattrapé et 6 battements sur le côté, mouvements amples
+Rustig tempo, adem om de 3 slagen=Easy pace, breathe every 3 strokes=Allure tranquille, respire tous les 3 mouvements
+Stevig en gelijkmatig: alle herhalingen even snel=Firm and even: every repetition at the same speed=Soutenu et régulier : toutes les répétitions à la même vitesse
+Kijk om de 6 slagen even vooruit, zoals in open water=Look ahead every 6 strokes, as in open water=Regarde devant toi tous les 6 mouvements, comme en eau libre
+Kan het veilig in open water?=Can you safely swim in open water?=Tu peux nager en eau libre en sécurité ?
+Zwem daar nooit alleen en draag een opvallende badmuts=Never swim there alone and wear a bright swim cap=N’y nage jamais seul et porte un bonnet bien visible
+Rustig=Easy=Tranquille
+Wissel snel: je benen voelen eerst zwaar, dat went=Change over quickly: your legs feel heavy at first, you get used to it=Enchaîne vite : tes jambes sont lourdes au début, on s’y habitue
+Leg je loopschoenen vooraf klaar=Put your running shoes ready beforehand=Prépare tes chaussures de course à l’avance
+Oefen ook je wissel (helm af, schoenen aan)=Practise your transition too (helmet off, shoes on)=Entraîne aussi ta transition (casque enlevé, chaussures mises)
+RPE 8: stevig, maar je moet erna nog kunnen lopen=RPE 8: firm, but you still have to be able to run afterwards=RPE 8 : soutenu, mais tu dois encore pouvoir courir après
+RPE 7: stevig, maar je moet erna nog kunnen lopen=RPE 7: firm, but you still have to be able to run afterwards=RPE 7 : soutenu, mais tu dois encore pouvoir courir après
+RPE 6: dit moet je lang kunnen volhouden=RPE 6: you must be able to hold this for a long time=RPE 6 : tu dois pouvoir tenir longtemps
+RPE 5: rustiger dan je denkt, je moet het lang kunnen volhouden=RPE 5: easier than you think, you must be able to hold it for a long time=RPE 5 : plus tranquille que tu ne penses, tu dois tenir longtemps
+RPE 9: heel zwaar, je kan amper nog praten=RPE 9: very hard, you can barely talk=RPE 9 : très dur, tu peux à peine parler
+RPE 6 à 7: stevig, je kan nog korte zinnen zeggen=RPE 6 to 7: firm, you can still say short sentences=RPE 6 à 7 : soutenu, tu peux encore dire de courtes phrases
+Praattempo: je kan nog volzinnen zeggen=Talking pace: you can still speak in full sentences=Allure de conversation : tu peux encore faire des phrases complètes
+Eet en drink elk half uur=Eat and drink every half hour=Mange et bois toutes les demi-heures
+Oefen je wedstrijdvoeding: bouw op naar 60 g koolhydraten per uur=Practise your race nutrition: build up to 60 g of carbohydrates per hour=Entraîne ta nutrition de course : monte progressivement à 60 g de glucides par heure
+Rustig opbouwen, 3× 30 s sneller=Build up gently, 3× 30 s faster=Augmente doucement, 3× 30 s plus vite
+Rustig fietsen of roeien=Easy cycling or rowing=Vélo ou rameur tranquille
+Start het zwemmen rustig en zoek een voetenpaar, fiets gelijkmatig (RPE 6 à 7) en eet op de fiets, loop de eerste kilometer beheerst=Start the swim easy and find feet to follow, ride evenly (RPE 6 to 7) and eat on the bike, keep the first kilometre of the run under control=Commence la natation tranquillement et trouve des pieds à suivre, roule régulièrement (RPE 6 à 7) et mange sur le vélo, maîtrise le premier kilomètre à pied
+RPE 8: zwaar maar vol te houden=RPE 8: tough but sustainable=RPE 8 : dur mais tenable
+Afbouwen voor de wedstrijd=Tapering for the race=Affûtage avant la course

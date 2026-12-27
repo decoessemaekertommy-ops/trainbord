@@ -2,6 +2,7 @@
 export const modes = [
   { k: 'program', n: 'Program generator', d: 'A gym program of 4 to 16 weeks: choose a goal, days, time and material.' },
   { k: 'run', n: 'Running generator', d: 'A plan of weeks, made to measure: goal, days, heart rate zones and paces.' },
+  { k: 'tri', n: 'Triathlon generator', d: 'Swimming, cycling and running in one plan, from sprint to full distance.' },
   { k: 'pt', n: 'Personal training', d: 'One client, built around their goal, material and injuries.' },
   { k: 'duo', n: 'Duo training', d: 'Two people together, in forms where they push or alternate.' },
   { k: 'groep', n: 'Group training', d: 'Circuits, tabata, EMOM and more for a whole group.' },
@@ -15,7 +16,7 @@ type Mode = (typeof modes)[number];
 const only = (...k: Mode['k'][]) => k.map((x) => modes.find((m) => m.k === x)!);
 /** The generator in groups: programs of several weeks, single workouts and group classes. */
 export const MODE_GROUPS = [
-  { t: 'Programs', d: 'Several weeks, with a build-up.', list: only('program', 'run') },
+  { t: 'Programs', d: 'Several weeks, with a build-up.', list: only('program', 'run', 'tri') },
   { t: 'Single workouts', d: 'One workout to give now or to plan.', list: only('pt', 'duo', 'groep', 'hyrox') },
   { t: 'Group classes', d: 'On music or with the bell.', list: only('spinning', 'swissjump', 'boxing') },
 ];
@@ -27,6 +28,7 @@ const paths: Record<string, React.ReactNode> = {
   groep: <><circle cx="10" cy="14" r="4" /><circle cx="24" cy="11" r="4.5" /><circle cx="38" cy="14" r="4" /><path d="M10 20v10M24 17v12M38 20v10M10 30l-4 8M10 30l4 8M24 29l-5 10M24 29l5 10M38 30l-4 8M38 30l4 8" /></>,
   hyrox: <><circle cx="13" cy="11" r="4.5" /><path d="M15 16l9 8M24 24l-7 11M24 24l3 11M15 19l13 4M9 40h34" /><rect x="30" y="18" width="10" height="17" rx="1.5" className="!stroke-ember" /></>,
   run: <><circle cx="29" cy="9" r="4.5" /><path d="M27 16l-7 9 8 6-3 11M20 25l-3 9-8 3M25 18l-9-1-4 6M27 18l5 6 6-2" /><path d="M7 44h34" className="!stroke-ember" /></>,
+  tri: <><path d="M5 14c3-3 6-3 9 0s6 3 9 0 6-3 9 0 6 3 9 0" className="!stroke-ember !fill-none" /><circle cx="13" cy="34" r="7" className="!fill-none" /><circle cx="35" cy="34" r="7" className="!fill-none" /><path d="M13 34l6-11h11l5 11M19 23l5 11h-11M24 34l6-11" className="!fill-none" /></>,
   spinning: <><circle cx="20" cy="10" r="4.5" /><path d="M20 16l6 9-8 3M26 25l6 2M14 22l6 6" /><circle cx="34" cy="36" r="7" className="!fill-none !stroke-ember" /><circle cx="16" cy="36" r="4" className="!fill-none !stroke-ember" /><path d="M16 36l10-12h8" /></>,
   swissjump: <><circle cx="24" cy="9" r="5" /><path d="M24 15v12M16 18l8 3 8-3M24 27l-6 7M24 27l6 7M8 40h32M12 40l-3 5M36 40l3 5" /></>,
   boxing: <><circle cx="20" cy="10" r="4.5" /><path d="M20 16v12M20 28l-6 12M20 28l6 12M20 20l8-2" /><rect x="28" y="13" width="9" height="9" rx="3.5" className="!stroke-ember" /><path d="M20 22l-7 3 3-7" /></>,

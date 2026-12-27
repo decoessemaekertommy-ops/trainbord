@@ -57,7 +57,7 @@ const COACH: Part[] = [
     'When they sign up, everything you logged moves into their own account.',
   ] },
   { id: 'plan', title: 'Plan training', link: { href: '/app/library', label: 'Open the Library' }, steps: [
-    'In the Library, pick a program and assign it with a start date. The Program and Running generators make one to measure, for 4 to 16 weeks.',
+    'In the Library, pick a program and assign it with a start date. The Program, Running and Triathlon generators make one to measure.',
     'Your client does not see the program: only which week it is, when you train together, and afterwards what they did. On their page, under Training, you can open it for them.',
     'In the calendar, plan a single session: who it is for, which coach of your club gives it, the time and the duration.',
     'The generator makes a complete personal, duo or group training from your time and your material.',

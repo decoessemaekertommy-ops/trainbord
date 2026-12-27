@@ -102,7 +102,7 @@ const FEEL: Record<ZoneKey, string> = {
   int: 'Minder comfortabel: praten gaat moeilijker.', tempo: 'Zwaar maar gecontroleerd, rond je tempo van 10 tot 15 km.', resist: 'Heel zwaar.',
 };
 const EVEN = 'De tweede helft moet even snel kunnen als de eerste.';
-function guide(z: RunZone, pace = true): string {
+export function guide(z: RunZone, pace = true): string {
   return [z.hr && (z.hr[0] == null ? `Hartslag onder ${z.hr[1]}.` : `Hartslag ${z.hr[0]}–${z.hr[1]}.`), pace && z.pace && `Tempo ${mmss(z.pace[0])}–${mmss(z.pace[1])} per km.`, FEEL[z.k]].filter(Boolean).join(' ');
 }
 const item = (exercise_name: string, o: Partial<RunItem> = {}): RunItem => ({ exercise_name, sets: null, rest_s: null, duration_s: null, distance_m: null, pace_s_per_km: null, notes: '', ...o });
