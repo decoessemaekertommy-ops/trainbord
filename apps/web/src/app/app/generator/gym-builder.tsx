@@ -6,7 +6,7 @@ import { gymCheck, insteadGym } from '@trainbord/core/gym-check';
 import { programStart } from '@trainbord/core/schedule';
 import { prescription } from '@trainbord/core/workout';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { ExerciseInfo } from '@/components/exercise-info';
@@ -46,6 +46,7 @@ export function GymBuilder() {
   const tx = useT();
   const role = useRole();
   const router = useRouter();
+  const forWho = useSearchParams().get('who') ?? '';   // straight from the intake: this client is already chosen
   const coach = role === 'coach';
   const [goal, setGoal] = useState<GymGoal>('fit');
   const [level, setLevel] = useState<1 | 2 | 3>(1);
@@ -81,7 +82,7 @@ export function GymBuilder() {
     let live = true;
     (async () => {
       try {
-        if (role === 'coach') { const l = await myAthletes(); if (live) setClients(l); }
+        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (l.some((c) => c.athlete === forWho)) await pick(forWho); }
         else {
           const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
           const [k, m] = await Promise.all([knownGym(athlete), supabase.from('plan_assignments').select('id, plans(title, goal)').eq('athlete_id', athlete).eq('status', 'active').eq('assigned_by', me)]);

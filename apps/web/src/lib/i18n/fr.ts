@@ -4022,4 +4022,7 @@ export const FR: Record<string, string> = {
   "Do the intake together": "Faites l’intake ensemble",
   "Goal, health, days, time and equipment: it decides what the program looks like.": "Objectif, santé, jours, temps et matériel : cela détermine à quoi ressemble le programme.",
   "Clients, the intake, programs, the calendar, the generator and follow-up, on one page.": "Clients, intake, programmes, calendrier, générateur et suivi, sur une seule page.",
+  "Now the program": "Maintenant le programme",
+  "The generator opens for {n}, with the days and the level from the profile filled in.": "Le générateur s’ouvre pour {n}, avec les jours et le niveau du profil déjà remplis.",
+  "Done, make the program later": "Terminé, je ferai le programme plus tard",
 };

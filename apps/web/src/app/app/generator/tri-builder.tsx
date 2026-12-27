@@ -7,7 +7,7 @@ import { programStart } from '@trainbord/core/schedule';
 import { TRI_DIST, TRI_HOURS, TRI_WEEKS, type Sport, type Terrain, type TriGoal, type TriInput, type TriPhase, type TriPlan, type Water, insteadTri, mss, parsePart, triPlan } from '@trainbord/core/triathlon';
 import { prescription } from '@trainbord/core/workout';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { GoalCheck, OwnRisk } from '@/components/goal-check';
@@ -48,6 +48,7 @@ export function TriBuilder() {
   const tx = useT();
   const role = useRole();
   const router = useRouter();
+  const forWho = useSearchParams().get('who') ?? '';   // straight from the intake: this client is already chosen
   const coach = role === 'coach';
   const [goal, setGoal] = useState<TriGoal>('sprint');
   const [level, setLevel] = useState<1 | 2 | 3>(1);
@@ -95,7 +96,7 @@ export function TriBuilder() {
     let live = true;
     (async () => {
       try {
-        if (role === 'coach') { const l = await myAthletes(); if (live) setClients(l); }
+        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (l.some((c) => c.athlete === forWho)) await pick(forWho); }
         else {
           const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
           const [k, m] = await Promise.all([knownRunner(athlete), supabase.from('plan_assignments').select('id, plans(title, goal)').eq('athlete_id', athlete).eq('status', 'active').eq('assigned_by', me)]);

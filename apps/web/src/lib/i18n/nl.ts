@@ -4021,4 +4021,7 @@ export const NL: Record<string, string> = {
   "Do the intake together": "Doe samen de intake",
   "Goal, health, days, time and equipment: it decides what the program looks like.": "Doel, gezondheid, dagen, tijd en materiaal: dat bepaalt hoe het programma eruitziet.",
   "Clients, the intake, programs, the calendar, the generator and follow-up, on one page.": "Klanten, de intake, programma's, de kalender, de generator en opvolging, op één pagina.",
+  "Now the program": "Nu het programma",
+  "The generator opens for {n}, with the days and the level from the profile filled in.": "De generator opent voor {n}, met de dagen en het niveau uit het profiel al ingevuld.",
+  "Done, make the program later": "Klaar, het programma maak ik later",
 };

@@ -91,6 +91,7 @@ function Assess() {
   if (error) return <p role="alert" className="text-danger">{error}</p>;
   if (!d) return <p className="text-muted">{tx('Loading…')}</p>;
   const set = (key: string, v: string | number) => change({ answers: { ...d.answers, [key]: v } });
+  const leave = async (to: string) => { window.clearTimeout(timer.current); if (await save(d)) router.push(to); };   // saved first; when that fails it says so and stays here
   const prog = answered(d.kind, d.answers);
   const intake = d.prev.find((x) => x.kind === 'intake');
   const last = d.prev.find((x) => track(x.kind) === 'training');
@@ -184,7 +185,18 @@ function Assess() {
             <input type="date" value={d.next_review} onChange={(e) => change({ next_review: e.target.value })} className="field text-ink" /></label>
           {d.kind !== 'screening' && <PlanReview key={d.next_review} athleteId={d.athlete} name={d.name.split(" ")[0]} date={d.next_review} kind={d.kind === 'nutrition' ? 'nutrition' : 'review'} dark hideDay />}
         </div>
-        <button className="btn btn-volt mt-6" onClick={async () => { window.clearTimeout(timer.current); if (await save(d)) router.push(`/app/athletes/view?id=${link}`); }}>{tx('Done')}</button>
+        {d.kind === 'intake' && (
+          <div className="mt-7 border-t border-ground/20 pt-5">
+            <h3 className="text-[22px]">{tx('Now the program')}</h3>
+            <p className="mt-1 text-sm text-ground/75">{tx('The generator opens for {n}, with the days and the level from the profile filled in.', { n: d.name.split(' ')[0] })}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {([['program', 'Program generator'], ['run', 'Running generator'], ['tri', 'Triathlon generator']] as const).map(([m, l]) => (
+                <button key={m} type="button" className="btn btn-volt" onClick={() => leave(`/app/generator?m=${m}&who=${d.athlete}`)}>{tx(l)}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        <button className={d.kind === 'intake' ? 'mt-5 min-h-11 font-semibold underline underline-offset-4' : 'btn btn-volt mt-6'} onClick={() => leave(`/app/athletes/view?id=${link}`)}>{d.kind === 'intake' ? tx('Done, make the program later') : tx('Done')}</button>
       </section>
     </article>
   );
