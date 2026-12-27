@@ -13,6 +13,7 @@ export type TriInput = {
   weak?: Sport | null; strength?: boolean; swimDays?: number[] | null;             // swimDays: when the pool is possible; empty: always
   swimTest?: { t400: number; t200: number } | null; ftp?: number | null;
   hrRest?: number | null; hrMax?: number | null; race?: { m: number; s: number } | null; raceDay?: number | null;
+  sex?: string | null;                                              // for the speeds when there is no test
   water?: Water; hills?: { bike: Terrain; run: Terrain };          // the course of the race
   speed?: number | null;                                           // km/h on the bike now, ridden hard on flat roads
   aim?: Partial<Record<Sport, number | null>>;                     // a time to aim for in each part, in seconds
@@ -180,10 +181,11 @@ const BIKE_FEEL: Record<string, string> = { easy: TALK, steady: 'RPE 6 à 7: ste
 const RACE_FEEL: Record<TriGoal, string> = { sprint: 'RPE 8: stevig, maar je moet erna nog kunnen lopen.', quarter: 'RPE 7: stevig, maar je moet erna nog kunnen lopen.', olympic: 'RPE 7: stevig, maar je moet erna nog kunnen lopen.', half: 'RPE 6: dit moet je lang kunnen volhouden.', full: 'RPE 5: rustiger dan je denkt, je moet het lang kunnen volhouden.' };
 
 export function triPlan(o: TriInput): TriPlan {
-  const css = swimSpeed(o.swimTest), swimPace = css ? css * 1.08 : SWIM_PACE[o.level - 1];
+  const css = swimSpeed(o.swimTest), swimPace = css ? css * 1.08 : SWIM_PACE[o.level - 1] * (o.sex === 'female' ? 1.08 : 1);
   const zs = zones(o), Z = Object.fromEntries(zs.map((z) => [z.k, z])) as Record<ZoneKey, RunZone>;
-  const runPace = Z.lsd.pace ? (Z.lsd.pace[0] + Z.lsd.pace[1]) / 2 : o.race ? tenKFrom(o.race) / 10 * 1.25 : RUN_PACE[o.level - 1];
-  const kmh = PEDAL[o.level - 1], [raceSwim, raceBike, raceRun] = TRI_DIST[o.goal], ftp = o.ftp ?? null;
+  const runPace = Z.lsd.pace ? (Z.lsd.pace[0] + Z.lsd.pace[1]) / 2 : o.race ? tenKFrom(o.race) / 10 * 1.25 : RUN_PACE[o.level - 1] * (o.sex === 'female' ? 1.12 : 1);
+  const kmh = PEDAL[o.level - 1] * (o.sex === 'female' ? 0.9 : 1),   // women are on average 8 to 12% slower (choice)
+    [raceSwim, raceBike, raceRun] = TRI_DIST[o.goal], ftp = o.ftp ?? null;
   const watt = (k: string): [number, number] | null => { const p = k === 'race' ? RACE_PCT[o.goal] : BIKE_PCT[k]; return ftp ? [five(ftp * p[0] / 100), five(ftp * p[1] / 100)] : null; };
   const power = (k: string) => { const w = watt(k); return text(w && `Vermogen ${w[0]}–${w[1]} watt.`, k === 'race' ? RACE_FEEL[o.goal] : BIKE_FEEL[k]); };
   const per100 = (s: number) => css && `Tempo ${mss(css + s)} per 100 m.`;

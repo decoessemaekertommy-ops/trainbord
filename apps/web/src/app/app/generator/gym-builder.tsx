@@ -55,6 +55,7 @@ export function GymBuilder() {
   const [minutes, setMinutes] = useState(60);
   const [gear, setGear] = useState<Gear[]>(['gym']);
   const [injuries, setInjuries] = useState('');
+  const [sex, setSex] = useState<string | null>(null);   // from the profile: which version of an exercise fits
   const [limits, setLimits] = useState('');   // what the profile says, in their own words
   const [clients, setClients] = useState<AthleteOption[]>([]);
   const [who, setWho] = useState('');
@@ -75,7 +76,7 @@ export function GymBuilder() {
     if (k.level) setLevel(k.level);
     if (k.minutes) setMinutes(k.minutes);
     if (k.gear) setGear(k.gear.includes('gym') ? ['gym'] : k.gear);
-    setLimits(k.limitations);
+    setLimits(k.limitations); setSex(k.sex);
   }
   useEffect(() => {
     if (!role) return;
@@ -95,7 +96,7 @@ export function GymBuilder() {
     return () => { live = false; };
   }, [role]);
   async function pick(id: string) {
-    setWho(id); setPlan(null); setError(''); setLimits(''); setInjuries('');
+    setWho(id); setPlan(null); setError(''); setLimits(''); setInjuries(''); setSex(null);
     if (!id) return;
     try { fill(await knownGym(id)); } catch (e) { setError(friendly(e)); }
   }
@@ -107,8 +108,8 @@ export function GymBuilder() {
     if (days.length > 6) return say('Keep at least one day a week without training.');
     const km = goal === 'hyrox' && runKm ? Number(runKm.replace(',', '.')) : null;
     if (km != null && !(km >= 0 && km <= 60)) return say('Fill in the longest run in kilometres, for example 5.');
-    const same = plan && JSON.stringify({ ...plan.o, seed: 0 }) === JSON.stringify({ goal, level, weeks, days, minutes, gear, injuries, seed: 0 });
-    const o: GymInput = { goal, level, weeks, days, minutes, gear, injuries, seed: same ? (plan.o.seed ?? 0) + 1 : 0 };
+    const same = plan && JSON.stringify({ ...plan.o, seed: 0 }) === JSON.stringify({ goal, level, weeks, days, minutes, gear, injuries, sex, seed: 0 });
+    const o: GymInput = { goal, level, weeks, days, minutes, gear, injuries, sex, seed: same ? (plan.o.seed ?? 0) + 1 : 0 };
     show(o, RACES.includes(goal) ? raceOn : '', km); if (!same) setWeek(1);
     requestAnimationFrame(() => { if (window.innerWidth < 1024) document.getElementById('gym-plan')?.scrollIntoView({ behavior: 'smooth' }); });
   }

@@ -10,7 +10,7 @@ import type { Say } from './running.ts';
 export type GymGoal = 'fit' | 'cardio' | 'restart' | 'senior' | 'fat_loss' | 'muscle' | 'athletic' | 'glutes' | 'upper' | 'core' | 'posture' | 'strength' | 'power' | 'runner' | 'cyclist' | 'team_sport' | 'hyrox';
 export const GYM_GOALS: GymGoal[] = ['fit', 'cardio', 'restart', 'senior', 'fat_loss', 'athletic', 'muscle', 'glutes', 'upper', 'core', 'posture', 'strength', 'power', 'runner', 'cyclist', 'team_sport', 'hyrox'];
 export type Gear = 'gym' | 'dumbbells' | 'kettlebell' | 'bands' | 'pull_up_bar';   // gym: everything
-export type GymInput = { goal: GymGoal; level: 1 | 2 | 3; weeks: number; days: number[]; minutes: number; gear: Gear[]; injuries: string; seed?: number };   // injuries: k knee, e ankle, s shoulder, p wrist, r lower back, j no jumping
+export type GymInput = { goal: GymGoal; level: 1 | 2 | 3; weeks: number; days: number[]; minutes: number; gear: Gear[]; injuries: string; seed?: number; sex?: string | null };   // injuries: k knee, e ankle, s shoulder, p wrist, r lower back, j no jumping
 export type GymRow = TimedRow & { rpe: number | null; tempo: string | null; notes: string; group_label: string | null };
 export type GymSession = { day: number; title: string; minutes: number; items: GymRow[] };
 export type GymWeek = { week: number; phase: Phase; light: boolean; sets: number; sessions: GymSession[] };
@@ -150,6 +150,10 @@ function turns(slot: string, can: (e: Ex) => boolean): Ex[] {
   return w.length ? w : l;
 }
 
+// Exercises with your whole body weight on the arms ask much more of most women: less muscle in the upper body, and no lighter
+// setting. They come one level later; until then the pool gives the same movement with a weight that can be chosen.
+const LATER: Record<string, 2 | 3> = { 'Pull-ups': 3, Dips: 3, 'Push-ups': 2, 'Pike push-up': 2, 'Overhead press': 3, 'Hanging knee raises': 3 };
+
 export function gymPlan(o: GymInput): GymPlan {
   const weeks = (GYM_WEEKS as readonly number[]).includes(o.weeks) ? o.weeks : 8, len = LENGTHS[weeks], phases = phasesFor(o.goal, o.level, len.length);
   const days = [...new Set(o.days)].filter((d) => d >= 1 && d <= 7).sort((a, b) => a - b).slice(0, 6), light = !o.gear.includes('gym') && !o.gear.includes('dumbbells');
@@ -162,7 +166,7 @@ export function gymPlan(o: GymInput): GymPlan {
   phases.forEach((phase, b) => {
     const easy = o.goal === 'senior' || o.goal === 'restart';
     const level = easy ? (o.goal === 'restart' && b === 0 ? 1 : Math.min(2, o.level)) : Math.min(3, o.level + (o.level === 1 && b >= 1 ? 1 : 0)), n = len[b], follows = b < phases.length - 1;
-    const can = (e: Ex) => !(o.goal === 'athletic' && NO_MACHINE.test(e[0])) && (!e[1] || [...e[1]].some((g) => gear.has(g))) && ![...e[2]].some((x) => o.injuries.includes(x)) && e[3] <= level;
+    const can = (e: Ex) => !(o.goal === 'athletic' && NO_MACHINE.test(e[0])) && (!e[1] || [...e[1]].some((g) => gear.has(g))) && ![...e[2]].some((x) => o.injuries.includes(x)) && Math.max(e[3], o.sex === 'female' ? LATER[e[0]] ?? 1 : 1) <= level;
     // the exercises of this block: the big lifts stay the same through the program, the small ones change per block
     const enough = (d: Day) => new Set([...d.main, ...d.more].flatMap((x) => POOL[x].filter(can).slice(0, 1).map((e) => e[0]))).size >= 4;
     const sessions = split.map((x, di) => (enough(x) ? x : FULL[di % 3])).map((d, di) => {   // too little possible (material, injuries): the whole body instead
@@ -227,6 +231,7 @@ export function gymPlan(o: GymInput): GymPlan {
   if (o.level === 1 && len.length < 3 && (o.goal === 'strength' || FASTER.includes(o.goal) || GROW.includes(o.goal) || o.goal === 'athletic')) warnings.push({ k: 'In this short time a beginner builds the base first. The specific work for this goal comes from 12 weeks on.' });
   if ((o.goal === 'runner' || o.goal === 'cyclist' || o.goal === 'team_sport') && days.length > 3) warnings.push({ k: 'Two or three strength workouts a week are enough next to your sport.' });
   if (o.goal === 'hyrox' && !o.gear.includes('gym')) warnings.push({ k: 'In a gym you can also practise the race stations. At home we use exercises that come close.' });
+  if (o.sex === 'female' && o.level < 3 && ['gym', 'pull_up_bar'].some((g) => o.gear.includes(g as Gear)) || o.sex === 'female' && o.level === 1) warnings.push({ k: 'Push-ups, pull-ups and dips start as an easier version at this level. Already able to do them? Choose a higher level or swap the exercise.' });
   return { weeks: out, warnings };
 }
 const timed = (exercise_name: string, min: number, notes: string): GymRow => ({ position: 0, exercise_name, group_label: null, sets: null, reps_min: null, reps_max: null, rest_s: null, duration_s: min * 60, tempo: null, rpe: null, notes });

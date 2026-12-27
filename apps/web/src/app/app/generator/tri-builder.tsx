@@ -59,6 +59,7 @@ export function TriBuilder() {
   const [now, setNow] = useState({ hours: '', swim: '', bike: '', run: '' });   // nothing filled in for them: it decides where the program starts
   const [water, setWater] = useState<Water>('lake');   // the course of the race
   const [upBike, setUpBike] = useState<Terrain>('flat');
+  const [sex, setSex] = useState<string | null>(null);   // from the profile, for the speeds when there is no test
   const [upRun, setUpRun] = useState<Terrain>('flat');
   const [aim, setAim] = useState({ swim: '', bike: '', run: '' });   // a time for each part, as typed
   const [speed, setSpeed] = useState('');
@@ -85,6 +86,7 @@ export function TriBuilder() {
   const [old, setOld] = useState<{ id: string; title: string }[]>([]);   // running and triathlon programs they started themselves: the new one takes their place
 
   function fill(k: Known) {
+    setSex(k.sex);
     if (k.days.length >= 3) setDays(k.days);
     if (k.level) setLevel(k.level);
     setRest(k.hrRest ? String(k.hrRest) : ''); setMax(k.hrMax ? String(k.hrMax) : '');
@@ -109,7 +111,7 @@ export function TriBuilder() {
     return () => { live = false; };
   }, [role]);
   async function pick(id: string) {
-    setWho(id); setPlan(null); setError('');
+    setWho(id); setPlan(null); setError(''); setSex(null);
     if (!id) return;
     try { fill(await knownRunner(id)); } catch (e) { setError(friendly(e)); }
   }
@@ -139,7 +141,7 @@ export function TriBuilder() {
     if (until && until.weeks < lo) return say(until.weeks < 1 ? 'Choose a race date in the future.' : 'Only {n} full weeks are left until the race. This goal needs at least {m}.', { n: until.weeks, m: lo });
     show({ goal, level, weeks: until?.weeks ?? weeks, days, hours, now: { minutes: h * 60, swim: s, bike: b, run: r }, weak: weak || null, strength: gym, swimDays: pool.length ? pool : null,
       swimTest: a && c ? { t400: a, t200: c } : null, ftp: w, hrRest: hr, hrMax: hx, race: result, raceDay: until ? weekdayOf(raceOn) : null,
-      water, hills: { bike: upBike, run: upRun }, speed: kmh, aim: aims }, until ? { date: raceOn, start: until.start } : null);
+      water, hills: { bike: upBike, run: upRun }, speed: kmh, aim: aims, sex }, until ? { date: raceOn, start: until.start } : null);
   }
   function show(o: TriInput, on: { date: string; start: string } | null) {
     setPlan({ o, p: triPlan(o), race: on }); setWeek(1); setRisk(false); setFailed('');

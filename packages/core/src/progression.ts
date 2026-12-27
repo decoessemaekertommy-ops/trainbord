@@ -6,6 +6,7 @@
 //   3. other reps or RPE than last time → convert through the estimated 1RM (Epley), so a week with
 //        fewer reps or a higher RPE gets heavier and a lighter week gets lighter by itself
 
+import { type Body, startLoad } from './start-load.ts';
 import type { Target } from './workout.ts';
 
 export type DoneSet = { load_kg: number | null; reps: number | null; completed: boolean; kind?: string };
@@ -15,17 +16,17 @@ export type Suggestion = { kind: 'pct' | 'up' | 'same' | 'down' | 'first' | 'nee
 export type Say = { k: string; v: Record<string, string | number> };
 const fill = (k: string, v: Say['v']) => ({ why: Object.entries(v).reduce((s, [x, y]) => s.split(`{${x}}`).join(String(y)), k), say: { k, v } });
 
-const DUMBBELL = /dumbbell|\bdb\b|kettlebell|goblet|farmers|suitcase/i;
+const DUMBBELL = /dumbbell|\bdb\b|kettlebell|goblet|farmers|suitcase|hammer curl|lateral raise|arnold|chest-supported row/i;
 const BIG_LOWER = /squat|deadlift|leg press|hip thrust|lunge|step-up|sled/i;
 
 /** Smallest sensible jump for this exercise at this weight. */
-export const step = (name: string, kg: number) => (DUMBBELL.test(name) ? 2 : BIG_LOWER.test(name) && kg >= 40 ? 5 : 2.5);
+export const step = (name: string, kg: number) => (DUMBBELL.test(name) ? (kg < 10 ? 1 : 2) : BIG_LOWER.test(name) && kg >= 40 ? 5 : 2.5);
 export const roundTo = (kg: number, to: number, how: 'near' | 'down' = 'near') =>
   Math.round((how === 'down' ? Math.floor(kg / to + 1e-9) : Math.round(kg / to)) * to * 100) / 100;
-const plate = (name: string) => (DUMBBELL.test(name) ? 2 : 2.5);
+const plate = (name: string, kg = 20) => (DUMBBELL.test(name) ? (kg < 10 ? 1 : 2) : 2.5);   // light dumbbells go per 1 kg: from 4 to 6 kg is half as much again
 const kgs = (n: number) => `${String(n).replace('.', ',')} kg`;
 
-export function suggestLoad(name: string, t: Target, last: LastTime | null, oneRm: number | null): Suggestion | null {
+export function suggestLoad(name: string, t: Target, last: LastTime | null, oneRm: number | null, body: Body | null = null): Suggestion | null {
   const hi = t.reps_max ?? t.reps_min;
   if (!hi) return null;                                    // time, distance or rounds: nothing to load
   if (t.load_pct_1rm) {
@@ -35,6 +36,9 @@ export function suggestLoad(name: string, t: Target, last: LastTime | null, oneR
   const work = (last?.sets ?? []).filter((s) => s.completed && s.kind !== 'warmup' && (s.load_kg ?? 0) > 0 && (s.reps ?? 0) > 0);
   if (!last || !work.length) {
     if (last?.sets.some((s) => s.completed && (s.reps ?? 0) > 0)) return null;   // bodyweight: no weight to suggest
+    const s = startLoad(name, hi, t.rpe, body);
+    if (s) return { kind: 'first', kg: s.kg, ...fill(s.k.k, s.k.v ?? {}) };
+    if (body && !body.sex && startLoad(name, hi, t.rpe, { ...body, sex: 'male' })) return { kind: 'first', kg: null, why: 'First time: pick a weight you can do with good technique, 2 to 3 reps in reserve. With sex and body weight in the sport profile, the app gives a first weight here.' };
     return { kind: 'first', kg: null, why: 'First time: pick a weight you can do with good technique, 2 to 3 reps in reserve.' };
   }
   const rir = (x: Target) => (x.rpe != null ? 10 - x.rpe : t.rpe != null ? 10 - t.rpe : 0);
@@ -47,17 +51,17 @@ export function suggestLoad(name: string, t: Target, last: LastTime | null, oneR
     if (atTop.every((s) => s.reps! >= lastHi) && atTop.length >= Math.min(last.target.sets ?? 1, t.sets ?? 1)) {
       // all reps done, but the session as a whole was (almost) maximal: first make the same weight feel easier
       if ((last.sessionRpe ?? 0) >= 9) return { kind: 'same', kg: top, ...fill('All reps done, but the session felt very hard (RPE {r}): same weight once more', { r: last.sessionRpe! }) };
-      const kg = top + step(name, top);
-      return { kind: 'up', kg, ...fill('All reps done last time ({n} × {r} at {kg}): +{more}', { n: atTop.length, r: lastHi, kg: kgs(top), more: kgs(kg - top) }) };
+      const kg = top + step(name, top), big = (kg - top) / top > 0.1;   // at a light weight the smallest plate is a big step
+      return { kind: 'up', kg, ...fill(big ? 'All reps done last time ({n} × {r} at {kg}): +{more}. That is a big step at this weight, so fewer reps at first are fine.' : 'All reps done last time ({n} × {r} at {kg}): +{more}', { n: atTop.length, r: lastHi, kg: kgs(top), more: kgs(kg - top) }) };
     }
     if (atTop.filter((s) => s.reps! < lastLo).length > atTop.length / 2) {
-      const kg = Math.min(roundTo(top * 0.95, plate(name)), top - plate(name));
+      const kg = Math.max(1, Math.min(roundTo(top * 0.95, plate(name, top)), top - plate(name, top)));
       return { kind: 'down', kg, ...fill('Too few reps last time at {kg}: 5% lighter', { kg: kgs(top) }) };
     }
     return { kind: 'same', kg: top, ...fill('Same weight as last time: aim for {r} reps in every set', { r: hi }) };
   }
   const e1 = Math.max(...work.map((s) => s.load_kg! * (1 + (s.reps! + rir(last.target)) / 30)));
-  const kg = roundTo(e1 / (1 + (hi + rir(t)) / 30), plate(name), 'down');
+  const next = e1 / (1 + (hi + rir(t)) / 30), kg = roundTo(next, plate(name, next), 'down');
   const kind = kg > top ? 'up' : kg < top ? 'down' : 'same';
   if (kind === 'same') return { kind, kg, ...fill('Same weight as last time ({kg})', { kg: kgs(top) }) };
   const effort = (n: number, rpe?: number | null) => (rpe ? `${n} (RPE ${rpe})` : String(n));

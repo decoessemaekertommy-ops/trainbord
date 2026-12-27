@@ -3,7 +3,7 @@ import { type RunGoal, type RunInput, type RunPlan, ZONE_NAME, estimateMaxHr, ra
 import { t } from '@/lib/i18n';
 import { supabase } from './supabase';
 
-export type Known = { days: number[]; level: 1 | 2 | 3 | null; hrRest: number | null; hrMax: number | null; race: { m: number; s: number; on: string } | null };
+export type Known = { days: number[]; level: 1 | 2 | 3 | null; hrRest: number | null; hrMax: number | null; race: { m: number; s: number; on: string } | null; sex: string | null };
 
 const TEST: Record<string, (v: number) => { m: number; s: number }> = { run_5k: (v) => ({ m: 5000, s: v }), run_10k: (v) => ({ m: 10000, s: v }), cooper: (v) => ({ m: v, s: 720 }) };
 
@@ -19,7 +19,7 @@ export async function knownRunner(athlete: string): Promise<Known> {
   const age = born ? Math.floor((Date.now() - born.getTime()) / (365.25 * 864e5)) : null;
   const level = ({ beginner: 1, intermediate: 2, advanced: 3 } as const)[a.data.level as 'beginner'] ?? null;
   return {
-    days: a.data.training_days ?? [], level, hrRest: b.data?.resting_hr ?? null,
+    days: a.data.training_days ?? [], level, sex: a.data.sex || null, hrRest: b.data?.resting_hr ?? null,
     hrMax: age && age > 9 && age < 100 ? estimateMaxHr(age, a.data.sex, level !== 1 && level !== null) : null,
     race: r.data ? { ...TEST[r.data.test](Number(r.data.value)), on: r.data.measured_on } : null,
   };

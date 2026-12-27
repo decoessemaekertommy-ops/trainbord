@@ -1,7 +1,8 @@
 'use client';
 import { useT } from '@/lib/i18n';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DAYS, EQUIPMENT, LEVELS, SPORTS, type SportProfile } from '@/lib/sport';
+import { isoDay } from '@/lib/data';
 import { supabase } from '@/lib/supabase';
 import { SubmitButton } from '@/components/submit-button';
 
@@ -13,20 +14,34 @@ export function SportProfileForm({ athleteId, initial, onSaved, part, onBack, co
   const [p, setP] = useState<SportProfile>(() => ({ ...initial, sports: initial.sports?.length ? initial.sports : initial.sport ? [initial.sport] : [] }));
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [pending, setPending] = useState(false);
+  // body weight is a measurement with a date, so it is kept with the other measurements
+  const [kg, setKg] = useState('');
+  const [was, setWas] = useState('');
+  useEffect(() => {
+    let live = true;
+    supabase.from('body_metrics').select('weight_kg').eq('athlete_id', athleteId).not('weight_kg', 'is', null).order('measured_on', { ascending: false }).limit(1).maybeSingle()
+      .then(({ data }) => { if (live && data?.weight_kg != null) { const v = String(Number(data.weight_kg)).replace('.', ','); setWas(v); setKg((x) => x || v); } });
+    return () => { live = false; };
+  }, [athleteId]);
   const set = (x: Partial<SportProfile>) => { setP((o) => ({ ...o, ...x })); setMsg(null); };
   const flip = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
   async function save() {
     if (p.session_minutes != null && (p.session_minutes < 10 || p.session_minutes > 300)) return setMsg({ ok: false, t: tx('A session lasts between 10 and 300 minutes.') });
+    const weight = kg.trim() && kg.trim() !== was ? Number(kg.trim().replace(',', '.')) : null;
+    if (weight != null && !(weight >= 25 && weight <= 300)) return setMsg({ ok: false, t: tx('Fill in the body weight in kilograms, for example 68.') });
     setPending(true);
     // only the sport-profile columns, whatever else the caller's object carries
     const row: SportProfile = {
       sport: p.sports[0] ?? '', sports: p.sports, level: p.level, goal: p.goal.trim().slice(0, 300), training_days: [...p.training_days].sort(),
-      session_minutes: p.session_minutes, equipment: p.equipment, limitations: p.limitations.trim().slice(0, 500),
+      session_minutes: p.session_minutes, equipment: p.equipment, limitations: p.limitations.trim().slice(0, 500), ...(p.sex ? { sex: p.sex } : {}),
     };
     const ok = coach ? !(await supabase.rpc('save_client_profile', { p_athlete: athleteId, p: row })).error
       : !!(await supabase.from('athletes').update(row).eq('id', athleteId).select('id')).data?.length;
+    const kept = !ok || weight == null || !(await supabase.from('body_metrics').insert({ athlete_id: athleteId, measured_on: isoDay(new Date()), weight_kg: weight })).error;
+    if (ok && kept && weight != null) setWas(kg.trim());
     setPending(false);
+    if (!kept) return setMsg({ ok: false, t: tx('The body weight could not be saved. Try again.') });
     if (!ok) return setMsg({ ok: false, t: tx('The sport profile could not be saved. Try again.') });
     setMsg({ ok: true, t: tx('Sport profile saved') });
     onSaved?.(row);
@@ -60,6 +75,21 @@ export function SportProfileForm({ athleteId, initial, onSaved, part, onBack, co
           ))}
         </div>
       </fieldset>
+      <div className={`flex flex-wrap items-start gap-x-8 gap-y-5 ${only(1)}`}>
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold">{tx('Sex')}</legend>
+          <div className="flex flex-wrap gap-2">
+            {([['female', 'Female'], ['male', 'Male'], ['other', 'Other']] as const).map(([v, l]) => (
+              <label key={v} className={chip(p.sex === v)}><input type="radio" name="sex" checked={p.sex === v} onChange={() => set({ sex: v })} className="sr-only" />{tx(l)}</label>
+            ))}
+          </div>
+        </fieldset>
+        <label className="block w-40">
+          <span className="mb-2 block text-sm font-semibold">{tx('Body weight (kg)')}</span>
+          <input inputMode="decimal" value={kg} onChange={(e) => { setKg(e.target.value); setMsg(null); }} placeholder="68" className="field" />
+        </label>
+        <p className="w-full max-w-[60ch] text-xs text-muted">{tx('Optional. With this the app gives a first weight for every strength exercise.')}</p>
+      </div>
       <label className={`block ${only(2)}`}>
         <span className="mb-1.5 block text-sm font-semibold">{tx('Main goal')}</span>
         <input value={p.goal} onChange={(e) => set({ goal: e.target.value })} maxLength={300} placeholder={tx('e.g. run a half marathon under 1:45, or 10 kg heavier squat')} className="field" />

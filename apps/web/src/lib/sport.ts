@@ -22,6 +22,6 @@ export const equipmentLabel = (v: string) => t(find(EQUIPMENT, v)) || v;
 export const daysLabel = (d: number[]) => [...d].sort().map((x) => t(DAYS[x - 1])).join(', ');
 
 export type SportProfile = {
-  sport: string; sports: string[]; level: string; goal: string; training_days: number[]; session_minutes: number | null; equipment: string[]; limitations: string;
+  sport: string; sports: string[]; level: string; goal: string; training_days: number[]; session_minutes: number | null; equipment: string[]; limitations: string; sex?: string;
 };
-export const SPORT_COLUMNS = 'sport, sports, level, goal, training_days, session_minutes, equipment, limitations';
+export const SPORT_COLUMNS = 'sport, sports, level, goal, training_days, session_minutes, equipment, limitations, sex';

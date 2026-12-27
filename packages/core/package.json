@@ -14,6 +14,7 @@
     "./session-time": "./src/session-time.ts",
     "./running": "./src/running.ts",
     "./gym-check": "./src/gym-check.ts",
+    "./start-load": "./src/start-load.ts",
     "./triathlon": "./src/triathlon.ts",
     "./easier-harder": "./src/easier-harder.ts",
     "./strength-plan": "./src/strength-plan.ts",

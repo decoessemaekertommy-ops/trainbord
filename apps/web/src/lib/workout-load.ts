@@ -37,12 +37,18 @@ export async function suggestions(w: W): Promise<Map<string, Help>> {
     .order('scheduled_at', { ascending: false, nullsFirst: false }).limit(150);
   const ids = (recent ?? []).map((r) => r.id);
   const cols = 'exercise_name, exercise_id, target, workouts!inner(id, athlete_id, started_at, scheduled_at, rpe), workout_sets(load_kg, reps, completed, kind)';
-  const [h1, h2, maxes, prs] = await Promise.all([
+  const [h1, h2, maxes, prs, who, weight] = await Promise.all([
     ids.length ? supabase.from('workout_exercises').select(cols).in('workout_id', ids.slice(0, 75)) : Promise.resolve({ data: [] }),
     ids.length > 75 ? supabase.from('workout_exercises').select(cols).in('workout_id', ids.slice(75)) : Promise.resolve({ data: [] }),
     supabase.from('training_maxes').select('exercise_name, kg').eq('athlete_id', w.athlete_id),
     supabase.from('personal_records').select('exercise_name, value').eq('athlete_id', w.athlete_id).eq('metric', 'e1rm').limit(1000),
+    supabase.from('athletes').select('sex, birth_date, level').eq('id', w.athlete_id).maybeSingle(),
+    supabase.from('body_metrics').select('weight_kg').eq('athlete_id', w.athlete_id).not('weight_kg', 'is', null).order('measured_on', { ascending: false }).limit(1).maybeSingle(),
   ]);
+  // for the first time somebody does an exercise: an estimate from sex, body weight, level and age
+  const born = who.data?.birth_date;
+  const body = who.data && { sex: who.data.sex, kg: weight.data?.weight_kg != null ? Number(weight.data.weight_kg) : null,
+    age: born ? Math.floor((Date.now() - new Date(born).getTime()) / (365.25 * 864e5)) : null, level: ({ beginner: 1, intermediate: 2, advanced: 3 } as const)[who.data.level as 'beginner'] ?? null };
   const hist = { data: [...(h1.data ?? []), ...(h2.data ?? [])] };
   type H = { exercise_name: string; exercise_id: string | null; target: Target; workouts: { started_at: string | null; scheduled_at: string | null; rpe: number | null }; workout_sets: LastTime['sets'] };
   const done = ((hist.data ?? []) as unknown as H[]).filter((h) => {
@@ -67,7 +73,7 @@ export async function suggestions(w: W): Promise<Map<string, Help>> {
   };
   for (const e of strength) {
     const prev = lastOf(e);
-    out.set(e.id, { sug: suggestLoad(e.exercise_name, e.target, prev, oneRm(e.exercise_name)), last: prev ? describeLast(prev.sets) : '' });
+    out.set(e.id, { sug: suggestLoad(e.exercise_name, e.target, prev, oneRm(e.exercise_name), body), last: prev ? describeLast(prev.sets) : '' });
   }
   return out;
 }
