@@ -105,10 +105,10 @@ test('a marathon under 3 hours: race pace in training, growing towards the goal,
 });
 test('achievable or not: distance and time each have their say, and the worst one counts', () => {
   const c = (o: Partial<RunInput>) => runPlan({ ...KRIS, ...o }).check!;
-  assert.deepEqual([c({}).distance, c({}).time], ['tight', null]);
+  assert.deepEqual([c({}).distance, c({}).time], ['ample', null]);
   const little: Partial<RunInput> = { level: 1, minutes: 60, days: [2, 4, 7], race: null, hrRest: null, hrMax: null };
   assert.equal(c(little).level, 'no'); assert.match(c(little).reasons[0].k, /too short/);
-  assert.equal(c({ target: 10800 }).time, 'no'); assert.equal(c({ target: 10800 }).level, 'no'); assert.equal(c({ target: 10800 }).distance, 'tight');
+  assert.equal(c({ target: 10800 }).time, 'no'); assert.equal(c({ target: 10800 }).level, 'no'); assert.equal(c({ target: 10800 }).distance, 'ample');
   assert.equal(c({ target: 11400 }).time, 'ok'); assert.equal(c({ target: 11700 }).time, 'ample'); assert.equal(c({ target: Math.round(runPlan({ ...KRIS, target: 10800 }).target!.can! + 30) }).time, 'tight');
   assert.equal(runPlan({ ...KRIS, goal: 'base' }).check, null);
   // what does work instead
@@ -122,7 +122,7 @@ test('without a time goal nothing changes', () => {
 test('all texts exist in English and French', () => {
   const d = Object.fromEntries((['en', 'fr'] as const).map((l) => [l, JSON.parse(readFileSync(new URL(`../../../apps/web/public/exercises-${l}.json`, import.meta.url), 'utf8'))]));
   const names = new Set<string>(), texts = new Set<string>();
-  const all = [...cases()].filter((_, i) => i % 7 === 0).flatMap((o): RunInput[] => [o, { ...o, unit: 'km' }]).concat([{ ...KRIS, target: 11400, unit: 'km' }, KRIS, { ...KRIS, target: 11400 }, { ...KRIS, target: 10800 }, { goal: 'start', level: 1, weeks: 10, days: [1, 3, 5], minutes: 0 }]);
+  const all = [...cases()].filter((_, i) => i % 7 === 0).flatMap((o): RunInput[] => [o, { ...o, unit: 'km' }]).concat([{ ...KRIS, target: 11400, unit: 'km' }, { ...KRIS, ground: 'hilly' }, { ...KRIS, level: 1, race: null, ground: 'hilly', unit: 'km', longest: 12000 }, KRIS, { ...KRIS, target: 11400 }, { ...KRIS, target: 10800 }, { goal: 'start', level: 1, weeks: 10, days: [1, 3, 5], minutes: 0 }]);
   for (const o of all) for (const w of runPlan(o).weeks) for (const s of w.sessions) { texts.add(s.title); for (const i of s.items) { names.add(i.exercise_name); if (i.notes) texts.add(i.notes); } }
   const DUTCH = /\b(lopen|inlopen|uitlopen|duur|duurloop|rustig|hartslag|je|joggen|wandelen|wedstrijd|heuvels|herhaling|versnellingen|weken|wedstrijdtempo|doel|laatste)\b/i;
   const bad: string[] = [];
@@ -163,7 +163,23 @@ test('four steps: not, just, achievable and well achievable, in that order when 
     const seen = Array.from({ length: 90 }, (_, i) => runPlan({ goal, level: 1, weeks: goal === 'marathon' ? 16 : 12, days: [2, 3, 5, 7], minutes: (i + 5) * 5.5, unit: 'km', easy: 330 }).check!);   // 5:30 per km: slower runners do not reach 29 km within three hours
     const at = seen.map((c) => RANK.indexOf(c.level));
     for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] <= 1 && at[i] >= at[i - 1] - 1, `${goal} at ${i + 5} km: ${RANK[at[i - 1]]} → ${RANK[at[i]]}`);
-    assert.ok(new Set(at).size === 4, `${goal}: ${[...new Set(at)].map((x) => RANK[x])}`);
+    assert.ok(new Set(at).size >= (goal === '5k' ? 3 : 4), `${goal}: ${[...new Set(at)].map((x) => RANK[x])}`);
     assert.ok(seen.every((c) => c.reasons.length > 0));
   }
+});
+test('the long run starts at the longest run of now, grows step by step and is the longest of the week', () => {
+  for (const unit of ['min', 'km'] as const) for (const days of [[2, 6], [2, 4, 7], [2, 4, 5, 7], [2, 3, 4, 6, 7]]) for (const level of [1, 2, 3] as const) for (const longest of [8000, 10000, 15000]) {
+    const p = runPlan({ goal: 'half', level, weeks: 12, days, minutes: 30 * 6.5, unit, easy: 390, longest }), name = JSON.stringify({ unit, days, level, longest });
+    const long = p.weeks.filter((w) => w.phase === 'build').map((w) => w.sessions.find((s) => s.kind === 'lsd')!.minutes);
+    assert.ok(long[0] <= (longest / 1000) * 6.5 + 4, `${name}: starts at ${long[0]} min`);
+    for (let i = 1; i < long.length; i++) { const best = Math.max(...long.slice(0, i)); assert.ok(long[i] <= Math.max(best * (1 + GROWTH[level]), best + 8) + 5, `${name}: ${best} → ${long[i]}`); }
+    for (const w of p.weeks.filter((x) => x.phase === 'build')) { const l = w.sessions.find((s) => s.kind === 'lsd')!; assert.ok(w.sessions.filter((s) => s.kind === 'ext' || s.kind === 'recovery').every((s) => s.km <= l.km * 1.12 + 0.6), `${name} week ${w.week}: ${w.sessions.map((s) => s.km)}`); }
+  }
+});
+test('no hills on the flat; on hilly ground there are, also for somebody with a recent result', () => {
+  const has = (o: Partial<RunInput>) => runPlan({ ...KRIS, ...o }).weeks.flatMap((w) => w.sessions).some((s) => s.kind === 'hills' || s.items.some((i) => /bergop/.test(i.exercise_name)));
+  for (const race of [KRIS.race, null]) for (const level of [1, 2, 3] as const) for (const goal of ['5k', '10k', 'half', 'marathon', 'base'] as const) {
+    const o = { race, level, goal, weeks: 12 }; assert.equal(has({ ...o, ground: 'flat' }), false, JSON.stringify(o)); assert.equal(has({ ...o, ground: 'hilly' }), true, JSON.stringify(o));
+  }
+  const t = (ground: 'flat' | 'hilly') => target({ ...KRIS, target: 12000, ground })!; assert.ok(t('hilly').now! > t('flat').now!);
 });

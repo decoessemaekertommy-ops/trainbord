@@ -1,7 +1,7 @@
 'use client';
 // Running program: answer a few questions, see every week with its heart rates and paces, and save it. A coach gets it
 // as a program to check, change and assign; someone who trains on their own starts it straight away.
-import { type RunGoal, type RunInput, type RunLevel, type RunPlan, EASY, GOAL_M, GROWTH, WEEKS, easyPace, instead, parseRaceTime, raceTime, runPlan } from '@trainbord/core/running';
+import { type Ground, type RunGoal, type RunInput, type RunLevel, type RunPlan, EASY, GOAL_M, GROWTH, WEEKS, easyPace, instead, parseRaceTime, raceTime, runPlan } from '@trainbord/core/running';
 import { programStart } from '@trainbord/core/schedule';
 import { prescription } from '@trainbord/core/workout';
 import Link from 'next/link';
@@ -47,6 +47,8 @@ export function RunBuilder() {
   const [days, setDays] = useState<number[]>([2, 4, 7]);
   const [unit, setUnit] = useState<'km' | 'min'>('km');   // how they say what they run now, and how the easy runs are written
   const [mins, setMins] = useState('15');                 // kilometres or minutes a week
+  const [far, setFar] = useState('');                     // the longest run now, in the same unit
+  const [ground, setGround] = useState<Ground>('flat');
   const [easyAt, setEasyAt] = useState(clock(EASY));      // easy pace per km, asked when there is no recent result
   const [rest, setRest] = useState('');
   const [max, setMax] = useState('');
@@ -102,6 +104,7 @@ export function RunBuilder() {
   const amount = Number(mins.replace(',', '.'));
   function swap(u: 'km' | 'min') {
     if (u === unit) return;
+    const f = Number(far.replace(',', '.')); if (far && f > 0) setFar(u === 'km' ? String(Math.round((f * 120) / pacing) / 2).replace('.', ',') : String(Math.round((f * pacing) / 60)));
     setUnit(u); if (amount > 0) setMins(String(u === 'km' ? Math.round((amount * 60) / pacing) : Math.round((amount * pacing) / 300) * 5));
   }
   const begin = goal === 'start', dated = !begin && goal !== 'base';
@@ -119,6 +122,8 @@ export function RunBuilder() {
       if ((r == null) !== (x == null)) return say('For heart rate zones we need both: resting and maximum heart rate. Or leave both empty.');
       if (r != null && x != null && !(r >= 30 && r <= 110 && x >= 120 && x <= 230 && x - r >= 40)) return say('Check the heart rates: resting is usually 40 to 80, maximum 150 to 210.');
     }
+    const one = far.trim() ? Number(far.replace(',', '.')) : null;
+    if (!begin && one != null && !(one > 0 && one <= amount)) return say('Your longest run is part of what you run in a week, so it cannot be longer than that.');
     let result: RunInput['race'] = null;
     if (!begin && race) {
       if (race === 'cooper') { const d = Number(time.replace(/[.\s]/g, '')); if (!(d >= 800 && d <= 4500)) return say('Fill in the metres of the Cooper test, for example 2400.'); result = { m: d, s: 720 }; }
@@ -128,7 +133,7 @@ export function RunBuilder() {
     if (dated && aim.trim() && !aimed) return say('Fill in the time goal as hours:minutes or minutes:seconds, for example {a}.', { a: AIM[goal]! });
     const [lo, hi] = WEEKS[goal];
     if (until && until.weeks < lo) return say(until.weeks < 1 ? 'Choose a race date in the future.' : 'Only {n} full weeks are left until the race. This goal needs at least {m}.', { n: until.weeks, m: lo });
-    const o: RunInput = { goal, level, weeks: until?.weeks ?? Math.min(hi, Math.max(lo, weeks)), raceDay: until ? weekdayOf(raceOn) : null, days, minutes: begin ? 0 : m, speed, hrRest: r, hrMax: x, race: result, target: aimed, unit, easy: unit === 'km' && !result ? easyS : null };
+    const o: RunInput = { goal, level, weeks: until?.weeks ?? Math.min(hi, Math.max(lo, weeks)), raceDay: until ? weekdayOf(raceOn) : null, days, minutes: begin ? 0 : m, speed, hrRest: r, hrMax: x, race: result, target: aimed, ground, longest: !begin && one ? Math.round(unit === 'km' ? one * 1000 : (one * 60000) / pacing) : null, unit, easy: unit === 'km' && !result ? easyS : null };
     show(o, until ? { date: raceOn, start: until.start } : null);
   }
   function show(o: RunInput, on: { date: string; start: string } | null) {
@@ -234,6 +239,15 @@ export function RunBuilder() {
                   <label className="mt-3 flex flex-wrap items-center gap-2 text-sm"><span>{tx('Easy pace')}</span><input value={easyAt} onChange={(e) => setEasyAt(e.target.value)} inputMode="text" autoComplete="off" className="field min-h-10 w-20 tabular-nums" /><span>{tx('per km')}</span></label>
                 ))}
                 <p className="mt-1.5 text-xs text-muted">{tx('The average of the last four weeks. The program starts there.')}{amount > 0 ? ` ${unit === 'km' ? tx('That is about {n} minutes.', { n: Math.round((amount * pacing) / 60) }) : tx('That is about {n} km.', { n: Math.round((amount * 60) / pacing) })}` : ''}</p>
+              </fieldset>
+              <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Longest run now')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+                <span className="flex items-center gap-2"><input type="text" inputMode="decimal" value={far} onChange={(e) => setFar(e.target.value)} maxLength={5} className="field w-24 tabular-nums" /><span className="text-sm">{unit === 'km' ? 'km' : 'min'}</span></span>
+                <span className="mt-1.5 block text-xs text-muted">{tx('The long run starts there and grows from it. Empty: it is worked out from your week.')}</span>
+              </label>
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-semibold">{tx('Terrain')}</legend>
+                <div className="flex flex-wrap gap-1.5">{([['flat', 'Flat'], ['hilly', 'Hilly']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={ground === k} onClick={() => setGround(k)} className={pill}>{tx(l)}</button>)}</div>
+                <p className="mt-2 text-sm text-muted">{ground === 'flat' ? tx('No hill training: you do fartlek instead.') : tx('With hill training, and long runs on a hilly course.')}</p>
               </fieldset>
               <fieldset>
                 <legend className="mb-1.5 text-sm font-semibold">{tx('Level')}</legend>

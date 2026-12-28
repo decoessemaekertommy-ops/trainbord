@@ -4225,4 +4225,10 @@ export const FR: Record<string, string> = {
   "Download as PDF": "Télécharger en PDF",
   "Around every run": "Autour de chaque sortie",
   "These also stand with each training in the app and in the PDF.": "Vous les retrouvez aussi avec chaque séance dans l'app et dans le PDF.",
+  "The long run starts there and grows from it. Empty: it is worked out from your week.": "La sortie longue commence là et augmente ensuite. Vide : elle est calculée d'après votre semaine.",
+  "Terrain": "Type de terrain",
+  "No hill training: you do fartlek instead.": "Pas de séances de côtes : vous faites du fartlek à la place.",
+  "With hill training, and long runs on a hilly course.": "Avec des séances de côtes et des sorties longues sur un parcours vallonné.",
+  "Your longest run is part of what you run in a week, so it cannot be longer than that.": "Votre plus longue sortie fait partie de votre semaine : elle ne peut pas être plus longue.",
+  "Your longest run now is short for what you run in a week on {n} days. So week 1 starts lower, at about {a} km, and builds up from there.": "Votre plus longue sortie est courte pour ce que vous courez par semaine en {n} jours. La semaine 1 commence donc plus bas, à environ {a} km, puis augmente.",
 };

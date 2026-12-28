@@ -4224,4 +4224,10 @@ export const NL: Record<string, string> = {
   "Download as PDF": "Downloaden als PDF",
   "Around every run": "Rond elke looptraining",
   "These also stand with each training in the app and in the PDF.": "Dit staat ook bij elke training in de app en in de pdf.",
+  "The long run starts there and grows from it. Empty: it is worked out from your week.": "De lange duurloop begint daar en groeit van daaruit. Laat je het leeg, dan berekent hij het uit je week.",
+  "Terrain": "Soort gebied",
+  "No hill training: you do fartlek instead.": "Geen heuveltraining: in de plaats doe je fartlek.",
+  "With hill training, and long runs on a hilly course.": "Met heuveltraining, en lange duurlopen op een heuvelachtig parcours.",
+  "Your longest run is part of what you run in a week, so it cannot be longer than that.": "Je langste loop hoort bij wat je per week loopt, dus hij kan niet langer zijn dan dat.",
+  "Your longest run now is short for what you run in a week on {n} days. So week 1 starts lower, at about {a} km, and builds up from there.": "Je langste loop is kort voor wat je per week loopt op {n} dagen. Week 1 begint daarom lager, op ongeveer {a} km, en bouwt van daaruit op.",
 };
