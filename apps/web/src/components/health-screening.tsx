@@ -39,7 +39,7 @@ export function ScreeningSummary({ s }: { s: Screening }) {
 }
 
 /** `coach`: the coach fills it in with the client at the intake, and confirms the client agreed it is kept. */
-export function HealthScreening({ athleteId, initial, onSaved, coach = false }: { athleteId: string; initial: Screening; onSaved?: (s: Screening) => void; coach?: boolean }) {
+export function HealthScreening({ athleteId, initial, onSaved, coach = false, next = false }: { athleteId: string; initial: Screening; onSaved?: (s: Screening) => void; coach?: boolean; next?: boolean }) {
   const tx = useT();
   const [a, setA] = useState<Answers>(initial?.answers ?? {});
   const [doctorOk, setDoctorOk] = useState(initial?.doctor_ok ?? false);
@@ -52,6 +52,8 @@ export function HealthScreening({ athleteId, initial, onSaved, coach = false }: 
   async function save() {
     if (!screeningDone(a)) return setState(tx('Answer every question with yes or no.'));
     if (coach && !agreed) return setState(tx('Tick that the client agreed these answers are kept.'));
+    // nothing changed: go on without writing
+    if (next && initial && JSON.stringify([initial.answers, initial.doctor_ok, initial.note ?? '']) === JSON.stringify([a, doctorOk, note])) return onSaved?.(initial);
     setState(tx('Saving…'));
     const row = { athlete_id: athleteId, answers: a, doctor_ok: yes && doctorOk, note: note.trim().slice(0, 500), ...(coach ? { client_agreed: true } : {}) };
     const { data, error } = await supabase.from('health_screenings').upsert(row, { onConflict: 'athlete_id' }).select(SCREENING_COLUMNS).single();
@@ -94,7 +96,7 @@ export function HealthScreening({ athleteId, initial, onSaved, coach = false }: 
         </label>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button onClick={save} className="btn btn-primary">{saved ? tx('Save changes') : tx('Save')}</button>
+        <button onClick={save} className="btn btn-primary">{next ? tx('Save and continue') : saved ? tx('Save changes') : tx('Save')}</button>
         <span className="text-sm text-muted" aria-live="polite">{state}</span>
       </div>
       {!coach && <p className="mt-3 text-xs text-muted">{tx('Only you and your coach see your answers. This is a screening, not a medical check: when in doubt, ask your doctor.')}</p>}

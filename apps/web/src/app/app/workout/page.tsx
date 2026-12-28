@@ -223,13 +223,13 @@ function Workout() {
 
       {/* for whoever trains: what is coming. Gone from the second part on, and after the training there is another photo */}
       {!coach && w.status !== 'completed' && (
-        <WorkoutStrip w={{ title: w.title, kind: w.kind, format: w.format, goal: pw?.plans?.goal, program: pw?.plans?.title, purpose: w.purpose }} className={`mt-4 aspect-[5/2] rounded-lg sm:aspect-[4/1] ${off(step > 0)}`} eager />
+        <WorkoutStrip w={{ title: w.title, kind: w.kind, format: w.format, goal: pw?.plans?.goal, program: pw?.plans?.title, purpose: w.purpose }} className={`mt-3 aspect-[4/1] rounded-lg ${off(step > 0)}`} eager />
       )}
-      <header className={`mt-6 border-l-4 pl-5 ${kindBorder[w.kind]}`}>
+      <header className={`mt-4 border-l-4 pl-5 ${kindBorder[w.kind]}`}>
         <p className={`text-sm text-muted ${off(step > 0)}`}>
           {tx(kinds.find((k) => k.v === w.kind)?.l ?? '')} · {tx(formatLabel(w.format))} · <span className={w.status === 'completed' ? 'text-turf' : ''}>{tx(STATUS[w.status] ?? w.status)}</span>
         </p>
-        <h1 className={one && step > 0 ? 'text-2xl' : 'mt-2 text-[clamp(2.25rem,6vw,3.75rem)]'}>{exText(w.title)}</h1>
+        <h1 className={one && step > 0 ? 'text-2xl' : 'mt-1 text-[clamp(2rem,6vw,3.75rem)]'}>{exText(w.title)}</h1>
         {w.purpose && (
           <div className="mt-4 rounded-md border border-line bg-surface p-4">
             <p>{tx(coach ? TALK[w.purpose].coach : TALK[w.purpose].athlete)}</p>
@@ -312,7 +312,7 @@ function Workout() {
           {coach ? tx('This session has no exercises. Plan it from a program to fill it in.') : tx('Your coach has not added exercises to this session yet.')}
         </p>
       ) : <>
-      {w.plan_workout_id && <ProgramStretchPart part="before" className={`mt-10 ${off(step > 0)}`} title={tx(w.title)} names={ex.map((e) => e.exercise_name)} />}
+      {w.plan_workout_id && <ProgramStretchPart part="before" fold={!coach} className={`mt-6 ${off(step > 0)}`} title={tx(w.title)} names={ex.map((e) => e.exercise_name)} />}
       {secs.map((s) => (
         <section key={s.key} className={`break-inside-avoid ${one ? 'mt-2 print:mt-10' : 'mt-10'} ${off(!s.items.some((e) => stepOf.get(e.id) === step))}`}>
           <h2 className={`border-b border-line pb-2 text-xl text-muted ${one ? 'not-print:sr-only' : ''}`}>{tx(SECTION[s.key])}</h2>

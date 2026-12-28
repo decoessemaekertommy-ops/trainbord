@@ -111,5 +111,9 @@ out = {
     'cardioMachines': [m['k'] for m in d['MAT'] if m.get('g') == 'cardio'],   # dosed in calories
 }
 p = os.path.join(os.path.dirname(__file__), '../../apps/web/public/generator.json')
+# exercises the first app listed as 'no equipment' while they need a bar, a bench or a ball
+MAT = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'material_fixes.json')))
+for e in out['ex']:
+    if e['n'] in MAT: e['m'] = MAT[e['n']]
 json.dump(out, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
 print({k: len(v) for k, v in out.items()}, os.path.getsize(p), 'bytes')

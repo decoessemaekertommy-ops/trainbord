@@ -1,0 +1,16 @@
+{
+ "Borstdip": ["rekstok"], "Borstdip aan een rechte stang": ["rekstok"], "Borstdip met brede greep aan de hoge brug": ["rekstok"], "Koreaanse dips": ["rekstok"], "Dip met één arm": ["rekstok"], "Omgekeerde dip": ["rekstok"], "Scapula dips (schouderbladen)": ["rekstok"],
+ "Triceps dips": ["bank|hbank|box"], "Elleboogdips": ["bank|hbank|box"],
+ "Gestrekte benen heffen in de captain's chair": ["rekstok"], "Zijwaarts heupheffen aan de brug": ["rekstok"], "Verticaal benen heffen aan de brug": ["rekstok"], "Swing 360": ["rekstok"],
+ "Inverted row": ["rack|rekstok"], "Inverted row met gebogen knieën": ["rack|rekstok"], "Triceps press met lichaamsgewicht": ["rack|rekstok"],
+ "Push-up met smalle greep op een dumbbell": ["db"], "Tricepspress": ["db"],
+ "Crunch met benen op een fitbal": ["fitbal"], "Zijwaarts buigen op 45°": ["rugm"],
+ "Decline crunch": ["bank"], "Decline schuine crunch": ["bank"], "Decline reverse crunch": ["bank"],
+ "Decline push-up": ["bank|hbank|box"], "Push-ups met voeten verhoogd": ["bank|hbank|box"], "Zijplank met heupadductie": ["bank|hbank|box"],
+ "Van de box springen en landen op één been": ["box"], "Drop jump squat": ["box"],
+ "Buikfallout aan de TRX": ["trx|ringen"], "Volledige maltese": ["ringen"], "Gespreide maltese": ["ringen"],
+ "Lopen met ab wheel": ["abw"], "Glijden op één been op een platform": ["slider"], "Staand kuitheffen op een trap": ["trap|box"],
+ "Staande triceps extension met handdoek": ["ander"], "Triceps extension met hulp (met handdoek)": ["ander"], "Liggende grote-teenhouding met touw (yoga)": ["ander"],
+ "Roeien vanuit squat met lichaamsgewicht": ["ander"], "Roeien vanuit squat met handdoek": ["ander"], "Roeien met één arm en handdoek": ["ander"],
+ "Staand roeien met één arm, smalle greep, lichaamsgewicht": ["ander"], "Staand roeien met smalle greep, lichaamsgewicht": ["ander"], "Staand roeien met één arm, lichaamsgewicht": ["ander"], "Staand roeien met één arm en handdoek": ["ander"], "Staand roeien met lichaamsgewicht": ["ander"], "Staand roeien met handdoek": ["ander"]
+}

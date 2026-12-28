@@ -74,6 +74,8 @@ function Calendar() {
   // the day shown in the day view: on phones always, on larger screens after clicking a date in the week
   const [selPick, setSelPick] = useState<string | null>(null);
   const [dayMode, setDayMode] = useState(false);
+  const [view, setView] = useState<'list' | 'hours'>(() => { try { return localStorage.getItem('tb-cal-view') === 'hours' ? 'hours' : 'list'; } catch { return 'list'; } });
+  const pickView = (k: 'list' | 'hours') => { setView(k); try { localStorage.setItem('tb-cal-view', k); } catch { /* this visit only */ } };
   const [now, setNow] = useState(() => Date.now());   // moves the 'now' line every minute
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60e3); return () => clearInterval(t); }, []);
 
@@ -242,7 +244,7 @@ function Calendar() {
     const h = sel === isoDay(new Date()) ? new Date().getHours() : firstHour ?? 8;
     const top = Math.max(0, h - 1) * PX;
     for (const r of [dayScroller, dayScrollerWide]) if (r.current) r.current.scrollTop = top;
-  }, [sel, dayMode, firstHour]);
+  }, [sel, dayMode, firstHour, view]);
   const busyOn = (key: string) => evs.some((e) => isoDay(new Date(e.st)) === key) || (!coach && todoOn(key).length > 0);
   const longDay = (d: Date) => d.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
   const nextSlot = () => {
@@ -286,6 +288,29 @@ function Calendar() {
     );
   };
   const hourLabels = <div>{HOURS.map((h) => <span key={h} style={{ height: PX }} className="block pr-2 text-right text-xs tabular-nums text-muted">{String(h).padStart(2, '0')}:00</span>)}</div>;
+
+  // a phone starts with the week as a list; the hours are one tap away
+  const weekList = () => (
+    <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
+      {days.map((d) => {
+        const key = isoDay(d), list = evs.filter((e) => isoDay(new Date(e.st)) === key).sort((x, y) => x.st - y.st), plan = coach ? [] : todoOn(key);
+        return (
+          <li key={key} className="flex gap-3 px-3 py-3" aria-current={key === today ? 'date' : undefined}>
+            <button type="button" onClick={() => { setSelPick(key); pickView('hours'); }} aria-label={tx('Hours of {d}', { d: longDay(d) })}
+              className={`flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-md ${key === today ? 'bg-ink text-surface' : ''}`}>
+              <span className="text-xs opacity-70">{d.toLocaleDateString(dateLocale(), { weekday: 'short' }).slice(0, 2)}</span><b className="figure text-lg leading-tight">{d.getDate()}</b>
+            </button>
+            <div className="min-w-0 flex-1 space-y-1.5 self-center">
+              {list.map((e) => evButton({ ...e, lane: 0, lanes: 1 }, false))}
+              {plan.map(todoChip)}
+              {!list.length && !plan.length && (key < today ? <p className="text-sm text-muted">{tx('Nothing')}</p>
+                : <button type="button" onClick={() => { const at = key === today ? nextSlot() : `${key}T${coach ? '09' : '18'}:00`; if (coach) setPlanAt(at); else setPlanOwn({ at }); }} className="min-h-11 text-sm text-muted underline-offset-4 hover:underline">{tx('Free')} · <span className="underline">{tx('Plan something')}</span></button>)}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
 
   // the day view: a strip with the 7 days of the week, the chosen day as a time grid
   const dayView = (ref: React.RefObject<HTMLDivElement | null>) => (
@@ -438,8 +463,15 @@ function Calendar() {
           {tx('Also show the training athletes plan themselves (programs, home workouts)')}
         </label>
       )}
-      <div className="md:hidden">{dayView(dayScroller)}</div>
-      <p className="mt-2 text-xs text-muted md:hidden">{coach ? tx('Hold a planned session, then slide it to another hour.') : tx('Hold a workout (also one to plan), then slide it to an hour.')}</p>
+      <div className="md:hidden">
+        <div role="tablist" aria-label={tx('Calendar')} className="mt-4 inline-flex rounded-md border border-line bg-surface p-1">
+          {([['list', 'Week'], ['hours', 'Hours']] as const).map(([k, l]) => (
+            <button key={k} role="tab" type="button" aria-selected={view === k} onClick={() => pickView(k)} className="min-h-10 rounded px-4 text-sm font-medium text-muted aria-selected:bg-raised aria-selected:text-ink">{tx(l)}</button>
+          ))}
+        </div>
+        {view === 'list' ? weekList() : dayView(dayScroller)}
+      </div>
+      <p className={`mt-2 text-xs text-muted md:hidden ${view === 'list' ? 'hidden' : ''}`}>{coach ? tx('Hold a planned session, then slide it to another hour.') : tx('Hold a workout (also one to plan), then slide it to an hour.')}</p>
 
       {!coach && mine && mine.assigns.length > 0 && (
         <section className="mt-6 rounded-lg border border-line bg-surface p-5" aria-labelledby="h-prog">

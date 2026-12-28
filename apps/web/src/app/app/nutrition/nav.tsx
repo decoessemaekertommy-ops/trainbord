@@ -9,7 +9,7 @@ export function NutritionNav({ current }: { current: 'diary' | 'recipes' | 'wate
     <nav aria-label={tx('Nutrition')} className="mt-4 inline-flex max-w-full overflow-x-auto rounded-md border border-line p-1">
       {links.map(([k, href, l]) => (
         <Link key={k} href={href} aria-current={current === k ? 'page' : undefined}
-          className="min-h-9 rounded px-4 py-1.5 text-sm text-muted aria-[current=page]:bg-raised aria-[current=page]:font-semibold aria-[current=page]:text-ink">{tx(l)}</Link>
+          className="min-h-9 whitespace-nowrap rounded px-2 py-1.5 text-[13px] sm:px-4 sm:text-sm text-muted aria-[current=page]:bg-raised aria-[current=page]:font-semibold aria-[current=page]:text-ink">{tx(l)}</Link>
       ))}
     </nav>
   );

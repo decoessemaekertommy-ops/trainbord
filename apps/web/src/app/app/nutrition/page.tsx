@@ -29,7 +29,8 @@ function Dashboard() {
   const [athleteId, setAthleteId] = useState('');
   const [items, setItems] = useState<Item[] | null>(null);
   const [goals, setGoals] = useState<Goals | null>(null);
-  const [firstTime, setFirstTime] = useState(false);   // no goals ever set: show the setup first
+  const [firstTime, setFirstTime] = useState(false);   // no goals ever set: offer the setup
+  const [setup, setSetup] = useState(false);
   const [water, setWater] = useState(0);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState<Meal | null>(null);
@@ -84,7 +85,7 @@ function Dashboard() {
           <h1 className="text-[clamp(40px,5vw,56px)]">{tx('Nutrition')}</h1>
           <NutritionNav current="diary" />
         </div>
-        <div className={`flex items-center gap-2 ${firstTime ? 'hidden' : ''}`}>
+        <div className={`flex items-center gap-2 ${setup ? 'hidden' : ''}`}>
           <button className="btn btn-quiet px-3" onClick={() => router.push(`/app/nutrition?d=${addDays(day, -1)}`)} aria-label={tx('Previous day')}>←</button>
           <label><span className="sr-only">{tx('Day')}</span>
             <input type="date" value={day} max={today} onChange={(e) => e.target.value && router.push(`/app/nutrition?d=${e.target.value}`)} className="field w-auto" />
@@ -92,23 +93,23 @@ function Dashboard() {
           <button className="btn btn-quiet px-3" disabled={day >= today} onClick={() => router.push(`/app/nutrition?d=${addDays(day, 1)}`)} aria-label={tx('Next day')}>→</button>
         </div>
       </div>
-      {firstTime ? <GoalSetup athleteId={athleteId} onDone={() => { setFirstTime(false); reload(); }} /> : <>
+      {setup ? <><button type="button" onClick={() => setSetup(false)} className="mt-4 min-h-11 text-sm underline underline-offset-4">{tx('Back to my diary')}</button><GoalSetup athleteId={athleteId} onDone={() => { setSetup(false); setFirstTime(false); reload(); }} /></> : <>
       <p className="mt-4 text-lg font-semibold">{tx(label)}</p>
       {error && <p role="alert" className="mt-2 text-danger">{error}</p>}
-      {day === today && <TodayFuel athleteId={athleteId || null} />}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[280px_1fr_1fr]">
-        <section className="rounded-lg border border-line bg-surface p-5" aria-label={tx('Calories')}>
+      <div className="flex flex-col">
+      <div className="contents lg:mt-4 lg:grid lg:grid-cols-[280px_1fr_1fr] lg:gap-4">
+        <section className="rounded-lg border border-line bg-surface p-5 max-lg:order-1 max-lg:mt-4" aria-label={tx('Calories')}>
           <CalorieRing eaten={kcal.value} goal={goals?.kcal ?? null} incomplete={kcal.missing} />
           <dl className="mt-4 grid grid-cols-3 text-center text-sm">
             <div><dt className="text-muted">{tx('Goal')}</dt><dd className="figure text-2xl">{fmt(goals?.kcal)}</dd></div>
             <div><dt className="text-muted">{tx('Eaten')}</dt><dd className="figure text-2xl">{fmt(kcal.value)}</dd></div>
             <div><dt className="text-muted">{tx('Remaining')}</dt><dd className="figure text-2xl">{goals?.kcal ? fmt(Math.max(0, goals.kcal - kcal.value)) : '–'}</dd></div>
           </dl>
-          {!goals && <Link href="/app/nutrition/goals" className="btn btn-quiet mt-4 w-full">{tx('Set your goals')}</Link>}
+          {!goals && (firstTime ? <button type="button" onClick={() => { setSetup(true); window.scrollTo(0, 0); }} disabled={!athleteId} className="btn btn-quiet mt-4 w-full">{tx('Set your goals')}</button> : <Link href="/app/nutrition/goals" className="btn btn-quiet mt-4 w-full">{tx('Set your goals')}</Link>)}
         </section>
 
-        <section className="space-y-4 rounded-lg border border-line bg-surface p-5" aria-label={tx('Macronutrients')}>
+        <section className="space-y-4 rounded-lg border border-line bg-surface p-5 max-lg:order-4 max-lg:mt-4" aria-label={tx('Macronutrients')}>
           <h2 className="text-2xl">{tx('Macros')}</h2>
           <Progress label={tx('Protein')} value={t('protein_g').value} missing={t('protein_g').missing} goal={goals?.protein_g} unit="g" color="bg-ember" />
           <Progress label={tx('Carbohydrates')} value={t('carbs_g').value} missing={t('carbs_g').missing} goal={goals?.carbs_g} unit="g" color="bg-lane" />
@@ -122,7 +123,7 @@ function Dashboard() {
           {all.some((i) => i.kcal == null || i.protein_g == null) && <p className="text-xs text-muted">{tx('* Some foods have no value for this nutrient; the total counts only known values.')}</p>}
         </section>
 
-        <section className="rounded-lg border border-line bg-surface p-5" aria-label={tx('Water')}>
+        <section className="rounded-lg border border-line bg-surface p-5 max-lg:order-3 max-lg:mt-4" aria-label={tx('Water')}>
           <div className="flex items-baseline justify-between">
             <h2 className="text-2xl">{tx('Water')}</h2>
             <Link href="/app/nutrition/water" className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Details')}</Link>
@@ -138,18 +139,18 @@ function Dashboard() {
       </div>
 
       {/* meals */}
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
+      <div className="mt-4 grid gap-2 max-lg:order-2 md:grid-cols-2 md:gap-4 lg:mt-6">
         {MEALS.map((meal) => {
           const list = all.filter((i) => i.meal === meal.k);
           const mt = (k: Parameters<typeof total>[1]) => total(list, k).value;
           return (
             <section key={meal.k} className="rounded-lg border border-line bg-surface" aria-label={tx(meal.n)}>
-              <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
+              <header className="flex items-center justify-between gap-3 px-4 py-3 md:px-5 md:pt-4">
                 <div>
                   <h2 className="text-2xl">{tx(meal.n)}</h2>
                   <p className="text-sm tabular-nums text-muted">{tx('{k} kcal · P {p} g · C {c} g · F {f} g', { k: fmt(mt('kcal')), p: fmt(mt('protein_g')), c: fmt(mt('carbs_g')), f: fmt(mt('fat_g')) })}</p>
                 </div>
-                <button onClick={() => setAdding(meal.k)} disabled={!athleteId} className="btn btn-primary min-h-9 px-3 text-sm">{tx('Add food')}</button>
+                <button onClick={() => setAdding(meal.k)} disabled={!athleteId} aria-label={`${tx('Add food')}: ${tx(meal.n)}`} className="btn btn-quiet min-h-11 shrink-0 px-3 text-sm">+ {tx('Add')}</button>
               </header>
               {list.length ? (
                 <ul className="mt-3 divide-y divide-line border-t border-line">
@@ -165,17 +166,19 @@ function Dashboard() {
                     </li>
                   ))}
                 </ul>
-              ) : <p className="px-5 pb-4 pt-2 text-sm text-muted">{items ? tx('Nothing logged yet.') : tx('Loading…')}</p>}
+              ) : <p className="px-5 pb-4 text-sm text-muted max-md:hidden">{items ? tx('Nothing logged yet.') : tx('Loading…')}</p>}
               {list.length > 0 && <div className="h-2" />}
             </section>
           );
         })}
       </div>
 
-      <section className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-raised px-5 py-4" aria-label={tx('Day total')}>
+      <section className="max-lg:order-5 mt-4 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-raised px-5 py-4" aria-label={tx('Day total')}>
         <p className="font-semibold">{tx('Day total')}</p>
         <p className="tabular-nums"><b className="figure text-2xl">{fmt(kcal.value)}</b> {tx('kcal · Protein')}{' '}{fmt(t('protein_g').value)} {tx('g · Carbs')}{' '}{fmt(t('carbs_g').value)} {tx('g · Fat')}{' '}{fmt(t('fat_g').value)} g</p>
       </section>
+      <div className="order-6">{day === today && <TodayFuel athleteId={athleteId || null} />}</div>
+      </div>
       <p className="mt-4 text-xs text-muted">{tx(ATTRIBUTION)}</p>
 
       {adding && <AddFood day={day} meal={adding} athleteId={athleteId} onClose={() => setAdding(null)} onAdded={() => { setAdding(null); reload(); }} />}

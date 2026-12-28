@@ -81,11 +81,11 @@ function Intake() {
         {/* the form stays while you go back and forth, so nothing you typed is lost */}
         <div className={on > 2 ? 'hidden' : ''}><SportProfileForm athleteId={d.id} initial={d.p} part={(Math.min(on, 2) + 1) as 1 | 2 | 3} onSaved={saved} onBack={on > 0 ? () => go(on - 1) : undefined} /></div>
         {co && <div className={on < 3 ? 'hidden' : ''}><CompanyIntake key={co.company_id} companyId={co.company_id} athleteId={d.id} onGroups={setGroups} only={Math.max(0, on - 3)} /></div>}
-        {!co && on === 3 && (
-          <>
+        {!co && (
+          <div className={on !== 3 ? 'hidden' : ''}>
             <p className="mb-4 max-w-[60ch] text-muted">{tx('Answer honestly. A yes does not mean you cannot train: it means you check with your doctor first.')}</p>
-            <HealthScreening athleteId={d.id} initial={d.s} onSaved={(s) => { setD({ ...d, s }); go(on + 1); }} />
-          </>
+            <HealthScreening athleteId={d.id} initial={d.s} next onSaved={(s) => { setD({ ...d, s }); go(4); }} />
+          </div>
         )}
         {!co && on === 4 && (
           <>
@@ -104,7 +104,7 @@ function Intake() {
       {on > 2 && (
         <div className="mt-8 flex gap-3">
           <button onClick={() => go(on - 1)} className="btn btn-quiet min-h-12">{tx('Back')}</button>
-          {!end && (co || d.s) && <button onClick={() => go(on + 1)} className="btn btn-primary min-h-12 flex-1">{tx('Next')}</button>}
+          {!end && co && <button onClick={() => go(on + 1)} className="btn btn-primary min-h-12 flex-1">{tx('Next')}</button>}
           {end && <Link href="/app" className="btn btn-primary min-h-12 flex-1">{tx('To my home screen')}</Link>}
         </div>
       )}

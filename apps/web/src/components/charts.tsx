@@ -189,10 +189,10 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
 /** A headline number with its label. */
 export function Stat({ value, label, note }: { value: string; label: string; note?: string }) {
   return (
-    <div className="rounded-lg border border-line bg-surface p-5">
-      <p className="text-sm text-muted">{tr(label)}</p>
-      <p className="figure mt-1 text-5xl">{value}</p>
-      {note && <p className="mt-1 text-sm text-muted">{note}</p>}
+    <div className="flex min-w-0 flex-col rounded-lg border border-line bg-surface p-3 sm:p-5">
+      <p className="text-xs text-muted sm:text-sm">{tr(label)}</p>
+      <p className="figure whitespace-nowrap text-[28px] leading-tight max-sm:order-first sm:mt-1 sm:text-5xl">{value}</p>
+      {note && <p className="mt-1 text-sm text-muted max-sm:hidden">{note}</p>}
     </div>
   );
 }

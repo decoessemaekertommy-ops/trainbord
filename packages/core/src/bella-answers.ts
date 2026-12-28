@@ -31,6 +31,17 @@ f pourquoi bella pèse 4 kg; bella devient plus lourde; bella en or; bella grand
 = Grâce à toi ! Chaque jour où tu termines une séance compte. Je commence à 4 kg et je peux aller jusqu'à 32 kg, avec des bras plus forts et des surprises en chemin. La dernière étape est en or.
 = Plusieurs séances le même jour ne comptent qu'une fois, et je ne deviens jamais plus légère. Après une semaine sans entraînement, je fais une sieste. Une séance et je suis réveillée.
 
+@bellamove cas
+N Kan ik Bella verplaatsen?
+n bella verslepen; bella staat in de weg; bella hangt over een knop; bella verzetten; bella weg; bella op een andere plaats
+= Ja. Hou mijn knop vast en sleep me naar waar je me wil. Ik blijf daar staan op dit toestel. Een korte tik opent me zoals altijd.
+E Can I move Bella?
+e drag bella; bella is in the way; bella covers a button; put bella somewhere else; hide bella
+= Yes. Hold my button and drag me to where you want me. I stay there on this device. A short tap opens me as always.
+F Puis-je déplacer Bella ?
+f glisser bella; bella gêne; bella cache un bouton; mettre bella ailleurs; bella dans le chemin
+= Oui. Maintiens mon bouton et glisse-moi où tu veux. Je reste là sur cet appareil. Un petit appui m'ouvre comme toujours.
+
 @thanks cas
 N Bedankt!
 n dank je; dankjewel; merci; top; super bedankt; perfect
@@ -148,7 +159,7 @@ f supprimer mon compte; effacer mon compte; télécharger mes données; rgpd; ar
 @privacy as /privacy Privacy statement
 N Wie kan mijn gegevens zien?
 n privacy; ziet mijn coach alles; kan mijn coach zien wat ik eet; wie ziet mijn gewicht; zijn mijn gegevens veilig; kan iedereen mijn trainingen zien
-= Jij en, als je er een hebt, je coach en de andere coaches van dezelfde club: zij zien je trainingen, check-ins, metingen en voeding. Een andere club of sporter ziet niets van je. Train je zonder coach, dan zie alleen jij ze. In de privacyverklaring staat alles precies.
+= Jij en, als je er een hebt, je coach en de andere coaches van dezelfde club: zij zien je trainingen, check-ins, metingen en voeding. Een andere club of klant ziet niets van je. Train je zonder coach, dan zie alleen jij ze. In de privacyverklaring staat alles precies.
 E Who can see my data?
 e privacy; does my coach see everything; can my coach see what i eat; who sees my weight; is my data safe; can everybody see my workouts
 = You and, if you have one, your coach and the other coaches of the same club: they see your workouts, check-ins, measurements and nutrition. Another club or athlete sees nothing of yours. If you train without a coach, only you see them. The privacy statement has the details.
@@ -159,7 +170,7 @@ f confidentialité; mon coach voit-il tout; mon coach voit-il ce que je mange; q
 @offline cas
 N Werkt de app zonder internet?
 n geen verbinding; offline; geen bereik in de gym; geen wifi; zijn mijn sets bewaard zonder internet; wijzigingen wachten
-= Ja, een workout doen lukt ook zonder verbinding. De workouts van de komende week staan op je telefoon als je de app dagelijks één keer met internet opent.
+= Ja, een training doen lukt ook zonder verbinding. De trainingen van de komende week staan op je telefoon als je de app dagelijks één keer met internet opent.
 = Vink je sets gewoon af. Zodra je weer online bent, wordt alles vanzelf verstuurd. Meld je niet af voor dat gebeurd is.
 E Does the app work without internet?
 e no connection; offline; no signal in the gym; no wifi; are my sets saved without internet; changes are waiting
@@ -374,7 +385,7 @@ f douleur pendant un exercice; mal au genou; mal au dos; douleur à l'épaule; b
 @howexercise as
 N Hoe doe ik een oefening juist?
 n uitleg oefening; hoe voer ik de oefening uit; techniek; filmpje van de oefening; ik snap de oefening niet; welke spieren train ik; ik ken deze oefening niet
-= Tik in je workout op de naam van de oefening. Je ziet dan de uitvoering stap voor stap, de spieren die werken, en een makkelijkere en moeilijkere versie.
+= Tik in je training op de naam van de oefening. Je ziet dan de uitvoering stap voor stap, de spieren die werken, en een makkelijkere en moeilijkere versie.
 E How do I do an exercise correctly?
 e exercise explanation; how to perform the exercise; technique; video of the exercise; i do not understand the exercise; which muscles do i train; i do not know this exercise
 = In your workout, tap the name of the exercise. You see how to do it step by step, the muscles that work, and an easier and a harder version.
@@ -394,7 +405,7 @@ f exercice plus facile; version plus difficile; régression; progression; trop l
 = Touche le nom de l'exercice. Régression montre une version plus facile et Progression une plus difficile. Tu peux aussi changer simplement la charge : tes prochaines charges en tiennent compte.
 
 @startworkout s /app Home
-N Hoe start ik een workout?
+N Hoe start ik een training?
 n training beginnen; waar is mijn training van vandaag; workout openen; wat moet ik vandaag doen
 = Op Start staat je training van vandaag. Tik op Starten en ga oefening per oefening verder. Een andere training open je vanuit je Kalender.
 E How do I start a workout?
@@ -455,9 +466,9 @@ f changer d'exercice; remplacer un exercice; je n'ai pas ce matériel; machine i
 = Oui. Touche Autre exercice et choisis-en un qui travaille les mêmes muscles. Les séries et répétitions restent les mêmes. Il faut internet, et le faire avant de noter des séries de cet exercice.
 
 @finish as
-N Hoe rond ik een workout af?
+N Hoe rond ik een training af?
 n training stoppen; workout beëindigen; training afsluiten; ik heb geen tijd meer; oefening overslaan; training niet volledig gedaan
-= Tik onderaan op Workout afronden en geef aan hoe zwaar het was. Geen tijd meer? Dan kan je ook afronden met sets die nog openstaan, of vooraf Oefening overslaan kiezen.
+= Tik onderaan op Training afronden en geef aan hoe zwaar het was. Geen tijd meer? Dan kan je ook afronden met sets die nog openstaan, of vooraf Oefening overslaan kiezen.
 E How do I finish a workout?
 e stop training; end workout; close the workout; i have no time left; skip exercise; workout not complete
 = Tap Finish workout at the bottom and say how hard it was. No time left? You can also finish with sets still open, or choose Skip exercise first.
@@ -468,7 +479,7 @@ f arrêter l'entraînement; clôturer la séance; je n'ai plus le temps; passer 
 @plates cas
 N Welke schijven moet ik op de stang leggen?
 n hoeveel weegt de stang; schijven berekenen; barbell gewicht; hoeveel schijven per kant
-= Trainbord rekent het uit. In een workout zie je bij een oefening met de halterstang wat er per kant op moet. Tik erop om een ander gewicht of een andere stang te kiezen. Een gewone lange stang weegt meestal 20 kg.
+= Trainbord rekent het uit. In een training zie je bij een oefening met de halterstang wat er per kant op moet. Tik erop om een ander gewicht of een andere stang te kiezen. Een gewone lange stang weegt meestal 20 kg.
 E Which plates do I put on the bar?
 e how much does the bar weigh; calculate plates; barbell weight; how many plates per side
 = Trainbord works it out. In a workout, an exercise with the barbell shows what goes on each side. Tap it to choose another weight or bar. A normal long bar usually weighs 20 kg.
@@ -479,7 +490,7 @@ f combien pèse la barre; calculer les disques; poids de la barre; combien de di
 @techvideo a /app/calendar Calendar
 N Kan ik mijn techniek laten nakijken?
 n video naar mijn coach; filmpje sturen naar coach; techniekvideo; filmpje opsturen; doe ik de oefening goed; feedback op mijn techniek
-= Ja. Film één reeks, open de workout en kies bij Techniekvideo's voor Video toevoegen. Je coach bekijkt hem en schrijft er feedback bij. De video mag maximaal 50 MB zijn.
+= Ja. Film één reeks, open de training en kies bij Techniekvideo's voor Video toevoegen. Je coach bekijkt hem en schrijft er feedback bij. De video mag maximaal 50 MB zijn.
 E Can someone check my technique?
 e video to my coach; technique video; send a video; am i doing it right; feedback on my technique
 = Yes. Film one set, open the workout and choose Add a video under Technique videos. Your coach watches it and writes feedback. The video can be at most 50 MB.
@@ -529,7 +540,7 @@ f où est mon programme; qu'allons-nous faire; je veux voir mon plan; voir les e
 @nexttraining a /app/calendar Calendar
 N Wanneer train ik met mijn coach?
 n volgende training; hoe laat is mijn training; afspraak met mijn coach; training verplaatsen; training afzeggen; ik kan niet komen; ik ben ziek; ander uur
-= Op Start en in je Kalender zie je je volgende training. Je coach plant die sessies, dus je kan ze niet zelf verplaatsen of afzeggen. Stuur je coach een bericht als je niet kan.
+= Op Start en in je Kalender zie je je volgende training. Je coach plant die trainingen, dus je kan ze niet zelf verplaatsen of afzeggen. Stuur je coach een bericht als je niet kan.
 E When do I train with my coach?
 e next training; what time is my training; appointment with my coach; move training; cancel training; i cannot come; i am ill; other time
 = Home and your Calendar show your next training. Your coach plans these sessions, so you cannot move or cancel them yourself. Send your coach a message when you cannot come.
@@ -673,15 +684,15 @@ f triathlon; plan natation vélo course; ironman; triathlon sprint; triathlon ol
 @changedays s /app/program My program
 N Kan ik mijn trainingsdagen veranderen?
 n andere dag trainen; training verplaatsen; workout verschuiven; andere trainingsdagen; vandaag kan ik niet; uur wijzigen
-= Eén training verplaatsen: tik bij de training op Andere dag, of versleep ze in je Kalender.
+= Eén training verplaatsen: tik bij de training op Andere dag, of versleep ze in je Kalender (op je gsm bij Uren).
 = Alle trainingen op andere dagen: open je programma en tik bij Trainingsdagen op Wijzigen. Wat je al deed, blijft staan.
 E Can I change my training days?
 e train on another day; move a workout; other training days; i cannot train today; change time; reschedule
-= Move one workout: tap Another day, or drag it in your Calendar.
+= Move one workout: tap Another day, or drag it in your Calendar (on a phone under Hours).
 = All workouts on other days: open your program and tap Change next to Training days. What you already did stays.
 F Puis-je changer mes jours d'entraînement ?
 f m'entraîner un autre jour; déplacer une séance; autres jours d'entraînement; je ne peux pas aujourd'hui; changer l'heure
-= Déplacer une séance : touche Un autre jour, ou fais-la glisser dans ton Calendrier.
+= Déplacer une séance : touche Un autre jour, ou fais-la glisser dans ton Calendrier (sur ton téléphone sous Heures).
 = Toutes les séances à d'autres jours : ouvre ton programme et touche Modifier à côté de Jours d'entraînement. Ce que tu as déjà fait reste.
 
 @missed s /app Home
@@ -709,7 +720,7 @@ f arrêter le programme; autre programme; changer de programme; supprimer le pro
 @quick s /app Home
 N Kan ik ook één losse training doen?
 n snelle workout; training zonder programma; workout van 30 minuten; thuis trainen; workout zonder materiaal; ik heb weinig tijd; iets anders trainen
-= Ja. Open op Start onderaan Meer en kies bij Iets anders trainen voor Snelle workout: zeg hoeveel tijd je hebt en waar je traint, en je krijgt een volledige training. Bij Workouts thuis staan kant-en-klare trainingen zonder fitness.
+= Ja. Open op Start onderaan Meer en kies bij Iets anders trainen voor Snelle training: zeg hoeveel tijd je hebt en waar je traint, en je krijgt een volledige training. Bij Trainingen thuis staan kant-en-klare trainingen zonder fitness.
 E Can I also do a single workout?
 e quick workout; training without a program; 30 minute workout; train at home; workout without equipment; i have little time; train something else
 = Yes. On Home, open More at the bottom and choose Quick workout under Train something else: say how much time you have and where you train, and you get a complete workout. Workouts at home has ready-made ones without a gym.
@@ -825,7 +836,7 @@ f recette; que puis-je manger; repas du jour; repas sain; manger avant l'entraî
 @addclient c /app/athletes Athletes
 N Hoe voeg ik een klant toe?
 n nieuwe klant; sporter toevoegen; klant aanmaken; klant zonder account; eerste klant
-= Ga naar Sporters en tik op Klant toevoegen. Een naam is genoeg. Je kan meteen plannen en noteren, ook zonder dat de klant een account heeft.
+= Ga naar Klanten en tik op Klant toevoegen. Een naam is genoeg. Je kan meteen plannen en noteren, ook zonder dat de klant een account heeft.
 = Maakt de klant later een account via jouw link, dan gaat alles wat je al noteerde mee.
 E How do I add a client?
 e new client; add athlete; create client; client without account; first client
@@ -854,7 +865,7 @@ f envoyer le lien d'invitation; code pour les clients; partager le lien; connect
 N Mijn klant kan niet inloggen of de link werkt niet. Wat doe ik?
 n link werkt niet; klant krijgt geen mail; uitnodiging verlopen; klant is niet gekoppeld; klant kan geen account maken; bevestigingsmail niet ontvangen
 = Kijk eerst of de klant de bevestigingsmail kreeg, ook in de spam. Pas na een tik op die link werkt het account.
-= Is de uitnodiging verlopen? Tik bij Sporters nog eens op Uitnodigen: je krijgt een nieuwe link en de oude stopt. Opent de klant de link op een toestel waar jij aangemeld bent, dan lukt het niet. Laat het op zijn eigen telefoon doen.
+= Is de uitnodiging verlopen? Tik bij Klanten nog eens op Uitnodigen: je krijgt een nieuwe link en de oude stopt. Opent de klant de link op een toestel waar jij aangemeld bent, dan lukt het niet. Laat het op zijn eigen telefoon doen.
 E My client cannot sign in or the link does not work. What do I do?
 e link does not work; client gets no email; invite expired; client is not connected; client cannot make an account; confirmation email not received
 = First check whether the client got the confirmation e-mail, also in the spam folder. The account only works after tapping that link.
@@ -892,7 +903,7 @@ f remplir l'intake; entretien d'intake; par-q; bilan de santé client; premier e
 @intakequestions c /app/intake-questions Intake questions
 N Kan ik eigen vragen toevoegen aan de intake?
 n intakevragen aanpassen; extra vraag; vragenlijst wijzigen; eigen intake
-= Ja. Tik bij Sporters op Intakevragen. Je kan vragen toevoegen, verplichten of uitschakelen. Wat klanten al antwoordden, blijft bewaard.
+= Ja. Tik bij Klanten op Intakevragen. Je kan vragen toevoegen, verplichten of uitschakelen. Wat klanten al antwoordden, blijft bewaard.
 E Can I add my own questions to the intake?
 e change intake questions; extra question; edit questionnaire; own intake
 = Yes. Under Athletes, tap Intake questions. You can add questions, make them required or switch them off. What clients already answered is kept.
@@ -985,10 +996,10 @@ f mon client voit-il le plan; cacher le programme; rendre le programme visible; 
 = Il peut faire une séance seul ? Sur sa page, sous Entraînement, ouvre le programme et touche À faire seul. Pour le coaching à distance, coche en haut de sa page qu'il peut voir le programme.
 
 @plansession c /app/calendar Calendar
-N Hoe plan ik een sessie in de kalender?
+N Hoe plan ik een training in de kalender?
 n afspraak maken; training inplannen; pt-sessie plannen; duosessie; sessie verplaatsen; sessie verwijderen; uur wijzigen; les geven door collega
-= Klik in de Kalender op een leeg uur of op Sessie plannen. Kies voor wie, welke soort, het uur en eventueel de workout uit het programma.
-= Verplaatsen doe je door te slepen; op je telefoon hou je de sessie eerst even vast. Open een sessie om ze te verwijderen.
+= Klik in de Kalender op een leeg uur of op Training plannen. Kies voor wie, welke soort, het uur en eventueel de training uit het programma.
+= Verplaatsen doe je door te slepen; op je telefoon hou je de training eerst even vast. Open een training om ze te verwijderen.
 E How do I plan a session in the calendar?
 e make an appointment; schedule training; plan pt session; duo session; move session; delete session; change time; session by colleague
 = In the Calendar, click an empty hour or Plan a session. Choose for whom, which kind, the time and, if you want, the workout from the program.
@@ -1001,7 +1012,7 @@ f prendre rendez-vous; planifier un entraînement; séance pt; séance duo; dép
 @publishclass c /app/calendar?classes=1 Classes
 N Hoe publiceer ik een groepsles?
 n nieuwe les; les aanmaken; spinning les plannen; sporters laten inschrijven; aantal plaatsen; hoeveel mensen in mijn les; wachtlijst; wie komt er naar mijn les; wie boekte mijn les; deelnemers
-= Tik in de Kalender op Lessen en dan op Nieuwe les. Kies titel, uur, plaats en aantal plaatsen, en publiceer. Je sporters boeken zelf.
+= Tik in de Kalender op Lessen en dan op Nieuwe les. Kies titel, uur, plaats en aantal plaatsen, en publiceer. Je klanten boeken zelf.
 = Open de les om te zien wie komt. Is ze vol, dan komt iedereen erna op de wachtlijst en schuift vanzelf door.
 E How do I publish a class?
 e new class; create lesson; plan spinning class; let athletes sign up; number of places; waiting list; who comes to my class; who booked my class; participants
@@ -1066,10 +1077,10 @@ f lancer le minuteur; minuteur d'intervalles; tabata; emom; cloche; temps par st
 = Oui. Crée une séance dans le Générateur et touche Lancer avec le minuteur. Tu vois en grand ce qui se passe, ce qui suit et le temps restant. Tu peux mettre en pause, revenir et avancer.
 
 @saveworkout c /app/library Library
-N Hoe bewaar of deel ik een workout?
+N Hoe bewaar of deel ik een training?
 n workout opslaan; opgeslagen workouts; workout delen met collega; eigen workout bouwen; workout hergebruiken; zelf een training maken
-= Tik in de Generator op Bewaren. Je vindt de workout terug in de Bibliotheek, bij Workouts. Daar kan je ze plannen en delen met je team.
-= Zelf iets bouwen kan met Bouw je eigen workout in de Generator.
+= Tik in de Generator op Bewaren. Je vindt de training terug in de Bibliotheek, bij Trainingen. Daar kan je ze plannen en delen met je team.
+= Zelf iets bouwen kan met Bouw je eigen training in de Generator.
 E How do I save or share a workout?
 e save workout; saved workouts; share workout with colleague; build my own workout; reuse a workout; make a training myself
 = In the Generator, tap Save. You find the workout in the Library, under Workouts. There you can plan it and share it with your team.
@@ -1082,7 +1093,7 @@ f sauvegarder une séance; séances enregistrées; partager avec un collègue; c
 @livesession c /app/athletes Athletes
 N Hoe noteer ik de gewichten van mijn klant tijdens de training?
 n sessie starten met klant; loggen voor klant; training begeleiden; sets invullen klant; workout van vandaag klant; oefening wisselen tijdens sessie
-= Open de pagina van je klant. De workout van vandaag staat bovenaan: tik op Starten, ga oefening per oefening en vink de sets af met de gewichten. Wisselen of overslaan kan altijd.
+= Open de pagina van je klant. De training van vandaag staat bovenaan: tik op Starten, ga oefening per oefening en vink de sets af met de gewichten. Wisselen of overslaan kan altijd.
 = Stuur je klant achteraf een woordje: het staat bovenaan zijn startscherm.
 E How do I log my client's weights during the training?
 e start session with client; log for client; guide a training; fill in sets for client; workout of today client; swap exercise during session
@@ -1096,7 +1107,7 @@ f commencer la séance avec le client; noter pour le client; guider une séance;
 @lighter c /app/athletes Athletes
 N Hoe maak ik de training van een klant lichter?
 n klant is moe; lichtere training; programma een week verschuiven; klant is ziek; klant op vakantie; programma aanpassen na evaluatie; programma zwaarder maken
-= Op de pagina van je klant kies je Volgende workout lichter: minder sets en ongeveer 10% minder gewicht. Is de klant een week weg? Kies Een week later zetten.
+= Op de pagina van je klant kies je Volgende training lichter: minder sets en ongeveer 10% minder gewicht. Is de klant een week weg? Kies Een week later zetten.
 = Na een evaluatie doet Programma aanpassen een voorstel voor de weken erna. Je kan het altijd ongedaan maken.
 E How do I make a client's training lighter?
 e client is tired; lighter training; move program a week; client is ill; client on holiday; adapt program after review; make program harder
@@ -1175,7 +1186,7 @@ f faire une note; notes privées; mon client voit-il mes notes; noter une blessu
 N Waar zie ik de vooruitgang van mijn klant?
 n resultaten klant; grafiek klant; maandoverzicht klant; metingen klant; klant wegen; rapport afdrukken; techniekvideo van klant bekijken
 = Open de pagina van je klant en kies Vooruitgang. Daar staan records, metingen, foto's en testen. Maandoverzicht maakt een mooie samenvatting die je kan afdrukken.
-= Een techniekvideo van je klant staat bij de workout zelf, met plaats voor je feedback.
+= Een techniekvideo van je klant staat bij de training zelf, met plaats voor je feedback.
 E Where do I see my client's progress?
 e client results; client graph; client monthly overview; client measurements; weigh client; print report; watch technique video of client
 = Open the page of your client and choose Progress. It has records, measurements, photos and tests. Monthly overview makes a summary you can print.
@@ -1214,7 +1225,7 @@ f mes propres séances; mon entraînement; m'entraîner comme coach; passer de c
 N Hoe zoek ik een oefening?
 n oefeningenbibliotheek; oefening voor bilspieren; oefening zoeken op spier; eigen oefening toevoegen; uitleg van een oefening; regressie en progressie
 = In de Bibliotheek zoek je in meer dan 1.800 oefeningen op naam, spier of materiaal. Tik op een oefening voor de uitleg, de makkelijkere en de moeilijkere versie.
-= Staat ze er niet bij? In een eigen programma of workout typ je gewoon je eigen oefening.
+= Staat ze er niet bij? In een eigen programma of training typ je gewoon je eigen oefening.
 E How do I find an exercise?
 e exercise library; exercise for glutes; search exercise by muscle; add my own exercise; explanation of an exercise; regression and progression
 = In the Library you search more than 1,800 exercises by name, muscle or material. Tap an exercise for the explanation, the easier and the harder version.
@@ -1328,9 +1339,9 @@ f téléphone perdu données disparues; autre appareil; trainbord sur ordinateur
 = Non. Tout est dans ton compte. Ouvre Trainbord sur le nouvel appareil et connecte-toi avec la même adresse e-mail. Tu peux utiliser plusieurs appareils. Réactive seulement tes notifications.
 
 @print cas /app/calendar Calendar
-N Kan ik een workout afdrukken of als pdf bewaren?
+N Kan ik een training afdrukken of als pdf bewaren?
 n afdrukken; printen; pdf maken; schema op papier; exporteren naar pdf; programma als pdf
-= Ja, per workout. Open de workout en tik op Afdrukken. Kies daar je printer of Bewaar als pdf. Ook het maandoverzicht kan je afdrukken. Een volledig programma in één keer afdrukken kan nog niet.
+= Ja, per training. Open de training en tik op Afdrukken. Kies daar je printer of Bewaar als pdf. Ook het maandoverzicht kan je afdrukken. Een volledig programma in één keer afdrukken kan nog niet.
 E Can I print a workout or save it as a PDF?
 e print; make a pdf; plan on paper; export to pdf; program as pdf
 = Yes, per workout. Open the workout and tap Print. Choose your printer there, or Save as PDF. You can print the monthly overview too. Printing a whole program at once is not possible yet.

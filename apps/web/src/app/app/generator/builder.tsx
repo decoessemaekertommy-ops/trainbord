@@ -29,6 +29,7 @@ export function Builder({ mode }: { mode: Mode }) {
   const [o, setO] = useState<Options | null>(null);
   const [s, setS] = useState<Session | null>(null);
   const [error, setError] = useState('');
+  const [more, setMore] = useState(false);   // the finer settings
   const [openMats, setOpenMats] = useState(false);
   const [timer, setTimer] = useState(false);
   const [dialog, setDialog] = useState<'save' | 'plan' | null>(null);
@@ -105,26 +106,16 @@ export function Builder({ mode }: { mode: Mode }) {
             </label>
           )}
           <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">{tx('Time')}{' '}<span className="font-normal text-muted">· {total} {tx('min')}</span></legend>
-            <div className="grid grid-cols-3 gap-2">
-              {([['warmup', tx('Warm-up')], ['core', tx('Main part')], ['cooldown', tx('Cool-down')]] as const).map(([k, l]) => (
-                <label key={k}><span className="mb-1 block text-xs text-muted">{tx(l)}</span>
-                  <input type="number" min={k === 'core' ? 5 : 0} max={k === 'core' ? 120 : 30} value={o[k]} onChange={(e) => set({ [k]: Math.max(0, Math.min(120, Number(e.target.value) || 0)) })} className="field" />
-                </label>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Time per workout')}</legend>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[...new Set([30, 45, 60, 75, ...([30, 45, 60, 75].includes(total) ? [] : [total])])].sort((a, b) => a - b).map((m) => (
+                <button key={m} type="button" aria-pressed={m === total} onClick={() => m !== total && set(lessonSplit(m))}
+                  className="min-h-11 rounded-md border border-line text-sm font-semibold hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{m} min</button>
               ))}
             </div>
-            {mode !== 'group' && (() => {
-              const w = warmShare(o), fit = lessonSplit(total);
-              const same = fit.warmup === o.warmup && fit.core === o.core && fit.cooldown === o.cooldown;
-              return (
-                <p className="mt-2 text-xs text-muted">
-                  {tx('Warm-up {p} % of the session', { p: w.pct })}{w.ok ? '' : ` · ${tx('the lesson structure advises 10–20 %')}`}
-                  {!same && <>{' · '}<button type="button" onClick={() => set(fit)} className="underline underline-offset-4 hover:text-ink">{tx('Split as {w} / {c} / {d} min', { w: fit.warmup, c: fit.core, d: fit.cooldown })}</button></>}
-                </p>
-              );
-            })()}
           </fieldset>
-          <Seg label={tx('Space')} value={o.space} set={(v) => set({ space: v })} options={Object.entries(SPACE_LABEL) as [Space, string][]} />
+          <Seg label={tx('Goal')} value={o.blocks[0].goal} on={(g) => o.blocks.some((b) => goalsOf(b).includes(g))} set={(g) => o.blocks.forEach((_, i) => setBlock(i, { goal: g, goals: undefined }))} options={Object.entries(GOAL_LABEL) as [Goal, string][]} />
+          <Seg label={tx('Focus')} value={o.blocks[0].focus} on={(f) => o.blocks.some((b) => focusesOf(b).includes(f))} set={(f) => o.blocks.forEach((_, i) => setBlock(i, { focus: f, focuses: undefined }))} options={Object.entries(FOCUS_LABEL) as [Focus, string][]} />
           <Seg label={tx('Level')} value={o.level} set={(v) => set({ level: v })} options={Object.entries(LEVEL_LABEL) as [Level, string][]} />
           <div>
             <p className="mb-1.5 text-sm font-semibold">{tx('Material')}</p>
@@ -145,6 +136,31 @@ export function Builder({ mode }: { mode: Mode }) {
             </div>
           </fieldset>
 
+          <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="flex min-h-11 w-full items-center justify-between gap-3 border-t border-line pt-3 text-left text-sm font-semibold">
+            <span>{tx('More options')}<span className="block font-normal text-muted">{tx('Blocks, form, sets, space, finisher')}</span></span><span aria-hidden="true" className={`text-2xl text-muted transition-transform ${more ? 'rotate-45' : ''}`}>+</span>
+          </button>
+          {more && <div className="space-y-5">
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Split of the time')}{' '}<span className="font-normal text-muted">· {total} {tx('min')}</span></legend>
+            <div className="grid grid-cols-3 gap-2">
+              {([['warmup', tx('Warm-up')], ['core', tx('Main part')], ['cooldown', tx('Cool-down')]] as const).map(([k, l]) => (
+                <label key={k}><span className="mb-1 block text-xs text-muted">{tx(l)}</span>
+                  <input type="number" min={k === 'core' ? 5 : 0} max={k === 'core' ? 120 : 30} value={o[k]} onChange={(e) => set({ [k]: Math.max(0, Math.min(120, Number(e.target.value) || 0)) })} className="field" />
+                </label>
+              ))}
+            </div>
+            {mode !== 'group' && (() => {
+              const w = warmShare(o), fit = lessonSplit(total);
+              const same = fit.warmup === o.warmup && fit.core === o.core && fit.cooldown === o.cooldown;
+              return (
+                <p className="mt-2 text-xs text-muted">
+                  {tx('Warm-up {p} % of the session', { p: w.pct })}{w.ok ? '' : ` · ${tx('the lesson structure advises 10–20 %')}`}
+                  {!same && <>{' · '}<button type="button" onClick={() => set(fit)} className="underline underline-offset-4 hover:text-ink">{tx('Split as {w} / {c} / {d} min', { w: fit.warmup, c: fit.core, d: fit.cooldown })}</button></>}
+                </p>
+              );
+            })()}
+          </fieldset>
+          <Seg label={tx('Space')} value={o.space} set={(v) => set({ space: v })} options={Object.entries(SPACE_LABEL) as [Space, string][]} />
           <div className="space-y-3">
             <p className="text-sm font-semibold">{tx('Main part')}</p>
             {o.blocks.map((b, i) => (
@@ -178,6 +194,7 @@ export function Builder({ mode }: { mode: Mode }) {
           </div>
           <FinisherField value={o.finisher} set={(f) => set({ finisher: f })} />
           <BoxingField mode={mode} value={o.boxing?.minutes ?? 0} set={(m) => set({ boxing: m ? { minutes: m } : undefined })} />
+          </div>}
           <SubmitButton className="btn btn-primary w-full">{tx('Generate')}</SubmitButton>
         </form>
 
@@ -313,12 +330,11 @@ function Part({ title, steps }: { title: string; steps: Session['warmup'] }) {
           <li key={i} className="flex gap-3 px-4 py-3 sm:px-5">
             <span className="w-12 shrink-0 pt-0.5 text-sm tabular-nums text-muted">{mmss(w.seconds)}</span>
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">{exText(w.name)}{w.game && <span className="ml-2 rounded-sm bg-gold-soft px-1.5 py-0.5 text-xs font-semibold text-gold-ink">{tx('Game')}</span>}</p>
+              <p className="font-semibold">{exText(w.name)}{w.game && <span className="ml-2 rounded-sm bg-gold-soft px-1.5 py-0.5 text-xs font-semibold text-gold-ink">{tx('Game')}</span>}{w.phase && !w.game && <span className="ml-2 inline-block rounded-sm border border-line px-1.5 py-0.5 align-middle text-xs font-normal text-muted">{exText(w.phase)}</span>}</p>
               {(w.muscle || w.dose) && <p className="text-sm">{exText([w.muscle, w.dose].filter(Boolean).join(' · '))}</p>}
               {w.cue && <p className="text-sm text-muted">{exText(w.cue)}</p>}
               {w.aim && <p className="mt-0.5 text-xs font-semibold text-turf">{tx('From the screening: {a}', { a: tx(AIM_LABEL[w.aim]) })}</p>}
             </div>
-            {w.phase && !w.game && <span className="shrink-0 self-start rounded-sm border border-line px-1.5 py-0.5 text-xs text-muted">{exText(w.phase)}</span>}
           </li>
         ))}
       </ol>
@@ -370,13 +386,13 @@ function BoxingField({ mode, value, set }: { mode: Mode; value: number; set: (m:
   );
 }
 
-function Seg<T extends string>({ label, value, set, options }: { label: string; value: T; set: (v: T) => void; options: [T, string][] }) {
+function Seg<T extends string>({ label, value, set, options, on }: { label: string; value: T; set: (v: T) => void; options: [T, string][]; on?: (v: T) => boolean }) {
   return (
     <fieldset>
       <legend className="mb-1.5 text-sm font-semibold">{tr(label)}</legend>
       <div className="flex flex-wrap gap-1.5">
         {options.map(([v, l]) => (
-          <button key={v} type="button" aria-pressed={v === value} onClick={() => set(v)}
+          <button key={v} type="button" aria-pressed={on ? on(v) : v === value} onClick={() => set(v)}
             className="min-h-9 rounded-full border border-line px-3 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{tr(l)}</button>
         ))}
       </div>

@@ -12,6 +12,7 @@ import { Line, StackedColumns, Stat } from '@/components/charts';
 import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
 import { readCache, writeCache } from '@/lib/cache';
+import { useHash } from '@/lib/hash';
 import { supabase } from '@/lib/supabase';
 import { TestsCard } from '@/components/test-results';
 import { isoDay } from '@/lib/data';
@@ -46,6 +47,8 @@ function Progress() {
   const [error, setError] = useState('');
   const [lift, setLift] = useState('');
   const [reload, setReload] = useState(0);
+  const [tab, setTab] = useState<'numbers' | 'badges'>('numbers');   // Bella and the badges have their own tab
+  useHash(['bella', 'badges'], (id) => { setTab('badges'); setTimeout(() => document.getElementById(id)?.scrollIntoView(), 80); });
 
   useEffect(() => {
     let live = true;
@@ -124,9 +127,15 @@ function Progress() {
       {link && coach && <Link href={`/app/athletes/view?id=${link}`} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← {d.name}</Link>}
       <h1 className="mt-2 text-[clamp(40px,5vw,56px)]">{d.name ? tx('Progress of {n}', { n: d.name.split(' ')[0] }) : tx('Progress')}</h1>
 
-      <Link href={`/app/month${link ? `?c=${link}` : ''}`} className="btn btn-quiet mt-4">{tx('Monthly overview')}</Link>
-
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {!link && (
+        <div role="tablist" aria-label={tx('Progress')} className="mt-4 inline-flex rounded-md border border-line bg-surface p-1">
+          {([['numbers', 'Charts'], ['badges', 'Badges & Bella']] as const).map(([k, l]) => (
+            <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className="min-h-10 rounded px-4 text-sm font-medium text-muted aria-selected:bg-raised aria-selected:text-ink">{tx(l)}</button>
+          ))}
+        </div>
+      )}
+      {!link && tab === 'badges' ? <><BellaSteps /><BadgeWall /></> : <>
+      <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
         <Stat value={String(v.last4)} label={tx("Sessions, last 4 weeks")} />
         <Stat value={String(v.streak)} label={tx("Weeks in a row")} note={v.streak ? tx('with at least one session') : tx('Train this week to start a streak')} />
         <Stat value={best ? `${comma(Math.round(best * 10) / 10)} kg` : '–'} label={shown ? `${tx('Best estimated 1RM')}, ${exName(shown)}` : tx('Best estimated 1RM')} />
@@ -153,7 +162,6 @@ function Progress() {
         </section>
       )}
 
-      {!link && <><BellaSteps /><BadgeWall /></>}
       <Records list={d.prs} now={d.now} />
 
       <div className="mt-10 grid grid-cols-1 gap-10 xl:grid-cols-2">
@@ -204,6 +212,8 @@ function Progress() {
 
         <TestsCard athleteId={d.athlete} />
       </div>
+      <Link href={`/app/month${link ? `?c=${link}` : ''}`} className="btn btn-quiet mt-8">{tx('Monthly overview')}</Link>
+      </>}
     </>
   );
 }

@@ -23,16 +23,50 @@ const MOOD = (t: Turn): Mood | null => (t.found.kind === 'answer' ? (t.helped ||
   : t.found.kind === 'maybe' ? 'think' : t.found.kind === 'none' ? 'unsure' : null);
 export const askBella = () => window.dispatchEvent(new Event(OPEN));
 
+const SPOT = 'tb-bella-spot';
+/** Drag Bella to another spot; this device remembers it. Kept as a share of the free room, so it fits every screen; never under the
+ *  bar at the top or the menu at the bottom. A tap (moved less than 6 px) opens her as always. */
+function useDrag() {
+  const [spot, setSpot] = useState<{ x: number; y: number } | null>(() => { try { const s = JSON.parse(localStorage.getItem(SPOT) ?? 'null'); return s && s.x >= 0 && s.x <= 1 && s.y >= 0 && s.y <= 1 ? s : null; } catch { return null; } });
+  const g = useRef<{ dx: number; dy: number; x: number; y: number; far: boolean; w: number; h: number } | null>(null), was = useRef(false);
+  const at = (x: number, y: number, w: number, h: number) => {
+    const phone = window.innerWidth < 768, top = phone ? 68 : 12, bottom = phone ? 76 : 12;
+    const roomX = Math.max(1, window.innerWidth - w - 16), roomY = Math.max(1, window.innerHeight - h - top - bottom);
+    return { x: Math.min(1, Math.max(0, (x - 8) / roomX)), y: Math.min(1, Math.max(0, (y - top) / roomY)) };
+  };
+  return {
+    moved: () => { const m = was.current; was.current = false; return m; },
+    style: spot ? { right: 'auto', bottom: 'auto', left: `${spot.x * 100}vw`, top: `calc(var(--bella-top) + (100dvh - var(--bella-top) - var(--bella-bottom)) * ${spot.y})`, transform: `translate(calc(${-spot.x * 100}% + ${8 - spot.x * 16}px), ${-spot.y * 100}%)` } : undefined,
+    on: {
+      onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+        if (e.button !== 0) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        g.current = { dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY, far: false, w: r.width, h: r.height }; was.current = false;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      },
+      onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => {
+        const d = g.current;
+        if (!d || (!d.far && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6)) return;
+        d.far = true; was.current = true;
+        setSpot(at(e.clientX - d.dx, e.clientY - d.dy, d.w, d.h));
+      },
+      onPointerUp: () => { if (g.current?.far && spot) try { localStorage.setItem(SPOT, JSON.stringify(spot)); } catch { /* this visit only */ } g.current = null; },
+      onPointerCancel: () => { g.current = null; },
+    },
+  };
+}
+
 export function BellaButton({ place }: { place: 'page' | 'bar' }) {
   const tx = useT(), path = usePathname();
   const inWorkout = path.startsWith('/app/workout');
+  const drag = useDrag();
   if (place === 'bar' && !inWorkout) return null;
   if (place === 'bar') return (
     <button type="button" onClick={askBella} aria-label={tx('Ask Bella')} className="flex size-11 items-center justify-center rounded-full"><BellaFigure head size={36} /></button>
   );
   return (
-    <button type="button" onClick={askBella} aria-haspopup="dialog" data-theme="dark"
-      className={`fixed right-4 z-30 flex h-14 items-center gap-2 rounded-full border border-gold/60 bg-[#111111] px-1.5 text-gold shadow-lg shadow-black/20 transition-colors hover:border-gold bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 md:right-6 md:pl-2 md:pr-5 print:hidden ${inWorkout ? 'max-md:hidden md:bottom-24' : ''}`}>
+    <button type="button" {...drag.on} onClick={() => { if (!drag.moved()) askBella(); }} style={drag.style} aria-haspopup="dialog" data-theme="dark"
+      className={`[--bella-top:68px] [--bella-bottom:calc(76px+env(safe-area-inset-bottom))] md:[--bella-top:12px] md:[--bella-bottom:12px] fixed right-4 z-30 flex touch-none select-none [-webkit-touch-callout:none] active:cursor-grabbing h-14 items-center gap-2 rounded-full border border-gold/60 bg-[#111111] px-1.5 text-gold shadow-lg shadow-black/20 transition-colors hover:border-gold bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 md:right-6 md:pl-2 md:pr-5 print:hidden ${inWorkout ? 'max-md:hidden md:bottom-24' : ''}`}>
       <BellaFigure head size={44} /><span className="text-sm font-semibold max-md:sr-only">{tx('Ask Bella')}</span>
     </button>
   );

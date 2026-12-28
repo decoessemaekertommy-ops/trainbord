@@ -94,14 +94,14 @@ function CoachHome() {
       <GettingStarted role="coach" />
 
       {/* next up: the one thing to know right now */}
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ink px-6 py-5 text-ground">
+      {!(c && !c.athletes) && <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ink px-6 py-5 text-ground">
         {c?.next ? (
           <p className="text-lg"><span className="font-semibold">{tx('Next up:')}</span> {fullName(c.next.athletes)}, {tx(c.next.title)}, {when(c.next.scheduled_at)}</p>
         ) : (
           <p className="text-lg">{c ? (c.athletes ? tx('No sessions coming up. Plan the next one.') : tx('Start by adding your first athlete.')) : tx('Loading your day…')}</p>
         )}
         {c && <Link href={c.athletes ? '/app/calendar' : '/app/athletes'} className="btn btn-volt">{c.athletes ? tx('Open calendar') : tx('Add an athlete')}</Link>}
-      </div>
+      </div>}
 
       {/* the week in four numbers */}
       <StatRow label={tx('This week')}>
@@ -147,7 +147,7 @@ function CoachHome() {
                 <Link href={`/app/generator?m=${m.k}`} className="flex h-full min-h-[128px] sm:min-h-[152px] flex-col justify-between rounded-lg border border-line bg-surface p-5 transition-colors hover:border-ember">
                   <ModeIcon k={m.k} size={44} />
                   <span>
-                    <span className="block text-lg font-semibold sm:text-xl">{tx(m.n)}</span>
+                    <span className="block text-lg font-semibold leading-tight sm:text-xl">{tx(m.n).replace(/(?<=\S)(?=generator$)/, '\u00ad')}</span>
                     <span className="mt-0.5 block text-sm text-muted max-sm:hidden">{tx(m.d)}</span>
                   </span>
                 </Link>
