@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { cssVars } from '@trainbord/tokens';
 import './globals.css';
-import { THEME_SCRIPT } from '@/lib/theme';
+import { FRAME_SCRIPT, THEME_SCRIPT } from '@/lib/theme';
 import { UxHelpers } from '@/components/ux-helpers';
 import { pageMeta } from '@/lib/seo';
 
@@ -36,7 +36,8 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html lang="en" className={`${text.variable} ${serif.variable} h-full`} suppressHydrationWarning>
       <head>
         <style dangerouslySetInnerHTML={{ __html: themeCss }} />
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: FRAME_SCRIPT + THEME_SCRIPT }} />
+        <meta name="referrer" content="strict-origin-when-cross-origin" />
       </head>
       <body className="min-h-full font-sans text-base">
         {children}

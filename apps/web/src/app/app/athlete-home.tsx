@@ -123,7 +123,7 @@ export function AthleteHome() {
         ]) : [{ data: [] }, { data: [] }, [] as { week: number; phase: number }[][]];
         const coachIds = (links.data ?? []).map((l) => l.coach_id);
         const [names, sent] = coachIds.length ? await Promise.all([
-          supabase.from('profiles').select('id, first_name, last_name').in('id', coachIds).then((r) => r.data ?? []),
+          supabase.rpc('people_names', { p_ids: coachIds }).then((r) => r.data ?? []),
           supabase.from('check_ins').select('id').eq('coach_athlete_id', links.data![0].id).eq('week_start', weekStart(new Date())).not('submitted_at', 'is', null).maybeSingle().then((r) => !!r.data),
         ]) : [[], false];
         // records are only written when beaten: the newest per exercise and metric is the best, the oldest the start

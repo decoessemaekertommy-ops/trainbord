@@ -152,7 +152,7 @@ function Welcome({ saved, onSaved }: { saved: string; onSaved: (t: string) => vo
       <p className="max-w-[65ch] text-sm text-muted">{tx('A new client gets this message from you by itself, once, as soon as they connect to you with their account. Clients who are already connected do not get it.')}</p>
       {!saved && <p className="mt-2 max-w-[65ch] text-sm font-semibold">{tx('It is off now. Read the text, change what you like and turn it on.')}</p>}
       <div className="mt-4"><Text value={text} onChange={setText} label={tx('Welcome message')} max={2000} /></div>
-      <Preview text={text} first="Louisa" />
+      <Preview text={text} first="Emma" />
       {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
       <div className="mt-5 flex flex-wrap gap-2">
         <button type="button" onClick={() => save(text.trim())} disabled={busy || !text.trim() || text.trim() === saved} className="btn btn-primary">{busy ? tx('Saving…') : saved ? tx('Save') : tx('Turn on')}</button>

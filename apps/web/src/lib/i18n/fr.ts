@@ -4053,4 +4053,6 @@ export const FR: Record<string, string> = {
   "A coach helping a client hold a stick overhead": "Un coach aide une cliente à tenir un bâton au-dessus de la tête",
   "A group bending forward on their mats": "Un groupe penché en avant sur les tapis",
   "A man with grey hair doing a Russian twist with a medicine ball": "Un homme aux cheveux gris fait un Russian twist avec un medecine-ball",
+  "Too many messages in a short time. Wait a minute.": "Trop de messages en peu de temps. Attends une minute.",
+  "Too many searches in a short time. Try again in a few minutes.": "Trop de recherches en peu de temps. Réessaie dans quelques minutes.",
 };

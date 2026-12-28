@@ -1,6 +1,6 @@
 // Trainbord: food lookup. Searches Open Food Facts (brands, barcodes) and USDA FoodData Central (generic foods),
 // turns the results into rows of public.foods and stores them in the shared cache.
-// - Signed-in users only (verify_jwt). The USDA key stays here as a secret (USDA_API_KEY); without it, USDA is skipped.
+// - Signed-in users only, at most 60 searches in 10 minutes per person. The USDA key stays here as a secret (USDA_API_KEY); without it, USDA is skipped.
 // - Values are never invented: anything a source does not give, or gives out of range, stays null.
 // - Open Food Facts data is © Open Food Facts contributors, ODbL; the app shows that attribution.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -99,8 +99,8 @@ function fromUsda(f: any): { food: Food; micro: Micro[] } | null {
 
 async function usdaSearch(q: string) {
   if (!USDA_KEY) return [];
-  const u = `https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${USDA_KEY}&query=${encodeURIComponent(q)}&pageSize=15&dataType=Foundation,SR%20Legacy`;
-  const r = await fetch(u, { signal: AbortSignal.timeout(9000) });
+  const u = `https://api.nal.usda.gov/fdc/v1/foods/search?query=${encodeURIComponent(q)}&pageSize=15&dataType=Foundation,SR%20Legacy`;
+  const r = await fetch(u, { headers: { "X-Api-Key": USDA_KEY }, signal: AbortSignal.timeout(9000) });   // the key in a header: never part of an address or an error text
   if (!r.ok) throw new Error(`USDA ${r.status}`);
   return ((await r.json()).foods ?? []).map(fromUsda).filter(Boolean) as { food: Food; micro: Micro[] }[];
 }
@@ -134,6 +134,13 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+  // a valid token is not enough: it has to belong to a person who is signed in
+  const { data: who } = await db.auth.getUser((req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, ""));
+  if (!who?.user) return json({ error: "Sign in again." }, 401);
+  const { data: ok, error: rateErr } = await db.rpc("rate_ok", { p_user: who.user.id, p_what: "food", p_max: 60, p_minutes: 10 });
+  if (rateErr) { console.error("rate_ok", rateErr.message); return json({ error: "The food database could not be reached. Try again in a moment." }, 503); }
+  if (!ok) return json({ error: "Too many searches in a short time. Try again in a few minutes." }, 429);
+
   const url = new URL(req.url);
   const q = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
   const barcode = (url.searchParams.get("barcode") ?? "").replace(/\D/g, "");
@@ -145,9 +152,12 @@ Deno.serve(async (req) => {
     if (q.length < 2) return json({ error: "Type at least 2 letters." }, 400);
     const [off, usda] = await Promise.allSettled([offSearch(q), usdaSearch(q)]);
     const found = [...(usda.status === "fulfilled" ? usda.value : []), ...(off.status === "fulfilled" ? off.value : [])];
-    const warnings = [off, usda].filter((r) => r.status === "rejected").map((r: any) => String(r.reason?.message ?? r.reason));
-    return json({ foods: await store(found), warnings, usda: !!USDA_KEY });
+    // which source did not answer; the reason stays in the log
+    const warnings = ([["Open Food Facts", off], ["USDA", usda]] as const).filter(([, r]) => r.status === "rejected")
+      .map(([name, r]) => { console.error(name, String((r as PromiseRejectedResult).reason?.message ?? "")); return `${name} did not answer`; });
+    return json({ foods: await store(found), warnings });
   } catch (e) {
-    return json({ error: "The food database could not be reached. Try again in a moment.", detail: String((e as Error)?.message ?? e) }, 502);
+    console.error("food-lookup", String((e as Error)?.message ?? e));   // details stay in the log, not in the answer
+    return json({ error: "The food database could not be reached. Try again in a moment." }, 502);
   }
 });

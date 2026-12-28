@@ -7,6 +7,9 @@ const GROUND = { light: '#FAF9F6', dark: '#0B0B0B' };
 /** Runs inline in <head>, before the body is painted. Kept tiny and dependency-free on purpose. */
 export const THEME_SCRIPT = `(function(){try{var c=localStorage.getItem('${THEME_KEY}')||'light';var d=c==='dark'||(c==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);var t=d?'dark':'light';document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='dark'?'${GROUND.dark}':'${GROUND.light}')}catch(e){}})();`;
 
+/** Nobody may show the app inside their own site to trick people into clicking (GitHub Pages cannot send the header for it). */
+export const FRAME_SCRIPT = `(function(){if(self===top)return;try{if(top.location.origin===location.origin)return}catch(e){}document.documentElement.style.display='none'})();`;
+
 export function readTheme(): ThemeChoice {
   try { const c = localStorage.getItem(THEME_KEY); return c === 'dark' || c === 'system' ? c : 'light'; } catch { return 'light'; }
 }

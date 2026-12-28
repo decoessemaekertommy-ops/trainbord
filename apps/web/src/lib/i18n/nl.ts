@@ -4052,4 +4052,6 @@ export const NL: Record<string, string> = {
   "A coach helping a client hold a stick overhead": "Een coach helpt een klant om een stok boven het hoofd te houden",
   "A group bending forward on their mats": "Een groep buigt voorover op de mat",
   "A man with grey hair doing a Russian twist with a medicine ball": "Een man met grijs haar doet een Russian twist met een medicijnbal",
+  "Too many messages in a short time. Wait a minute.": "Te veel berichten op korte tijd. Wacht een minuut.",
+  "Too many searches in a short time. Try again in a few minutes.": "Te veel zoekopdrachten op korte tijd. Probeer het over enkele minuten opnieuw.",
 };

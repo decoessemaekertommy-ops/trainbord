@@ -3901,6 +3901,10 @@ export type Database = {
         Args: { p_athlete: string; p_note?: string }
         Returns: string
       }
+      people_names: {
+        Args: { p_ids: string[] }
+        Returns: { first_name: string; id: string; last_name: string }[]
+      }
       plan_phases: {
         Args: { p_plan: string }
         Returns: {

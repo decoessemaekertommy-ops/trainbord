@@ -4,5 +4,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NEXT_PUBLIC_BASE_PATH=/trainbord/v2 pnpm --filter @trainbord/web build
+node scripts/security-headers.mjs apps/web/out
 rm -rf v2 && cp -r apps/web/out v2
 echo "Built into v2/ — commit and push to main to publish."
