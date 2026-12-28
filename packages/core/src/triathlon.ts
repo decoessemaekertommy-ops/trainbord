@@ -167,17 +167,17 @@ function volume(o: TriInput): { minutes: number; phase: TriPhase; light: boolean
   return out;
 }
 
-const STEADY: [number, number][] = [[2, 6], [2, 8], [2, 10], [3, 8], [3, 10], [2, 15], [3, 12], [3, 15], [3, 20]];
-const THRESH: [number, number][] = [[3, 3], [3, 4], [3, 5], [4, 5], [3, 8], [4, 7], [3, 10], [4, 8], [3, 12], [4, 10], [3, 15], [4, 12], [3, 20]];
-const SHARP: [number, number][] = [[3, 2], [4, 2], [4, 3], [5, 3], [4, 4], [5, 4], [6, 4]];
+export const STEADY: [number, number][] = [[2, 6], [2, 8], [2, 10], [3, 8], [3, 10], [2, 15], [3, 12], [3, 15], [3, 20]];
+export const THRESH: [number, number][] = [[3, 3], [3, 4], [3, 5], [4, 5], [3, 8], [4, 7], [3, 10], [4, 8], [3, 12], [4, 10], [3, 15], [4, 12], [3, 20]];
+export const SHARP: [number, number][] = [[3, 2], [4, 2], [4, 3], [5, 3], [4, 4], [5, 4], [6, 4]];
 const RUNS: [number, number][] = [[3, 2], [3, 3], [3, 4], [4, 4], [3, 6], [4, 5], [3, 8], [4, 6], [3, 10], [4, 8]];
 /** The sets that fit the hard minutes; when several come close, they take turns from week to week. */
-const CLIMB: [number, number][] = [[3, 3], [4, 3], [4, 4], [5, 4], [4, 6], [5, 6], [6, 6]], LONG_CLIMB: [number, number][] = [[2, 6], [2, 8], [3, 8], [3, 10], [3, 12], [3, 15]], UPHILL: [number, number][] = [[3, 2], [4, 2], [5, 2], [4, 3], [5, 3], [6, 3]];
-const best = (l: [number, number][], budget: number, week = 0) => { const fit = l.filter(([a, b]) => a * b <= budget), top = Math.max(0, ...fit.map(([a, b]) => a * b)), near = fit.filter(([a, b]) => a * b >= top * 0.85); return near.length ? near[(near.length - 1 + week) % near.length] : null; };
-const BIKE_PCT: Record<string, [number, number]> = { easy: [56, 75], steady: [76, 88], race: [0, 0], hard: [91, 100], sharp: [106, 115] };
+export const CLIMB: [number, number][] = [[3, 3], [4, 3], [4, 4], [5, 4], [4, 6], [5, 6], [6, 6]], LONG_CLIMB: [number, number][] = [[2, 6], [2, 8], [3, 8], [3, 10], [3, 12], [3, 15]], UPHILL: [number, number][] = [[3, 2], [4, 2], [5, 2], [4, 3], [5, 3], [6, 3]];
+export const best = (l: [number, number][], budget: number, week = 0) => { const fit = l.filter(([a, b]) => a * b <= budget), top = Math.max(0, ...fit.map(([a, b]) => a * b)), near = fit.filter(([a, b]) => a * b >= top * 0.85); return near.length ? near[(near.length - 1 + week) % near.length] : null; };
+export const BIKE_PCT: Record<string, [number, number]> = { easy: [56, 75], steady: [76, 88], race: [0, 0], hard: [91, 100], sharp: [106, 115] };
 const RACE_PCT: Record<TriGoal, [number, number]> = { sprint: [85, 90], quarter: [80, 86], olympic: [80, 85], half: [70, 77], full: [65, 72] };
 const TALK = 'Praattempo: je kan nog volzinnen zeggen.';
-const BIKE_FEEL: Record<string, string> = { easy: TALK, steady: 'RPE 6 à 7: stevig, je kan nog korte zinnen zeggen.', hard: 'RPE 8: zwaar maar vol te houden.', sharp: 'RPE 9: heel zwaar, je kan amper nog praten.' };
+export const BIKE_FEEL: Record<string, string> = { easy: TALK, steady: 'RPE 6 à 7: stevig, je kan nog korte zinnen zeggen.', hard: 'RPE 8: zwaar maar vol te houden.', sharp: 'RPE 9: heel zwaar, je kan amper nog praten.' };
 const RACE_FEEL: Record<TriGoal, string> = { sprint: 'RPE 8: stevig, maar je moet erna nog kunnen lopen.', quarter: 'RPE 7: stevig, maar je moet erna nog kunnen lopen.', olympic: 'RPE 7: stevig, maar je moet erna nog kunnen lopen.', half: 'RPE 6: dit moet je lang kunnen volhouden.', full: 'RPE 5: rustiger dan je denkt, je moet het lang kunnen volhouden.' };
 
 export function triPlan(o: TriInput): TriPlan {

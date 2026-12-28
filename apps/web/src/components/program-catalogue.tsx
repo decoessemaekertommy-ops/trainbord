@@ -39,7 +39,7 @@ export function ProgramCatalogue() {
         <span className="min-w-0 flex-1"><span className="block font-semibold">{tx('Build your own program')}</span><span className="mt-1 block text-sm text-muted">{tx('Choose the weeks and the days, put your own workouts on them and copy a week in one tap.')}</span></span>
       </Link>
       <p className="mt-8 flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-5 text-sm"><span className="text-muted">{tx('Made to measure')}:</span>
-        {([['program', 'Program generator'], ['run', 'Running generator'], ['tri', 'Triathlon generator'], ['hyroxplan', 'Hyrox generator']] as const).map(([k, n]) => <Link key={k} href={`/app/generator?m=${k}`} className="font-semibold underline underline-offset-4">{tx(n)}</Link>)}
+        {([['program', 'Program generator'], ['run', 'Running generator'], ['tri', 'Triathlon generator'], ['hyroxplan', 'Hyrox generator'], ['combo', 'Running + strength'], ['bike', 'Cycling generator'], ['swim', 'Swimming generator'], ['mobility', 'Mobility generator']] as const).map(([k, n]) => <Link key={k} href={`/app/generator?m=${k}`} className="font-semibold underline underline-offset-4">{tx(n)}</Link>)}
       </p>
     </>
   );

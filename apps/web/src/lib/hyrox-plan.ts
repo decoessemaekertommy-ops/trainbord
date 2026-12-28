@@ -4,7 +4,7 @@ import { t } from '@/lib/i18n';
 import { supabase } from './supabase';
 
 export const hyroxTitle = (o: HyroxPlanInput, who = '') => `Hyrox op maat: ${o.weeks} weken${who ? ` (${who})` : ''}`;
-const CLASS_NL: Record<HyroxPlanInput['cls'], string> = { women: 'vrouwen Open', men: 'mannen Open', women_pro: 'vrouwen Pro', men_pro: 'mannen Pro', mixed: 'duo gemengd' };
+const CLASS_NL: Record<HyroxPlanInput['cls'], string> = { women: 'vrouwen Open', men: 'mannen Open', women_pro: 'vrouwen Pro', men_pro: 'mannen Pro', mixed: 'duo gemengd', women_duo: 'duo vrouwen', men_duo: 'duo mannen' };
 
 /** Saves the program (all of it or nothing) and returns its id. The content is Dutch, as in every program; the app translates it. */
 export async function saveHyroxPlan(o: HyroxPlanInput, p: HyroxPlan, title: string, race: { date: string; start: string } | null, risk: boolean): Promise<string> {

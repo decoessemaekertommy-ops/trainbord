@@ -1,3 +1,8 @@
+import { bikePlan } from './cycling-plan.ts';
+import { comboPlan } from './combo-plan.ts';
+import { mobilityPlan } from './mobility-plan.ts';
+import type { MadePlan } from './plan-kit.ts';
+import { swimPlan } from './swimming-plan.ts';
 import { hyroxPlan } from './hyrox-plan.ts';
 import { classSession, newClass, readyBlock } from './own-class.ts';
 import { SPIN_TRACKS } from './classes.ts';
@@ -67,7 +72,7 @@ test('texts with numbers and names inside', () => {
 test('names in the programs: amounts, running, swimming and choices', () => {
   const both = (n: string) => [exerciseText(n, 'en', D.en), exerciseText(n, 'fr', D.fr)];
   assert.deepEqual(both('40 min rustig lopen'), ['40 min easy run', '40 min de course tranquille']);
-  assert.deepEqual(both('8× 50 m borstcrawl'), ['8× 50 m front crawl', '8× 50 m crawl']);
+  assert.deepEqual(both('8× 50 m borstcrawl'), ['8× 50 m front crawl', '8× 50 m de crawl']);
   assert.deepEqual(both('4× 5 min op drempeltempo, 2 min joggen'), ['4× 5 min at threshold pace, 2 min jog', '4× 5 min à l’allure seuil, 2 min de trot']);
   assert.deepEqual(both('Duivenhouding 60 s'), ['Pigeon pose 60 s', 'Posture du pigeon 60 s']);
   assert.deepEqual(both('Back squat of goblet squat'), ['Back squat or goblet squat', 'Back squat ou goblet squat']);
@@ -99,5 +104,14 @@ test('the Hyrox program and an own class are translated', () => {
     const s = classSession({ ...newClass(k), blocks: [readyBlock(k, 'gemengd', which.length, which)!, { ...readyBlock(k, 'beginner', 3, which)!, r: 3 }] }, 12);
     for (const t of [s.title, ...s.blocks.flatMap((b) => [b.title!, b.how, ...b.items.flatMap((i) => [i.name, i.cue, i.dose])]), ...timeline(s, { people: 12 } as Options).flatMap((x) => [x.part, x.name, x.detail])]) check(t);
   }
+  assert.deepEqual([...bad].sort(), []);
+});
+test('the programs for cycling, swimming, mobility and running with strength are translated', () => {
+  const bad = new Set<string>(), seen = new Set<string>(), check = (p: MadePlan) => { for (const w of p.weeks) for (const s of w.sessions) for (const t of [s.title, ...s.items.flatMap((i) => [i.exercise_name, i.notes])]) if (t && !seen.has(t) && seen.add(t)) for (const l of ['en', 'fr'] as const) for (const m of missing(t, l)) bad.add(m); };
+  for (const level of [1, 2, 3] as const) for (const goal of ['distance', 'faster', 'climb', 'health'] as const) for (const inside of [true, false]) check(bikePlan({ goal, level, inside, weeks: 12, days: [1, 2, 4, 6, 7], now: 240, most: 480, longest: 70, km: goal === 'distance' ? 120 : null, up: 900, ftp: 230 }));
+  for (const goal of ['distance', 'faster', 'health'] as const) for (const longest of [25, 200, 900]) for (const stroke of ['crawl', 'breast'] as const) check(swimPlan({ goal, longest, stroke, weeks: 12, days: [1, 3, 5], minutes: 60, target: 1500, pool: 25, board: true, test: longest > 800 ? { t400: 480, t200: 225 } : null }));
+  for (const goal of ['all', 'hips', 'shoulders', 'hamstrings', 'split', 'desk'] as const) check(mobilityPlan({ goal, level: 3, weeks: 12, days: [1, 2, 3, 4, 5, 6, 7], minutes: 30 }));
+  for (const run of ['5k', 'marathon', 'base'] as const) for (const gym of ['runner', 'fit'] as const) check(comboPlan({ run, gym, focus: 'even', level: 2, weeks: 12, days: [1, 2, 4, 5, 7], km: 25, longest: 9, easy: 370, race: null, ground: 'hilly', minutes: 45, gear: ['gym'], injuries: '' }));
+  for (const prev of [{ cls: 'men', s: 5700 }] as const) for (const w of hyroxPlan({ level: 2, weeks: 8, days: [1, 3, 5], minutes: 60, gear: 'race', cls: 'men', runKm: 8, fiveK: null, prev, target: 5500 }).weeks) for (const s of w.sessions) for (const i of s.items) for (const l of ['en', 'fr'] as const) for (const m of missing(i.notes, l)) bad.add(m);
   assert.deepEqual([...bad].sort(), []);
 });

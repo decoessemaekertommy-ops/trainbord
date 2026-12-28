@@ -2,16 +2,16 @@
 // And a category for each, so somebody first chooses what they want to do.
 
 export type FamilyPlan = { id: string; title: string; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null };
-export type Category = { key: string; label: string; goals: string[]; photo: string; generator?: 'program' | 'run' | 'tri' | 'hyroxplan' };
+export type Category = { key: string; label: string; goals: string[]; photo: string; generators?: ('program' | 'run' | 'tri' | 'hyroxplan' | 'combo' | 'bike' | 'swim' | 'mobility')[] };
 export const CATEGORIES: Category[] = [
-  { key: 'strength', label: 'Strength', goals: ['strength'], photo: 'strength', generator: 'program' },
-  { key: 'muscle', label: 'Muscle & athletic build', goals: ['muscle', 'athletic'], photo: 'muscle', generator: 'program' },
-  { key: 'fit', label: 'Lose weight & get fit', goals: ['fat_loss', 'boxing'], photo: 'fat_loss', generator: 'program' },
-  { key: 'running', label: 'Running', goals: ['running'], photo: 'running', generator: 'run' },
-  { key: 'hyrox', label: 'Hyrox', goals: ['hyrox'], photo: 'hyrox', generator: 'hyroxplan' },
-  { key: 'triathlon', label: 'Triathlon', goals: ['triathlon'], photo: 'triathlon', generator: 'tri' },
-  { key: 'endurance', label: 'Cycling & swimming', goals: ['cycling', 'swimming'], photo: 'swimming' },
-  { key: 'mobility', label: 'Mobility, core & stretching', goals: ['core_mobility', 'stretching'], photo: 'stretching' },
+  { key: 'strength', label: 'Strength', goals: ['strength'], photo: 'strength', generators: ['program'] },
+  { key: 'muscle', label: 'Muscle & athletic build', goals: ['muscle', 'athletic'], photo: 'muscle', generators: ['program'] },
+  { key: 'fit', label: 'Lose weight & get fit', goals: ['fat_loss', 'boxing'], photo: 'fat_loss', generators: ['program'] },
+  { key: 'running', label: 'Running', goals: ['running'], photo: 'running', generators: ['run', 'combo'] },
+  { key: 'hyrox', label: 'Hyrox', goals: ['hyrox'], photo: 'hyrox', generators: ['hyroxplan'] },
+  { key: 'triathlon', label: 'Triathlon', goals: ['triathlon'], photo: 'triathlon', generators: ['tri'] },
+  { key: 'endurance', label: 'Cycling & swimming', goals: ['cycling', 'swimming'], photo: 'swimming', generators: ['bike', 'swim'] },
+  { key: 'mobility', label: 'Mobility, core & stretching', goals: ['core_mobility', 'stretching'], photo: 'stretching', generators: ['mobility'] },
   { key: 'posture', label: 'Posture', goals: ['posture'], photo: 'posture' },
   { key: 'sport', label: 'Team sport & speed', goals: ['team_sport', 'speed'], photo: 'team_sport' },
 ];

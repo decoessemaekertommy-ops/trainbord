@@ -37,7 +37,7 @@ export function ProgramsView({ embedded = false }: { embedded?: boolean }) {
       <p className={`${embedded ? '' : 'mt-2 '}max-w-[60ch] text-muted`}>{tx('Build a program once, by week and day, and assign it to as many athletes as you like.')}</p>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        {([['ownplan', 'Build your own program', 'Choose the weeks and the days, put your own workouts on them and copy a week in one tap.'], ['', 'Have a program made', 'With a generator: strength, running, triathlon or Hyrox. You can change everything afterwards.']] as const).map(([k, n, d]) => (
+        {([['ownplan', 'Build your own program', 'Choose the weeks and the days, put your own workouts on them and copy a week in one tap.'], ['', 'Have a program made', 'With a generator: strength, running, Hyrox, cycling, swimming, mobility and more. You can change everything afterwards.']] as const).map(([k, n, d]) => (
           <Link key={n} href={`/app/generator${k ? `?m=${k}` : ''}`} className="rounded-lg border border-line bg-surface p-5 transition-colors hover:border-ink"><span className="block text-lg font-semibold">{tx(n)}</span><span className="mt-1 block text-sm text-muted">{tx(d)}</span></Link>
         ))}
       </div>

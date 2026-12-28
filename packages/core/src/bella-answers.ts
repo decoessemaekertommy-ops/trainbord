@@ -672,17 +672,64 @@ f start to run; plan 5 km; plan 10 km; semi-marathon; plan marathon; apprendre �
 
 @hyroxplan s /app/generator?m=hyroxplan Hyrox generator
 N Hoe maak ik een Hyrox-schema?
-n hyrox programma; hyrox schema; trainen voor hyrox; hyrox voorbereiding; hyrox gewichten; hyrox wedstrijd
+n hyrox programma; hyrox schema; trainen voor hyrox; hyrox voorbereiding; hyrox gewichten; hyrox wedstrijd; mijn vorige hyrox tijd; snellere hyrox tijd
 = Open de Hyrox-generator. Kies je niveau, je categorie, je dagen en het materiaal dat je hebt. Je krijgt weken met lopen, kracht en de stations, en op het einde een simulatie van de wedstrijd.
-= Vul je wedstrijddatum in, dan eindigt het schema op die dag. Met je langste loop zie je ook of het haalbaar is.
+= Vul je wedstrijddatum in, dan eindigt het schema op die dag. Deed je al een Hyrox? Vul je categorie en je tijd in: dan zie je welke tijd nu realistisch is.
 E How do I make a Hyrox plan?
-e hyrox program; hyrox plan; train for hyrox; hyrox preparation; hyrox weights; hyrox race
+e hyrox program; hyrox plan; train for hyrox; hyrox preparation; hyrox weights; hyrox race; my last hyrox time; faster hyrox time
 = Open the Hyrox generator. Choose your level, division, days and the material you have. You get weeks of running, strength and stations, with a race simulation at the end.
-= Enter your race date and the plan ends on that day. With your longest run you also see whether it is achievable.
+= Enter your race date and the plan ends on that day. Done a Hyrox before? Fill in your division and time: you then see which time is realistic now.
 F Comment faire un plan Hyrox ?
-f programme hyrox; plan hyrox; s'entraîner pour hyrox; préparation hyrox; charges hyrox; course hyrox
+f programme hyrox; plan hyrox; s'entraîner pour hyrox; préparation hyrox; charges hyrox; course hyrox; mon temps hyrox précédent
 = Ouvre le Générateur Hyrox. Choisis ton niveau, ta catégorie, tes jours et ton matériel. Tu reçois des semaines de course, de force et d'ateliers, avec une simulation à la fin.
-= Indique la date de ta course et le plan se termine ce jour-là. Avec ta plus longue sortie, tu vois aussi si c'est réalisable.
+= Indique la date de ta course et le plan se termine ce jour-là. Déjà fait un Hyrox ? Indique ta catégorie et ton temps : tu vois alors quel temps est réaliste maintenant.
+
+@comboplan s /app/generator?m=combo Running + strength
+N Kan ik lopen en kracht combineren?
+n lopen en kracht samen; lopen combineren met krachttraining; hybride training; hybrid schema; kracht voor lopers; krachttraining voor lopers
+= Ja, met Lopen + kracht in de generator. Je kiest een loopdoel, een krachtdoel en wat het meest telt. Het schema verdeelt de dagen zo dat je benen zo fris mogelijk zijn voor de zware en de lange loop.
+E Can I combine running and strength?
+e running and strength together; combine running with strength training; hybrid training; strength for runners
+= Yes, with Running + strength in the generator. You choose a running goal, a strength goal and what counts most. The plan divides the days so your legs are as fresh as possible for the hard and the long run.
+F Puis-je combiner course et force ?
+f course et force ensemble; combiner course et musculation; entraînement hybride; force pour coureurs
+= Oui, avec Course + force dans le générateur. Tu choisis un objectif de course, un objectif de force et ce qui compte le plus. Le programme répartit les jours pour que tes jambes soient aussi fraîches que possible pour la séance dure et la sortie longue.
+
+@bikeplan s /app/generator?m=bike Cycling generator
+N Hoe maak ik een fietsschema?
+n fietsschema; fietsprogramma; trainen voor een toertocht; sneller fietsen; ftp verhogen; klimmen op de fiets; indoor fietsen schema
+= Open de Fietsgenerator. Kies een afstand of toertocht, sneller worden, klimmen of conditie. Vul in hoeveel uur je nu fietst en wat je langste rit is: het schema start daar. Ken je je FTP, dan krijg je je wattages.
+E How do I make a cycling plan?
+e cycling plan; bike program; train for a cycling tour; ride faster; raise my ftp; climbing on the bike; indoor cycling plan
+= Open the Cycling generator. Choose a distance or tour, getting faster, climbing or fitness. Fill in how many hours you ride now and your longest ride: the plan starts there. If you know your FTP, you get your watts.
+F Comment faire un programme de vélo ?
+f programme de vélo; plan cyclisme; préparer une randonnée à vélo; rouler plus vite; augmenter mon ftp; grimper à vélo
+= Ouvre le Générateur de vélo. Choisis une distance ou une randonnée, devenir plus rapide, grimper ou la condition. Indique combien d'heures tu roules maintenant et ta plus longue sortie : le programme part de là. Si tu connais ton FTP, tu reçois tes watts.
+
+@swimplan s /app/generator?m=swim Swimming generator
+N Hoe maak ik een zwemschema?
+n zwemschema; zwemprogramma; verder leren zwemmen; 1 km zwemmen; sneller zwemmen; zwemtechniek schema
+= Open de Zwemgenerator. Je moet al 25 m kunnen zwemmen. Vul in hoe ver je zwemt zonder te stoppen, je zwemdagen en de lengte van het bad. Je krijgt per training de afstanden, de techniek en de rust.
+= Kan je nog geen 25 m zwemmen? Volg dan eerst zwemles.
+E How do I make a swimming plan?
+e swimming plan; swim program; swim further; swim 1 km; swim faster; swimming technique plan
+= Open the Swimming generator. You need to be able to swim 25 m. Fill in how far you swim without stopping, your days and the length of the pool. For every workout you get the distances, technique and rest.
+= Can you not swim 25 m yet? Take swimming lessons first.
+F Comment faire un programme de natation ?
+f programme de natation; plan natation; nager plus loin; nager 1 km; nager plus vite; technique de nage programme
+= Ouvre le Générateur de natation. Tu dois déjà savoir nager 25 m. Indique la distance que tu nages sans t'arrêter, tes jours et la longueur de la piscine. Pour chaque séance, tu reçois les distances, la technique et le repos.
+= Tu ne sais pas encore nager 25 m ? Prends d'abord des cours de natation.
+
+@mobilityplan s /app/generator?m=mobility Mobility generator
+N Hoe word ik leniger?
+n mobiliteitsschema; leniger worden; soepeler worden; spagaat leren; stretchschema; tenen aanraken; stijve heupen programma
+= Open de Mobiliteitsgenerator. Kies heel het lichaam, je heupen, schouders, benen, richting spagaat of los na het zitten. Je krijgt korte sessies van 10 tot 30 minuten, zonder materiaal. In de eerste en de laatste week meet je je vooruitgang.
+E How do I become more flexible?
+e mobility plan; become more flexible; more supple; learn the splits; stretching plan; touch my toes; tight hips program
+= Open the Mobility generator. Choose the whole body, your hips, shoulders, legs, towards the split or loose after sitting. You get short sessions of 10 to 30 minutes, without material. In the first and last week you measure your progress.
+F Comment devenir plus souple ?
+f programme de mobilité; devenir plus souple; souplesse programme; apprendre le grand écart; programme d'étirements; toucher mes orteils
+= Ouvre le Générateur de mobilité. Choisis tout le corps, tes hanches, tes épaules, tes jambes, vers le grand écart ou te délier après la position assise. Tu reçois de courtes séances de 10 à 30 minutes, sans matériel. La première et la dernière semaine, tu mesures tes progrès.
 
 @ownplan s /app/generator?m=ownplan Build your own program
 N Kan ik zelf een programma maken?

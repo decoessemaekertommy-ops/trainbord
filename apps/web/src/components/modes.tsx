@@ -4,6 +4,10 @@ export const modes = [
   { k: 'run', n: 'Running generator', d: 'A plan of weeks, made to measure: goal, days, heart rate zones and paces.' },
   { k: 'tri', n: 'Triathlon generator', d: 'Swimming, cycling and running in one plan, from sprint to full distance.' },
   { k: 'hyroxplan', n: 'Hyrox generator', d: 'Weeks of running, strength and stations towards your race, with the right weights.' },
+  { k: 'combo', n: 'Running + strength', d: 'Both in one plan, with rested legs for the runs that count.' },
+  { k: 'bike', n: 'Cycling generator', d: 'A tour, more power, climbing or your health, outside or indoors.' },
+  { k: 'swim', n: 'Swimming generator', d: 'Further, faster or with better technique, from 25 metres on.' },
+  { k: 'mobility', n: 'Mobility generator', d: 'Short sessions at home to become more supple.' },
   { k: 'pt', n: 'Personal training', d: 'One client, built around their goal, material and injuries.' },
   { k: 'duo', n: 'Duo training', d: 'Two people together, in forms where they push or alternate.' },
   { k: 'groep', n: 'Group training', d: 'Circuits, tabata, EMOM and more for a whole group.' },
@@ -17,7 +21,7 @@ type Mode = (typeof modes)[number];
 const only = (...k: Mode['k'][]) => k.map((x) => modes.find((m) => m.k === x)!);
 /** The generator in groups: programs of several weeks, single workouts and group classes. */
 export const MODE_GROUPS = [
-  { t: 'Programs', d: 'Several weeks, with a build-up.', list: only('program', 'run', 'tri', 'hyroxplan'), own: { k: 'ownplan', n: 'Build your own program', d: 'Choose the weeks and the days, put your own workouts on them and copy a week in one tap.' } },
+  { t: 'Programs', d: 'Several weeks, with a build-up.', list: only('program', 'run', 'combo', 'hyroxplan', 'bike', 'swim', 'tri', 'mobility'), own: { k: 'ownplan', n: 'Build your own program', d: 'Choose the weeks and the days, put your own workouts on them and copy a week in one tap.' } },
   { t: 'Single workouts', d: 'One workout to give now or to plan.', list: only('pt', 'duo', 'groep', 'hyrox'), own: { k: 'own', n: 'Build your own workout', d: 'Choose personal, duo or group, add your own exercises in blocks and run it with the timer.' } },
   { t: 'Group classes', d: 'On music or with the bell.', list: only('spinning', 'swissjump', 'boxing'), own: { k: 'ownclass', n: 'Build your own class', d: 'Your own tracks, combinations or rounds, or another class such as yoga or pilates, with the timer.' } },
 ];
@@ -34,6 +38,8 @@ const paths: Record<string, React.ReactNode> = {
   swissjump: <><circle cx="24" cy="9" r="5" /><path d="M24 15v12M16 18l8 3 8-3M24 27l-6 7M24 27l6 7M8 40h32M12 40l-3 5M36 40l3 5" /></>,
   boxing: <><circle cx="20" cy="10" r="4.5" /><path d="M20 16v12M20 28l-6 12M20 28l6 12M20 20l8-2" /><rect x="28" y="13" width="9" height="9" rx="3.5" className="!stroke-ember" /><path d="M20 22l-7 3 3-7" /></>,
   own: <><path d="M12 36l18-18 6 6-18 18h-6z" /><path d="M27 21l6 6" /><path d="M34 10v8M30 14h8" className="!stroke-ember" /></>,
+  swim: <><circle cx="33" cy="15" r="4.5" /><path d="M8 25l12-9 9 9" /><path d="M5 32c3-3 6-3 9 0s6 3 9 0 6-3 9 0 6 3 9 0M5 40c3-3 6-3 9 0s6 3 9 0 6-3 9 0 6 3 9 0" className="!stroke-ember !fill-none" /></>,
+  mobility: <><circle cx="14" cy="14" r="4.5" /><path d="M15 20c2 6 1 10-1 15h26M17 22l17 9" /><path d="M6 41h36" className="!stroke-ember" /></>,
   finder: <><circle cx="21" cy="21" r="12" className="!fill-none !stroke-ember" /><path d="M30 30l10 10M15 21h12" /></>,
   calendar: <><rect x="7" y="10" width="34" height="31" rx="4" className="!fill-none" /><path d="M7 19h34M16 6v8M32 6v8" /><circle cx="17" cy="28" r="2" /><circle cx="24" cy="28" r="2" /><circle cx="31" cy="28" r="2" /><circle cx="17" cy="35" r="2" /></>,
   athletes: <><circle cx="18" cy="15" r="6" /><path d="M7 40c0-7 5-12 11-12s11 5 11 12" /><circle cx="34" cy="17" r="4.5" /><path d="M31 27c6 0 10 4 10 11" /></>,
@@ -47,7 +53,7 @@ export function ModeIcon({ k, size = 40 }: { k: string; size?: number }) {
   return (
     <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true"
       className="shrink-0 fill-none stroke-ink [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]">
-      {paths[({ hyroxplan: 'hyrox', ownplan: 'own', ownclass: 'own' } as Record<string, string>)[k] ?? k]}
+      {paths[({ hyroxplan: 'hyrox', ownplan: 'own', ownclass: 'own', combo: 'run', bike: 'spinning' } as Record<string, string>)[k] ?? k]}
     </svg>
   );
 }

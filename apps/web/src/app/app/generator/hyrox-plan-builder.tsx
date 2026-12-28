@@ -1,7 +1,7 @@
 'use client';
 // Hyrox generator: weeks towards a race. A coach gets it as a program to check, change and assign; someone who trains on their own
 // starts it straight away or keeps it for later.
-import { HYROX_WEEKS, type HyroxClass, type HyroxGear, type HyroxPlan, type HyroxPlanInput, hyroxPlan, insteadHyrox } from '@trainbord/core/hyrox-plan';
+import { HYROX_WEEKS, type HyroxBefore, type HyroxClass, hms, type HyroxGear, type HyroxPlan, type HyroxPlanInput, hyroxPlan, insteadHyrox } from '@trainbord/core/hyrox-plan';
 import { parseRaceTime } from '@trainbord/core/running';
 import { programStart } from '@trainbord/core/schedule';
 import { prescription } from '@trainbord/core/workout';
@@ -28,7 +28,15 @@ import { clock, knownRunner } from '@/lib/running';
 import { supabase, userId } from '@/lib/supabase';
 
 const LEVELS: [1 | 2 | 3, string, string][] = [[1, 'First Hyrox', 'You have never done one, or you are new to this kind of training.'], [2, 'Experienced', 'You have done one, or you have been running and lifting for a while.'], [3, 'Competitive', 'You train 4 times a week or more and want a fast time.']];
-const CLASSES: [HyroxClass, string][] = [['women', 'Women Open'], ['men', 'Men Open'], ['women_pro', 'Women Pro'], ['men_pro', 'Men Pro'], ['mixed', 'Mixed doubles']];
+const CLASSES: [HyroxClass, string][] = [['women', 'Women Open'], ['men', 'Men Open'], ['women_pro', 'Women Pro'], ['men_pro', 'Men Pro'], ['women_duo', 'Women doubles'], ['men_duo', 'Men doubles'], ['mixed', 'Mixed doubles']];
+const DID: [HyroxBefore['cls'], string][] = [...CLASSES, ['relay', 'Relay']];
+/** A finish time as people type it: 1:35:20, 1:35 (hours) or 95 (minutes). */
+function finish(v: string): number | null {
+  const p = v.trim().split(/[:.]/).map((x) => x.trim());
+  if (!p[0] || p.length > 3 || p.some((x) => !/^\d{1,3}$/.test(x)) || p.slice(1).some((x) => Number(x) > 59)) return null;
+  const [a, b = 0, c = 0] = p.map(Number), s = p.length === 3 ? a * 3600 + b * 60 + c : p.length === 1 || a > 4 ? a * 60 + b : a * 3600 + b * 60;
+  return s >= 40 * 60 && s <= 5 * 3600 ? s : null;
+}
 const GEAR: [HyroxGear, string][] = [['race', 'Hyrox gym'], ['gym', 'Regular gym'], ['home', 'At home with dumbbells'], ['none', 'No material']];
 const PHASE = { base: 'Base', build: 'Build-up', special: 'Like the race', taper: 'Tapering', race: 'Race week' } as const;
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -45,6 +53,7 @@ export function HyroxPlanBuilder() {
   const [gear, setGear] = useState<HyroxGear>('gym');
   const [km, setKm] = useState('');
   const [five, setFive] = useState('');
+  const [did, setDid] = useState<HyroxBefore['cls'] | ''>(''), [didIn, setDidIn] = useState(''), [aim, setAim] = useState('');
   const [clients, setClients] = useState<AthleteOption[]>([]);
   const [who, setWho] = useState('');
   const [plan, setPlan] = useState<{ o: HyroxPlanInput; p: HyroxPlan; race: { date: string; start: string } | null } | null>(null);
@@ -103,7 +112,10 @@ export function HyroxPlanBuilder() {
     const runKm = km.trim() ? Number(km.replace(',', '.')) : null, fiveK = five.trim() ? parseRaceTime(five, 5000) : null;
     if (runKm != null && !(runKm > 0 && runKm <= 60)) return say('Fill in the longest run in kilometres, for example 5.');
     if (five.trim() && !fiveK) return say('Fill in the time as minutes:seconds, for example 27:30.');
-    show({ level, weeks: until?.weeks ?? weeks, days, minutes, gear, cls, runKm, fiveK, raceDay: until ? weekdayOf(raceOn) : null }, until ? { date: raceOn, start: until.start } : null);
+    const before = did ? finish(didIn) : null, target = aim.trim() ? finish(aim) : null;
+    if (did && !before) return say('Fill in the time of your earlier Hyrox as hours:minutes:seconds, for example 1:35:20.');
+    if (aim.trim() && !target) return say('Fill in the time goal as hours:minutes, for example 1:30.');
+    show({ level, weeks: until?.weeks ?? weeks, days, minutes, gear, cls, runKm, fiveK, prev: did && before ? { cls: did, s: before } : null, target, raceDay: until ? weekdayOf(raceOn) : null }, until ? { date: raceOn, start: until.start } : null);
   }
   const no = plan?.p.check.level === 'no', fits = plan && no && !plan.race ? insteadHyrox(plan.o) : null;
   const slots = useMemo(() => plan?.p.weeks.flatMap((w) => w.sessions.map((s, i) => ({ id: `${w.week}-${i}`, week: w.week, day: s.day, position: i }))) ?? [], [plan]);
@@ -163,6 +175,12 @@ export function HyroxPlanBuilder() {
               <input value={five} onChange={(e) => setFive(e.target.value)} placeholder="27:30" autoComplete="off" className="field w-28 tabular-nums" /></label>
             <p className="w-full text-xs text-muted">{tx('With these you see whether the race is achievable, and you get your own paces.')}</p>
           </div>
+          <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Done a Hyrox before?')}</legend>
+            <select value={did} onChange={(e) => { const v = e.target.value as HyroxBefore['cls'] | ''; setDid(v); if (v && level === 1) setLevel(2); if (v && v !== 'relay') setCls(v); }} aria-label={tx('Done a Hyrox before?')} className="field max-w-[260px]"><option value="">{tx('No, never')}</option>{DID.map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</select>
+            {did && <label className="mt-3 block"><span className="mb-1.5 block text-sm">{tx('What was your time?')}</span><input value={didIn} onChange={(e) => setDidIn(e.target.value)} placeholder="1:35:20" autoComplete="off" className="field w-32 tabular-nums" /></label>}
+            {did && <p className="mt-2 text-xs text-muted">{tx('Your paces, the simulations and your next time are worked out from it.')}</p>}</fieldset>
+          <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Time goal')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+            <span className="flex items-center gap-2"><span className="text-sm">{tx('Under')}</span><input value={aim} onChange={(e) => setAim(e.target.value)} placeholder="1:30" autoComplete="off" className="field w-28 tabular-nums" /></span></label>
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           <button className="btn btn-primary w-full">{plan ? tx('Generate again') : tx('Generate')}</button>
         </form>
@@ -174,6 +192,13 @@ export function HyroxPlanBuilder() {
               <GoalCheck level={plan.p.check.level} title={tx({ no: 'Not achievable this way', tight: 'Just achievable', ok: 'Achievable', ample: 'Well achievable' }[plan.p.check.level])} coach={coach}
                 instead={fits ? [{ label: tx('Make it {n} weeks', { n: fits }), go: () => { setWeeks(fits); show({ ...plan.o, weeks: fits }, null); } }] : []}
                 reasons={plan.p.check.reasons.map((r) => tx(r.k, r.v))} small={tx('An estimate from averages: sleep, food and how regularly you train decide a lot.')} />
+              {plan.p.time && (
+                <div className="mt-4 rounded-lg border border-line bg-surface px-5 py-4">
+                  <p className="flex flex-wrap justify-between gap-x-6 gap-y-1 font-semibold tabular-nums"><span>{tx('Before: {t}', { t: hms(plan.p.time.before) })}</span><span>{tx('Now realistic: about {t}', { t: hms(plan.p.time.can) })}</span></p>
+                  <dl className="mt-3 grid grid-cols-3 gap-3 text-sm"><div><dt className="text-muted">{tx('Running')}</dt><dd className="font-semibold tabular-nums">{clock(plan.p.time.run)} /km</dd></div><div><dt className="text-muted">{tx('All stations')}</dt><dd className="font-semibold tabular-nums">± {Math.round(plan.p.time.work / 60)} min</dd></div><div><dt className="text-muted">{tx('Transitions')}</dt><dd className="font-semibold tabular-nums">± {Math.round(plan.p.time.walk / 60)} min</dd></div></dl>
+                  <p className="mt-3 text-xs text-muted">{tx('To finish in {t}, divided the way the average athlete does. Do you know your own splits? Those are more exact.', { t: hms(plan.p.time.aim) })}</p>
+                </div>
+              )}
               {plan.p.warnings.map((w) => <p key={w.k} className="mt-3 rounded-md border border-volt/60 bg-raised px-4 py-3 text-sm">{tx(w.k, w.v)}</p>)}
 
               <h3 className="mt-6 text-lg font-semibold">{tx('Minutes per week')}</h3>

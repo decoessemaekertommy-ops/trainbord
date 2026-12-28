@@ -2,29 +2,32 @@
 // race simulation, a lighter last week and the race. The distances, weights and order are those of the race; the build-up is a
 // choice, in line with the running generator: about 10% more a week, every fourth week lighter.
 import { STATIONS } from './hyrox.ts';
-import { gradeOf, type Level, LEVELS, type Say, worstOf } from './running.ts';
+import { gradeOf, gradeTime, type Level, LEVELS, type Say, worstOf } from './running.ts';
 
 export type HyroxGear = 'race' | 'gym' | 'home' | 'none';
-export type HyroxClass = 'women' | 'men' | 'women_pro' | 'men_pro' | 'mixed';
-export type HyroxPlanInput = { level: 1 | 2 | 3; weeks: number; days: number[]; minutes: number; gear: HyroxGear; cls: HyroxClass; runKm: number | null; fiveK: number | null; raceDay?: number | null };   // fiveK: seconds
+export type HyroxClass = 'women' | 'men' | 'women_pro' | 'men_pro' | 'mixed' | 'women_duo' | 'men_duo';
+/** A Hyrox somebody did before: in which division, and the time in seconds. */
+export type HyroxBefore = { cls: HyroxClass | 'relay'; s: number };
+export type HyroxPlanInput = { level: 1 | 2 | 3; weeks: number; days: number[]; minutes: number; gear: HyroxGear; cls: HyroxClass; runKm: number | null; fiveK: number | null; raceDay?: number | null; prev?: HyroxBefore | null; target?: number | null };   // fiveK, target: seconds
 export type HyroxItem = { exercise_name: string; sets: number | null; reps_min: number | null; reps_max: number | null; duration_s: number | null; distance_m: number | null; pace_s_per_km: number | null; rest_s: number | null; notes: string };
 export type HyroxKind = 'run' | 'strength' | 'hybrid' | 'race';
 export type HyroxSession = { day: number; kind: HyroxKind; title: string; minutes: number; km: number; items: HyroxItem[] };
 export type HyroxPhase = 'base' | 'build' | 'special' | 'taper' | 'race';
 export type HyroxWeek = { week: number; phase: HyroxPhase; light: boolean; minutes: number; km: number; sessions: HyroxSession[] };
 export type HyroxCheck = { level: Level; reasons: Say[] };
-export type HyroxPlan = { weeks: HyroxWeek[]; check: HyroxCheck; pace: number; warnings: Say[] };
+export type HyroxPlan = { weeks: HyroxWeek[]; check: HyroxCheck; time: HyroxTime | null; pace: number; warnings: Say[] };
 export const HYROX_WEEKS = [6, 8, 10, 12, 14, 16] as const;
 
 /** Race weights: sled push and pull with the sled, one kettlebell, the sandbag, the wall ball. */
 type Weights = { push: number; pull: number; farmers: number; lunges: number; wallballs: number };
 const OPEN_W: Weights = { push: 102, pull: 78, farmers: 16, lunges: 10, wallballs: 4 }, OPEN_M: Weights = { push: 152, pull: 103, farmers: 24, lunges: 20, wallballs: 6 };
-export const RACE_WEIGHTS: Record<HyroxClass, Weights> = { women: OPEN_W, men: OPEN_M, women_pro: OPEN_M, mixed: OPEN_M, men_pro: { push: 202, pull: 153, farmers: 32, lunges: 30, wallballs: 9 } };
+export const RACE_WEIGHTS: Record<HyroxClass, Weights> = { women: OPEN_W, men: OPEN_M, women_pro: OPEN_M, mixed: OPEN_M, women_duo: OPEN_W, men_duo: OPEN_M, men_pro: { push: 202, pull: 153, farmers: 32, lunges: 30, wallballs: 9 } };
 const HAS: Record<HyroxGear, string[]> = { race: ['ski', 'slee', 'roei', 'kb', 'zak', 'wb', 'db'], gym: ['roei', 'kb', 'db', 'mb', 'plates', 'trx', 'el'], home: ['db'], none: [] };
 const PACE = [390, 330, 285] as const, FIRST_KM = [4, 7, 10] as const;   // seconds per km in the race, and the longest run, when they do not say
 
 const item = (exercise_name: string, x: Partial<HyroxItem> = {}): HyroxItem => ({ exercise_name, sets: null, reps_min: null, reps_max: null, duration_s: null, distance_m: null, pace_s_per_km: null, rest_s: null, notes: '', ...x });
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
+export const hms = (s: number) => { const m = Math.round(s / 60 * 60); return m >= 3600 ? `${Math.floor(m / 3600)}:${String(Math.floor((m % 3600) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 const mss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
 const BELLS = [8, 12, 16, 20, 24, 28, 32];
 const step = (kg: number, by: number) => Math.max(by, Math.round(kg / by) * by);
@@ -45,6 +48,21 @@ const LIFTS: Record<HyroxGear, [Lift[], Lift[]]> = {
     [['Reverse lunges', 'body'], ['Push-ups', 'body'], ['Glute bridge op één been', 'body'], ['Squat met lichaamsgewicht', 'body'], ['Superman', 'body'], ['Zijplank', 's']]],
 };
 
+// ── what an earlier race says ──
+// On average about half of a Hyrox is running, a bit over 40% the stations and 8% the way between them (published averages of
+// thousands of results). In a pair everybody runs everything but shares the stations, so the running is a bigger part (choice).
+const DUO = ['mixed', 'women_duo', 'men_duo'], RUN = 0.49, WORK = 0.43, RUN_DUO = 0.54;
+export const beforePace = (b: HyroxBefore | null | undefined): number | null => (!b || b.cls === 'relay' ? null : Math.round((b.s * (DUO.includes(b.cls) ? RUN_DUO : RUN)) / 8));
+const GAIN = [0.006, 0.004, 0.0025], GAIN_MOST = [0.1, 0.06, 0.04];   // how much faster in a week of training, and at most (choice)
+export type HyroxTime = { before: number; can: number; aim: number; level: Level | null; run: number; work: number; walk: number };   // run: seconds per km; work, walk: seconds in all
+/** The next time that is realistic, only from a race in the same division. */
+export function hyroxTime(o: HyroxPlanInput): HyroxTime | null {
+  if (!o.prev || o.prev.cls !== o.cls) return null;
+  const now = o.prev.s, can = Math.round((now * (1 - Math.min(GAIN_MOST[o.level - 1], GAIN[o.level - 1] * o.weeks))) / 10) * 10;
+  const level: Level | null = !o.target ? null : o.target < can * 0.98 ? 'no' : o.target < can ? 'tight' : gradeTime(o.target, now, can), aim = o.target ? Math.max(o.target, can) : can, r = DUO.includes(o.cls) ? RUN_DUO : RUN;
+  return { before: now, can, aim, level, run: Math.round((aim * r) / 8), work: Math.round(aim * (0.92 - r)), walk: Math.round(aim * 0.08) };
+}
+
 /** Achievable or not: the weeks, the days and how far somebody runs now. Careful averages, not a promise. */
 export function hyroxCheck(o: HyroxPlanInput): HyroxCheck {
   const n = o.weeks, found: [Level, Say][] = [[gradeOf(n, [4, 8, 12]), { k: n < 8 ? 'You have {n} weeks. For a first Hyrox count on 8 to 12 weeks.' : '{n} weeks is enough to prepare for a Hyrox.', v: { n } }]];
@@ -56,6 +74,8 @@ export function hyroxCheck(o: HyroxPlanInput): HyroxCheck {
     else if (then >= 5) found.push(['tight', { k: 'A Hyrox has 8 × 1 km of running. You run {a} km now and can grow to about {b} km by then.', v }]);
     else found.push(['no', { k: 'A Hyrox has 8 × 1 km of running. You run {a} km now and reach about {b} km by then. That is too little. Take a later race, or start with a relay.', v }]);
   }
+  const t = hyroxTime(o);
+  if (t?.level) found.push([t.level, { k: t.level === 'no' ? 'You did {a} before. About {b} is realistic after this program, so {c} is too fast for now.' : 'You did {a} before. About {b} is realistic after this program, so {c} is possible.', v: { a: hms(t.before), b: hms(t.can), c: hms(o.target!) } }]);
   const level = worstOf(found.map(([l]) => l));
   return { level, reasons: found.filter(([l]) => level === 'ample' || level === 'ok' || l === 'no' || l === 'tight').sort((a, b) => LEVELS.indexOf(b[0]) - LEVELS.indexOf(a[0])).map(([, s]) => s) };
 }
@@ -65,9 +85,12 @@ export const insteadHyrox = (o: HyroxPlanInput): number | null => HYROX_WEEKS.fi
 export function hyroxPlan(o: HyroxPlanInput): HyroxPlan {
   let T = o.minutes;   // a lighter week also has shorter workouts
   const L = o.level - 1, days = [...o.days].sort((a, b) => a - b), n = days.length, w8 = RACE_WEIGHTS[o.cls];
-  const race = o.fiveK ? Math.round((o.fiveK / 5) * 1.12) : PACE[L], easy = o.fiveK ? Math.round((o.fiveK / 5) * 1.3) : race + 60;   // choice: a bit slower than a 5 km, because of the stations
+  // the pace: from an earlier Hyrox, else from a 5 km, else an average of the level
+  const time = hyroxTime(o), did = time ? time.run : beforePace(o.prev), race = did ?? (o.fiveK ? Math.round((o.fiveK / 5) * 1.12) : PACE[L]), easy = o.fiveK ? Math.round((o.fiveK / 5) * 1.3) : race + 60;
+  // how long the stations take: as in the race they did
+  const slow = o.prev && !DUO.includes(o.prev.cls) && o.prev.cls !== 'relay' ? clamp((o.prev.s * WORK) / STATIONS.reduce((a, x) => a + x.est[L], 0), 0.6, 1.8) : 1;   // choice: a bit slower than a 5 km, because of the stations
   const longest = clamp(o.runKm ?? FIRST_KM[L], 2, 14), taper = o.weeks >= 8 ? 1 : 0, build = o.weeks - 1 - taper;
-  const paced = o.fiveK ? race : null;
+  const paced = o.fiveK || did ? race : null;
   let grown = 1;
 
   /** One station at a share of the race, with what there is; `pct`: share of the race weight. */
@@ -81,7 +104,7 @@ export function hyroxPlan(o: HyroxPlanInput): HyroxPlan {
       const g = pct >= 1 ? kg : Math.min(kg, mine), two = st.k === 'farmers' ? '2 × ' : '', sled = st.k === 'push' || st.k === 'pull' ? ', slee inbegrepen' : '';
       note = `Gewicht: ${two}${String(g).replace('.', ',')} kg${g < kg ? ` (race: ${two}${kg} kg${sled})` : sled}`;
     }
-    const cue = a.q, sec = Math.round(st.est[L] * share);
+    const cue = a.q, sec = Math.round(st.est[L] * share * slow);
     return { sec, it: item(a.n, { ...(a.unit === 'm' ? { distance_m: amount } : a.unit === 'reps' ? { reps_min: amount, reps_max: amount } : a.unit === 's' ? { duration_s: amount } : {}), notes: [a.unit === 'cal' ? `${amount} cal` : '', note, cue].filter(Boolean).join('. ') }) };
   };
   const warm = (m: number, run = false) => item(run ? `Inlopen ${m} min` : `Opwarming ${m} min`, { duration_s: m * 60, notes: run ? 'Rustig, op het einde 3 versnellingen van 15 s.' : 'Rustig opbouwen, dan lichte sets van de eerste oefeningen.' });
@@ -156,8 +179,8 @@ export function hyroxPlan(o: HyroxPlanInput): HyroxPlan {
       sessions = before.map((d, i) => i === 0 && on - d >= 3
         ? { day: d, kind: 'run', title: 'Hyrox-intervallen: 3× 400 m', minutes: 30, km: 1.2 + (20 * 60) / easy, items: [warm(15, true), item('3× 400 m op Hyrox-tempo, 90 s wandelen', { sets: 3, distance_m: 1200, rest_s: 90, pace_s_per_km: paced, notes: 'Kort en scherp, je blijft fris.' }), cool(5, true)] } as HyroxSession
         : easyRun(d, 3, 25));
-      const full = STATIONS.map((_, k) => station(k, 1, 1)), secs = full.reduce((a, x) => a + x.sec + race, 0) + 360;
-      sessions.push({ day: on, kind: 'race', title: 'Hyrox: wedstrijd of test', minutes: Math.round(secs / 60), km: 8, items: full.flatMap((s, k) => [{ ...run(1000), notes: k ? '' : 'Vertrek rustiger dan je denkt: de eerste kilometer mag niet de snelste zijn.' }, s.it]) });
+      const full = STATIONS.map((_, k) => station(k, 1, 1)), secs = time ? time.aim : full.reduce((a, x) => a + x.sec + race, 0) + 360;
+      sessions.push({ day: on, kind: 'race', title: 'Hyrox: wedstrijd of test', minutes: Math.round(secs / 60), km: 8, items: full.flatMap((s, k) => [{ ...run(1000), notes: k ? '' : `${time ? `Doel: ${hms(time.aim)}. Loop ongeveer ${mss(time.run)} per km. Alle stations samen: ongeveer ${Math.round(time.work / 60)} min. Wissels samen: ongeveer ${Math.round(time.walk / 60)} min. ` : ''}Vertrek rustiger dan je denkt: de eerste kilometer mag niet de snelste zijn.` }, s.it]) });
     } else sessions = days.map((day, i) => {
       const role = ROLES[n][i];
       if (role === 'strength' || role === 'strength2') return strength(day, phase === 'taper' ? 'build' : phase, role === 'strength2' || (n < 5 && w % 2 === 0), less);
@@ -172,5 +195,8 @@ export function hyroxPlan(o: HyroxPlanInput): HyroxPlan {
   const warnings: Say[] = [];
   if (o.gear !== 'race') warnings.push({ k: 'Not every race station can be done with this material: those have a substitute. Try to practise in a gym with a sled and a SkiErg a few times before the race.' });
   if (o.minutes < 75) warnings.push({ k: 'In {n} minutes a full race does not fit. The simulation is scaled to your time.', v: { n: o.minutes } });
-  return { weeks, check: hyroxCheck(o), pace: race, warnings };
+  if (o.prev?.cls === 'relay') warnings.push({ k: 'In a relay you do only a part of the race, so that time says little about a whole Hyrox. Fill in a 5 km time for your own paces.' });
+  else if (o.prev && !time) warnings.push({ k: 'You did another division before. We use your running pace from it, but the finish times cannot be compared.' });
+  if (o.target && !o.prev) warnings.push({ k: 'Without an earlier Hyrox we cannot say whether your time goal is realistic. Do a simulation first.' });
+  return { weeks, check: hyroxCheck(o), time, pace: race, warnings };
 }

@@ -1,6 +1,7 @@
 // The generator and the exercise library work with Dutch names and texts (they are also the keys in the database).
 // This turns them into English or French when they are shown: names and explanations from exercises-<lang>.json,
 // and the sentences the generator makes itself ("3 sets per oefening") from the rules below.
+import { PLAN_SAYS } from './plan-says.ts';
 /** n: names that differ from the Dutch one; same: names that are the same; s: sentences. */
 export type ExerciseTexts = { same?: string[]; n: Record<string, string>; s: Record<string, string> };
 type L = 'en' | 'fr';
@@ -79,7 +80,18 @@ type Rule = [RegExp, (m: string[], t: (s: string) => string) => [string, string]
 const round = (n: string) => (n === '1' ? ['round', 'tour'] : ['rounds', 'tours']);
 /** The texts the generator puts together itself. Each gives [english, french]. */
 const RULES: Rule[] = [
-  [/^.+$/, ([x]) => HYROX_SAYS[x]],
+  [/^.+$/, ([x]) => HYROX_SAYS[x] ?? PLAN_SAYS[x]],
+  [/^(\d+× )?(\d+ m) (schoolslag|borstcrawl)$/, ([, n = '', m, s]) => (s === 'schoolslag' ? [`${n}${m} breaststroke`, `${n}${m} de brasse`] : [`${n}${m} front crawl`, `${n}${m} de crawl`])],
+  [/^(\d+ m) zo snel als je kan$/, ([, m]) => [`${m} as fast as you can`, `${m} aussi vite que possible`]],
+  [/^Herstelrit: (\d+ min)$/, ([, m]) => [`Recovery ride: ${m}`, `Sortie de récupération : ${m}`]],
+  [/^Zwemtest: (\d+ m)$/, ([, m]) => [`Swimming test: ${m}`, `Test de natation : ${m}`]],
+  [/^Jouw doel: (\d+ m) zwemmen$/, ([, m]) => [`Your goal: swim ${m}`, `Ton objectif : nager ${m}`]],
+  [/^Jouw tocht: ([\d,]+ km)$/, ([, m]) => [`Your tour: ${dot(m)}`, `Ta sortie : ${m}`]],
+  [/^Rustig (ademen|bewegen) (\d+ min)$/, ([, k, m]) => (k === 'ademen' ? [`Breathe easily ${m}`, `Respire calmement ${m}`] : [`Move easily ${m}`, `Bouge tranquillement ${m}`])],
+  [/^Doel: ([\d:]+)$/, ([, t]) => [`Goal: ${t}`, `Objectif : ${t}`]],
+  [/^Loop ongeveer ([\d:]+) per km$/, ([, t]) => [`Run about ${t} per km`, `Cours à environ ${t} par km`]],
+  [/^(Alle stations|Wissels) samen: ongeveer (\d+) min$/, ([, k, n]) => (k === 'Wissels' ? [`Transitions together: about ${n} min`, `Transitions au total : environ ${n} min`] : [`All stations together: about ${n} min`, `Tous les ateliers : environ ${n} min`])],
+  [/^(Lopen en kracht|Fietsen|Zwemmen|Mobiliteit) op maat(?: \((.+?)\))?: (\d+) weken( \(.+\))?$/, ([, k, , n, w = '']) => { const x = { 'Lopen en kracht': ['Running and strength', 'Course et force'], Fietsen: ['Cycling', 'Vélo'], Zwemmen: ['Swimming', 'Natation'], Mobiliteit: ['Mobility', 'Mobilité'] }[k]!; return [`${x[0]} made for you: ${n} weeks${w}`, `${x[1]} sur mesure : ${n} semaines${w}`]; }],
   [/^Hyrox op maat: (\d+) weken( \(.+\))?$/, ([, n, w = '']) => [`Hyrox made for you: ${n} weeks${w}`, `Hyrox sur mesure : ${n} semaines${w}`]],
   [/^Hyrox-intervallen: (\d+× \d+ m)$/, ([, x]) => [`Hyrox intervals: ${x}`, `Intervalles Hyrox : ${x}`]],
   [/^(\d+× \d+ m) op Hyrox-tempo, (\d+) s wandelen$/, ([, x, r]) => [`${x} at Hyrox pace, ${r} s walk`, `${x} à l’allure Hyrox, ${r} s de marche`]],

@@ -14,7 +14,7 @@ type P = FamilyPlan & { description: string };
 export const words = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const order = Object.fromEntries(GOALS.map(([g], i) => [g, i]));
 const byLevel = (a: Family<P>, b: Family<P>) => (order[a.goal] ?? 99) - (order[b.goal] ?? 99) || Math.min(...a.plans.map((x) => x.level ?? 9)) - Math.min(...b.plans.map((x) => x.level ?? 9)) || a.key.localeCompare(b.key, 'nl', { numeric: true });
-const GEN = { program: 'Program generator', run: 'Running generator', tri: 'Triathlon generator', hyroxplan: 'Hyrox generator' } as const;
+const GEN = { program: 'Program generator', run: 'Running generator', tri: 'Triathlon generator', hyroxplan: 'Hyrox generator', combo: 'Running + strength', bike: 'Cycling generator', swim: 'Swimming generator', mobility: 'Mobility generator' } as const;
 
 export function ProgramBrowser<T extends P>({ plans, href, note, every = false }: {
   plans: T[]; href: (id: string) => string; note?: (p: T) => string;
@@ -101,11 +101,11 @@ export function ProgramBrowser<T extends P>({ plans, href, note, every = false }
               <ul className="grid gap-3 sm:grid-cols-2">{shown.filter((f) => f.goal === g).map((f) => card(f as Family<T>))}</ul>
             </section>
           ))}
-          {!found && cat?.generator && (
-            <Link href={`/app/generator?m=${cat.generator}`} className="mt-6 flex items-center justify-between gap-4 rounded-lg border border-dashed border-muted bg-surface p-5 hover:border-ink">
-              <span><span className="block font-semibold">{tx('Rather made to measure?')}</span><span className="mt-1 block text-sm text-muted">{tx(GEN[cat.generator])}</span></span><span aria-hidden="true" className="text-xl text-muted">›</span>
+          {!found && cat?.generators?.map((g) => (
+            <Link key={g} href={`/app/generator?m=${g}`} className="mt-3 flex items-center justify-between gap-4 rounded-lg border border-dashed border-muted bg-surface p-5 first-of-type:mt-6 hover:border-ink">
+              <span><span className="block font-semibold">{tx('Rather made to measure?')}</span><span className="mt-1 block text-sm text-muted">{tx(GEN[g])}</span></span><span aria-hidden="true" className="text-xl text-muted">›</span>
             </Link>
-          )}
+          ))}
         </>
       )}
     </>
