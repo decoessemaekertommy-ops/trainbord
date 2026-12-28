@@ -1,7 +1,7 @@
 'use client';
 // Running program: answer a few questions, see every week with its heart rates and paces, and save it. A coach gets it
 // as a program to check, change and assign; someone who trains on their own starts it straight away.
-import { type Ground, type RunGoal, type RunInput, type RunLevel, type RunPlan, EASY, GOAL_M, GROWTH, WEEKS, easyPace, instead, parseRaceTime, raceTime, runPlan } from '@trainbord/core/running';
+import { type Ground, type RunGoal, type RunInput, type RunLevel, type RunPlan, EASY, GOAL_M, GROWTH, HARD, WEEKS, easyPace, instead, parseRaceTime, raceTime, runPlan } from '@trainbord/core/running';
 import { programStart } from '@trainbord/core/schedule';
 import { prescription } from '@trainbord/core/workout';
 import Link from 'next/link';
@@ -252,7 +252,7 @@ export function RunBuilder() {
               <fieldset>
                 <legend className="mb-1.5 text-sm font-semibold">{tx('Level')}</legend>
                 <div className="flex flex-wrap gap-1.5">{LEVELS.map(([k, l]) => <button key={k} type="button" aria-pressed={level === k} onClick={() => setLevel(k)} className={pill}>{tx(l)}</button>)}</div>
-                <p className="mt-2 text-sm text-muted">{tx('Builds up by at most {p}% a week. Every fourth week is lighter.', { p: Math.round(GROWTH[level] * 100) })}</p>
+                <p className="mt-2 text-sm text-muted">{tx('Builds up by at most {p}% a week. Every fourth week is lighter.', { p: Math.round(GROWTH[level] * 100) })} {tx(level === 1 ? 'About {a}% easy and {b}% intensive, counted in runs.' : 'About {a}% easy and {b}% intensive, counted in minutes.', { a: 100 - HARD[level - 1] * 100, b: HARD[level - 1] * 100 })}</p>
               </fieldset>
               <fieldset>
                 <legend className="mb-1.5 text-sm font-semibold">{tx('Heart rate')} <span className="font-normal text-muted">{tx('(optional)')}</span></legend>
@@ -294,6 +294,13 @@ export function RunBuilder() {
               </div>
               {taper && <p className="mt-3 flex gap-2 text-sm text-muted"><span className="mt-1 size-3 shrink-0 rounded-sm bg-volt" aria-hidden="true" />{taper.week === plan.p.weeks.length
                 ? tx('Tapering in the last week: you run less, so you start the race rested.') : tx('Tapering from week {a}: you run less, so you start the race rested.', { a: taper.week })}</p>}
+              {plan.p.split && (
+                <div className="mt-4 rounded-lg border border-line bg-surface px-4 py-4">
+                  <p className="flex justify-between gap-3 font-semibold tabular-nums"><span>{tx('Easy {n}%', { n: plan.p.split.easy })}</span><span>{tx('Intensive {n}%', { n: plan.p.split.hard })}</span></p>
+                  <div className="mt-2 flex h-2.5 gap-0.5" aria-hidden="true"><span className="rounded-l-sm bg-muted/60" style={{ width: `${plan.p.split.easy}%` }} /><span className="flex-1 rounded-r-sm bg-volt" /></div>
+                  <p className="mt-2 text-sm text-muted">{plan.p.split.by === 'runs' ? tx('Counted in runs, over the whole program.') : tx('Counted in minutes, over the whole program.')} {tx('In a normal week about {n} minutes are really hard.', { n: plan.p.split.weekly })}</p>
+                </div>
+              )}
               {shown && (
                 <>
                   <p className="mt-4"><span className="font-semibold">{tx('Week {a}', { a: shown.week })}</span> <span className="text-muted">· {inKm ? tx('about {k} km', { k: shown.km }) : `${shown.minutes} min`} ({inKm ? `${shown.minutes} min` : tx('about {k} km', { k: shown.km })}){shown.phase === 'race' ? ` + ${tx('race')}` : ''}{shown.phase === 'light' ? ` · ${tx('lighter week')}` : shown.phase === 'taper' ? ` · ${tx('tapering')}` : shown.phase === 'race' ? ` · ${tx('tapering')}` : ''}{shown.hard ? ` · ${tx('{n} min of it hard', { n: shown.hard })}` : ''}</span></p>

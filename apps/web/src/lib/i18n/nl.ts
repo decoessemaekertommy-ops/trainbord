@@ -4230,4 +4230,11 @@ export const NL: Record<string, string> = {
   "With hill training, and long runs on a hilly course.": "Met heuveltraining, en lange duurlopen op een heuvelachtig parcours.",
   "Your longest run is part of what you run in a week, so it cannot be longer than that.": "Je langste loop hoort bij wat je per week loopt, dus hij kan niet langer zijn dan dat.",
   "Your longest run now is short for what you run in a week on {n} days. So week 1 starts lower, at about {a} km, and builds up from there.": "Je langste loop is kort voor wat je per week loopt op {n} dagen. Week 1 begint daarom lager, op ongeveer {a} km, en bouwt van daaruit op.",
+  "About {a}% easy and {b}% intensive, counted in runs.": "Ongeveer {a}% rustig en {b}% intensief, geteld in trainingen.",
+  "About {a}% easy and {b}% intensive, counted in minutes.": "Ongeveer {a}% rustig en {b}% intensief, geteld in minuten.",
+  "Easy {n}%": "Rustig {n}%",
+  "Intensive {n}%": "Intensief {n}%",
+  "Counted in runs, over the whole program.": "Geteld in trainingen, over het hele schema.",
+  "Counted in minutes, over the whole program.": "Geteld in minuten, over het hele schema.",
+  "In a normal week about {n} minutes are really hard.": "In een gewone week zijn ongeveer {n} minuten echt zwaar.",
 };

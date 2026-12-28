@@ -4231,4 +4231,11 @@ export const FR: Record<string, string> = {
   "With hill training, and long runs on a hilly course.": "Avec des séances de côtes et des sorties longues sur un parcours vallonné.",
   "Your longest run is part of what you run in a week, so it cannot be longer than that.": "Votre plus longue sortie fait partie de votre semaine : elle ne peut pas être plus longue.",
   "Your longest run now is short for what you run in a week on {n} days. So week 1 starts lower, at about {a} km, and builds up from there.": "Votre plus longue sortie est courte pour ce que vous courez par semaine en {n} jours. La semaine 1 commence donc plus bas, à environ {a} km, puis augmente.",
+  "About {a}% easy and {b}% intensive, counted in runs.": "Environ {a} % facile et {b} % intensif, compté en séances.",
+  "About {a}% easy and {b}% intensive, counted in minutes.": "Environ {a} % facile et {b} % intensif, compté en minutes.",
+  "Easy {n}%": "Facile {n} %",
+  "Intensive {n}%": "Intensif {n} %",
+  "Counted in runs, over the whole program.": "Compté en séances, sur tout le programme.",
+  "Counted in minutes, over the whole program.": "Compté en minutes, sur tout le programme.",
+  "In a normal week about {n} minutes are really hard.": "Une semaine normale compte environ {n} minutes vraiment dures.",
 };

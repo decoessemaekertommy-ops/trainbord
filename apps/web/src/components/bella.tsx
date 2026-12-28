@@ -65,9 +65,9 @@ export function BellaButton({ place }: { place: 'page' | 'bar' }) {
     <button type="button" onClick={askBella} aria-label={tx('Ask Bella')} className="flex size-11 items-center justify-center rounded-full"><BellaFigure head size={36} /></button>
   );
   return (
-    <button type="button" {...drag.on} onClick={() => { if (!drag.moved()) askBella(); }} style={drag.style} aria-haspopup="dialog" data-theme="dark"
-      className={`[--bella-top:68px] [--bella-bottom:calc(76px+env(safe-area-inset-bottom))] md:[--bella-top:12px] md:[--bella-bottom:12px] fixed right-4 z-30 flex touch-none select-none [-webkit-touch-callout:none] active:cursor-grabbing h-14 items-center gap-2 rounded-full border border-gold/60 bg-[#111111] px-1.5 text-gold shadow-lg shadow-black/20 transition-colors hover:border-gold bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 md:right-6 md:pl-2 md:pr-5 print:hidden ${inWorkout ? 'max-md:hidden md:bottom-24' : ''}`}>
-      <BellaFigure head size={44} /><span className="text-sm font-semibold max-md:sr-only">{tx('Ask Bella')}</span>
+    <button type="button" {...drag.on} onClick={() => { if (!drag.moved()) askBella(); }} style={drag.style} aria-haspopup="dialog" aria-label={tx('Ask Bella')}
+      className={`[--bella-top:68px] [--bella-bottom:calc(76px+env(safe-area-inset-bottom))] md:[--bella-top:12px] md:[--bella-bottom:12px] fixed right-4 z-30 flex touch-none select-none [-webkit-touch-callout:none] active:cursor-grabbing rounded-lg drop-shadow-[0_3px_5px_rgb(0_0_0/0.28)] transition-transform hover:scale-105 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 md:right-6 print:hidden ${inWorkout ? 'max-md:hidden md:bottom-24' : ''}`}>
+      <BellaFigure head size={64} />
     </button>
   );
 }

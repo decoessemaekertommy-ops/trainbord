@@ -49,7 +49,7 @@ test('every program keeps to the rules', () => {
     assert.equal(p.weeks.length, o.weeks);
     for (const [i, w] of p.weeks.entries()) {
       if (w.phase !== 'race') assert.deepEqual(w.sessions.map((s) => s.day), [...o.days].sort((a, b) => a - b), name);
-      assert.ok(w.hard <= w.minutes * [0.3, 0.2, 0.1][o.level - 1] + 1.5 || w.sessions.some((s) => s.kind === 'race'), `${name} week ${w.week}: ${w.hard}/${w.minutes}`);
+      assert.ok(w.hard <= w.minutes * [0.3, 0.26, 0.13][o.level - 1] + 3 || w.sessions.some((s) => s.kind === 'race'), `${name} week ${w.week}: ${w.hard}/${w.minutes}`);
       const before = Math.max(...p.weeks.slice(0, i).map((x) => x.minutes), 0);
       if (i && !w.sessions.some((s) => s.kind === 'race')) assert.ok(w.minutes <= before * 1.15 + 16, `${name} week ${w.week}: ${before} → ${w.minutes}`);
       for (const s of w.sessions) {
@@ -182,4 +182,18 @@ test('no hills on the flat; on hilly ground there are, also for somebody with a 
     const o = { race, level, goal, weeks: 12 }; assert.equal(has({ ...o, ground: 'flat' }), false, JSON.stringify(o)); assert.equal(has({ ...o, ground: 'hilly' }), true, JSON.stringify(o));
   }
   const t = (ground: 'flat' | 'hilly') => target({ ...KRIS, target: 12000, ground })!; assert.ok(t('hilly').now! > t('flat').now!);
+});
+
+test('easy and hard: 70/30 in runs, 80/20 and 90/10 in minutes, and a beginner builds the hard minutes up', () => {
+  const at = (level: 1 | 2 | 3, days: number[], minutes: number, goal: 'half' | 'marathon' | '10k' = 'half', weeks = 12) => runPlan({ goal, level, weeks, days, minutes, race: { m: 10000, s: 2820 } });
+  for (const days of [[2, 6], [2, 4, 7], [2, 4, 6, 7], [1, 2, 4, 6, 7]]) for (const goal of ['10k', 'half', 'marathon'] as const) {
+    const p = at(1, days, 180, goal), s = p.split!; assert.equal(s.by, 'runs'); assert.ok(s.hard >= 23 && s.hard <= 34, `${goal} ${days.length}: ${s.hard}`);
+    let top = 9; for (const w of p.weeks) for (const x of w.sessions) if (x.kind !== 'race') { assert.ok(x.hard <= Math.min(30, top + 5) + 1, `${goal} ${w.week}: ${top} → ${x.hard}`); top = Math.max(top, x.hard); }
+  }
+  for (const [days, m] of [[[2, 4, 7], 180], [[2, 4, 5, 7], 240], [[1, 2, 4, 5, 7], 300]] as [number[], number][]) { const s = at(2, days, m).split!; assert.equal(s.by, 'minutes'); assert.ok(s.hard >= 15 && s.hard <= 22, `${days.length}: ${s.hard}`); }
+  for (const [days, m] of [[[1, 2, 4, 5, 7], 350], [[1, 2, 3, 4, 6, 7], 420]] as [number[], number][]) { const s = at(3, days, m, 'marathon', 16).split!; assert.ok(s.hard >= 8 && s.hard <= 11, `${days.length}: ${s.hard}`); }
+});
+test('the week before the race week the long run is clearly shorter', () => {
+  const w = runPlan({ goal: 'marathon', level: 3, weeks: 16, days: [1, 2, 3, 4, 6, 7], minutes: 420, race: { m: 10000, s: 2220 } }).weeks, long = (i: number) => w[i].sessions.at(-1)!.minutes;
+  assert.ok(long(14) <= long(13) * 0.7 && w[14].minutes <= w[13].minutes * 0.85, `${long(13)} → ${long(14)}`);
 });

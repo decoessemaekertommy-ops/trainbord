@@ -659,15 +659,15 @@ f générateur de programmes; créer mon programme; générer un plan; plan pers
 @runplan s /app/generator?m=run Running generator
 N Hoe maak ik een loopschema?
 n start to run; schema 5 km; schema 10 km; halve marathon; marathon schema; leren lopen; hardlopen; tijdsdoel
-= Open de Loopgenerator. Kies je doel, van Start to run tot een marathon, je loopdagen en hoeveel je nu loopt, in kilometers of minuten. Het schema groeit met hoogstens 10 tot 15% per week. Heb je een wedstrijd, vul dan de datum in: het schema eindigt op die dag met een rustigere laatste periode. Kies ook of je vlak of heuvelachtig loopt: op vlak terrein krijg je geen heuveltraining.
+= Open de Loopgenerator. Kies je doel, van Start to run tot een marathon, je loopdagen en hoeveel je nu loopt, in kilometers of minuten. Het schema groeit met hoogstens 10 tot 15% per week. Heb je een wedstrijd, vul dan de datum in: het schema eindigt op die dag met een rustigere laatste periode. Kies ook of je vlak of heuvelachtig loopt: op vlak terrein krijg je geen heuveltraining. De verdeling rustig en intensief is ongeveer 70/30 voor recreatief, 80/20 voor ervaren en 90/10 voor competitie.
 = Met een recent resultaat krijg je ook je eigen tempo's en zie je of je tijdsdoel haalbaar is.
 E How do I make a running plan?
 e start to run; 5 km plan; 10 km plan; half marathon; marathon plan; learn to run; running; time goal
-= Open the Running generator. Choose your goal, from Start to run to a marathon, your running days and how much you run now, in kilometres or minutes. The plan grows by at most 10 to 15% a week. Have a race? Enter the date: the plan ends on that day, with an easier last period. Also choose flat or hilly: on the flat you get no hill training.
+= Open the Running generator. Choose your goal, from Start to run to a marathon, your running days and how much you run now, in kilometres or minutes. The plan grows by at most 10 to 15% a week. Have a race? Enter the date: the plan ends on that day, with an easier last period. Also choose flat or hilly: on the flat you get no hill training. The split between easy and intensive is about 70/30 for recreational, 80/20 for experienced and 90/10 for competitive.
 = With a recent result you also get your own paces and see whether your time goal is realistic.
 F Comment faire un plan de course ?
 f start to run; plan 5 km; plan 10 km; semi-marathon; plan marathon; apprendre à courir; course à pied; objectif de temps
-= Ouvre le Générateur de course. Choisis ton objectif, de Start to run au marathon, tes jours et ce que tu cours maintenant, en kilomètres ou en minutes. Le plan augmente d'au plus 10 à 15 % par semaine. Une course prévue ? Indique la date : le plan se termine ce jour-là, avec une dernière période plus légère. Choisis aussi plat ou vallonné : sur le plat, pas de séances de côtes.
+= Ouvre le Générateur de course. Choisis ton objectif, de Start to run au marathon, tes jours et ce que tu cours maintenant, en kilomètres ou en minutes. Le plan augmente d'au plus 10 à 15 % par semaine. Une course prévue ? Indique la date : le plan se termine ce jour-là, avec une dernière période plus légère. Choisis aussi plat ou vallonné : sur le plat, pas de séances de côtes. La répartition facile et intensif est d'environ 70/30 en loisir, 80/20 pour les expérimentés et 90/10 en compétition.
 = Avec un résultat récent, tu as aussi tes propres allures et tu vois si ton objectif de temps est réaliste.
 
 @triplan s /app/generator?m=tri Triathlon generator
