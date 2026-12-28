@@ -7,12 +7,19 @@ import { SubmitButton } from '@/components/submit-button';
 
 type Msg = { id: string; sender_id: string | null; body: string; created_at: string; read_at: string | null };
 
+/** A question that Bella passes on: it waits in the message box, and the person sends it. */
+const DRAFT = 'tb-draft';
+export function leaveDraft(text: string) { try { sessionStorage.setItem(DRAFT, text); } catch { /* storage blocked: an empty box */ } }
+function takeDraft(): string {
+  try { return sessionStorage.getItem(DRAFT) ?? ''; } catch { return ''; }
+}
+
 /** One coach–athlete conversation: loads, marks read, updates live. */
 export function Thread({ link, name, onRead, back, empty = 'No messages yet. Say hi, or send the plan for this week.' }: { link: string; name: string; onRead?: () => void; back?: string; empty?: string }) {
   const tx = useT();
   const [me, setMe] = useState('');
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(takeDraft);
   const [error, setError] = useState('');
   const end = useRef<HTMLDivElement>(null);
 
@@ -49,6 +56,7 @@ export function Thread({ link, name, onRead, back, empty = 'No messages yet. Say
     const body = text.trim();
     if (!body) return;
     setText(''); setError('');
+    try { sessionStorage.removeItem(DRAFT); } catch { /* nothing kept */ }
     const { error } = await supabase.from('messages').insert({ coach_athlete_id: link, sender_id: me, body });
     if (error) { setText(body); return setError(tx('Not sent. Try again.')); }
     load();

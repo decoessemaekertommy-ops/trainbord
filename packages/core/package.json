@@ -45,7 +45,8 @@
     "./phases": "./src/phases.ts",
     "./posture": "./src/posture.ts",
     "./badges": "./src/badges.ts",
-    "./lifting": "./src/lifting.ts"
+    "./lifting": "./src/lifting.ts",
+    "./bella": "./src/bella.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

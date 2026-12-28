@@ -10,6 +10,7 @@ import { ConsentGate } from '@/components/consent';
 import { GuardianGate, GuardianNote } from '@/components/guardian';
 import { type GuardianStatus, guardianStatus } from '@/lib/guardian';
 import { HealthSync } from '@/components/health-sync';
+import { Bella, BellaButton } from '@/components/bella';
 import { Logo } from '@/components/logo';
 import { PRIVACY_VERSION } from '@/lib/privacy';
 import { acceptInvite, pendingCode, pendingInvite, redeemCode } from '@/lib/invite';
@@ -109,10 +110,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* phones: a slim top bar; the tab bar at the bottom carries the navigation */}
       <header data-theme="dark" className="print:hidden sticky top-0 z-40 flex items-center justify-between bg-surface px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] text-ink md:hidden">
         <Link href="/app" aria-label={tx('Trainbord, home')}><Logo size={28} /></Link>
+        <div className="flex items-center">
+        {role && consent === 'ok' && <BellaButton place="bar" />}
         {role && (
           <Link href="/app/settings" aria-label={tx('Settings')} className="flex size-11 items-center justify-center rounded-full text-muted transition-colors hover:text-ink aria-[current=page]:text-gold"
             aria-current={pathname.startsWith('/app/settings') ? 'page' : undefined}><SettingsIcon /></Link>
         )}
+        </div>
       </header>
       {/* tablets and computers: the grouped sidebar (icons only below 1024 px) */}
       <aside data-theme="dark" className="print:hidden bg-surface px-3 pb-4 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] text-ink max-md:hidden md:sticky md:top-0 md:h-dvh lg:px-4">
@@ -130,6 +134,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {session && consent === 'ok' && <HealthSync />}
       </main>
       {role && <TabBar role={role} />}
+      {session && role && consent === 'ok' && <RoleContext value={role}><BellaButton place="page" /><Bella /></RoleContext>}
     </div>
   );
 }

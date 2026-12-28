@@ -13,11 +13,13 @@ type Admin = { user_id: string; name: string; email: string; since: string };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
+type Missed = { question: string; answer: string | null; lang: string; who: string; times: number; last_day: string };
 type Fault = { message: string; page: string; place: string; device: string; times: number; people: number; last_at: string };
 
 export default function PlatformPage() {
   const tx = useT();
   const [faults, setFaults] = useState<Fault[] | 'failed' | null>(null);
+  const [missed, setMissed] = useState<Missed[] | 'failed' | null>(null);
   const { platformAdmin, loading } = useCompanies();
   const [cos, setCos] = useState<Co[] | null>(null);
   const [admins, setAdmins] = useState<Admin[]>([]);
@@ -30,9 +32,10 @@ export default function PlatformPage() {
     if (!platformAdmin) return;
     let live = true;
     (async () => {
-      const [c, a, e] = await Promise.all([supabase.rpc('admin_companies'), supabase.rpc('admin_platform_admins'), supabase.rpc('admin_app_errors')]);
+      const [c, a, e, b] = await Promise.all([supabase.rpc('admin_companies'), supabase.rpc('admin_platform_admins'), supabase.rpc('admin_app_errors'), supabase.rpc('admin_bella_questions')]);
       if (!live) return;
       setFaults(e.error ? 'failed' : (e.data ?? []));
+      setMissed(b.error ? 'failed' : (b.data ?? []));
       if (c.error) return setMsg(tx('The companies could not be loaded. Reload the page.'));
       setCos((c.data ?? []) as Co[]);
       setAdmins((a.data ?? []) as Admin[]);
@@ -105,6 +108,22 @@ export default function PlatformPage() {
                 <p className="mt-1 text-muted">{f.page} · {f.device}</p>
                 <p className="mt-1 text-muted">{tx('{n} times, {p} people, last on {d}', { n: f.times, p: f.people, d: day(f.last_at) })}</p>
                 {f.place && <details className="mt-1"><summary className="cursor-pointer underline underline-offset-4">{tx('Technical details')}</summary><pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all text-xs">{f.place}</pre></details>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="mt-12" aria-labelledby="h-bella">
+        <h2 id="h-bella" className="text-[28px]">{tx('Questions Bella could not answer')}</h2>
+        <p className="mt-1 max-w-[65ch] text-sm text-muted">{tx('Without a name, for 90 days. The questions asked most are on top. Questions about pain or health are never kept.')}</p>
+        {missed === null ? <p className="mt-3 text-muted">{tx('Loading…')}</p> : missed === 'failed' ? <p className="mt-3 text-sm text-danger">{tx('The questions could not be loaded. Reload the page.')}</p>
+          : !missed.length ? <p className="mt-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm">{tx('No open questions.')}</p> : (
+          <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
+            {missed.map((m) => (
+              <li key={`${m.question}${m.answer}${m.lang}${m.who}`} className="px-4 py-3 text-sm">
+                <p className="break-words font-semibold">{m.question}</p>
+                <p className="mt-1 text-muted">{m.who === 'c' ? tx('coach') : m.who === 'a' ? tx('athlete with a coach') : tx('athlete on their own')} · {m.lang.toUpperCase()} · {m.times}× · {day(m.last_day)}{m.answer ? ` · ${tx('the answer did not help')}` : ''}</p>
               </li>
             ))}
           </ul>

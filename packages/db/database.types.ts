@@ -3926,6 +3926,8 @@ export type Database = {
       broadcast_message: { Args: { p_links: string[]; p_body: string }; Returns: string[] }
       copy_week: { Args: { p_plan: string; p_from: number; p_first: number; p_last: number }; Returns: number[] }
       log_app_error: { Args: { p_message: string; p_place: string; p_page: string; p_device: string }; Returns: undefined }
+      admin_bella_questions: { Args: never; Returns: { question: string; answer: string | null; lang: string; who: string; times: number; last_day: string }[] }
+      bella_missed: { Args: { p_question: string; p_lang: string; p_who: string; p_answer?: string }; Returns: undefined }
       admin_app_errors: { Args: never; Returns: { message: string; page: string; place: string; device: string; times: number; people: number; last_at: string }[] }
       mark_notification_read: { Args: { p_id: string }; Returns: undefined }
       mark_notifications_read: {

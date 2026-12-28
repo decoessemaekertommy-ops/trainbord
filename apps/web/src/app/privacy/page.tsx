@@ -52,6 +52,7 @@ export default function PrivacyPage() {
           <li><b>Gezondheidsgegevens</b> (bijzondere persoonsgegevens): je dagelijkse herstelcheck (slaap, energie, spierpijn, stress), je wekelijkse check-in, je voedingsdagboek en doelen, water, lichaamsgewicht en andere metingen, en klachten die je meldt.</li>
           <li><b>Horloge en telefoon</b> (alleen in de Trainbord-app, en alleen als je zelf koppelt): uit Apple Health of Health Connect lezen we je slaapduur, rusthartslag, hartslagvariabiliteit (HRV), stappen, actieve calorieën en trainingen (sport, tijdstip, duur, afstand, calorieën en hartslag). Trainbord leest alleen en schrijft niets terug naar je telefoon. Dit zijn ook gezondheidsgegevens; je coach ziet ze naast je check-ins. Ontkoppel je in Settings, dan verwijderen we ze.</li>
           <li><b>Berichten</b> tussen jou en je coach.</li>
+          <li><b>Vragen aan Bella</b> (de vraagbot): ze zoekt het antwoord op je eigen toestel en gebruikt geen AI. Alleen een vraag waarop ze geen goed antwoord had, bewaren we 90 dagen, zonder je naam of account, om haar te verbeteren. E-mailadressen en lange nummers halen we eruit, en vragen over pijn of gezondheid bewaren we niet.</li>
           <li><b>Meldingen:</b> als je herinneringen aanzet, het adres dat je browser daarvoor geeft (een pushabonnement), en je tijdzone.</li>
         </ul>
         <p>We vragen geen rijksregisternummer, betaalgegevens of je locatie, en we maken geen profielen voor reclame.</p>
