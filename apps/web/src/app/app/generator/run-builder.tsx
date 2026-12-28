@@ -1,7 +1,7 @@
 'use client';
 // Running program: answer a few questions, see every week with its heart rates and paces, and save it. A coach gets it
 // as a program to check, change and assign; someone who trains on their own starts it straight away.
-import { type RunGoal, type RunInput, type RunLevel, type RunPlan, GOAL_M, WEEKS, instead, parseRaceTime, raceTime, runPlan } from '@trainbord/core/running';
+import { type RunGoal, type RunInput, type RunLevel, type RunPlan, EASY, GOAL_M, GROWTH, WEEKS, easyPace, instead, parseRaceTime, raceTime, runPlan } from '@trainbord/core/running';
 import { programStart } from '@trainbord/core/schedule';
 import { prescription } from '@trainbord/core/workout';
 import Link from 'next/link';
@@ -44,7 +44,9 @@ export function RunBuilder() {
   const [aim, setAim] = useState('');         // the time to run the race in, as typed
   const [speed, setSpeed] = useState<'slower' | 'normal' | 'faster'>('normal');
   const [days, setDays] = useState<number[]>([2, 4, 7]);
-  const [mins, setMins] = useState('90');
+  const [unit, setUnit] = useState<'km' | 'min'>('km');   // how they say what they run now, and how the easy runs are written
+  const [mins, setMins] = useState('15');                 // kilometres or minutes a week
+  const [easyAt, setEasyAt] = useState(clock(EASY));      // easy pace per km, asked when there is no recent result
   const [rest, setRest] = useState('');
   const [max, setMax] = useState('');
   const [guess, setGuess] = useState(false);   // the maximum is an estimate from the age
@@ -92,6 +94,15 @@ export function RunBuilder() {
     try { fill(await knownRunner(id)); } catch (e) { setError(friendly(e)); }
   }
 
+  // the pace that turns kilometres into minutes: from the recent result, else as filled in
+  const resultOf = (): RunInput['race'] => { if (!race) return null; if (race === 'cooper') { const d = Number(time.replace(/[.\s]/g, '')); return d >= 800 && d <= 4500 ? { m: d, s: 720 } : null; } const s = parseRaceTime(time, Number(race)); return s ? { m: Number(race), s } : null; };
+  const typed = /^(\d{1,2})[:.](\d{2})$/.exec(easyAt.trim()), easyS = typed && Number(typed[2]) < 60 ? Number(typed[1]) * 60 + Number(typed[2]) : 0, easyOk = easyS >= 180 && easyS <= 720;
+  const known = resultOf(), pacing = easyPace({ race: known, easy: easyOk ? easyS : null });
+  const amount = Number(mins.replace(',', '.'));
+  function swap(u: 'km' | 'min') {
+    if (u === unit) return;
+    setUnit(u); if (amount > 0) setMins(String(u === 'km' ? Math.round((amount * 60) / pacing) : Math.round((amount * pacing) / 300) * 5));
+  }
   const begin = goal === 'start', dated = !begin && goal !== 'base';
   const aimS = dated && aim.trim() ? parseRaceTime(aim, GOAL_M[goal]!) : null;
   const until = dated && raceOn ? toRace(raceOn, WEEKS[goal][1]) : null;
@@ -100,9 +111,10 @@ export function RunBuilder() {
     const say = (t: string, v?: Record<string, string | number>) => { setPlan(null); setError(tx(t, v)); };
     if (days.length < 2) return say('Choose at least two days.');
     if (days.length > 6) return say('Keep at least one day a week without running.');
-    const m = Number(mins), r = rest ? Number(rest) : null, x = max ? Number(max) : null;
+    const m = unit === 'km' ? (amount * pacing) / 60 : amount, r = rest ? Number(rest) : null, x = max && (rest || !guess) ? Number(max) : null;   // a maximum that is only our estimate does not oblige anybody
     if (!begin) {
-      if (!(m >= 30 && m <= 1200)) return say(m < 30 ? 'Less than 30 minutes a week? Then choose Start to run.' : 'Fill in how many minutes a week you run now.');
+      if (!(m >= 30 && m <= 1200)) return say(m < 30 ? 'Less than 30 minutes a week? Then choose Start to run.' : unit === 'km' ? 'Fill in how many kilometres a week you run now.' : 'Fill in how many minutes a week you run now.');
+      if (unit === 'km' && !race && !easyOk) return say('Fill in your easy pace as minutes:seconds per km, for example 6:30.');
       if ((r == null) !== (x == null)) return say('For heart rate zones we need both: resting and maximum heart rate. Or leave both empty.');
       if (r != null && x != null && !(r >= 30 && r <= 110 && x >= 120 && x <= 230 && x - r >= 40)) return say('Check the heart rates: resting is usually 40 to 80, maximum 150 to 210.');
     }
@@ -115,7 +127,7 @@ export function RunBuilder() {
     if (dated && aim.trim() && !aimed) return say('Fill in the time goal as hours:minutes or minutes:seconds, for example {a}.', { a: AIM[goal]! });
     const [lo, hi] = WEEKS[goal];
     if (until && until.weeks < lo) return say(until.weeks < 1 ? 'Choose a race date in the future.' : 'Only {n} full weeks are left until the race. This goal needs at least {m}.', { n: until.weeks, m: lo });
-    const o: RunInput = { goal, level, weeks: until?.weeks ?? Math.min(hi, Math.max(lo, weeks)), raceDay: until ? weekdayOf(raceOn) : null, days, minutes: begin ? 0 : m, speed, hrRest: r, hrMax: x, race: result, target: aimed };
+    const o: RunInput = { goal, level, weeks: until?.weeks ?? Math.min(hi, Math.max(lo, weeks)), raceDay: until ? weekdayOf(raceOn) : null, days, minutes: begin ? 0 : m, speed, hrRest: r, hrMax: x, race: result, target: aimed, unit, easy: unit === 'km' && !result ? easyS : null };
     show(o, until ? { date: raceOn, start: until.start } : null);
   }
   function show(o: RunInput, on: { date: string; start: string } | null) {
@@ -152,7 +164,8 @@ export function RunBuilder() {
 
   if (!role) return <p className="text-muted">{tx('Loading…')}</p>;
   const [lo, hi, usual] = WEEKS[goal];
-  const top = plan ? Math.max(...plan.p.weeks.map((w) => w.minutes)) : 1, shown = plan?.p.weeks.find((w) => w.week === week);
+  const inKm = plan?.o.unit === 'km' && plan.o.goal !== 'start', size = (w: RunPlan['weeks'][number]) => (inKm ? w.km : w.minutes), dec = (n: number) => n.toLocaleString(dateLocale());
+  const top = plan ? Math.max(...plan.p.weeks.map(size)) : 1, shown = plan?.p.weeks.find((w) => w.week === week);
   const taper = plan?.p.weeks.find((w) => w.phase === 'taper' || w.phase === 'race');
   const hr = plan?.p.zones.some((z) => z.hr), pace = plan?.p.zones.some((z) => z.pace);
 
@@ -208,13 +221,23 @@ export function RunBuilder() {
           </fieldset>
           {!begin && (
             <>
-              <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('How much running now')}</span>
-                <span className="flex items-center gap-2"><input type="number" inputMode="numeric" min={0} max={1200} value={mins} onChange={(e) => setMins(e.target.value)} className="field w-28" /><span className="text-sm">{tx('minutes a week')}</span></span>
-                <span className="mt-1.5 block text-xs text-muted">{tx('The average of the last four weeks. The program starts there.')}</span>
-              </label>
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-semibold">{tx('How much running now')} <span className="font-normal text-muted">{tx('a week')}</span></legend>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input type="text" inputMode="decimal" aria-label={unit === 'km' ? tx('kilometres a week') : tx('minutes a week')} value={mins} onChange={(e) => setMins(e.target.value)} maxLength={5} className="field w-24 tabular-nums" />
+                  <div role="group" aria-label={tx('Kilometres or minutes')} className="inline-flex rounded-md border border-line p-1">
+                    {([['km', 'Kilometres'], ['min', 'Minutes']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={unit === k} onClick={() => swap(k)} className="min-h-9 rounded px-3 text-sm text-muted aria-pressed:bg-ink aria-pressed:font-semibold aria-pressed:text-surface">{tx(l)}</button>)}
+                  </div>
+                </div>
+                {unit === 'km' && (known ? <p className="mt-2 text-sm text-muted">{tx('At your easy pace of about {p} per km, from your recent result.', { p: clock(Math.round(pacing)) })}</p> : (
+                  <label className="mt-3 flex flex-wrap items-center gap-2 text-sm"><span>{tx('Easy pace')}</span><input value={easyAt} onChange={(e) => setEasyAt(e.target.value)} inputMode="text" autoComplete="off" className="field min-h-10 w-20 tabular-nums" /><span>{tx('per km')}</span></label>
+                ))}
+                <p className="mt-1.5 text-xs text-muted">{tx('The average of the last four weeks. The program starts there.')}{amount > 0 ? ` ${unit === 'km' ? tx('That is about {n} minutes.', { n: Math.round((amount * pacing) / 60) }) : tx('That is about {n} km.', { n: Math.round((amount * 60) / pacing) })}` : ''}</p>
+              </fieldset>
               <fieldset>
                 <legend className="mb-1.5 text-sm font-semibold">{tx('Level')}</legend>
                 <div className="flex flex-wrap gap-1.5">{LEVELS.map(([k, l]) => <button key={k} type="button" aria-pressed={level === k} onClick={() => setLevel(k)} className={pill}>{tx(l)}</button>)}</div>
+                <p className="mt-2 text-sm text-muted">{tx('Builds up by at most {p}% a week. Every fourth week is lighter.', { p: Math.round(GROWTH[level] * 100) })}</p>
               </fieldset>
               <fieldset>
                 <legend className="mb-1.5 text-sm font-semibold">{tx('Heart rate')} <span className="font-normal text-muted">{tx('(optional)')}</span></legend>
@@ -245,11 +268,11 @@ export function RunBuilder() {
               {plan.p.check && <Achievable p={plan.p} o={plan.o} ways={ways} coach={coach} />}
               {plan.p.warnings.map((w) => <p key={w.k} className="mt-3 rounded-md border border-volt/60 bg-raised px-4 py-3 text-sm">{tx(w.k, w.v)}</p>)}
 
-              <h3 className="mt-6 text-lg font-semibold">{tx('Minutes per week')}</h3>
+              <h3 className="mt-6 text-lg font-semibold">{inKm ? tx('Kilometres per week') : tx('Minutes per week')}</h3>
               <div role="group" aria-label={tx('Week')} className="mt-3 flex h-36 items-end gap-1">
                 {plan.p.weeks.map((w) => (
-                  <button key={w.week} type="button" aria-pressed={w.week === week} onClick={() => setWeek(w.week)} aria-label={tx('Week {a}: {b} min', { a: w.week, b: w.minutes })} className="group flex h-full min-w-0 flex-1 flex-col justify-end">
-                    <span className={`block rounded-t-sm ${w.week === week ? 'bg-ink' : w.phase === 'light' ? 'bg-line group-hover:bg-muted' : w.phase !== 'build' ? 'bg-volt group-hover:bg-muted' : 'bg-muted/60 group-hover:bg-muted'}`} style={{ height: `${Math.max(6, (w.minutes / top) * 100)}%` }} />
+                  <button key={w.week} type="button" aria-pressed={w.week === week} onClick={() => setWeek(w.week)} aria-label={inKm ? tx('Week {a}: {b} km', { a: w.week, b: w.km }) : tx('Week {a}: {b} min', { a: w.week, b: w.minutes })} className="group flex h-full min-w-0 flex-1 flex-col justify-end">
+                    <span className={`block rounded-t-sm ${w.week === week ? 'bg-ink' : w.phase === 'light' ? 'bg-line group-hover:bg-muted' : w.phase !== 'build' ? 'bg-volt group-hover:bg-muted' : 'bg-muted/60 group-hover:bg-muted'}`} style={{ height: `${Math.max(6, (size(w) / top) * 100)}%` }} />
                     <span className={`mt-1 block text-center text-xs tabular-nums ${w.week === week ? 'font-semibold' : 'text-muted'}`}>{w.week}</span>
                   </button>
                 ))}
@@ -258,11 +281,11 @@ export function RunBuilder() {
                 ? tx('Tapering in the last week: you run less, so you start the race rested.') : tx('Tapering from week {a}: you run less, so you start the race rested.', { a: taper.week })}</p>}
               {shown && (
                 <>
-                  <p className="mt-4"><span className="font-semibold">{tx('Week {a}', { a: shown.week })}</span> <span className="text-muted">· {shown.minutes} min{shown.phase === 'race' ? ` + ${tx('race')}` : ''}{shown.phase === 'light' ? ` · ${tx('lighter week')}` : shown.phase === 'taper' ? ` · ${tx('tapering')}` : shown.phase === 'race' ? ` · ${tx('tapering')}` : ''}{shown.hard ? ` · ${tx('{n} min of it hard', { n: shown.hard })}` : ''}</span></p>
+                  <p className="mt-4"><span className="font-semibold">{tx('Week {a}', { a: shown.week })}</span> <span className="text-muted">· {inKm ? tx('about {k} km', { k: shown.km }) : `${shown.minutes} min`} ({inKm ? `${shown.minutes} min` : tx('about {k} km', { k: shown.km })}){shown.phase === 'race' ? ` + ${tx('race')}` : ''}{shown.phase === 'light' ? ` · ${tx('lighter week')}` : shown.phase === 'taper' ? ` · ${tx('tapering')}` : shown.phase === 'race' ? ` · ${tx('tapering')}` : ''}{shown.hard ? ` · ${tx('{n} min of it hard', { n: shown.hard })}` : ''}</span></p>
                   <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
                     {shown.sessions.map((s) => (
                       <li key={s.day} className="px-4 py-4 sm:px-5">
-                        <div className="flex items-baseline gap-3"><span className="w-8 shrink-0 text-sm text-muted">{tx(DAY[s.day - 1])}</span><span className="min-w-0 flex-1 font-semibold">{exText(s.title)}</span>{s.kind !== 'race' && !s.title.endsWith(`: ${s.minutes} min`) && <span className="shrink-0 text-sm tabular-nums text-muted">{s.minutes} min</span>}</div>
+                        <div className="flex items-baseline gap-3"><span className="w-8 shrink-0 text-sm text-muted">{tx(DAY[s.day - 1])}</span><span className="min-w-0 flex-1 font-semibold">{exText(s.title)}</span>{s.kind !== 'race' && <span className="shrink-0 text-right text-sm tabular-nums text-muted">{inKm ? (s.title.endsWith(' km') ? '' : <>± {dec(Math.round(s.km * 2) / 2)} km<br /></>) : s.title.endsWith(`: ${s.minutes} min`) ? '' : <>{s.minutes} min<br /></>}{inKm ? `± ${s.minutes} min` : `± ${dec(Math.round(s.km * 2) / 2)} km`}</span>}</div>
                         <ol className="mt-2 space-y-2 sm:pl-11">
                           {s.items.map((it, i) => (
                             <li key={i} className="text-sm"><span className="font-medium">{exName(it.exercise_name)}</span>{it.pace_s_per_km ? <span className="tabular-nums text-muted"> · {prescription({ pace_s_per_km: it.pace_s_per_km })[0].value}</span> : null}

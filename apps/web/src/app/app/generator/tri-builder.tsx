@@ -72,6 +72,7 @@ export function TriBuilder() {
   const [ftp, setFtp] = useState('');
   const [rest, setRest] = useState('');
   const [max, setMax] = useState('');
+  const [guess, setGuess] = useState(false);   // the maximum is our estimate from the age
   const [race, setRace] = useState('');
   const [time, setTime] = useState('');
   const [clients, setClients] = useState<AthleteOption[]>([]);
@@ -89,7 +90,7 @@ export function TriBuilder() {
     setSex(k.sex);
     if (k.days.length >= 3) setDays(k.days);
     if (k.level) setLevel(k.level);
-    setRest(k.hrRest ? String(k.hrRest) : ''); setMax(k.hrMax ? String(k.hrMax) : '');
+    setRest(k.hrRest ? String(k.hrRest) : ''); setMax(k.hrMax ? String(k.hrMax) : ''); setGuess(!!k.hrMax);
     const known = k.race && k.race.s !== 720 && RACES.some(([v]) => v === String(k.race!.m));
     setRace(known ? String(k.race!.m) : ''); setTime(known ? clock(Math.round(k.race!.s)) : '');
   }
@@ -133,7 +134,7 @@ export function TriBuilder() {
     if (kmh != null && !(kmh >= 12 && kmh <= 50)) return say('Check the speed on the bike: it is usually between 20 and 40 km per hour.');
     const w = ftp.trim() ? num(ftp) : null;
     if (w != null && !(w >= 60 && w <= 500)) return say('Check the FTP: it is usually between 100 and 350 watts.');
-    const hr = rest ? Number(rest) : null, hx = max ? Number(max) : null;
+    const hr = rest ? Number(rest) : null, hx = max && (rest || !guess) ? Number(max) : null;
     if ((hr == null) !== (hx == null)) return say('For heart rate zones we need both: resting and maximum heart rate. Or leave both empty.');
     if (hr != null && hx != null && !(hr >= 30 && hr <= 110 && hx >= 120 && hx <= 230 && hx - hr >= 40)) return say('Check the heart rates: resting is usually 40 to 80, maximum 150 to 210.');
     let result: TriInput['race'] = null;
@@ -293,7 +294,7 @@ export function TriBuilder() {
                 <legend className="mb-1.5 text-sm font-semibold">{tx('Heart rate')}</legend>
                 <div className="grid grid-cols-2 gap-3">
                   <label><span className="mb-1 block text-xs text-muted">{tx('At rest')}</span><input type="number" inputMode="numeric" value={rest} onChange={(e) => setRest(e.target.value)} placeholder="60" className="field" /></label>
-                  <label><span className="mb-1 block text-xs text-muted">{tx('Maximum')}</span><input type="number" inputMode="numeric" value={max} onChange={(e) => setMax(e.target.value)} placeholder="185" className="field" /></label>
+                  <label><span className="mb-1 block text-xs text-muted">{tx('Maximum')}</span><input type="number" inputMode="numeric" value={max} onChange={(e) => { setMax(e.target.value); setGuess(false); }} placeholder="185" className="field" /></label>
                 </div>
               </fieldset>
             </div>

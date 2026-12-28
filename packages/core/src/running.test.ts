@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { exerciseName, exerciseText } from './exercise-text.ts';
-import { type RunGoal, type RunInput, WEEKS, estimateMaxHr, instead, karvonen, parseRaceTime, raceTime, repPace, roles, runPlan, target, volume, zones } from './running.ts';
+import { easyPace, GROWTH, type RunGoal, type RunInput, WEEKS, estimateMaxHr, instead, karvonen, parseRaceTime, raceTime, repPace, roles, runPlan, target, volume, zones } from './running.ts';
 
 const KRIS: RunInput = { goal: 'marathon', level: 2, weeks: 12, days: [2, 3, 4, 6, 7], minutes: 245, hrRest: 50, hrMax: 185, race: { m: 10000, s: 2540 } };
 function* cases(): Generator<RunInput> {
@@ -122,7 +122,7 @@ test('without a time goal nothing changes', () => {
 test('all texts exist in English and French', () => {
   const d = Object.fromEntries((['en', 'fr'] as const).map((l) => [l, JSON.parse(readFileSync(new URL(`../../../apps/web/public/exercises-${l}.json`, import.meta.url), 'utf8'))]));
   const names = new Set<string>(), texts = new Set<string>();
-  const all = [...cases()].filter((_, i) => i % 7 === 0).concat([KRIS, { ...KRIS, target: 11400 }, { ...KRIS, target: 10800 }, { goal: 'start', level: 1, weeks: 10, days: [1, 3, 5], minutes: 0 }]);
+  const all = [...cases()].filter((_, i) => i % 7 === 0).flatMap((o): RunInput[] => [o, { ...o, unit: 'km' }]).concat([{ ...KRIS, target: 11400, unit: 'km' }, KRIS, { ...KRIS, target: 11400 }, { ...KRIS, target: 10800 }, { goal: 'start', level: 1, weeks: 10, days: [1, 3, 5], minutes: 0 }]);
   for (const o of all) for (const w of runPlan(o).weeks) for (const s of w.sessions) { texts.add(s.title); for (const i of s.items) { names.add(i.exercise_name); if (i.notes) texts.add(i.notes); } }
   const DUTCH = /\b(lopen|inlopen|uitlopen|duur|duurloop|rustig|hartslag|je|joggen|wandelen|wedstrijd|heuvels|herhaling|versnellingen|weken|wedstrijdtempo|doel|laatste)\b/i;
   const bad: string[] = [];
@@ -131,4 +131,29 @@ test('all texts exist in English and French', () => {
     for (const x of texts) { const t = exerciseText(x, l, d[l]); if (DUTCH.test(t)) bad.push(`${l}: ${x} → ${t}`); }
   }
   assert.deepEqual(bad.slice(0, 12), []);
+});
+
+test('kilometres: starts at the kilometres somebody runs now, easy runs on the half, and grows no faster than the level allows', () => {
+  let n = 0;
+  for (const level of [1, 2, 3] as const) for (const now of [10, 15, 25, 40, 60]) for (const days of [[2, 4, 7], [2, 4, 5, 7], [2, 3, 4, 6, 7]]) for (const easy of [330, 390, 450]) for (const race of [null, { m: 10000, s: 3000 }]) {
+    if (now / days.length < 3.5) continue;   // very short runs: rounding on the half weighs too much
+    const pace = easyPace({ easy, race }), o: RunInput = { goal: 'half', level, weeks: 12, days, minutes: (now * pace) / 60, unit: 'km', easy, race }, p = runPlan(o), name = JSON.stringify({ level, now, days, easy, race }); n++;
+    if (p.warnings.some((w) => /does not fit/.test(w.k))) { assert.ok(p.weeks[0].km < now); continue; }
+    assert.ok(Math.abs(p.weeks[0].km - now) <= Math.max(3, now * 0.17), `${name}: week 1 is ${p.weeks[0].km} km`);
+    let most = p.weeks[0].km;
+    for (const w of p.weeks.filter((x) => x.phase !== 'race')) {
+      assert.ok(w.km <= most * (1 + GROWTH[level]) + 3, `${name} week ${w.week}: ${most} → ${w.km}`); most = Math.max(most, w.km);
+      for (const s of w.sessions) for (const i of s.items) if (i.distance_m && /km/.test(i.exercise_name)) assert.equal(i.distance_m % 500, 0, i.exercise_name);
+    }
+    assert.ok(p.weeks[0].sessions.some((s) => /km$/.test(s.title)), name);
+  }
+  assert.ok(n > 100);
+  // in minutes nothing changed, except that the kilometres are known
+  const a = runPlan(KRIS); assert.ok(a.weeks[0].km > 35 && a.weeks[0].km < 55, String(a.weeks[0].km)); assert.match(a.weeks[0].sessions.at(-1)!.title, /min$/);
+});
+test('the fourth week is lighter, also when the runs are at their longest', () => {
+  for (const unit of ['min', 'km'] as const) for (const days of [[1, 4], [2, 4, 7], [2, 3, 4, 6, 7]]) for (const minutes of [160, 300, 500]) {
+    const p = runPlan({ goal: 'half', level: 1, weeks: 12, days, minutes, unit });
+    for (const w of p.weeks.filter((x) => x.phase === 'light')) assert.ok(w.minutes <= p.weeks[w.week - 2].minutes * 0.96, `${unit} ${days} ${minutes} week ${w.week}: ${p.weeks[w.week - 2].minutes} → ${w.minutes}`);
+  }
 });

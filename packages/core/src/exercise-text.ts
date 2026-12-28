@@ -116,10 +116,10 @@ const RULES: Rule[] = [
   // the made-to-measure running program
   [/^Week (\d+)–(\d+): (stabilisatie|krachtuithouding|spieropbouw|maximale kracht|explosieve kracht)$/, ([, a, b, k]) => [`Weeks ${a}–${b}: ${PHASE_TEXT[k][0]}`, `Semaines ${a}–${b} : ${PHASE_TEXT[k][1]}`]],
   [/^(Start to run|5 km|10 km|Halve marathon|Marathon|Uithouding opbouwen|Fitter worden|Afvallen|Athletic build|Spieropbouw|Sterker worden|Explosiever worden|Betere conditie|Terug opstarten|Fit en sterk vanaf 55|Billen en benen|Bovenlichaam|Sterke core|Betere houding|Kracht voor lopers|Kracht voor fietsers|Kracht voor ploegsport|Kracht voor Hyrox) op maat: (\d+) weken( \(.+\))?$/, ([, g, n, w = '']) => { const x = RUN_GOAL[g] ?? [g, g]; return [`${x[0]} made to measure: ${n} weeks${w}`, `${x[1]} sur mesure : ${n} semaines${w}`]; }],
-  [/^(Lange duurloop \(LSD\)|Extensieve duurloop|Intensieve duurloop|Fartlek|Heuvels): ((?:\d+× )?\d+ min)$/, ([, k, d]) => [`${RUN_KIND[k][0]}: ${d}`, `${RUN_KIND[k][1]} : ${d}`]],
-  [/^Duurloop: (\d+ min) \+ versnellingen$/, ([, d]) => [`Easy run: ${d} + accelerations`, `Footing : ${d} + accélérations`]],
+  [/^(Lange duurloop \(LSD\)|Extensieve duurloop|Intensieve duurloop|Fartlek|Heuvels): ((?:\d+× )?\d+ min|[\d,]+ km)$/, ([, k, d]) => [`${RUN_KIND[k][0]}: ${dot(d)}`, `${RUN_KIND[k][1]} : ${d}`]],
+  [/^Duurloop: (\d+ min|[\d,]+ km) \+ versnellingen$/, ([, d]) => [`Easy run: ${dot(d)} + accelerations`, `Footing : ${d} + accélérations`]],
   [/^(5 km|10 km|Halve marathon|Marathon) onder ([\d:]+) op maat: (\d+) weken( \(.+\))?$/, ([, g, t, n, w = '']) => { const x = RUN_GOAL[g] ?? [g, g]; return [`${x[0]} under ${t}, made to measure: ${n} weeks${w}`, `${x[1]} en moins de ${t}, sur mesure : ${n} semaines${w}`]; }],
-  [/^Lange duurloop \(LSD\): (\d+ min), laatste (\d+ min) op wedstrijdtempo$/, ([, a, b]) => [`Long slow run (LSD): ${a}, last ${b} at race pace`, `Longue sortie lente (LSD) : ${a}, les ${b.replace(' min', ' dernières min')} à l’allure de course`]],
+  [/^Lange duurloop \(LSD\): ([\d,]+ (?:min|km)), laatste ([\d,]+ (?:min|km)) op wedstrijdtempo$/, ([, a, b]) => [`Long slow run (LSD): ${dot(a)}, last ${dot(b)} at race pace`, `Longue sortie lente (LSD) : ${a}, les ${b.replace(/ (min|km)$/, ' derniers $1').replace('derniers min', 'dernières min')} à l’allure de course`]],
   [/^Wedstrijdtempo: (\d+× \d+ min)$/, ([, d]) => [`Race pace: ${d}`, `Allure de course : ${d}`]],
   [/^(Doel|Tijdsdoel): onder ([\d:]+), dat is ([\d:]+) per km$/, ([, k, t, p]) => [`${k === 'Doel' ? 'Goal' : 'Time goal'}: under ${t}, that is ${p} per km`, `${k === 'Doel' ? 'Objectif' : 'Objectif de temps'} : moins de ${t}, soit ${p} par km`]],
   [/^Tempo-interval: ([\d× m+-]+)$/, ([, d]) => [`Tempo interval: ${d}`, `Intervalles au tempo : ${d}`]],
@@ -140,7 +140,7 @@ const RULES: Rule[] = [
   [/^Tempo ([\d:]+) per 100 m$/, ([, p]) => [`Pace ${p} per 100 m`, `Allure ${p} par 100 m`]],
   [/^(Rustig|Stevig|Wedstrijdtempo|Hard|Heel hard) fietsen: (\d+–\d+) watt$/, ([, k, w]) => { const x = { Rustig: ['Easy', 'tranquille'], Stevig: ['Steady', 'soutenu'], Wedstrijdtempo: ['Race pace', 'allure de course'], Hard: ['Hard', 'intense'], 'Heel hard': ['Very hard', 'très intense'] }[k]!; return [`${x[0]} cycling: ${w} watts`, `Vélo ${x[1]} : ${w} watts`]; }],
   [/^Zwemtempo dat je lang volhoudt: ([\d:]+) per 100 m$/, ([, p]) => [`Swim pace you can hold for long: ${p} per 100 m`, `Allure de nage que tu tiens longtemps : ${p} par 100 m`]],
-  [/^(Inlopen|Uitlopen) (\d+ min)$/, ([, k, d]) => (k === 'Inlopen' ? [`Warm-up jog ${d}`, `Échauffement en trottinant ${d}`] : [`Cool-down jog ${d}`, `Retour au calme en trottinant ${d}`])],
+  [/^(Inlopen|Uitlopen) (\d+ min|[\d,]+ km)$/, ([, k, d]) => (k === 'Inlopen' ? [`Warm-up jog ${dot(d)}`, `Échauffement en trottinant ${d}`] : [`Cool-down jog ${dot(d)}`, `Retour au calme en trottinant ${d}`])],
   [/^(\d+× \d+ m), 400 m joggen$/, ([, d]) => [`${d}, 400 m jog`, `${d}, 400 m en trottinant`]],
   [/^Start het schema op maandag ([\d-]+)$/, ([, d]) => [`Start the program on Monday ${d}`, `Commence le programme le lundi ${d}`]],
   [/^(Herstel|Lange trage duur \(LSD\)|Extensieve duur|Intensieve duur|Tempo-interval|Weerstand): (?:hartslag (onder )?([\d–]+))?(?:, )?(?:([\d:]+–[\d:]+) per km)?$/, ([, z, under, hr, p]) => {
