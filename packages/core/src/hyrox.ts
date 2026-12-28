@@ -170,7 +170,7 @@ function station(st: Station, o: HyroxOptions, share: number, alt = 0): Item | n
   const dose = a.unit === 'm' ? `${amount} m` : a.unit === 'cal' ? `${amount} cal` : a.unit === 's' ? `${amount} s` : `${amount} herhalingen`;
   const est = Math.round(st.est[lv(o.level)] * share * (a.n === st.alts[0].n ? 1 : 0.9));
   return {
-    ...blank(), name: a.n, cue: [a.q, a.n === st.alts[0].n ? WEIGHTS[st.k] : `In plaats van ${st.n.toLowerCase()} (${st.race} in de race)`].filter(Boolean).join('. '),
+    ...blank(), name: a.n, cue: [a.q, a.n === st.alts[0].n ? WEIGHTS[st.k] : `In plaats van ${st.n === 'SkiErg' ? st.n : st.n.toLowerCase()} (${st.race} in de race)`].filter(Boolean).join('. '),
     dose, reps: a.unit === 'reps' ? amount : null, slot: `hx:${st.k}:${opts.indexOf(a)}`, use: a.need, est,
   };
 }

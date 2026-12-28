@@ -1,3 +1,6 @@
+import { hyroxPlan } from './hyrox-plan.ts';
+import { classSession, newClass, readyBlock } from './own-class.ts';
+import { SPIN_TRACKS } from './classes.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -86,4 +89,15 @@ test('the description of a program is translated, also one the generator makes',
     assert.deepEqual(miss, []); assert.doesNotMatch(out, /\b(hartslag|onder|weken|Herstel|Weerstand|Pijn die|maandag)\b/);
     assert.match(out, l === 'en' ? /Recovery: heart rate below 138, 7:16–6:19 per km/ : /Récupération : fréquence cardiaque sous 138, 7:16–6:19 par km/);
   }
+});
+
+test('the Hyrox program and an own class are translated', () => {
+  const bad = new Set<string>(), seen = new Set<string>(), check = (t: string) => { if (t && !seen.has(t) && seen.add(t)) for (const l of ['en', 'fr'] as const) for (const m of missing(t, l)) bad.add(m); };
+  for (const gear of ['race', 'gym', 'home', 'none'] as const) for (const level of [1, 2, 3] as const) for (const [cls, days] of [['women', [1, 3, 5]], ['men_pro', [1, 2, 3, 4, 5, 6]], ['mixed', [1, 2, 4, 6]]] as const)
+    for (const w of hyroxPlan({ level, weeks: 12, days: [...days], minutes: 60, gear, cls, runKm: null, fiveK: level === 2 ? 1500 : null }).weeks) for (const s of w.sessions) for (const t of [s.title, ...s.items.flatMap((i) => [i.exercise_name, i.notes])]) check(t);
+  for (const k of ['spinning', 'swissjump', 'boxing'] as const) for (const which of SPIN_TRACKS) {
+    const s = classSession({ ...newClass(k), blocks: [readyBlock(k, 'gemengd', which.length, which)!, { ...readyBlock(k, 'beginner', 3, which)!, r: 3 }] }, 12);
+    for (const t of [s.title, ...s.blocks.flatMap((b) => [b.title!, b.how, ...b.items.flatMap((i) => [i.name, i.cue, i.dose])]), ...timeline(s, { people: 12 } as Options).flatMap((x) => [x.part, x.name, x.detail])]) check(t);
+  }
+  assert.deepEqual([...bad].sort(), []);
 });

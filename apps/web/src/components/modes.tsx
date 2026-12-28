@@ -3,10 +3,11 @@ export const modes = [
   { k: 'program', n: 'Program generator', d: 'A gym program of 4 to 16 weeks: choose a goal, days, time and material.' },
   { k: 'run', n: 'Running generator', d: 'A plan of weeks, made to measure: goal, days, heart rate zones and paces.' },
   { k: 'tri', n: 'Triathlon generator', d: 'Swimming, cycling and running in one plan, from sprint to full distance.' },
+  { k: 'hyroxplan', n: 'Hyrox generator', d: 'Weeks of running, strength and stations towards your race, with the right weights.' },
   { k: 'pt', n: 'Personal training', d: 'One client, built around their goal, material and injuries.' },
   { k: 'duo', n: 'Duo training', d: 'Two people together, in forms where they push or alternate.' },
   { k: 'groep', n: 'Group training', d: 'Circuits, tabata, EMOM and more for a whole group.' },
-  { k: 'hyrox', n: 'Hyrox', d: 'Running and the 8 race stations, with substitutes for any material.' },
+  { k: 'hyrox', n: 'Hyrox workout', d: 'Running and the 8 race stations, with substitutes for any material.' },
   { k: 'spinning', n: 'Spinning', d: 'Indoor cycling with tracks, RPM, resistance and RPE.' },
   { k: 'swissjump', n: 'Swissjump', d: 'Mini-trampoline combinations on music.' },
   { k: 'boxing', n: 'Boxing', d: 'Boxfit rounds on pads, a bag or shadow, with the bell. No sparring.' },
@@ -16,9 +17,9 @@ type Mode = (typeof modes)[number];
 const only = (...k: Mode['k'][]) => k.map((x) => modes.find((m) => m.k === x)!);
 /** The generator in groups: programs of several weeks, single workouts and group classes. */
 export const MODE_GROUPS = [
-  { t: 'Programs', d: 'Several weeks, with a build-up.', list: only('program', 'run', 'tri') },
-  { t: 'Single workouts', d: 'One workout to give now or to plan.', list: only('pt', 'duo', 'groep', 'hyrox') },
-  { t: 'Group classes', d: 'On music or with the bell.', list: only('spinning', 'swissjump', 'boxing') },
+  { t: 'Programs', d: 'Several weeks, with a build-up.', list: only('program', 'run', 'tri', 'hyroxplan'), own: { k: 'ownplan', n: 'Build your own program', d: 'Choose the weeks and the days, put your own workouts on them and copy a week in one tap.' } },
+  { t: 'Single workouts', d: 'One workout to give now or to plan.', list: only('pt', 'duo', 'groep', 'hyrox'), own: { k: 'own', n: 'Build your own workout', d: 'Choose personal, duo or group, add your own exercises in blocks and run it with the timer.' } },
+  { t: 'Group classes', d: 'On music or with the bell.', list: only('spinning', 'swissjump', 'boxing'), own: { k: 'ownclass', n: 'Build your own class', d: 'Your own tracks, combinations or rounds, or another class such as yoga or pilates, with the timer.' } },
 ];
 
 const paths: Record<string, React.ReactNode> = {
@@ -46,7 +47,7 @@ export function ModeIcon({ k, size = 40 }: { k: string; size?: number }) {
   return (
     <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true"
       className="shrink-0 fill-none stroke-ink [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]">
-      {paths[k]}
+      {paths[({ hyroxplan: 'hyrox', ownplan: 'own', ownclass: 'own' } as Record<string, string>)[k] ?? k]}
     </svg>
   );
 }

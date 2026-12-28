@@ -14,7 +14,7 @@ type P = FamilyPlan & { description: string };
 export const words = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const order = Object.fromEntries(GOALS.map(([g], i) => [g, i]));
 const byLevel = (a: Family<P>, b: Family<P>) => (order[a.goal] ?? 99) - (order[b.goal] ?? 99) || Math.min(...a.plans.map((x) => x.level ?? 9)) - Math.min(...b.plans.map((x) => x.level ?? 9)) || a.key.localeCompare(b.key, 'nl', { numeric: true });
-const GEN = { program: 'Program generator', run: 'Running generator', tri: 'Triathlon generator' } as const;
+const GEN = { program: 'Program generator', run: 'Running generator', tri: 'Triathlon generator', hyroxplan: 'Hyrox generator' } as const;
 
 export function ProgramBrowser<T extends P>({ plans, href, note, every = false }: {
   plans: T[]; href: (id: string) => string; note?: (p: T) => string;

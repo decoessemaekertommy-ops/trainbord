@@ -41,7 +41,7 @@ function fill(names: string[], T: number, unit: number): Step[] {
 }
 
 // ── spinning ────────────────────────────────────────────────────────────────────────────────────────────
-type Seg = { sec: number; n: string; pos: 'zittend' | 'staand'; rpm: string; res: number; rpe: number; q: string; rest?: boolean };
+export type Seg = { sec: number; n: string; pos: 'zittend' | 'staand'; rpm: string; res: number; rpe: number; q: string; rest?: boolean };
 const seg = (sec: number, n: string, pos: Seg['pos'], rpm: string, res: number, rpe: number, q: string, rest = false): Seg => ({ sec, n, pos, rpm, res, rpe, q, rest });
 const ZONE = (rpe: number) => (rpe <= 3 ? 'herstel' : rpe <= 5 ? 'duur' : rpe <= 6 ? 'tempo' : rpe <= 7 ? 'drempel' : rpe <= 8 ? 'VO2max' : 'anaeroob');
 
@@ -55,6 +55,9 @@ const TRACKS: Record<string, (R: (r: number) => number) => { n: string; s: Seg[]
   endurance: (R) => ({ n: 'Duurblok', s: [seg(240, 'Steady tempo', 'zittend', '85–95', R(5), 6, 'Gelijkmatig, je kan nog net praten'), seg(240, 'Steady tempo, iets zwaarder', 'zittend', '85–95', R(6), 7, 'Tempo vasthouden, ademhaling regelmatig')] }),
   racetop: (R) => ({ n: 'Race op de top', s: Array.from({ length: 3 }, (_, i) => [seg(40, `Staand snel ${i + 1}/3`, 'staand', '85–95', R(5), 8, 'Snel uit het zadel, heupen stil'), seg(20, 'Zitten', 'zittend', '85', R(4), 6, 'Even zitten, tempo houden')]).flat() }),
 };
+/** The ready-made tracks, for a class of your own. */
+export const SPIN_TRACKS = Object.keys(TRACKS);
+export const spinTrack = (k: string, level: Level) => TRACKS[k]((r) => Math.max(1, Math.min(10, r + lv(level) - 1)));
 const ORDER: Record<SpinType, string[]> = {
   mix: ['flat', 'climb', 'interval', 'jumps', 'pyramid', 'racetop', 'tabata'], interval: ['interval', 'tabata', 'pyramid', 'racetop'],
   klim: ['climb', 'jumps', 'climb', 'flat'], duur: ['endurance', 'flat', 'endurance', 'climb'], piramide: ['pyramid', 'flat', 'pyramid', 'racetop'],
@@ -85,7 +88,8 @@ export function spinning(o: ClassOptions & { type: SpinType }, seed: number): Se
     const tr = TRACKS[order[i++ % order.length]](R), d = tr.s.reduce((a, x) => a + x.sec, 0);
     const gap = blocks.length ? 60 : 0;
     if (d + gap > K) break;
-    const items = tr.s.map(segItem);
+    // endurance is a pace you can hold: no climbing to the limit and no final sprint
+    const items = tr.s.map((x) => segItem(o.type === 'duur' && x.rpe > 7 ? { ...x, n: x.n === 'Eindsprint' ? 'Tempo vasthouden' : x.n, rpe: 7, res: Math.min(x.res, 7), rpm: x.n === 'Eindsprint' ? '90–100' : x.rpm, q: x.n === 'Eindsprint' ? 'Gelijkmatig, tot het einde' : x.q } : x));
     if (gap) blocks[blocks.length - 1].items.push(segItem(seg(60, 'Herstel', 'zittend', '80', 2, 3, 'Drinken, schouders los', true)));
     blocks.push({ form: 'segments', goal: 'cardio', focus: 'full', rounds: 1, count: items.length, work: 0, rest: 0, items, seconds: 0, how: '', loose: false, title: tr.n, gap: 0 });
     K -= d + gap;
@@ -159,14 +163,13 @@ export function swissjump(o: ClassOptions & { type: JumpType }, seed: number): S
   const comboSec = rounds * (4 * w + 3 * r) + (rounds - 1) * r;
   const pool = JUMPS.filter((m) => m.int <= L + 2), used = new Set<string>();
   let K = o.core * 60;
-  const blocks: Block[] = [];
+  const blocks: Block[] = [], strength = shuffle(STRENGTH, rand);   // one order for the whole class, so they come back as late as possible
   for (let c = 0; c < 8 && K >= comboSec + (blocks.length ? 60 : 0); c++) {
     if (blocks.length) K -= 60;
     const jumps = shuffle(pool.filter((m) => !used.has(m.n)), rand).concat(shuffle(pool, rand));
-    const strength = shuffle(STRENGTH, rand);
     const moves: Move[] = [];
     for (let k = 0; k < 4; k++) {
-      if (o.type === 'mix' && k % 2) { moves.push(strength[(c * 2 + k) % strength.length]); continue; }
+      if (o.type === 'mix' && k % 2) { moves.push(strength[(c * 2 + (k - 1) / 2) % strength.length]); continue; }
       const m = jumps.find((x) => !moves.some((y) => y.n === asIs(x).n) && (!isLow || !/j/.test(x.x) || !!x.alt))!;
       moves.push(asIs(m)); used.add(m.n);
     }
@@ -241,14 +244,15 @@ export function boxing(o: ClassOptions & { type: BoxType }, seed: number): Sessi
   const order = shuffle(drills, rand);
   const condSec = o.type === 'pads' ? 0 : 4 * 30 + 3 * 15;
   let K = o.core * 60, r = 0;
-  const blocks: Block[] = [];
+  const blocks: Block[] = [], cond = shuffle(COND, rand);
+  let done = 0;
   while (blocks.length < 8) {
     const first = blocks.length === 0;
     const per = work + rest;
     const fit = Math.min(3, Math.floor((K - (first ? 0 : condSec + 60)) / per));
     if (fit < 1) break;
     if (!first && condSec) {   // conditioning between two blocks of rounds
-      const c = shuffle(COND, rand).slice(0, 4);
+      const c = Array.from({ length: 4 }, (_, k) => cond[(done * 4 + k) % cond.length]); done++;   // other exercises every time
       blocks.push({ form: 'circuit', goal: 'cardio', focus: 'full', rounds: 1, count: 4, work: 30, rest: 15, loose: false, title: 'Conditie', gap: 60, seconds: condSec, roundRest: 0,
         how: '4 oefeningen · 30 s werken / 15 s rust', items: c.map(([n, q, e]) => ({ ...blank(), name: n, cue: q, easier: e, dose: '30 s', slot: 'strength' })) });
       K -= condSec + 60;
@@ -262,7 +266,7 @@ export function boxing(o: ClassOptions & { type: BoxType }, seed: number): Sessi
       items.push({ ...blank(), name: 'Rust', cue: 'Drinken, schouders los, ademen door de neus', dose: `${rest} s`, est: rest, slot: 'rest', rpe: 3 });
     }
     blocks.push({ form: 'segments', goal: 'cardio', focus: 'full', rounds: 1, count: items.length, work: 0, rest: 0, items, seconds: sum(items), loose: false,
-      title: `Rondes ${r - fit + 1}–${r}`, gap: 0, how: `${fit} rondes · ${Math.floor(work / 60)}:${String(work % 60).padStart(2, '0')} werken / ${rest} s rust · op de bel` });
+      title: fit === 1 ? `Ronde ${r}` : `Rondes ${r - fit + 1}–${r}`, gap: 0, how: `${fit} ${fit === 1 ? 'ronde' : 'rondes'} · ${Math.floor(work / 60)}:${String(work % 60).padStart(2, '0')} werken / ${rest} s rust · op de bel` });
     K -= sum(items);
   }
   if (!blocks.length) {

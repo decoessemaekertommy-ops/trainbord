@@ -2,7 +2,7 @@
 // Exercise names and explanations in the chosen language. The data itself stays Dutch (names are the keys of the
 // generator and the database); only what is shown is translated. The English and French lists load when needed, and
 // every component that uses useT() shows them as soon as they are there.
-import { type ExerciseTexts, exerciseName, exerciseText, stretchText, translateSteps } from '@trainbord/core/exercise-text';
+import { type ExerciseTexts, exerciseName, exerciseText, stretchText, titleNl, translateSteps } from '@trainbord/core/exercise-text';
 import { basePath } from '../supabase';
 import { getLang, known, textsLoaded } from './index';
 
@@ -30,7 +30,7 @@ export function exText(text: string | null | undefined): string {
   if (!text) return '';
   const l = getLang(), own = known(l, text);
   if (own) return own;
-  if (l === 'nl') return text.split('\n').map((x) => x.split(' · ').map((p) => stretchText(p, 'nl')).join(' · ')).join('\n');
+  if (l === 'nl') return titleNl(text).split('\n').map((x) => x.split(' · ').map((p) => stretchText(p, 'nl')).join(' · ')).join('\n');
   const d = texts(l);
   if (!d) return text;
   return exerciseText(text, l, d, l === 'fr' ? (s) => { const t = stretchText(s, 'fr', (x) => known('fr', x)); return t === s ? undefined : t; } : undefined);

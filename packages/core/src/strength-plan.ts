@@ -31,8 +31,8 @@ const POOL: Record<string, Ex[]> = {
   row: [['Barbell row', 'g', 'r', 2], ['Seated cable row', 'c', '', 1], ['One-arm dumbbell row', 'd', '', 1, PA], ['Inverted row', 'p', 'p', 1], ['Band pull-apart', 'b', '', 1], ['Superman', '', 'r', 1]],
   row2: [['Chest-supported row', 'g', '', 1], ['One-arm dumbbell row', 'gd', '', 1, PA], ['Inverted row', 'p', 'p', 1], ['Band pull-apart', 'b', '', 1], ['Superman', '', 'r', 1]],
   pull: [['Pull-ups', 'gp', 's', 2], ['Lat pulldown', 'c', '', 1], ['One-arm dumbbell row', 'd', '', 1, PA], ['Inverted row', 'p', 'p', 1], ['Band pull-apart', 'b', '', 1], ['Superman', '', 'r', 1]],
-  vpush: [['Overhead press', 'g', 'srp', 2], ['Dumbbell shoulder press', 'gd', 's', 1], ['Pike push-up', '', 'sp', 1], ['Incline push-ups', '', '', 1]],
-  vpush2: [['Dumbbell shoulder press', 'gd', 's', 1], ['Arnold press', 'gd', 's', 2], ['Pike push-up', '', 'sp', 1]],
+  vpush: [['Overhead press', 'g', 'srp', 2], ['Dumbbell shoulder press', 'gd', 's', 1], ['Shoulder press met weerstandsbanden', 'b', 's', 1], ['Pike push-up', '', 'sp', 1], ['Incline push-ups', '', '', 1]],
+  vpush2: [['Dumbbell shoulder press', 'gd', 's', 1], ['Arnold press', 'gd', 's', 2], ['Shoulder press met weerstandsbanden', 'b', 's', 1], ['Pike push-up', '', 'sp', 1]],
   lunge: [['Bulgarian split squat', 'gdk', 'k', 2, PB], ['Reverse lunges', '', 'k', 1, PB], ['Step-ups', '', 'k', 1, PB], ['Glute bridge op één been', '', '', 1, PB]],
   lunge2: [['Walking lunges', '', 'k', 1, PB], ['Lateral lunges', '', 'k', 1, PB], ['Step-ups', '', 'k', 1, PB], ['Glute bridge op één been', '', '', 1, PB]],
   glute: [['Hip thrust', 'g', '', 1], ['Glute bridge op één been', '', '', 1, PB], ['Glute bridge', '', '', 1]],
@@ -178,6 +178,8 @@ function turns(slot: string, can: (e: Ex) => boolean): Ex[] {
 
 // Exercises with your whole body weight on the arms ask much more of most women: less muscle in the upper body, and no lighter
 // setting. They come one level later; until then the pool gives the same movement with a weight that can be chosen.
+// From 55 and after a break: nothing with the head down or all the body weight on the wrists; the wall or a bench does the same.
+const STEEP = /^(Pike push-up|Push-ups|Mountain climbers|Bear crawl)$/;
 const LATER: Record<string, 2 | 3> = { 'Pull-ups': 3, Dips: 3, 'Push-ups': 2, 'Push-up op een fitbal': 3, 'Pike push-up': 2, 'Overhead press': 3, 'Hanging knee raises': 3 };
 
 export function gymPlan(o: GymInput): GymPlan {
@@ -194,7 +196,7 @@ export function gymPlan(o: GymInput): GymPlan {
   phases.forEach((phase, b) => {
     const easy = o.goal === 'senior' || o.goal === 'restart';
     const level = easy ? (o.goal === 'restart' && b === 0 ? 1 : Math.min(2, o.level)) : Math.min(3, o.level + (o.level === 1 && b >= 1 ? 1 : 0)), n = len[b], follows = b < phases.length - 1;
-    const can = (e: Ex) => !(o.goal === 'athletic' && NO_MACHINE.test(e[0])) && (!e[1] || [...e[1]].some((g) => gear.has(g))) && ![...e[2]].some((x) => o.injuries.includes(x)) && Math.max(e[3], o.sex === 'female' ? LATER[e[0]] ?? 1 : 1) <= level;
+    const can = (e: Ex) => !(easy && STEEP.test(e[0])) && !(o.goal === 'athletic' && NO_MACHINE.test(e[0])) && (!e[1] || [...e[1]].some((g) => gear.has(g))) && ![...e[2]].some((x) => o.injuries.includes(x)) && Math.max(e[3], o.sex === 'female' ? LATER[e[0]] ?? 1 : 1) <= level;
     // the exercises of this block: the big lifts stay the same through the program, the small ones change per block
     const enough = (d: Day) => new Set([...d.main, ...d.more].flatMap((x) => POOL[x].filter(can).slice(0, 1).map((e) => e[0]))).size >= 4;
     const sessions = split.map((x, di) => (enough(x) ? x : FULL[di % 3])).map((d, di) => {   // too little possible (material, injuries): the whole body instead

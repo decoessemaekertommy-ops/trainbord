@@ -34,6 +34,7 @@ export const MODE_PHOTO: Record<string, { name: PhotoName; alt: string; position
   duo: { name: 'duo-box', alt: 'Two people training together, one on a box jump' },
   groep: { name: 'group-circuit', alt: 'A group resting between rounds of a circuit in a gym', position: 'center 60%' },
   hyrox: { name: 'hyrox', alt: 'An athlete throwing a wall ball at a competition', position: 'center 55%' },
+  hyroxplan: { name: 'team-gym', alt: 'Team players training together in the gym, one doing a dumbbell row on a bench', position: 'center 40%' },
   run: { name: 'running-track', alt: 'A runner on an athletics track in low sunlight', position: '30% 60%' },
   tri: { name: 'swimming', alt: 'A swimmer doing front crawl in a pool lane', position: 'center 50%' },
   spinning: { name: 'spinning', alt: 'An indoor bike in a dark spinning room', position: 'center 60%' },

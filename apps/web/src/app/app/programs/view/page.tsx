@@ -6,6 +6,7 @@ import { DownloadProgram } from '@/components/download-program';
 import { DateField } from '@/components/date-field';
 import { byProgramOrder } from '@trainbord/core/progress';
 import { prescription } from '@trainbord/core/workout';
+import { KeepProgram } from '@/components/keep-program';
 import { PhasePlan } from '@/components/phase-plan';
 import { DayChips, FirstWeek, TimeChips } from '@/components/program-days';
 import { bareTitle, categoryOf, familyKey } from '@trainbord/core/program-family';
@@ -28,7 +29,7 @@ import { friendly } from '@/lib/errors';
 type Item = { position: number; exercise_name: string; notes: string; sets: number | null; reps_min: number | null; reps_max: number | null; load_kg: number | null;
   load_pct_1rm: number | null; rpe: number | null; rest_s: number | null; duration_s: number | null; distance_m: number | null; pace_s_per_km: number | null; tempo: string | null };
 type Workout = { id: string; week: number; day: number | null; position: number; title: string; kind: Kind; est_minutes: number | null; notes: string; plan_items: Item[] };
-type Plan = { id: string; title: string; description: string; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null };
+type Plan = { id: string; title: string; description: string; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null; owner_id: string };
 type Mine = { id: string; plan_id: string; assigned_by: string | null; plans: { title: string } | null };
 type Data = { training: number[]; minutes: number | null; plan: Plan; open: Workout[]; locked: LockedWorkout[]; me: string; athlete: string; mine: Mine[]; phases: { week: number; phase: number }[] };
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -40,7 +41,7 @@ export default function Page() {
 
 function View() {
   const tx = useT();
-  const id = useSearchParams().get('id') ?? '';
+  const params = useSearchParams(), id = params.get('id') ?? '', fresh = params.get('saved') === '1';
   const router = useRouter();
   const [d, setD] = useState<Data | null>(null);
   const [info, setInfo] = useState('');   // the exercise that was tapped: how to, easier and harder
@@ -68,7 +69,7 @@ function View() {
       try {
         const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
         const [p, w, l, m, ph, self] = await Promise.all([
-          supabase.from('plans').select('id, title, description, goal, level, sessions_per_week, duration_weeks').eq('id', id).maybeSingle(),
+          supabase.from('plans').select('id, title, description, goal, level, sessions_per_week, duration_weeks, owner_id').eq('id', id).maybeSingle(),
           supabase.from('plan_workouts').select('id, week, day, position, title, kind, est_minutes, notes, plan_items(position, exercise_name, notes, sets, reps_min, reps_max, load_kg, load_pct_1rm, rpe, rest_s, duration_s, distance_m, pace_s_per_km, tempo)').eq('plan_id', id),
           supabase.rpc('locked_preview', { p_plan: id }),
           supabase.from('plan_assignments').select('id, plan_id, assigned_by, plans(title)').eq('athlete_id', athlete).eq('status', 'active'),
@@ -125,6 +126,10 @@ function View() {
         {[tx(goalLabel(d.plan.goal)), levelLabel(d.plan.level) && tx(levelLabel(d.plan.level)), d.plan.sessions_per_week > 0 && tx('{n}× per week', { n: d.plan.sessions_per_week }), d.plan.duration_weeks && tx('{n} weeks', { n: d.plan.duration_weeks })].filter(Boolean).join(' · ')}
       </p>
 
+      {fresh && <p role="status" className="mt-4 rounded-md border border-line bg-surface px-4 py-3 text-sm">{tx('Saved. You find it under Programs, at My programs. Start whenever you like.')}</p>}
+      <div className="mt-4 flex flex-wrap gap-2">
+        {d.plan.owner_id === d.me ? <Link href={`/app/programs/edit?id=${d.plan.id}`} className="btn btn-quiet min-h-9 px-3 text-sm">{tx('Change this program')}</Link> : <KeepProgram key={d.plan.id} planId={d.plan.id} />}
+      </div>
       <section aria-label={tx('Start')} className="mt-6 rounded-lg bg-ink p-5 text-ground sm:p-6">
         {following ? (
           <div className="flex flex-wrap items-center justify-between gap-4">

@@ -12,6 +12,7 @@ import { DateField } from '@/components/date-field';
 import { ExerciseInfo } from '@/components/exercise-info';
 import { GoalCheck, OwnRisk } from '@/components/goal-check';
 import { ModeIcon } from '@/components/modes';
+import { SaveLater } from '@/components/save-later';
 import { ProgramStretch } from '@/components/program-stretch';
 import { PhasePlan } from '@/components/phase-plan';
 import { DayChips, FirstWeek, TimeChips } from '@/components/program-days';
@@ -125,13 +126,14 @@ export function GymBuilder() {
   const ways = plan && fits ? [{ label: tx('Make it {n} weeks', { n: fits }), go: () => { setWeeks(fits); setWeek(1); show({ ...plan.o, weeks: fits }, plan.race, plan.runKm); } }] : [];
   const gone = plan ? old.filter((a) => replaces(plan.o.goal, a.goal)) : [];
   const slots = useMemo(() => plan?.p.weeks.flatMap((w) => w.sessions.map((s, i) => ({ id: `${w.week}-${i}`, week: w.week, day: s.day, position: i }))) ?? [], [plan]);
-  async function save() {
+  async function save(now = true) {
     if (!plan || (no && !risk)) return;
     setBusy(true); setFailed('');
     try {
       const name = clients.find((c) => c.athlete === who)?.name.split(' ')[0] ?? '';
       const id = await saveGymPlan(plan.o, gymTitle(plan.o, name), !coach, no, plan.race);
       if (coach) return router.push(`/app/programs/edit?id=${id}`);
+      if (!now) return router.push(`/app/programs/view?id=${id}&saved=1`);
       const athlete = await myAthleteId();
       const { data, error } = await supabase.from('plan_assignments').insert({ plan_id: id, athlete_id: athlete, start_date: programStart(start, slots, plan.o.days), days: plan.o.days, minutes: plan.o.minutes }).select('id').single();
       if (error || !data) { await supabase.from('plans').delete().eq('id', id); throw new Error(tx('The program could not be started. Check your connection and try again.')); }
@@ -166,7 +168,7 @@ export function GymBuilder() {
                 <div className="flex flex-wrap gap-1.5">{list.map(([k, l]) => <button key={k} type="button" aria-pressed={goal === k} onClick={() => setGoal(k)} className={pill}>{tx(l)}</button>)}</div>
               </div>
             ))}
-            <p aria-live="polite" className="mt-3 rounded-md bg-raised px-3 py-2.5 text-sm">{tx(ALL.find(([k]) => k === goal)![2])}</p>
+            <p aria-live="polite" className="mt-3 rounded-md bg-raised px-3 py-2.5 text-sm">{tx(ALL.find(([k]) => k === goal)![2])}{goal === 'hyrox' && <> <Link href="/app/generator?m=hyroxplan" className="font-semibold underline underline-offset-4">{tx('With running and stations too? Take the Hyrox generator.')}</Link></>}</p>
           </fieldset>
           {RACES.includes(goal) && (
             <div className="flex flex-wrap gap-x-4 gap-y-5">
@@ -255,7 +257,7 @@ export function GymBuilder() {
                 {!coach && <><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark />
                   <FirstWeek start={start} slots={slots} days={plan.o.days} className="mt-3" /></>}
                 {no && <OwnRisk ok={risk} onChange={setRisk} coach={coach} />}
-                <button type="button" onClick={save} disabled={busy || (no && !risk)} className={`btn btn-volt ${coach ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>
+                <div className="flex flex-wrap gap-x-3"><button type="button" onClick={() => save()} disabled={busy || (no && !risk)} className={`btn btn-volt ${coach ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>{!coach && <SaveLater busy={busy} disabled={!!no && !risk} onSave={() => save(false)} />}</div>
                 <p className="mt-3 text-sm text-ground/70">{!coach && gone.length > 0 && `${tx('This replaces {a}.', { a: gone.map((x) => exText(x.title)).join(' + ') })} `}{coach ? tx('You go to the program, where you can change every workout and assign it to a client.') : tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}</p>
                 {failed && <p role="alert" className="mt-2 text-sm text-volt">{failed}</p>}
               </div>

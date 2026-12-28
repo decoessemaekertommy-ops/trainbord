@@ -17,6 +17,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { type AthleteOption, GOALS, LEVELS, type Kind, isoDay, kindBorder, kinds, myAthletes } from '@/lib/data';
 import { useCompanies } from '@/lib/company';
+import { useRole } from '@/lib/role';
 import { supabase, userId } from '@/lib/supabase';
 import { SubmitButton } from '@/components/submit-button';
 import { XIcon } from '@/components/icons';
@@ -36,7 +37,7 @@ function Editor() {
   const params = useSearchParams();
   const id = params.get('id') ?? '';
   const copied = params.get('copied') === '1';
-  const tx = useT();
+  const tx = useT(), solo = useRole() === 'athlete', all = solo ? '/app/programs' : '/app/library?tab=programs';
   const router = useRouter();
   const [plan, setPlan] = useState<Plan | null>(null);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
@@ -96,7 +97,7 @@ function Editor() {
   async function archive() {
     if (!confirm(tr('Archive this program? Athletes who follow it keep their history.'))) return;
     const { error } = await supabase.from('plans').update({ archived_at: new Date().toISOString() }).eq('id', id);
-    if (!error) router.push('/app/library?tab=programs'); else fail(error);
+    if (!error) router.push(all); else fail(error);
   }
 
   if (error && !plan) return <p role="alert" className="text-danger">{error}</p>;
@@ -113,15 +114,16 @@ function Editor() {
     <>
       <title>{`${exText(plan.title)} · Trainbord`}</title>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/app/library?tab=programs" className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('All programs')}</Link>
+        <Link href={all} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('All programs')}</Link>
         <span className="flex flex-wrap gap-2"><DownloadProgram key={`pdf-${id}`} planId={id} /><DuplicateProgram key={id} planId={id} className="btn btn-quiet min-h-9 px-3 text-sm" /></span>
       </div>
+      {params.get('new') === '1' && mine && <p role="status" className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">{tx('Your program is ready to fill in. Open a workout below and add the exercises.')}</p>}
       {copied && mine && <p role="status" className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">{tx('This is your copy. Change it as you like; the original stays as it was.')}</p>}
       {!mine && <p className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">{tx('A colleague shared this program with')}{' '}{sharedIn?.name ?? tx('your company')}{tx('. You can give it to your clients; only the coach who made it can change it.')}</p>}
       <fieldset disabled={!mine} className="contents">
       <input key={exText(plan.title)} aria-label={tx('Program name')} defaultValue={exText(plan.title)} maxLength={120}
         onBlur={(e) => e.target.value.trim() && e.target.value !== exText(plan.title) && savePlan({ title: e.target.value.trim() })}
-        className="mt-3 w-full rounded-md bg-transparent font-display text-[clamp(36px,4.5vw,52px)] font-normal leading-tight tracking-[-0.02em] outline-none focus:bg-surface" />
+        className="mt-3 w-full rounded-md bg-transparent font-display text-[clamp(26px,4.5vw,52px)] font-normal leading-tight tracking-[-0.02em] outline-none focus:bg-surface" />
       <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_150px_150px_140px_100px]">
         <textarea key={exProgram(plan.description)} aria-label={tx('Description')} defaultValue={exProgram(plan.description)} rows={2} maxLength={2000} placeholder={tx('What this program is for, who it suits')}
           onBlur={(e) => e.target.value !== exProgram(plan.description) && savePlan({ description: e.target.value })} className="field py-2.5" />
@@ -157,8 +159,14 @@ function Editor() {
       )}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
 
+      {solo && (
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ink p-5 text-ground">
+          <p>{tx('Ready? Choose a start date and your days.')}</p>
+          <Link href={`/app/programs/view?id=${id}`} className="btn btn-volt">{tx('Look and start')}</Link>
+        </section>
+      )}
       {/* athletes */}
-      <section className="mt-10 rounded-lg border border-line bg-surface p-5">
+      {!solo && <section className="mt-10 rounded-lg border border-line bg-surface p-5">
         <h2 className="text-2xl">{tx('Athletes on this program')}</h2>
         {assigned.length ? (
           <ul className="mt-3 flex flex-wrap gap-2">
@@ -182,7 +190,7 @@ function Editor() {
             <SubmitButton className="btn btn-quiet">{tx('Assign program')}</SubmitButton>
           </form>
         )}
-      </section>
+      </section>}
 
       {/* workouts */}
       <fieldset disabled={!mine} className="contents">

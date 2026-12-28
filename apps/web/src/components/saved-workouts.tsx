@@ -12,7 +12,7 @@ import { supabase } from '@/lib/supabase';
 
 type Saved = { id: string; source: string; title: string; kind: string; minutes: number | null; owner_name: string | null; company_id: string | null; mine: boolean; updated_at: string; items: number };
 type Item = { position: number; exercise_name: string; group_label: string | null; sets: number | null; reps_min: number | null; reps_max: number | null; duration_s: number | null; rest_s: number | null; notes: string };
-const OWN_KIND: Record<string, string> = { pt: 'Personal training', duo: 'Duo training', groep: 'Group training' };
+const OWN_KIND: Record<string, string> = { pt: 'Personal training', duo: 'Duo training', groep: 'Group training', les: 'Group class' };
 
 function dose(it: Item): string {
   const reps = it.reps_min == null ? '' : it.reps_max && it.reps_max !== it.reps_min ? `${it.reps_min}–${it.reps_max}` : String(it.reps_min);
@@ -127,7 +127,7 @@ export function SavedWorkouts({ heading = true }: { heading?: boolean }) {
                         <button type="button" onClick={() => details(r)} aria-expanded={open === r.id} className="btn btn-quiet min-h-10 px-3 text-sm">{open === r.id ? tx('Hide') : tx('Exercises')}</button>
                         <Link href={`/app/calendar?saved=${r.id}`} className="btn btn-primary min-h-10 px-3 text-sm">{tx('Plan')}</Link>
                       </>
-                    : <Link href={`/app/generator?m=own&own=${r.id}`} className="btn btn-primary min-h-10 px-3 text-sm">{r.mine ? tx('Open') : tx('Open a copy')}</Link>}
+                    : <Link href={`/app/generator?m=${r.kind === 'les' ? 'ownclass' : 'own'}&own=${r.id}`} className="btn btn-primary min-h-10 px-3 text-sm">{r.mine ? tx('Open') : tx('Open a copy')}</Link>}
                 </div>
               </div>
               {open === r.id && r.source === 'generator' && (

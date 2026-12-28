@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { GoalCheck, OwnRisk } from '@/components/goal-check';
 import { ModeIcon } from '@/components/modes';
+import { SaveLater } from '@/components/save-later';
 import { ProgramStretch } from '@/components/program-stretch';
 import { DayChips, FirstWeek } from '@/components/program-days';
 import { type AthleteOption, isoDay, myAthletes } from '@/lib/data';
@@ -169,13 +170,14 @@ export function TriBuilder() {
 
   const slots = useMemo(() => plan?.p.weeks.flatMap((w) => w.sessions.map((s, i) => ({ id: `${w.week}-${i}`, week: w.week, day: s.day, position: i }))) ?? [], [plan]);
   const used = [...new Set([...(plan?.o.days ?? []), ...slots.map((s) => s.day)])].sort((a, b) => a - b);   // the race can be on a day of its own
-  async function save() {
+  async function save(now = true) {
     if (!plan || (no && !risk)) return;
     setBusy(true); setFailed('');
     try {
       const first = clients.find((c) => c.athlete === who)?.name.split(' ')[0] ?? '';
       const id = await saveTriPlan(plan.o, plan.p, triTitle(plan.o, first), plan.race, no);
       if (coach) return router.push(`/app/programs/edit?id=${id}${plan.race ? `&start=${plan.race.start}` : ''}`);
+      if (!now) return router.push(`/app/programs/view?id=${id}&saved=1`);
       const athlete = await myAthleteId();
       const { data, error } = await supabase.from('plan_assignments').insert({ plan_id: id, athlete_id: athlete, start_date: plan.race?.start ?? programStart(start, slots, used), days: used }).select('id').single();
       if (error || !data) { await supabase.from('plans').delete().eq('id', id); throw new Error(tx('The program could not be started. Check your connection and try again.')); }
@@ -376,7 +378,7 @@ export function TriBuilder() {
                 {!coach && !plan.race && <><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark />
                   <FirstWeek start={start} slots={slots} days={used} className="mt-3" /></>}
                 {no && <OwnRisk ok={risk} onChange={setRisk} coach={coach} />}
-                <button type="button" onClick={save} disabled={busy || (no && !risk)} className={`btn btn-volt ${coach && !plan.race ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>
+                <div className="flex flex-wrap gap-x-3"><button type="button" onClick={() => save()} disabled={busy || (no && !risk)} className={`btn btn-volt ${coach && !plan.race ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>{!coach && !plan.race && <SaveLater busy={busy} disabled={no && !risk} onSave={() => save(false)} />}</div>
                 <p className="mt-3 text-sm text-ground/70">{!coach && old.length > 0 && `${tx('This replaces {a}.', { a: old.map((x) => exText(x.title)).join(' + ') })} `}{coach ? tx('You go to the program, where you can change every workout and assign it to a client.') : tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}</p>
                 {failed && <p role="alert" className="mt-2 text-sm text-volt">{failed}</p>}
               </div>

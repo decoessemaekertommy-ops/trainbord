@@ -43,10 +43,52 @@ export function exerciseText(text: string, lang: L, d: ExerciseTexts, ui: (s: st
   return text.split('\n').map(line).join('\n');
 }
 
+const KIND_NL: Record<string, string> = {
+  'bag circuit': 'circuit op de zak', 'pads with the coach': 'pads met de coach', 'partner pads': 'pads per twee', 'shadowboxing & conditioning': 'schaduwboksen en conditie',
+  'engine emom': 'conditie-EMOM', 'hyrox strength': 'kracht', 'race simulation': 'wedstrijdsimulatie', 'run intervals': 'loopintervallen', 'station circuit': 'circuit van stations', 'station complex': 'twee stations na elkaar', 'compromised running': 'lopen op vermoeide benen',
+  'climbing (strength)': 'klimmen (kracht)', endurance: 'duur', 'intervals (hiit)': 'intervallen (HIIT)', pyramid: 'piramide', 'cardio + strength': 'cardio en kracht', 'low impact': 'weinig impact',
+};
+const KIND_EN: Record<string, string> = { 'hyrox strength': 'strength', 'engine emom': 'engine EMOM', 'intervals (hiit)': 'intervals (HIIT)' };
+/** The titles of classes and Hyrox workouts are made from the (English) name of their kind; this says them in Dutch. */
+export const titleNl = (t: string) => t.replace(/^(Hyrox|Spinning|Swiss Jump|Boxing): (.+?)( voor \d+| \(duo\))?$/, (all, k, w, x = '') => (KIND_NL[w] ? `${k}: ${KIND_NL[w]}${x}` : all));
+
+// what the Hyrox program and an own class say, whole sentences
+const HYROX_SAYS: Record<string, [string, string]> = {
+  'Hyrox: wedstrijd of test': ['Hyrox: race or test', 'Hyrox : course ou test'], 'Eigen groepsles': ['Own class', 'Cours personnel'],
+  'Rustig opbouwen, dan lichte sets van de eerste oefeningen': ['Build up easily, then light sets of the first exercises', 'Monte doucement en intensité, puis des séries légères des premiers exercices'],
+  'Rustig, op het einde 3 versnellingen van 15 s': ['Easy, with 3 strides of 15 s at the end', 'Tranquille, avec 3 accélérations de 15 s à la fin'],
+  'Stevig, maar elke herhaling even snel': ['Hard, but every repeat at the same speed', 'Soutenu, mais chaque répétition à la même vitesse'], 'Elke herhaling even snel': ['Every repeat at the same speed', 'Chaque répétition à la même vitesse'],
+  'Je kan nog enkele woorden zeggen': ['You can still say a few words', 'Tu peux encore dire quelques mots'], 'Je kan de hele tijd blijven praten': ['You can keep talking the whole time', 'Tu peux parler tout le long'],
+  'Zwaarder dan in de race, schouders laag': ['Heavier than in the race, shoulders low', 'Plus lourd qu’en course, épaules basses'], 'Zwaar, korte krachtige passen': ['Heavy, short powerful steps', 'Lourd, petits pas puissants'],
+  'Van het lopen meteen naar het station, zonder rust': ['From the run straight to the station, without rest', 'De la course directement à l’atelier, sans repos'], 'Zoals in de wedstrijd: geen rust': ['As in the race: no rest', 'Comme en course : pas de repos'],
+  'Noteer je tijden': ['Write down your times', 'Note tes temps'], 'Kort en scherp, je blijft fris': ['Short and sharp, you stay fresh', 'Court et vif, tu restes frais'],
+  'Vertrek rustiger dan je denkt: de eerste kilometer mag niet de snelste zijn': ['Start slower than you think: the first kilometre must not be the fastest', 'Pars plus doucement que tu ne penses : le premier kilomètre ne doit pas être le plus rapide'],
+  'Elke minuut start je de volgende oefening; wie klaar is, rust tot de volgende minuut': ['Start the next exercise every minute; when you are done, rest until the next minute', 'Commence l’exercice suivant chaque minute ; quand tu as fini, repos jusqu’à la minute suivante'],
+  'Armen gestrekt, trek naar de heupen': ['Arms straight, pull to the hips', 'Bras tendus, tire vers les hanches'], Combinatie: ['Combination', 'Combinaison'], Rondes: ['Rounds', 'Rounds'],
+  'Cooldown en stretchen': ['Cool-down and stretching', 'Retour au calme et étirements'], 'Op handen en voeten, lage heupen': ['On hands and feet, hips low', 'Sur les mains et les pieds, hanches basses'],
+  'Diep zitten, explosief strekken en de bal boven het hoofd duwen': ['Sit deep, extend explosively and push the ball overhead', 'Descends bas, tends-toi de façon explosive et pousse le ballon au-dessus de la tête'],
+  'Dumbbell thrusters': ['Dumbbell thrusters', 'Thrusters avec haltères'], 'Farmers carry met dumbbells': ['Farmers carry with dumbbells', 'Farmers carry avec haltères'], 'Halterschijf duwen over de mat': ['Weight plate push across the mat', 'Poussée de disque sur le tapis'],
+  'Lichaam in één lijn, borst naar de handen': ['Body in one line, chest to the hands', 'Corps aligné, poitrine vers les mains'], 'Medicijnbal thrusters': ['Medicine ball thrusters', 'Thrusters avec médecine-ball'],
+  'Rustig opbouwen: mobiliseren, activeren en een paar lichte herhalingen van de eerste oefeningen': ['Build up easily: mobilise, activate and a few light reps of the first exercises', 'Monte doucement : mobilise, active et quelques répétitions légères des premiers exercices'],
+  'Rustig uitbollen en de gewerkte spieren 30 s per kant stretchen': ['Wind down easily and stretch the worked muscles 30 s per side', 'Termine tranquillement et étire les muscles travaillés 30 s par côté'],
+  'Squat en meteen boven het hoofd duwen': ['Squat and push overhead straight away', 'Squat puis pousse directement au-dessus de la tête'], 'Straight-arm pulldown met elastiek': ['Straight-arm pulldown with a band', 'Pulldown bras tendus avec élastique'],
+  'Walking lunges met dumbbells': ['Walking lunges with dumbbells', 'Fentes marchées avec haltères'], 'Walking lunges met kettlebell': ['Walking lunges with a kettlebell', 'Fentes marchées avec kettlebell'],
+  'Afbouwen voor de wedstrijd': ['Tapering for the race', 'Affûtage avant la course'], 'Tempo vasthouden': ['Hold the pace', 'Garder l’allure'], 'Gelijkmatig, tot het einde': ['Steady, to the end', 'Régulier, jusqu’à la fin'],
+};
 type Rule = [RegExp, (m: string[], t: (s: string) => string) => [string, string] | undefined];
 const round = (n: string) => (n === '1' ? ['round', 'tour'] : ['rounds', 'tours']);
 /** The texts the generator puts together itself. Each gives [english, french]. */
 const RULES: Rule[] = [
+  [/^.+$/, ([x]) => HYROX_SAYS[x]],
+  [/^Hyrox op maat: (\d+) weken( \(.+\))?$/, ([, n, w = '']) => [`Hyrox made for you: ${n} weeks${w}`, `Hyrox sur mesure : ${n} semaines${w}`]],
+  [/^Hyrox-intervallen: (\d+× \d+ m)$/, ([, x]) => [`Hyrox intervals: ${x}`, `Intervalles Hyrox : ${x}`]],
+  [/^(\d+× \d+ m) op Hyrox-tempo, (\d+) s wandelen$/, ([, x, r]) => [`${x} at Hyrox pace, ${r} s walk`, `${x} à l’allure Hyrox, ${r} s de marche`]],
+  [/^Kracht voor Hyrox ([AB])$/, ([, x]) => [`Strength for Hyrox ${x}`, `Force pour Hyrox ${x}`]],
+  [/^Hyrox-motor: EMOM (\d+) min$/, ([, x]) => [`Hyrox engine: EMOM ${x} min`, `Moteur Hyrox : EMOM ${x} min`]],
+  [/^Lopen en stations: (\d+) rondes$/, ([, x]) => [`Running and stations: ${x} rounds`, `Course et ateliers : ${x} tours`]],
+  [/^Hyrox-simulatie: 8 rondes op (\d+)%$/, ([, x]) => [`Hyrox simulation: 8 rounds at ${x}%`, `Simulation Hyrox : 8 tours à ${x} %`]],
+  [/^Gewicht: ((?:2 × )?[\d,]+) kg(?: \(race: ((?:2 × )?\d+) kg(, slee inbegrepen)?\))?(, slee inbegrepen)?$/, ([, a, b, c, e]) => [`Weight: ${dot(a)} kg${b ? ` (race: ${b} kg${c ? ', sled included' : ''})` : ''}${e ? ', sled included' : ''}`, `Charge : ${a} kg${b ? ` (course : ${b} kg${c ? ', traîneau compris' : ''})` : ''}${e ? ', traîneau compris' : ''}`]],
+  [/^Ronde (\d+)$/, ([, n]) => [`Round ${n}`, `Round ${n}`]],
   [/^(\d+) (rondes?)$/, ([, n]) => [`${n} ${round(n)[0]}`, `${n} ${round(n)[1]}`]],
   [/^([\d:]+) (s |min )?werken \/ (\d+) s (rust|wisselen|doorschuiven)$/, ([, a, u = '', c, w]) => [`${a} ${u}work / ${c} s ${w === 'rust' ? 'rest' : 'to change'}`.replace('  ', ' '), `${a} ${u}d’effort / ${c} s ${w === 'rust' ? 'de repos' : 'pour changer'}`]],
   [/^(\d+) sets per oefening$/, ([, n]) => [`${n} sets per exercise`, `${n} séries par exercice`]],
@@ -173,7 +215,7 @@ const RULES: Rule[] = [
   [/^(Cooldown): (rustig ademen) (\d+ min)$/, ([, a, b, c], t) => [`${t(a)}: ${t(b)} ${c}`, `${t(a)} : ${t(b)} ${c}`]],
   // titles
   [/^(Hyrox: .+?) voor (\d+)$/, ([, h, n], t) => [`${t(h)} for ${n}`, `${t(h)} pour ${n}`]],
-  [/^(Hyrox|Spinning|Swiss Jump|Boxing): (.+?)( \(duo\))?$/, ([, k, w, d = '']) => [`${k}: ${w}${d}`, `${k === 'Boxing' ? 'Boxe' : k} : ${KIND_FR[w] ?? w}${d}`]],
+  [/^(Hyrox|Spinning|Swiss Jump|Boxing): (.+?)( \(duo\))?$/, ([, k, w, d = '']) => [`${k}: ${KIND_EN[w] ?? w}${d}`, `${k === 'Boxing' ? 'Boxe' : k} : ${KIND_FR[w] ?? w}${d}`]],
   [/^Personal training: (.+)$/, ([, g], t) => [`Personal training: ${goals(g)[0]}`, `Personal training : ${goals(g)[1]}`]],
   [/^Duotraining: (.+)$/, ([, g]) => [`Duo training: ${goals(g)[0]}`, `Entraînement en duo : ${goals(g)[1]}`]],
   [/^Groepstraining voor (\d+): (.+)$/, ([, n, g]) => [`Group training for ${n}: ${goals(g)[0]}`, `Cours collectif pour ${n} : ${goals(g)[1]}`]],

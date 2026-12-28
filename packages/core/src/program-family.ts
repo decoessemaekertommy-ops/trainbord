@@ -2,13 +2,13 @@
 // And a category for each, so somebody first chooses what they want to do.
 
 export type FamilyPlan = { id: string; title: string; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null };
-export type Category = { key: string; label: string; goals: string[]; photo: string; generator?: 'program' | 'run' | 'tri' };
+export type Category = { key: string; label: string; goals: string[]; photo: string; generator?: 'program' | 'run' | 'tri' | 'hyroxplan' };
 export const CATEGORIES: Category[] = [
   { key: 'strength', label: 'Strength', goals: ['strength'], photo: 'strength', generator: 'program' },
   { key: 'muscle', label: 'Muscle & athletic build', goals: ['muscle', 'athletic'], photo: 'muscle', generator: 'program' },
   { key: 'fit', label: 'Lose weight & get fit', goals: ['fat_loss', 'boxing'], photo: 'fat_loss', generator: 'program' },
   { key: 'running', label: 'Running', goals: ['running'], photo: 'running', generator: 'run' },
-  { key: 'hyrox', label: 'Hyrox', goals: ['hyrox'], photo: 'hyrox' },
+  { key: 'hyrox', label: 'Hyrox', goals: ['hyrox'], photo: 'hyrox', generator: 'hyroxplan' },
   { key: 'triathlon', label: 'Triathlon', goals: ['triathlon'], photo: 'triathlon', generator: 'tri' },
   { key: 'endurance', label: 'Cycling & swimming', goals: ['cycling', 'swimming'], photo: 'swimming' },
   { key: 'mobility', label: 'Mobility, core & stretching', goals: ['core_mobility', 'stretching'], photo: 'stretching' },
@@ -20,7 +20,7 @@ export const categoryOf = (goal: string): Category | undefined => CATEGORIES.fin
 /** The title without the number of days a week, in any of the three languages: "Marathon (4× per week)" → "Marathon". */
 export const bareTitle = (t: string) => t.replace(/\s*\(\d× (?:per week|a week|par semaine)\)\s*$/i, '').replace(/^(Full body|Upper\/lower) \d× (?:per week|a week|par semaine)$/i, '$1');
 /** Programs with the same key are one program with a different number of days. */
-export const familyKey = (p: { title: string; goal: string }) => (p.goal === 'hyrox' && /^hyrox/i.test(p.title) ? 'hyrox|Hyrox' : `${p.goal}|${bareTitle(p.title)}`);
+export const familyKey = (p: { title: string; goal: string }) => (p.goal === 'hyrox' && /^hyrox/i.test(p.title) && !/op maat/i.test(p.title) ? 'hyrox|Hyrox' : `${p.goal}|${bareTitle(p.title)}`);
 
 export type Family<P extends FamilyPlan> = { key: string; goal: string; plans: P[]; main: P };   // plans: fewest days first; main: the one to open first
 export function families<P extends FamilyPlan>(plans: P[], days = 3): Family<P>[] {

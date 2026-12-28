@@ -34,7 +34,7 @@ export function OwnBuilder() {
   async function list() {
     const me = await userId();
     const { data } = await supabase.from('own_workouts').select('id, title, kind, minutes, updated_at, data').eq('owner_id', me).order('updated_at', { ascending: false }).limit(100);
-    setSaved(((data ?? []) as unknown as Saved[]).filter((x) => x.data && Array.isArray((x.data as Own).blocks)));
+    setSaved(((data ?? []) as unknown as Saved[]).filter((x) => x.kind in OWN_TYPES && x.data && Array.isArray((x.data as Own).blocks)));
   }
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the draft on this device, read once
@@ -110,7 +110,7 @@ export function OwnBuilder() {
           ))}
           <button onClick={() => edit((x) => { x.blocks.push(newBlock(x.blocks.at(-1)?.v ?? OWN_TYPES[x.type].forms[0])); })} className="btn btn-quiet w-full">{tx('Add a block')}</button>
 
-          <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-10 flex flex-wrap items-center gap-2 rounded-lg bg-ink p-4 text-ground lg:bottom-4">
+          <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-10 flex flex-wrap items-center gap-2 rounded-lg bg-ink p-4 text-ground max-md:pr-20 lg:bottom-4">
             <p className="mr-auto"><span className="font-semibold">{minutes(total)}</span><span className="text-ground/70"> {tx('in total')}</span></p>
             <button onClick={() => setTimer(true)} disabled={empty} className="btn btn-volt">{tx('Start with timer')}</button>
             <button onClick={save} className="btn border border-ground/30 text-ground hover:bg-ground/10">{id ? tx('Save changes') : tx('Save')}</button>
@@ -183,7 +183,7 @@ function BlockEditor({ b, bi, type, names, count, set, remove }: {
           <li key={ii} className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-raised p-2">
             <span className="w-6 text-center text-sm tabular-nums text-muted">{ii + 1}</span>
             <span className="min-w-0 flex-1 font-medium">{exName(it.n)}</span>
-            <input value={it.reps ?? ''} onChange={(e) => set((x) => { x.items[ii].reps = e.target.value; })} placeholder={b.v === 'sets' ? 'e.g. 10' : tx('e.g. max')} aria-label={tx('Reps for {a}', { a: it.n })} className="field min-h-9 w-24 py-1 text-sm" />
+            <input value={it.reps ?? ''} onChange={(e) => set((x) => { x.items[ii].reps = e.target.value; })} placeholder={b.v === 'sets' ? tx('e.g. {n}', { n: 10 }) : tx('e.g. max')} aria-label={tx('Reps for {a}', { a: it.n })} className="field min-h-9 w-24 py-1 text-sm" />
             <input value={it.note ?? ''} onChange={(e) => set((x) => { x.items[ii].note = e.target.value; })} placeholder={tx('Note')} aria-label={tx('Note for {a}', { a: it.n })} className="field min-h-9 w-full py-1 text-sm sm:w-48" />
             <span className="flex gap-1">
               <button onClick={() => set((x) => { [x.items[ii - 1], x.items[ii]] = [x.items[ii], x.items[ii - 1]]; })} disabled={ii === 0} aria-label={tx('Move {a} up', { a: it.n })} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface disabled:opacity-30">↑</button>

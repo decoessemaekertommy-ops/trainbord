@@ -2200,6 +2200,20 @@ export type Database = {
           },
         ]
       }
+      saved_plans: {
+        Row: { created_at: string; plan_id: string; user_id: string }
+        Insert: { created_at?: string; plan_id: string; user_id?: string }
+        Update: { created_at?: string; plan_id?: string; user_id?: string }
+        Relationships: [
+          {
+            foreignKeyName: "saved_plans_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plan_assignments: {
         Row: {
           assigned_by: string | null

@@ -96,12 +96,27 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 export const minutes = (s: number) => `${Math.round(s / 60)} min`;
 export { mmss };
 
-const kindOf = (s: Session): Kind => {
+export const kindOf = (s: Session): Kind => {
   const g = new Set(s.blocks.map((b) => b.goal));
   if (g.size === 1 && g.has('kracht')) return 'strength';
   if (g.size === 1 && g.has('mobiliteit')) return 'mobility';
   return g.has('kracht') ? 'hybrid' : 'conditioning';
 };
+
+/** The session as rows of a program or saved workout. */
+export function sessionRows(s: Session): Record<string, unknown>[] {
+  const rows: Record<string, unknown>[] = [];
+  const step = (name: string, secs: number, notes: string) => rows.push({ position: rows.length, exercise_name: name.slice(0, 120), duration_s: secs, notes: notes.slice(0, 1000) });
+  if (s.warmup.length) step(`Opwarming ${Math.round(s.warmup.reduce((a, w) => a + w.seconds, 0) / 60)} min`, s.warmup.reduce((a, w) => a + w.seconds, 0), s.warmup.map((w) => `${w.name} (${w.muscle ? `${w.muscle}, ` : ''}${mmss(w.seconds)})`).join(' · '));
+  s.blocks.forEach((b, bi) => b.items.forEach((it, ii) => rows.push({
+    position: rows.length, exercise_name: it.name.slice(0, 120), group_label: String.fromCharCode(65 + bi),
+    sets: b.form === 'amrap' || b.form === 'piramide' || b.form === 'tabata' || b.form === 'fortime' ? null : Math.min(30, b.rounds),
+    reps_min: it.reps, reps_max: it.reps, duration_s: it.reps == null && b.work ? b.work : b.form === 'segments' ? it.est ?? null : null, rest_s: b.rest || null,
+    notes: [ii === 0 ? (b.finisher ? `Finisher: ${b.how}` : b.how) : '', it.reps == null && !b.work ? it.dose : '', it.cue].filter(Boolean).join(' · ').slice(0, 1000),
+  })));
+  if (s.cooldown.length) step(`Cooldown ${Math.round(s.cooldown.reduce((a, w) => a + w.seconds, 0) / 60)} min`, s.cooldown.reduce((a, w) => a + w.seconds, 0), s.cooldown.map((w) => (w.muscle ? `${w.name} (${w.muscle}${w.dose ? `: ${w.dose.toLowerCase()}` : ''})` : w.name)).join(' · '));
+  return rows;
+}
 
 /** Saves the session as a workout in the coach's library: it can be planned from the calendar any time. */
 export async function saveWorkout(s: Session, title: string, opts: { saved?: boolean; company?: string | null } = {}): Promise<string> {
@@ -111,16 +126,7 @@ export async function saveWorkout(s: Session, title: string, opts: { saved?: boo
     notes: s.blocks.map((b, i) => `${b.title ?? `Blok ${i + 1}`}: ${b.how}`).join('\n').slice(0, 2000),
   }).select('id').single();
   if (error || !pw) throw new Error(t('The workout could not be saved. Try again.'));
-  const rows: Record<string, unknown>[] = [];
-  const step = (name: string, secs: number, notes: string) => rows.push({ plan_workout_id: pw.id, position: rows.length, exercise_name: name.slice(0, 120), duration_s: secs, notes: notes.slice(0, 1000) });
-  if (s.warmup.length) step(`Opwarming ${Math.round(s.warmup.reduce((a, w) => a + w.seconds, 0) / 60)} min`, s.warmup.reduce((a, w) => a + w.seconds, 0), s.warmup.map((w) => `${w.name} (${w.muscle ? `${w.muscle}, ` : ''}${mmss(w.seconds)})`).join(' · '));
-  s.blocks.forEach((b, bi) => b.items.forEach((it, ii) => rows.push({
-    plan_workout_id: pw.id, position: rows.length, exercise_name: it.name.slice(0, 120), group_label: String.fromCharCode(65 + bi),
-    sets: b.form === 'amrap' || b.form === 'piramide' || b.form === 'tabata' || b.form === 'fortime' ? null : Math.min(30, b.rounds),
-    reps_min: it.reps, reps_max: it.reps, duration_s: it.reps == null && b.work ? b.work : null, rest_s: b.rest || null,
-    notes: [ii === 0 ? (b.finisher ? `Finisher: ${b.how}` : b.how) : '', it.reps == null && !b.work ? it.dose : '', it.cue].filter(Boolean).join(' · ').slice(0, 1000),
-  })));
-  if (s.cooldown.length) step(`Cooldown ${Math.round(s.cooldown.reduce((a, w) => a + w.seconds, 0) / 60)} min`, s.cooldown.reduce((a, w) => a + w.seconds, 0), s.cooldown.map((w) => (w.muscle ? `${w.name} (${w.muscle}${w.dose ? `: ${w.dose.toLowerCase()}` : ''})` : w.name)).join(' · '));
+  const rows = sessionRows(s).map((x) => ({ plan_workout_id: pw.id, ...x }));
   const { error: e2 } = await supabase.from('plan_items').insert(rows as never);
   if (e2) { await supabase.from('plan_workouts').delete().eq('id', pw.id); throw new Error(t('The workout could not be saved. Try again.')); }
   return pw.id;

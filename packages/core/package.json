@@ -13,6 +13,8 @@
     "./schedule": "./src/schedule.ts",
     "./session-time": "./src/session-time.ts",
     "./running": "./src/running.ts",
+    "./hyrox-plan": "./src/hyrox-plan.ts",
+    "./own-class": "./src/own-class.ts",
     "./gym-check": "./src/gym-check.ts",
     "./photo-for": "./src/photo-for.ts",
     "./start-load": "./src/start-load.ts",

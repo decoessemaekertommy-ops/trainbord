@@ -670,6 +670,45 @@ f start to run; plan 5 km; plan 10 km; semi-marathon; plan marathon; apprendre �
 = Ouvre le Générateur de course. Choisis ton objectif, de Start to run au marathon, tes jours et ce que tu cours maintenant, en kilomètres ou en minutes. Le plan augmente d'au plus 10 à 15 % par semaine. Une course prévue ? Indique la date : le plan se termine ce jour-là, avec une dernière période plus légère. Choisis aussi plat ou vallonné : sur le plat, pas de séances de côtes. La répartition facile et intensif est d'environ 70/30 en loisir, 80/20 pour les expérimentés et 90/10 en compétition.
 = Avec un résultat récent, tu as aussi tes propres allures et tu vois si ton objectif de temps est réaliste.
 
+@hyroxplan s /app/generator?m=hyroxplan Hyrox generator
+N Hoe maak ik een Hyrox-schema?
+n hyrox programma; hyrox schema; trainen voor hyrox; hyrox voorbereiding; hyrox gewichten; hyrox wedstrijd
+= Open de Hyrox-generator. Kies je niveau, je categorie, je dagen en het materiaal dat je hebt. Je krijgt weken met lopen, kracht en de stations, en op het einde een simulatie van de wedstrijd.
+= Vul je wedstrijddatum in, dan eindigt het schema op die dag. Met je langste loop zie je ook of het haalbaar is.
+E How do I make a Hyrox plan?
+e hyrox program; hyrox plan; train for hyrox; hyrox preparation; hyrox weights; hyrox race
+= Open the Hyrox generator. Choose your level, division, days and the material you have. You get weeks of running, strength and stations, with a race simulation at the end.
+= Enter your race date and the plan ends on that day. With your longest run you also see whether it is achievable.
+F Comment faire un plan Hyrox ?
+f programme hyrox; plan hyrox; s'entraîner pour hyrox; préparation hyrox; charges hyrox; course hyrox
+= Ouvre le Générateur Hyrox. Choisis ton niveau, ta catégorie, tes jours et ton matériel. Tu reçois des semaines de course, de force et d'ateliers, avec une simulation à la fin.
+= Indique la date de ta course et le plan se termine ce jour-là. Avec ta plus longue sortie, tu vois aussi si c'est réalisable.
+
+@ownplan s /app/generator?m=ownplan Build your own program
+N Kan ik zelf een programma maken?
+n eigen programma bouwen; zelf schema maken; bouw je eigen programma; eigen schema opstellen
+= Ja. Kies bij Programma's voor Bouw je eigen programma. Je kiest de weken en de dagen, en daarna zet je de oefeningen erin. Een week kopieer je in één tik naar de andere weken.
+= Je vindt het terug bij Programma's, onder Mijn programma's.
+E Can I make a program myself?
+e build my own program; make my own plan; create own schedule
+= Yes. Under Programs, choose Build your own program. You choose the weeks and days, and then add the exercises. You copy a week to the other weeks in one tap.
+= You find it back under Programs, at My programs.
+F Puis-je créer un programme moi-même ?
+f créer mon propre programme; faire mon propre plan; construire un programme
+= Oui. Dans Programmes, choisis Crée ton propre programme. Tu choisis les semaines et les jours, puis tu ajoutes les exercices. Tu copies une semaine vers les autres d'un geste.
+= Tu le retrouves dans Programmes, sous Mes programmes.
+
+@keepprogram s /app/programs Programs
+N Hoe bewaar ik een programma voor later?
+n programma opslaan; programma bewaren; mijn programma's; opgeslagen programma's; favoriet programma
+= Open het programma en tik op Programma bewaren. Bij een generator tik je op Bewaren voor later. Je vindt alles bij Programma's, onder Mijn programma's.
+E How do I save a program for later?
+e save program; keep program; my programs; saved programs; favourite program
+= Open the program and tap Save program. In a generator, tap Save for later. You find everything under Programs, at My programs.
+F Comment garder un programme pour plus tard ?
+f enregistrer un programme; garder un programme; mes programmes; programmes enregistrés; programme favori
+= Ouvre le programme et touche Garder le programme. Dans un générateur, touche Garder pour plus tard. Tu retrouves tout dans Programmes, sous Mes programmes.
+
 @triplan s /app/generator?m=tri Triathlon generator
 N Kan ik een triatlonschema maken?
 n triatlon; schema zwemmen fietsen lopen; ironman; kwarttriatlon; sprinttriatlon
@@ -1080,15 +1119,15 @@ f lancer le minuteur; minuteur d'intervalles; tabata; emom; cloche; temps par st
 N Hoe bewaar of deel ik een training?
 n workout opslaan; opgeslagen workouts; workout delen met collega; eigen workout bouwen; workout hergebruiken; zelf een training maken
 = Tik in de Generator op Bewaren. Je vindt de training terug in de Bibliotheek, bij Trainingen. Daar kan je ze plannen en delen met je team.
-= Zelf iets bouwen kan met Bouw je eigen training in de Generator.
+= Zelf iets bouwen kan in de Generator: een training, een groepsles of een heel programma.
 E How do I save or share a workout?
 e save workout; saved workouts; share workout with colleague; build my own workout; reuse a workout; make a training myself
 = In the Generator, tap Save. You find the workout in the Library, under Workouts. There you can plan it and share it with your team.
-= To build one yourself, use Build your own workout in the Generator.
+= You can build your own in the Generator: a workout, a class or a whole program.
 F Comment enregistrer ou partager une séance ?
 f sauvegarder une séance; séances enregistrées; partager avec un collègue; créer ma propre séance; réutiliser une séance
 = Dans le Générateur, touche Enregistrer. Tu retrouves la séance dans la Bibliothèque, sous Séances. Là, tu peux la planifier et la partager avec ton équipe.
-= Pour en construire une toi-même, utilise Créez votre propre séance dans le Générateur.
+= Tu peux aussi créer toi-même dans le Générateur : une séance, un cours ou un programme entier.
 
 @livesession c /app/athletes Athletes
 N Hoe noteer ik de gewichten van mijn klant tijdens de training?

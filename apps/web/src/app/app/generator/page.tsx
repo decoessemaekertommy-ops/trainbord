@@ -8,15 +8,16 @@ import { MODE_PHOTO, Photo } from '@/components/photo';
 import { Builder } from './builder';
 import { ClassBuilder } from './class-builder';
 import { HyroxBuilder } from './hyrox-builder';
+import { HyroxPlanBuilder } from './hyrox-plan-builder';
 import { OwnBuilder } from './own-builder';
+import { OwnClassBuilder } from './own-class-builder';
+import { OwnPlanBuilder } from './own-plan-builder';
 import { GymBuilder } from './gym-builder';
 import { RunBuilder } from './run-builder';
 import { TriBuilder } from './tri-builder';
 import { SavedWorkouts } from '@/components/saved-workouts';
 
-// The generator, in groups: programs of several weeks (gym, running, triathlon), single workouts (personal, duo, group, Hyrox, your own) and classes. The exercise finder is the Library.
-
-const OWN = { k: 'own', n: 'Build your own workout', d: 'Choose personal, duo or group, add your own exercises in blocks and run it with the timer.' };
+// The generator, in groups: programs of several weeks (gym, running, triathlon, Hyrox), single workouts (personal, duo, group, Hyrox) and classes, each with one you build yourself. The exercise finder is the Library.
 
 export default function Page() {
   const tx = useT();
@@ -33,7 +34,10 @@ function Generator() {
   if (mode === 'program') return <GymBuilder />;
   if (mode === 'run') return <RunBuilder />;
   if (mode === 'tri') return <TriBuilder />;
+  if (mode === 'hyroxplan') return <HyroxPlanBuilder />;
   if (mode === 'own') return <OwnBuilder />;
+  if (mode === 'ownplan') return <OwnPlanBuilder />;
+  if (mode === 'ownclass') return <OwnClassBuilder />;
 
   return (
     <>
@@ -57,13 +61,11 @@ function Generator() {
               );
             })}
           </ul>
-          {g.t === 'Single workouts' && (
-            <Link href={`/app/generator?m=${OWN.k}`} className="mt-3 flex items-center gap-4 rounded-lg border border-dashed border-muted bg-surface p-5 transition-colors hover:border-ember">
-              <ModeIcon k={OWN.k} />
-              <span className="min-w-0 flex-1"><span className="block font-semibold">{tx(OWN.n)}</span><span className="mt-1 block text-sm text-muted">{tx(OWN.d)}</span></span>
-              <span className="hidden text-sm font-semibold sm:block">{tx('Start building')}</span>
-            </Link>
-          )}
+          <Link href={`/app/generator?m=${g.own.k}`} className="mt-3 flex items-center gap-4 rounded-lg border border-dashed border-muted bg-surface p-5 transition-colors hover:border-ember">
+            <ModeIcon k={g.own.k} />
+            <span className="min-w-0 flex-1"><span className="block font-semibold">{tx(g.own.n)}</span><span className="mt-1 block text-sm text-muted">{tx(g.own.d)}</span></span>
+            <span className="hidden text-sm font-semibold sm:block">{tx('Start building')}</span>
+          </Link>
         </section>
       ))}
       <Link href="/app/library" className="mt-10 flex items-center gap-4 rounded-lg border border-line bg-surface p-5 transition-colors hover:border-muted">

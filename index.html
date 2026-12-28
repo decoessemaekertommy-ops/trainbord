@@ -4991,7 +4991,7 @@ async function owLoadList(){const u=await owUser();
     if(local.length){const{error}=await SBC.from('own_workouts').insert(local.map(x=>({title:String(x.title).slice(0,80)||'Eigen training',kind:x.data.type||'pt',minutes:null,data:x.data})));
       if(!error){localStorage.removeItem('trainbord.own.saved');toast(`${local.length} ${local.length===1?'training':'trainingen'} van dit toestel naar je account gezet`)}}
     const{data,error}=await SBC.from('own_workouts').select('id,title,kind,minutes,updated_at,data').order('updated_at',{ascending:false}).limit(100);
-    if(!error){OWACC=true;OWL=data.map(r=>({id:r.id,title:r.title,kind:r.kind,min:r.minutes,at:Date.parse(r.updated_at),data:r.data}));owSavedList();return}}
+    if(!error){OWACC=true;OWL=data.filter(r=>OWT[r.kind]).map(r=>({id:r.id,title:r.title,kind:r.kind,min:r.minutes,at:Date.parse(r.updated_at),data:r.data}));owSavedList();return}}
   OWACC=false;OWL=owSaved().map((x,k)=>({id:'l'+k,title:x.title,kind:x.data.type,at:x.at,data:x.data}));owSavedList()}
 function owSavedList(){const L=OWL;$('#ow-saved').innerHTML=`<h3 id="ow-st" style="margin:0">Opgeslagen trainingen</h3>
   <p class="ow-help">${OWACC?'Bewaard in je account: je ziet ze op elk toestel waarop je inlogt.':'Je bent niet ingelogd of offline: trainingen worden op dit toestel bewaard tot je inlogt.'}</p>
