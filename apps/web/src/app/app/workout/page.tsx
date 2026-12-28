@@ -1,7 +1,7 @@
 'use client';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
-import { Photo } from '@/components/photo';
+import { Photo, WorkoutStrip } from '@/components/photo';
 import { ProgramStretchPart } from '@/components/program-stretch';
 import { Explain, mentionsZones } from '@/components/explain';
 import Link from 'next/link';
@@ -221,6 +221,10 @@ function Workout() {
         </span>
       </div>
 
+      {/* for whoever trains: what is coming. Gone from the second part on, and after the training there is another photo */}
+      {!coach && w.status !== 'completed' && (
+        <WorkoutStrip w={{ title: w.title, kind: w.kind, format: w.format, goal: pw?.plans?.goal, purpose: w.purpose }} className={`mt-4 aspect-[5/2] rounded-lg sm:aspect-[4/1] ${off(step > 0)}`} eager />
+      )}
       <header className={`mt-6 border-l-4 pl-5 ${kindBorder[w.kind]}`}>
         <p className={`text-sm text-muted ${off(step > 0)}`}>
           {tx(kinds.find((k) => k.v === w.kind)?.l ?? '')} · {tx(formatLabel(w.format))} · <span className={w.status === 'completed' ? 'text-turf' : ''}>{tx(STATUS[w.status] ?? w.status)}</span>

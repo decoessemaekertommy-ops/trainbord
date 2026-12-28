@@ -1,3 +1,5 @@
+import { type PhotoInput, type WorkoutPhoto, photoFor } from '@trainbord/core/photo-for';
+
 // Sport photos: one component so every photo loads the same way (lazy, the right width, an alt text) and keeps
 // the same treatment. The files are in public/photos as <name>-<width>.webp; widths per photo below.
 // A replaced photo gets a new name (meal-lunch-2): devices keep photos they saw before.
@@ -61,3 +63,15 @@ export const MEAL_PHOTO: Record<string, { name: PhotoName; alt: string; position
   dinner: { name: 'meal-dinner-2', alt: 'A dinner table with a fresh salad and salmon in warm evening light', position: 'center 60%' },
   snack: { name: 'meal-snack', alt: 'Snacks on a picnic blanket: vegetable sticks, mozzarella skewers, grapes and hummus', position: 'center 45%' },
 };
+
+/** What has to stay in view when a photo is cut to a wide strip. */
+const STRIP: Record<WorkoutPhoto, string> = {
+  strength: 'center 20%', muscle: 'center 25%', 'all-programs': 'center 45%', 'team-floor': 'center 60%', running: 'center 15%', cycling: 'center 60%', swimming: 'center 45%', spinning: 'center 32%', boxing: 'center 33%',
+  'swiss-jump': 'center 4%', hyrox: 'center 75%', speed: 'center 35%', core: 'center 72%', flexibility: 'center 78%', 'fat-loss': 'center 55%', 'coach-talk': 'center 28%', personal: 'center 35%', 'duo-box': 'center 48%',
+  'group-circuit': 'center 55%', 'team-gym': 'center 40%',
+};
+/** A wide strip with the photo that fits a workout or a class. It is decoration next to the title, so it has no alt text. */
+export function WorkoutStrip({ w, className = '', eager = false, sizes }: { w: PhotoInput; className?: string; eager?: boolean; sizes?: string }) {
+  const name = photoFor(w);
+  return <div aria-hidden="true" className={`overflow-hidden bg-raised print:hidden ${className}`}><Photo name={name} alt="" position={STRIP[name]} eager={eager} sizes={sizes ?? '(min-width: 1024px) 900px, 100vw'} /></div>;
+}

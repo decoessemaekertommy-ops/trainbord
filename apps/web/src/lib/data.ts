@@ -67,7 +67,7 @@ export type ClassFormat = 'group' | 'spinning' | 'swissjump' | 'boxing';
 export const classFormats: { v: ClassFormat; l: string }[] = [
   { v: 'group', l: 'Group training' }, { v: 'spinning', l: 'Spinning' }, { v: 'swissjump', l: 'Swiss Jump' }, { v: 'boxing', l: 'Boxing' },
 ];
-export const classTitle = (c: { format: string; title: string }) => c.title.trim() || (classFormats.find((f) => f.v === c.format)?.l ?? t('Group training'));
+export const classTitle = (c: { format: string; title: string }) => c.title.trim() || t(classFormats.find((f) => f.v === c.format)?.l ?? 'Group training');
 
 /** What a program is for, for search and filters on Programs. */
 export const GOALS = [

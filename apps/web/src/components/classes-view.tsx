@@ -1,4 +1,5 @@
 'use client';
+import { WorkoutStrip } from '@/components/photo';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { DateField } from '@/components/date-field';
 import { workingCompany } from '@/lib/company';
@@ -182,12 +183,13 @@ export function ClassesView({ embedded = false, onChange, focus }: { embedded?: 
                     const mine = !coach && who.length > 0;    // an athlete only sees their own booking
                     const left = c.capacity - c.booked, started = new Date(c.starts_at).getTime() <= Date.now();
                     return (
-                      <li key={c.id} id={`c-${c.id}`} className={`rounded-lg border bg-surface p-5 ${focus === c.id ? 'border-ember' : 'border-line'}`}>
+                      <li key={c.id} id={`c-${c.id}`} className={`overflow-hidden rounded-lg border bg-surface p-5 ${focus === c.id ? 'border-ember' : 'border-line'}`}>
+                        {!past && <WorkoutStrip w={{ title: c.title, format: c.format }} className="-mx-5 -mt-5 mb-4 aspect-[5/2] sm:aspect-[3/1]" sizes="(min-width: 1024px) 450px, 100vw" />}
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
                             <p className="text-lg font-semibold">{classTitle(c)}</p>
                             <p className="text-sm text-muted">
-                              {hhmm(c.starts_at)}–{hhmm(c.ends_at)}{c.location ? ` · ${c.location}` : ''}{c.title ? ` · ${classFormats.find((f) => f.v === c.format)?.l}` : ''}
+                              {hhmm(c.starts_at)}–{hhmm(c.ends_at)}{c.location ? ` · ${c.location}` : ''}{c.title ? ` · ${tx(classFormats.find((f) => f.v === c.format)?.l ?? '')}` : ''}
                             </p>
                           </div>
                           {mine && <span className="rounded-full bg-turf/20 px-3 py-1 text-sm font-semibold text-turf">{tx('Booked')}</span>}

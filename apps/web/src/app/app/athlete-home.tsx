@@ -1,7 +1,7 @@
 'use client';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
-import { MEAL_PHOTO, Photo } from '@/components/photo';
+import { MEAL_PHOTO, Photo, WorkoutStrip } from '@/components/photo';
 import { AutoAdapt } from '@/components/auto-adapt';
 import { needsParent } from '@/lib/guardian';
 import type { Database } from '@trainbord/db';
@@ -42,7 +42,7 @@ import { Fold } from '@/components/fold';
 
 type Coach = { link: string; name: string };
 type Session = { hidden_content?: boolean | null; id: string; title: string; format: string; kind: Kind; scheduled_at: string; planned_minutes: number; status: string };
-type Program = { id: string; plan_id: string; start_date: string; assigned_by: string | null; days?: number[] | null; minutes?: number | null; plans: { title: string; description: string; duration_weeks: number | null } | null;
+type Program = { id: string; plan_id: string; start_date: string; assigned_by: string | null; days?: number[] | null; minutes?: number | null; plans: { title: string; description: string; duration_weeks: number | null; goal?: string | null } | null;
   workouts: PlanWorkout[]; linked: Linked[]; phases?: { week: number; phase: number }[] };
 type Record = RecordWithStart;
 type Data = { me: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[];
@@ -108,7 +108,7 @@ export function AthleteHome() {
           supabase.from('coach_athletes').select('id, coach_id').eq('athlete_id', me).neq('status', 'ended').order('created_at'),
           supabase.from('workouts').select('id, title, format, kind, scheduled_at, planned_minutes, status, hidden_content').eq('athlete_id', me).in('status', ['planned', 'in_progress'])
             .gte('scheduled_at', today.toISOString()).order('scheduled_at').limit(10),
-          supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, minutes, plans(title, description, duration_weeks)').eq('athlete_id', me).eq('status', 'active').order('start_date', { ascending: false }),
+          supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, minutes, plans(title, description, duration_weeks, goal)').eq('athlete_id', me).eq('status', 'active').order('start_date', { ascending: false }),
           supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', me).order('achieved_at', { ascending: false }).limit(300),
           // 12 weeks: the last two for the load, all of them for the streak of weeks
           supabase.from('workouts').select('id, title, format, rpe, purpose, coach_id, coach_message, started_at, ended_at, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'completed').gte('scheduled_at', twelveWeeks.toISOString()).limit(500),
@@ -217,6 +217,10 @@ export function AthleteHome() {
     <button onClick={onClick} className="btn border border-ground/30 text-ground/80 hover:bg-ground/10">{tx('Couldn\'t do it')}</button>
   );
 
+  // the photo of the first training still to do today; nothing to do, no photo
+  const first = today[0] ?? (firstProg?.next ? { ...firstProg.next, format: 'self' } : null);
+  const goalOf = today[0] ? d.programs.find((p) => p.linked.some((l) => l.id === today[0].id))?.plans?.goal : firstProg?.p.plans?.goal;
+
   // everything the athlete has to do today, in order
   type Todo = { key: string; when: string; title: string; meta: string; action: React.ReactNode; bar: string };
   const todos: Todo[] = [
@@ -272,7 +276,13 @@ export function AthleteHome() {
       <HowVideoCard who={coach || d.withCoach ? 'coached' : 'alone'} />
 
       {/* today: everything to do, in one place */}
-      <section aria-labelledby="h-today" className="mt-6 rounded-lg bg-ink p-5 text-ground sm:p-7">
+      <section aria-labelledby="h-today" className="mt-6 overflow-hidden rounded-lg bg-ink p-5 text-ground sm:p-7">
+        {first && (
+          <div className="relative -mx-5 -mt-5 mb-4 sm:-mx-7 sm:-mt-7">
+            <WorkoutStrip w={{ title: first.title, kind: first.kind, format: first.format, goal: goalOf }} className="aspect-[2/1] sm:aspect-[3/1]" eager />
+            <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink to-transparent" />
+          </div>
+        )}
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="h-today" className="text-[clamp(28px,3vw,36px)]">{tx('Today')}</h2>
           <ReadinessBadge athleteId={d.me} />
