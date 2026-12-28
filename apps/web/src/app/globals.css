@@ -33,7 +33,11 @@
 @keyframes bella-wave { 0%, 100% { transform: rotate(0); } 25%, 65% { transform: rotate(16deg); } 45%, 85% { transform: rotate(-8deg); } }
 .bella-eyes { transform-box: fill-box; transform-origin: center; animation: bella-blink 5.5s infinite; }
 .bella-wave { transform-origin: 98px 88px; animation: bella-wave 1.4s ease-in-out 0.5s 1; }
-@media (prefers-reduced-motion: reduce) { .bella-eyes, .bella-wave { animation: none; } }
+@keyframes bella-zzz { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+.bella-zzz path { animation: bella-zzz 3s ease-in-out infinite; }
+.bella-zzz path:nth-child(2) { animation-delay: 0.4s; }
+.bella-zzz path:nth-child(3) { animation-delay: 0.8s; }
+@media (prefers-reduced-motion: reduce) { .bella-eyes, .bella-wave, .bella-zzz path { animation: none; } }
 
 @layer base {
   html { color-scheme: light; }

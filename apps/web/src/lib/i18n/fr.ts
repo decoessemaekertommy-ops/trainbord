@@ -4110,4 +4110,8 @@ export const FR: Record<string, string> = {
   "Bella got stronger with you": "Bella est devenue plus forte avec toi",
   "From {a} to {b} kg. New: {c}.": "De {a} à {b} kg. Nouveau : {c}.",
   "Well done!": "Bien joué !",
+  "Bella is taking a nap": "Bella fait la sieste",
+  "She stays {k} kg. One training and she is wide awake again.": "Elle reste à {k} kg. Une séance et elle est de nouveau bien réveillée.",
+  "Bella gets stronger with you. Every day you train counts once. After a week without training she takes a nap, but she never gets lighter. So rest when you need it.": "Bella devient plus forte avec toi. Chaque jour d'entraînement compte une fois. Après une semaine sans entraînement, elle fait la sieste, mais elle ne devient jamais plus légère. Repose-toi donc quand il le faut.",
+  "Bella is awake again. Good to have you back!": "Bella est réveillée. Contente de te revoir !",
 };

@@ -2,9 +2,10 @@
 // Somebody's own Bella: she gets heavier and stronger with the days they trained (see @trainbord/core/bella-level).
 // A strip on the home screen, all her steps on the progress page, and a moment right after a training.
 import Link from 'next/link';
-import { BELLA_LEVELS, bellaNow } from '@trainbord/core/bella-level';
+import { BELLA_LEVELS, bellaNaps, bellaNow, bellaWoke } from '@trainbord/core/bella-level';
 import { useDone } from '@/components/badges';
 import { BellaFigure } from '@/components/bella-figure';
+import { isoDay } from '@/lib/data';
 import { useT } from '@/lib/i18n';
 
 type Now = ReturnType<typeof bellaNow>;
@@ -25,13 +26,13 @@ function Way({ b, dark = false }: { b: Now; dark?: boolean }) {
 export function BellaStrip() {
   const tx = useT(), done = useDone();
   if (!done) return null;
-  const b = bellaNow(done);
+  const b = bellaNow(done), naps = bellaNaps(done, isoDay(new Date()));
   return (
     <Link href="/app/progress#bella" className="mt-3 flex items-center gap-4 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-muted sm:p-5">
-      <BellaFigure level={b.now.level} kg={b.now.kg} size={88} />
+      <BellaFigure mood={naps ? 'sleep' : 'calm'} level={b.now.level} kg={b.now.kg} size={88} />
       <span className="min-w-0 flex-1">
-        <span className="block font-display text-[22px] leading-tight">{tx('Your Bella weighs {k} kg', { k: b.now.kg })}</span>
-        <Way b={b} />
+        <span className="block font-display text-[22px] leading-tight">{naps ? tx('Bella is taking a nap') : tx('Your Bella weighs {k} kg', { k: b.now.kg })}</span>
+        {naps ? <span className="mt-1 block text-sm text-muted">{tx('She stays {k} kg. One training and she is wide awake again.', { k: b.now.kg })}</span> : <Way b={b} />}
       </span>
     </Link>
   );
@@ -40,14 +41,14 @@ export function BellaStrip() {
 export function BellaSteps() {
   const tx = useT(), done = useDone();
   if (!done) return null;
-  const b = bellaNow(done);
+  const b = bellaNow(done), naps = bellaNaps(done, isoDay(new Date()));
   return (
     <section id="bella" aria-labelledby="h-bella" className="mt-10 scroll-mt-20">
       <h2 id="h-bella" className="text-[26px]">{tx('Your Bella')}</h2>
-      <p className="max-w-[65ch] text-sm text-muted">{tx('Bella gets stronger with you. Every day you train counts once. She never gets lighter, so rest when you need it.')}</p>
+      <p className="max-w-[65ch] text-sm text-muted">{tx('Bella gets stronger with you. Every day you train counts once. After a week without training she takes a nap, but she never gets lighter. So rest when you need it.')}</p>
       <div className="mt-3 rounded-lg border border-line bg-surface p-4 sm:p-5">
         <div className="flex items-center gap-5">
-          <BellaFigure mood="happy" level={b.now.level} kg={b.now.kg} size={132} />
+          <BellaFigure mood={naps ? 'sleep' : 'happy'} level={b.now.level} kg={b.now.kg} size={132} />
           <div className="min-w-0 flex-1"><p className="font-display text-[26px] leading-tight">{b.now.kg} kg</p>
             <p className="text-sm text-muted">{b.days === 1 ? tx('1 training day') : tx('{n} training days', { n: b.days })}</p><Way b={b} /></div>
         </div>
@@ -72,10 +73,11 @@ export function BellaSteps() {
 export function BellaMoment({ workoutId }: { workoutId: string }) {
   const tx = useT(), done = useDone();
   if (!done) return null;
-  const b = bellaNow(done, workoutId);
+  const b = bellaNow(done, workoutId), woke = bellaWoke(done, workoutId);
   if (b.grew) return (
     <div role="status" className="mt-5 rounded-md bg-ground/10 px-4 py-6 text-center">
       <BellaFigure mood="happy" level={b.now.level} kg={b.now.kg} size={168} className="badge-pop mx-auto" />
+      {woke && <p className="mt-3 text-sm font-semibold text-gold">{tx('Bella is awake again. Good to have you back!')}</p>}
       <p className="mt-3 font-display text-[26px] leading-tight">{tx('Bella got stronger with you')}</p>
       <p className="mt-1 text-sm text-ground/70">{tx('From {a} to {b} kg. New: {c}.', { a: b.grew.kg, b: b.now.kg, c: tx(NEW[b.now.level]) })}</p>
     </div>
@@ -83,7 +85,7 @@ export function BellaMoment({ workoutId }: { workoutId: string }) {
   return (
     <div className="mt-5 flex items-center gap-4 rounded-md bg-ground/10 p-4">
       <BellaFigure mood="happy" level={b.now.level} kg={b.now.kg} size={84} />
-      <div className="min-w-0 flex-1"><p className="font-semibold">{tx('Well done!')}</p><Way b={b} dark /></div>
+      <div className="min-w-0 flex-1"><p className="font-semibold">{woke ? tx('Bella is awake again. Good to have you back!') : tx('Well done!')}</p><Way b={b} dark /></div>
     </div>
   );
 }

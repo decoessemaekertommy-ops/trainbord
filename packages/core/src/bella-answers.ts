@@ -19,17 +19,17 @@ f que peux-tu faire; mascotte; que puis-je demander; bonjour; salut; coucou bell
 
 @bellagrow as /app/progress#bella Your Bella
 N Hoe wordt Bella sterker?
-n waarom weegt bella 4 kg; bella wordt zwaarder; gouden bella; bella groeit; mijn bella; hoeveel kilo is bella
+n waarom weegt bella 4 kg; bella wordt zwaarder; gouden bella; bella groeit; mijn bella; waarom slaapt bella; hoeveel kilo is bella
 = Door jou! Elke dag dat je een training afrondt, telt mee. Ik begin op 4 kg en kan groeien tot 32 kg, met sterkere armen en extra's onderweg. De laatste stap is goud.
-= Meer dan één training per dag telt maar één keer, en ik word nooit lichter. Neem dus gerust je rustdagen.
+= Meer dan één training per dag telt maar één keer, en ik word nooit lichter. Train je een week niet, dan doe ik een dutje. Na één training ben ik weer wakker.
 E How does Bella get stronger?
-e why does bella weigh 4 kg; bella gets heavier; golden bella; bella grows; my bella; how many kilos is bella
+e why does bella weigh 4 kg; bella gets heavier; golden bella; bella grows; my bella; why is bella sleeping; how many kilos is bella
 = Through you! Every day you finish a training counts. I start at 4 kg and can grow to 32 kg, with stronger arms and extras on the way. The last step is gold.
-= More than one training a day counts only once, and I never get lighter. So do take your rest days.
+= More than one training a day counts only once, and I never get lighter. After a week without training I take a nap. One training and I am awake again.
 F Comment Bella devient-elle plus forte ?
-f pourquoi bella pèse 4 kg; bella devient plus lourde; bella en or; bella grandit; ma bella; combien de kilos pèse bella
+f pourquoi bella pèse 4 kg; bella devient plus lourde; bella en or; bella grandit; ma bella; pourquoi bella dort; combien de kilos pèse bella
 = Grâce à toi ! Chaque jour où tu termines une séance compte. Je commence à 4 kg et je peux aller jusqu'à 32 kg, avec des bras plus forts et des surprises en chemin. La dernière étape est en or.
-= Plusieurs séances le même jour ne comptent qu'une fois, et je ne deviens jamais plus légère. Prends donc tes jours de repos.
+= Plusieurs séances le même jour ne comptent qu'une fois, et je ne deviens jamais plus légère. Après une semaine sans entraînement, je fais une sieste. Une séance et je suis réveillée.
 
 @thanks cas
 N Bedankt!

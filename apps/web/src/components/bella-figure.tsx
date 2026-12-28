@@ -1,16 +1,18 @@
 // Bella herself: a kettlebell with a face, drawn for Trainbord in its own black, champagne and cream. One drawing, several moods.
 // `head` shows only the face, for the round button. She moves a little (a blink, one wave), and not at all for people who ask
 // their device for less motion (see globals.css).
-export type Mood = 'hello' | 'calm' | 'happy' | 'think' | 'unsure';
+export type Mood = 'hello' | 'calm' | 'happy' | 'think' | 'unsure' | 'sleep';
 
 const GOLD = '#C9A66B', GOLD_DARK = '#A88549', BLACK = '#1B1A18', CREAM = '#F6F0E4';
 const BODY = 'M60 45c23 0 41 17 41 39 0 14-6 26-15 34-1.5 1.3-3 2-5 2H39c-2 0-3.5-.7-5-2-9-8-15-20-15-34 0-22 18-39 41-39Z';
 const EYES: Record<Mood, React.ReactNode> = {
   hello: <Eyes />, calm: <Eyes />, think: <Eyes dx={5} />, unsure: <Eyes dy={1} />,
+  sleep: <g stroke="currentColor" strokeWidth={4} strokeLinecap="round" fill="none"><path d="M43 86q5 5 10 0M67 86q5 5 10 0" /></g>,
   happy: <g stroke="currentColor" strokeWidth={4} strokeLinecap="round" fill="none"><path d="M43 88q5-7 10 0M67 88q5-7 10 0" /></g>,
 };
+const Z = 'M0 0h7l-7 8h7';
 const MOUTH: Record<Mood, string> = {
-  hello: 'M51 96.5q9 8 18 0', calm: 'M53 99q7 5 14 0', happy: 'M50 96q10 12 20 0Z', think: 'M57 101h9', unsure: 'M54 102q6-4 12 0',
+  hello: 'M51 96.5q9 8 18 0', calm: 'M53 99q7 5 14 0', happy: 'M50 96q10 12 20 0Z', think: 'M57 101h9', unsure: 'M54 102q6-4 12 0', sleep: 'M56 99q4 3 8 0',
 };
 // per mood: the two arms, and where the upper arm sits (the muscle that shows once she is stronger)
 const ARMS: Record<Mood, { l: string; r: string; lm: [number, number]; rm: [number, number] }> = {
@@ -19,9 +21,10 @@ const ARMS: Record<Mood, { l: string; r: string; lm: [number, number]; rm: [numb
   happy: { l: 'M22 88q-13-6-13-24', r: 'M98 88q13-6 13-24', lm: [13.5, 81], rm: [106.5, 81] },
   think: { l: 'M22 92q-10 4-10 15', r: 'M98 97q12 8 2 13q-8 3-17-3', lm: [15, 96], rm: [103, 101] },
   unsure: { l: 'M22 94q-9 1-14-7', r: 'M98 94q9 1 14-7', lm: [15, 93], rm: [105, 93] },
+  sleep: { l: 'M22 94q-9 5-8 17', r: 'M98 94q9 5 8 17', lm: [15.5, 98], rm: [104.5, 98] },
 };
 const WRIST: Record<Mood, [[number, number], [number, number]]> = {
-  hello: [[12.5, 102], [110.5, 69]], calm: [[12.5, 102], [107.5, 102]], happy: [[9.5, 69], [110.5, 69]], think: [[12.5, 102], [92, 110]], unsure: [[10.5, 90], [109.5, 90]],
+  hello: [[12.5, 102], [110.5, 69]], calm: [[12.5, 102], [107.5, 102]], happy: [[9.5, 69], [110.5, 69]], think: [[12.5, 102], [92, 110]], unsure: [[10.5, 90], [109.5, 90]], sleep: [[14, 106], [106, 106]],
 };
 
 function Eyes({ dx = 0, dy = 0 }: { dx?: number; dy?: number }) {
@@ -64,6 +67,8 @@ export function BellaFigure({ mood = 'calm', size = 96, head = false, level, kg,
         {/* from 20 kg on a lifting belt; the weight is on it */}
         {v >= 5 && <path d="M31 109.500h58q-3 5-7.5 9.2-1.5 1.3-3.5 1.300H42q-2 0-3.5-1.300Q34 114.5 31 109.500Z" fill={gold ? BLACK : GOLD} />}
         {kg != null && !head && <text x={60} y={117} textAnchor="middle" fontSize={8.5} fontWeight={700} fontFamily="var(--font-text), system-ui, sans-serif" fill={v >= 5 && !gold ? BLACK : GOLD}>{kg} kg</text>}
+        {mood === 'sleep' && !head && <g className="bella-zzz" stroke={GOLD_DARK} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none">
+          <path d={Z} transform="translate(93 46) scale(.7)" /><path d={Z} transform="translate(99 33) scale(.95)" /><path d={Z} transform="translate(106 17) scale(1.2)" /></g>}
       </g>
     </svg>
   );

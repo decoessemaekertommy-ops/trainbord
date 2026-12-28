@@ -4109,4 +4109,8 @@ export const NL: Record<string, string> = {
   "Bella got stronger with you": "Bella werd samen met jou sterker",
   "From {a} to {b} kg. New: {c}.": "Van {a} naar {b} kg. Nieuw: {c}.",
   "Well done!": "Goed gedaan!",
+  "Bella is taking a nap": "Bella doet een dutje",
+  "She stays {k} kg. One training and she is wide awake again.": "Ze blijft {k} kg wegen. Eén training en ze is weer klaarwakker.",
+  "Bella gets stronger with you. Every day you train counts once. After a week without training she takes a nap, but she never gets lighter. So rest when you need it.": "Bella wordt samen met jou sterker. Elke dag waarop je traint, telt één keer. Train je een week niet, dan doet ze een dutje, maar ze wordt nooit lichter. Neem dus gerust rust als je die nodig hebt.",
+  "Bella is awake again. Good to have you back!": "Bella is weer wakker. Fijn dat je er weer bent!",
 };
