@@ -745,13 +745,13 @@ f combien de séances par semaine; combien de jours de repos; m'entraîner tous 
 @goalrisk cas
 N Waarom zegt de app dat mijn doel niet haalbaar is?
 n doel niet haalbaar; nipt haalbaar; op eigen risico; tijdsdoel te snel; te weinig weken tot de wedstrijd
-= De generator vergelijkt wat iemand nu kan met de tijd die er nog is, op basis van gemiddelden. Rood betekent dat het met dit programma niet lukt. Je mag het toch proberen, maar op eigen risico. Kies liever een later moment, een kortere afstand of een tragere tijd.
+= De generator vergelijkt wat iemand nu kan met de tijd die er nog is, op basis van gemiddelden. Er zijn vier trappen: niet haalbaar (rood), nipt, haalbaar en ruim haalbaar. Rood betekent dat het met dit programma niet lukt. Je mag het toch proberen, maar op eigen risico. Kies liever een later moment, een kortere afstand of een tragere tijd.
 E Why does the app say my goal is not realistic?
 e goal not achievable; just achievable; at your own risk; time goal too fast; too few weeks until the race
-= The generator compares what someone can do now with the time that is left, based on averages. Red means it will not work with this program. You may still try, at your own risk. A later date, a shorter distance or a slower time is the better choice.
+= The generator compares what someone can do now with the time that is left, based on averages. There are four steps: not achievable (red), just, achievable and well achievable. Red means it will not work with this program. You may still try, at your own risk. A later date, a shorter distance or a slower time is the better choice.
 F Pourquoi l'app dit que mon objectif n'est pas réaliste ?
 f objectif pas réalisable; tout juste réalisable; à mes risques; objectif de temps trop rapide; trop peu de semaines avant la course
-= Le générateur compare ce que quelqu'un sait faire maintenant avec le temps qui reste, sur base de moyennes. Rouge veut dire que ça ne marchera pas avec ce programme. Tu peux essayer, à tes risques. Mieux vaut une date plus tardive, une distance plus courte ou un temps plus lent.
+= Le générateur compare ce que quelqu'un sait faire maintenant avec le temps qui reste, sur base de moyennes. Il y a quatre niveaux : pas réalisable (rouge), tout juste, réalisable et largement réalisable. Rouge veut dire que ça ne marchera pas avec ce programme. Tu peux essayer, à tes risques. Mieux vaut une date plus tardive, une distance plus courte ou un temps plus lent.
 
 @progress as /app/progress Progress
 N Waar zie ik mijn vooruitgang?

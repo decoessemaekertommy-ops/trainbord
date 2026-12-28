@@ -6,7 +6,7 @@ import { GYM_GOALS, GYM_WEEKS, type GymInput } from './strength-plan.ts';
 const O: GymInput = { goal: 'muscle', level: 1, weeks: 12, days: [1, 3, 5], minutes: 60, gear: ['gym'], injuries: '' };
 const l = (o: Partial<GymInput>, r?: Parameters<typeof gymCheck>[1]) => gymCheck({ ...O, ...o }, r).level;
 test('weeks and time a week decide', () => {
-  assert.deepEqual([4, 6, 8, 12].map((weeks) => l({ weeks })), ['no', 'tight', 'ample', 'ample']);
+  assert.deepEqual([4, 6, 8, 12].map((weeks) => l({ weeks })), ['no', 'tight', 'ok', 'ample']);
   assert.equal(l({ days: [1, 4] }), 'tight'); assert.equal(l({ days: [1, 4], minutes: 30 }), 'no');
   assert.equal(l({ goal: 'strength', weeks: 4 }), 'tight'); assert.equal(l({ goal: 'fit' }), 'ample');
   assert.equal(insteadGym({ ...O, weeks: 4 }), 8);

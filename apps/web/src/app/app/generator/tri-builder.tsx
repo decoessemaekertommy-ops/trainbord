@@ -32,7 +32,7 @@ const WATER: [Water, string][] = [['pool', 'Swimming pool'], ['lake', 'Lake or c
 const TERRAIN: [Terrain, string][] = [['flat', 'Flat'], ['hilly', 'Hilly'], ['mountain', 'Mountains']];
 const SPORTS: [Sport, string][] = [['swim', 'Swimming'], ['bike', 'Cycling'], ['run', 'Running']];
 const AIM: Record<TriGoal, Record<Sport, string>> = { sprint: { swim: '16:00', bike: '40:00', run: '27:00' }, quarter: { swim: '21:00', bike: '1:20', run: '55:00' }, olympic: { swim: '32:00', bike: '1:20', run: '55:00' }, half: { swim: '42:00', bike: '3:10', run: '2:05' }, full: { swim: '1:25', bike: '6:45', run: '4:40' } };   // examples
-const SAY = { no: 'not achievable yet', tight: 'just achievable', ample: 'well achievable' } as const;
+const SAY = { no: 'not achievable yet', tight: 'just achievable', ok: 'achievable', ample: 'well achievable' } as const;
 const PHASE: Record<TriPhase, [string, string]> = {
   base: ['Base', 'Easy volume and technique. Little hard work.'], build: ['Build-up', 'Longer and harder, with rides you finish with a run.'], peak: ['Race-specific', 'At the pace of the race.'],
   taper: ['Tapering', 'Less training, so you start rested.'], race: ['Race week', 'Short and fresh, then the race.'],
@@ -307,7 +307,7 @@ export function TriBuilder() {
           {!plan ? <p className="rounded-lg border border-dashed border-line p-6 text-sm text-muted">{tx('Your program appears here. Nothing is saved until you say so.')}</p> : (
             <>
               <h2 className="text-3xl">{exText(triTitle(plan.o))}</h2>
-              <GoalCheck level={plan.p.check.level} title={no ? (plan.p.check.distance === 'no' ? tx('Not achievable this way') : tx('The time goal is not achievable yet')) : untold ? (plan.p.check.level === 'tight' ? tx('The distance is just achievable') : tx('The distance is well achievable')) : plan.p.check.level === 'tight' ? tx('Just achievable') : tx('Well achievable')} coach={coach} instead={ways}
+              <GoalCheck level={plan.p.check.level} title={no ? (plan.p.check.distance === 'no' ? tx('Not achievable this way') : tx('The time goal is not achievable yet')) : untold ? (plan.p.check.level === 'tight' ? tx('The distance is just achievable') : plan.p.check.level === 'ok' ? tx('The distance is achievable') : tx('The distance is well achievable')) : plan.p.check.level === 'tight' ? tx('Just achievable') : plan.p.check.level === 'ok' ? tx('Achievable') : tx('Well achievable')} coach={coach} instead={ways}
                 reasons={[...(no && plan.p.check.distance !== 'no' ? [tx('The distance itself works out, the times do not. In the table you see what is realistic.')] : []), ...plan.p.check.reasons.map((r) => tx(r.k, r.v && Object.fromEntries(Object.entries(r.v).map(([k, x]) => [k, x.toLocaleString(dateLocale())]))))]} small={tx('An estimate: sleep, heat, the course and the day itself count too.')} />
               {plan.p.warnings.map((w) => <p key={w.k} className="mt-3 rounded-md border border-volt/60 bg-raised px-4 py-3 text-sm">{tx(w.k, w.v)}</p>)}
 

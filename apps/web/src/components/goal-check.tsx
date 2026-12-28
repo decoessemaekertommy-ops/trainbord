@@ -4,10 +4,12 @@
 import type { ReactNode } from 'react';
 import { useT } from '@/lib/i18n';
 
-export type Verdict = 'no' | 'tight' | 'ample';
+export type Verdict = 'no' | 'tight' | 'ok' | 'ample';
+const STEPS: Verdict[] = ['no', 'tight', 'ok', 'ample'];
 const LOOK: Record<Verdict, { box: string; head: string; path: string }> = {
   no: { box: 'border-2 border-danger', head: 'bg-danger text-white', path: 'M12 4 2.8 20h18.4L12 4Zm0 6v4.6m0 2.6v.1' },
   tight: { box: 'border border-gold', head: 'bg-gold-soft text-ink', path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4.6v5.2m0 3.1v.1' },
+  ok: { box: 'border border-turf', head: 'bg-turf-soft text-ink', path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-4 9.3 2.8 2.8 5.4-5.8' },
   ample: { box: 'border border-turf', head: 'bg-turf-soft text-ink', path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-4 9.3 2.8 2.8 5.4-5.8' },
 };
 export function GoalCheck({ level, title, sub, reasons, instead = [], coach, small }: { level: Verdict; title: string; sub?: string; reasons: string[]; instead?: { label: string; go: () => void }[]; coach: boolean; small?: ReactNode }) {
@@ -16,7 +18,10 @@ export function GoalCheck({ level, title, sub, reasons, instead = [], coach, sma
     <div role={level === 'no' ? 'alert' : 'status'} className={`mt-4 overflow-hidden rounded-lg bg-surface ${k.box}`}>
       <div className={`flex items-center gap-3 px-5 py-3.5 ${k.head}`}>
         <svg viewBox="0 0 24 24" className="size-7 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={k.path} /></svg>
-        <div className="min-w-0"><p className="font-display text-[24px] leading-tight">{title}</p>{sub && <p className="mt-0.5 text-sm tabular-nums">{sub}</p>}</div>
+        <div className="min-w-0"><p className="font-display text-[24px] leading-tight">{title}</p>{sub && <p className="mt-0.5 text-sm tabular-nums">{sub}</p>}
+          {/* where it stands between not achievable and well achievable */}
+          <div className="mt-2 flex gap-1" aria-hidden="true">{STEPS.map((x, i) => <span key={x} className={`h-1.5 w-8 rounded-full bg-current ${i <= STEPS.indexOf(level) ? '' : 'opacity-20'}`} />)}</div>
+        </div>
       </div>
       <div className="px-5 py-4 text-sm">
         <ul className="space-y-2">{reasons.map((r) => <li key={r}>{r}</li>)}</ul>

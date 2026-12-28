@@ -340,8 +340,8 @@ function Achievable({ p, o, ways, coach }: { p: RunPlan; o: RunInput; ways: { la
         : c.time === 'tight' ? 'Your recent result now points to about {now}. If everything goes well, about {can} is possible after this program. So {t} is a close call.'
           : 'Your recent result now points to about {now}. With {n} weeks of training this goal is realistic.', v);
   const title = c.level === 'no' ? (c.distance === 'no' ? tx('Not achievable this way') : tx('{t} is not achievable yet', v))
-    : t && !c.time ? (c.level === 'tight' ? tx('The distance is just achievable') : tx('The distance is well achievable'))   // the time itself: not known without a result
-      : c.level === 'tight' ? tx('Just achievable') : tx('Well achievable');
+    : t && !c.time ? (c.level === 'tight' ? tx('The distance is just achievable') : c.level === 'ok' ? tx('The distance is achievable') : tx('The distance is well achievable'))   // the time itself: not known without a result
+      : c.level === 'tight' ? tx('Just achievable') : c.level === 'ok' ? tx('Achievable') : tx('Well achievable');
   const far = c.reasons.map((r) => tx(r.k, r.v && Object.fromEntries(Object.entries(r.v).map(([k, x]) => [k, x.toLocaleString(dateLocale())]))));   // 21,1 km
   return <GoalCheck level={c.level} title={title} sub={t ? `${tx('Under {t}', v)} · ${tx('{p} per km', { p: clock(t.pace) })}` : undefined} coach={coach} instead={ways}
     reasons={time ? (c.distance === 'no' || c.time !== 'no' ? [...far, time] : [time, ...far]) : far} small={tx('An estimate: sleep, heat, the course and the day itself count too.')} />;

@@ -3,7 +3,7 @@
 // triathlon follows common coaching practice: a base, build and race phase and a taper; about 80% of the time easy; never two
 // hard workouts on one day; two days between demanding runs; long rides and runs that grow slowly; a lighter fourth week.
 // Swim pace from two test swims (critical swim speed), bike power from the FTP. The numbers marked "choice" are ours.
-import { type Level, type RunZone, type Say, type ZoneKey, guide, predict, raceTime, tenKFrom, zones } from './running.ts';
+import { gradeOf, gradeTime, worstOf, type Level, type RunZone, type Say, type ZoneKey, guide, predict, raceTime, tenKFrom, zones } from './running.ts';
 
 export type TriGoal = 'sprint' | 'quarter' | 'olympic' | 'half' | 'full';
 export type Sport = 'swim' | 'bike' | 'run';
@@ -72,7 +72,7 @@ export function partTimes(o: TriInput): Record<Sport, Part> {
   };
   const part = (k: Sport): Part => {
     const n = now[k], aim = o.aim?.[k] ?? null, can = n && n * (1 - gain * (k === 'bike' ? 0.5 : 1));
-    return { aim, now: n && Math.round(n), can: can && Math.round(can), level: !aim || !n || !can ? null : aim < can * 0.998 ? 'no' : aim < can + (n - can) * 0.35 ? 'tight' : 'ample' };
+    return { aim, now: n && Math.round(n), can: can && Math.round(can), level: !aim || !n || !can ? null : aim < can * 0.998 ? 'no' : gradeTime(aim, n, can) };
   };
   return { swim: part('swim'), bike: part('bike'), run: part('run') };
 }
@@ -355,19 +355,18 @@ export function triPlan(o: TriInput): TriPlan {
   });
 
   // ── is it achievable? each sport and the time on its own; the worst one counts ──
-  const grade = (x: number, no: number, tight: number): Level => (x < no ? 'no' : x < tight ? 'tight' : 'ample');
-  const runNeed: [number, number] = o.goal === 'full' ? [0.5, 0.62] : o.goal === 'half' ? [0.55, 0.72] : [0.65, 0.85];
+  const runNeed: [number, number, number] = o.goal === 'full' ? [0.5, 0.62, 0.68] : o.goal === 'half' ? [0.55, 0.72, 0.85] : [0.65, 0.85, 1];   // choice, as the other limits here
   const hours = most.minutes / 60;
-  const sports: TriCheck['sports'] = { swim: grade(most.swim / raceSwim, 0.8, 1), bike: grade(most.bike / raceBike, 0.6, 0.78), run: grade(most.run / raceRun, ...runNeed), time: grade(hours + 0.1, ...NEED[o.goal]) };
-  const RANK: Level[] = ['ample', 'tight', 'no'], worst = (l: Level[]) => RANK[Math.max(...l.map((x) => RANK.indexOf(x)))], distance = worst(Object.values(sports));
-  const times = Object.values(parts).flatMap((p) => p.level ?? []), time = times.length ? worst(times) : null, level = worst([distance, ...times]);
+  const sports: TriCheck['sports'] = { swim: gradeOf(most.swim / raceSwim, [0.8, 1, 1.1]), bike: gradeOf(most.bike / raceBike, [0.6, 0.78, 0.9]), run: gradeOf(most.run / raceRun, runNeed), time: gradeOf(hours + 0.1, [...NEED[o.goal], NEED[o.goal][1] * 1.15]) };
+  const distance = worstOf(Object.values(sports));
+  const times = Object.values(parts).flatMap((p) => p.level ?? []), time = times.length ? worstOf(times) : null, level = worstOf([distance, ...times]);
   const one = (x: number) => Math.round(x * 10) / 10, reasons: Say[] = [];
-  const say = (l: Level, no: string, tight: string, v: Record<string, string | number>) => { if (l !== 'ample') reasons.push({ k: l === 'no' ? no : tight, v }); };
+  const say = (l: Level, no: string, tight: string, v: Record<string, string | number>) => { if (l === 'no' || l === 'tight') reasons.push({ k: l === 'no' ? no : tight, v }); };
   say(sports.swim, 'Swimming: you get to about {a} m without stopping. That is too little for {b} m.', 'Swimming: you get to about {a} m without stopping. That is just short of {b} m, so it will be close.', { a: most.swim, b: raceSwim });
   say(sports.bike, 'Cycling: the longest ride becomes about {a} km. That is too short for {b} km.', 'Cycling: the longest ride becomes about {a} km. That is just enough for {b} km.', { a: Math.round(most.bike), b: raceBike });
   say(sports.run, 'Running: the longest run becomes about {a} km. That is too short for {b} km.', 'Running: the longest run becomes about {a} km. That is just enough for {b} km.', { a: Math.round(most.run), b: raceRun });
   say(sports.time, 'You get to about {a} hours a week. This distance needs at least {b}.', 'You get to about {a} hours a week. From {b} hours on this distance goes comfortably.', { a: one(hours), b: sports.time === 'no' ? NEED[o.goal][0] : NEED[o.goal][1] });
-  if (distance === 'ample') reasons.push({ k: 'You get to {a} m of swimming without stopping, {b} km of cycling and {c} km of running. That is a good basis for this distance.', v: { a: most.swim, b: Math.round(most.bike), c: Math.round(most.run) } });
+  if (distance === 'ample' || distance === 'ok') reasons.push({ k: distance === 'ok' ? 'You get to {a} m of swimming without stopping, {b} km of cycling and {c} km of running. That is enough for this distance.' : 'You get to {a} m of swimming without stopping, {b} km of cycling and {c} km of running. That is a good basis for this distance.', v: { a: most.swim, b: Math.round(most.bike), c: Math.round(most.run) } });
   reasons.sort((a, b) => Number(/too|at least/.test(b.k)) - Number(/too|at least/.test(a.k)));
 
   const warnings: Say[] = [];

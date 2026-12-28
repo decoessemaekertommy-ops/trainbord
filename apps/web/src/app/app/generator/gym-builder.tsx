@@ -215,7 +215,7 @@ export function GymBuilder() {
           {!plan ? <p className="rounded-lg border border-dashed border-line p-6 text-sm text-muted">{tx('Your program appears here. Nothing is saved until you say so.')}</p> : (
             <>
               <h2 className="text-3xl">{exText(gymTitle(plan.o))}</h2>
-              {check && <GoalCheck level={check.level} title={no ? tx('Not achievable this way') : check.level === 'tight' ? tx('Just achievable') : tx('Well achievable')} coach={coach} instead={ways}
+              {check && <GoalCheck level={check.level} title={no ? tx('Not achievable this way') : check.level === 'tight' ? tx('Just achievable') : check.level === 'ok' ? tx('Achievable') : tx('Well achievable')} coach={coach} instead={ways}
                 sub={plan.race ? tx('Race on {a}, {n} full weeks left', { a: new Date(`${plan.race}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' }), n: left! }) : undefined}
                 reasons={check.reasons.map((r) => tx(r.k, r.v))} small={tx('An estimate from averages: sleep, food and how regularly you train decide a lot.')} />}
               {plan.p.warnings.map((w) => <p key={w.k} className="mt-3 rounded-md border border-volt/60 bg-raised px-4 py-3 text-sm">{tx(w.k, w.v)}</p>)}

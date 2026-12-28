@@ -4206,4 +4206,10 @@ export const FR: Record<string, string> = {
   "Week {a}: {b} km": "Semaine {a} : {b} km",
   "about {k} km": "environ {k} km",
   "What you run now does not fit in {n} days: single runs would get too long. Week 1 is about {a} km. Choose an extra running day to keep your level.": "Ce que vous courez ne tient pas en {n} jours : certaines sorties seraient trop longues. La semaine 1 fait environ {a} km. Choisissez un jour de plus pour garder votre niveau.",
+  "Achievable": "Réalisable",
+  "achievable": "réalisable",
+  "The distance is achievable": "La distance est réalisable",
+  "The longest run in this program is about {a} km. That is enough for {b} km. From about {c} km on you have plenty in reserve.": "La plus longue sortie de ce programme fait environ {a} km. C'est suffisant pour {b} km. À partir d'environ {c} km, vous avez une bonne marge.",
+  "This program reaches about {a} km a week on average. That is enough for a marathon. From 50 km on you have more in reserve.": "Ce programme atteint en moyenne environ {a} km par semaine. C'est suffisant pour un marathon. À partir de 50 km, vous avez plus de marge.",
+  "You get to {a} m of swimming without stopping, {b} km of cycling and {c} km of running. That is enough for this distance.": "Vous arrivez à {a} m de natation sans arrêt, {b} km de vélo et {c} km de course. C'est suffisant pour cette distance.",
 };

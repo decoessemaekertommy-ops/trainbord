@@ -4205,4 +4205,10 @@ export const NL: Record<string, string> = {
   "Week {a}: {b} km": "Week {a}: {b} km",
   "about {k} km": "ongeveer {k} km",
   "What you run now does not fit in {n} days: single runs would get too long. Week 1 is about {a} km. Choose an extra running day to keep your level.": "Wat je nu loopt past niet in {n} dagen: dan worden aparte lopen te lang. Week 1 is ongeveer {a} km. Kies een extra loopdag om op je niveau te blijven.",
+  "Achievable": "Haalbaar",
+  "achievable": "haalbaar",
+  "The distance is achievable": "De afstand is haalbaar",
+  "The longest run in this program is about {a} km. That is enough for {b} km. From about {c} km on you have plenty in reserve.": "De langste loop in dit programma is ongeveer {a} km. Dat is genoeg voor {b} km. Vanaf ongeveer {c} km heb je ruim marge.",
+  "This program reaches about {a} km a week on average. That is enough for a marathon. From 50 km on you have more in reserve.": "Dit programma haalt gemiddeld ongeveer {a} km per week. Dat is genoeg voor een marathon. Vanaf 50 km heb je meer marge.",
+  "You get to {a} m of swimming without stopping, {b} km of cycling and {c} km of running. That is enough for this distance.": "Je haalt {a} m zwemmen zonder te stoppen, {b} km fietsen en {c} km lopen. Dat is genoeg voor deze afstand.",
 };

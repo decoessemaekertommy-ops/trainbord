@@ -29,7 +29,13 @@ export type RunWeek = { week: number; phase: Phase; minutes: number; km: number;
 type Draft = Omit<RunSession, 'km'>; type DraftWeek = Omit<RunWeek, 'km' | 'sessions'> & { sessions: Draft[] };
 export type RunPlan = { weeks: RunWeek[]; zones: RunZone[]; tenK: number | null; warnings: Say[]; target: Target | null; check: Check | null };
 /** Is it achievable: the distance (from the longest run and the week) and the time goal, each on its own. */
-export type Level = 'no' | 'tight' | 'ample';
+export type Level = 'no' | 'tight' | 'ok' | 'ample';
+export const LEVELS: Level[] = ['ample', 'ok', 'tight', 'no'];
+export const worstOf = (l: Level[]): Level => LEVELS[Math.max(0, ...l.map((x) => LEVELS.indexOf(x)))];
+/** Where a value falls between the three limits: not achievable below the first, then a close call, achievable, and well achievable. */
+export const gradeOf = (x: number, [no, tight, ok]: readonly [number, number, number]): Level => (x < no ? 'no' : x < tight ? 'tight' : x < ok ? 'ok' : 'ample');
+/** A time goal between what is possible after the program (can) and what somebody does now. */
+export const gradeTime = (aim: number, now: number, can: number): Level => (aim < can + (now - can) * 0.35 ? 'tight' : aim < can + (now - can) * 0.7 ? 'ok' : 'ample');
 export type Check = { level: Level; distance: Level; time: Level | null; reasons: Say[] };
 export type RunZone = { k: ZoneKey; pct: string; hr: [number | null, number | null] | null; pace: [number, number] | null };   // pace: slow, fast in s/km
 export type Say = { k: string; v?: Record<string, string | number> };
@@ -384,21 +390,26 @@ export function runPlan(o: RunInput): RunPlan {
   let check: Check | null = null;
   if (m) {
     const reasons: Say[] = [], far = (longRun * 60) / pace / (m / 1000) / (m > 30000 ? 0.58 : m > 11000 ? 0.6 : 0.7);   // 1: just long enough (about 7, 12.5 and 24.5 km)
-    // choice: shorter than that is not achievable, up to 15% longer is a close call
-    let distance: Level = far < 1 ? 'no' : far < 1.15 ? 'tight' : 'ample';
-    const v = { a: Math.round((longRun * 60) / pace), b: Math.round(m / 100) / 10 };
-    if (distance !== 'ample') reasons.push({ k: distance === 'no' ? 'The longest run in this program is about {a} km. That is too short for {b} km.' : 'The longest run in this program is about {a} km. That is just enough for {b} km.', v });
+    // choice: shorter than that is not achievable, up to 15% longer is a close call, from 40% on there is plenty in reserve;
+    // for a marathon the steps are smaller, as the longest run stops at 30 km
+    const steps = m > 30000 ? [1, 1.08, 1.18] as const : [1, 1.15, 1.4] as const;
+    let distance: Level = gradeOf(far, steps);
+    const v = { c: Math.ceil((steps[2] * (m / 1000) * (m > 30000 ? 0.58 : m > 11000 ? 0.6 : 0.7))), a: Math.round((longRun * 60) / pace), b: Math.round(m / 100) / 10 };
+    if (distance === 'ok') reasons.push({ k: 'The longest run in this program is about {a} km. That is enough for {b} km. From about {c} km on you have plenty in reserve.', v });
+    if (distance === 'no' || distance === 'tight') reasons.push({ k: distance === 'no' ? 'The longest run in this program is about {a} km. That is too short for {b} km.' : 'The longest run in this program is about {a} km. That is just enough for {b} km.', v });
     if (o.goal === 'marathon') {
       const l = weeks.slice(-12), km = Math.round((l.reduce((a, x) => a + x.minutes, 0) / l.length) * 60 / pace);
       if (km < 40) {
         reasons.push({ k: 'For a marathon, 40 to 50 km a week on average during 12 weeks is advised. This program reaches about {a} km.', v: { a: km } });
         distance = distance === 'no' || km < 30 ? 'no' : 'tight';
+      } else if (km < 50 && distance === 'ample') {
+        reasons.push({ k: 'This program reaches about {a} km a week on average. That is enough for a marathon. From 50 km on you have more in reserve.', v: { a: km } });
+        distance = 'ok';
       }
     }
     if (distance === 'ample') reasons.push({ k: 'The longest run in this program is about {a} km. That is a good basis for {b} km.', v });
-    const time: Level | null = !aim || !aim.now || !aim.can ? null : aim.verdict === 'hard' ? 'no' : aim.s < aim.can + (aim.now - aim.can) * 0.35 ? 'tight' : 'ample';
-    const worst = [distance, time];
-    check = { level: worst.includes('no') ? 'no' : worst.includes('tight') ? 'tight' : 'ample', distance, time, reasons };
+    const time: Level | null = !aim || !aim.now || !aim.can ? null : aim.verdict === 'hard' ? 'no' : gradeTime(aim.s, aim.now, aim.can);
+    check = { level: worstOf(time ? [distance, time] : [distance]), distance, time, reasons };
   }
   // every run has a longest length, so a lot of running on few days does not all fit
   if (weeks[0].minutes < o.minutes * 0.83) warnings.push({ k: 'What you run now does not fit in {n} days: single runs would get too long. Week 1 is about {a} km. Choose an extra running day to keep your level.', v: { n, a: weeks[0].km } });

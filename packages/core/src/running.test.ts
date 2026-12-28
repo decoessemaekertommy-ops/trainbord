@@ -109,7 +109,7 @@ test('achievable or not: distance and time each have their say, and the worst on
   const little: Partial<RunInput> = { level: 1, minutes: 60, days: [2, 4, 7], race: null, hrRest: null, hrMax: null };
   assert.equal(c(little).level, 'no'); assert.match(c(little).reasons[0].k, /too short/);
   assert.equal(c({ target: 10800 }).time, 'no'); assert.equal(c({ target: 10800 }).level, 'no'); assert.equal(c({ target: 10800 }).distance, 'tight');
-  assert.equal(c({ target: 11400 }).time, 'ample'); assert.equal(c({ target: Math.round(runPlan({ ...KRIS, target: 10800 }).target!.can! + 30) }).time, 'tight');
+  assert.equal(c({ target: 11400 }).time, 'ok'); assert.equal(c({ target: 11700 }).time, 'ample'); assert.equal(c({ target: Math.round(runPlan({ ...KRIS, target: 10800 }).target!.can! + 30) }).time, 'tight');
   assert.equal(runPlan({ ...KRIS, goal: 'base' }).check, null);
   // what does work instead
   const s = instead({ ...KRIS, ...little }, false); assert.ok(s.goal && s.goal !== 'marathon');
@@ -155,5 +155,15 @@ test('the fourth week is lighter, also when the runs are at their longest', () =
   for (const unit of ['min', 'km'] as const) for (const days of [[1, 4], [2, 4, 7], [2, 3, 4, 6, 7]]) for (const minutes of [160, 300, 500]) {
     const p = runPlan({ goal: 'half', level: 1, weeks: 12, days, minutes, unit });
     for (const w of p.weeks.filter((x) => x.phase === 'light')) assert.ok(w.minutes <= p.weeks[w.week - 2].minutes * 0.96, `${unit} ${days} ${minutes} week ${w.week}: ${p.weeks[w.week - 2].minutes} → ${w.minutes}`);
+  }
+});
+test('four steps: not, just, achievable and well achievable, in that order when somebody runs more', () => {
+  const RANK = ['no', 'tight', 'ok', 'ample'];
+  for (const goal of ['5k', '10k', 'half', 'marathon'] as const) {
+    const seen = Array.from({ length: 90 }, (_, i) => runPlan({ goal, level: 1, weeks: goal === 'marathon' ? 16 : 12, days: [2, 3, 5, 7], minutes: (i + 5) * 5.5, unit: 'km', easy: 330 }).check!);   // 5:30 per km: slower runners do not reach 29 km within three hours
+    const at = seen.map((c) => RANK.indexOf(c.level));
+    for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] <= 1 && at[i] >= at[i - 1] - 1, `${goal} at ${i + 5} km: ${RANK[at[i - 1]]} → ${RANK[at[i]]}`);
+    assert.ok(new Set(at).size === 4, `${goal}: ${[...new Set(at)].map((x) => RANK[x])}`);
+    assert.ok(seen.every((c) => c.reasons.length > 0));
   }
 });
