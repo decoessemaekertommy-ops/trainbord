@@ -30,12 +30,14 @@ import { IntakeCard } from '@/components/intake-card';
 import { HowVideoCard } from '@/components/how-video';
 import { GettingStarted } from '@/components/getting-started';
 import { MyPasses } from '@/components/session-passes';
-import { CatchUp, type Missed } from '@/components/catch-up';
+import { CatchUp, type Missed, catchUpDays } from '@/components/catch-up';
+import { load } from '@trainbord/core/recovery';
 import { QuickWorkout } from '@/components/quick-workout';
 import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
 import { BadgeStrip } from '@/components/badges';
 import { BellaStrip } from '@/components/bella-growth';
+import { BellaRest } from '@/components/bella-rest';
 import { lastMonth, monthName } from '@/lib/month';
 import { MyHomework } from '@/components/homework';
 import { daysUntil } from '@trainbord/core/homework';
@@ -222,6 +224,19 @@ export function AthleteHome() {
   const first = today[0] ?? (firstProg?.next ? { ...firstProg.next, format: 'self' } : null);
   const of = today[0] ? d.programs.find((p) => p.linked.some((l) => l.id === today[0].id))?.plans : firstProg?.p.plans;
 
+  // resting today: the own training goes to the first free day, at the same time
+  const ownToday = today.find((s) => s.format === 'self' && s.status === 'planned') ?? (today.length ? null : firstProg?.next ?? null);
+  const [restTo] = catchUpDays(1, busyDays);
+  async function moveOwn() {
+    const s = today.find((x) => x.format === 'self' && x.status === 'planned');
+    if (s) {
+      const t = new Date(s.scheduled_at); restTo.setHours(t.getHours(), t.getMinutes(), 0, 0);
+      const { error } = await supabase.from('workouts').update({ scheduled_at: restTo.toISOString() }).eq('id', s.id);
+      if (error) throw new Error(tr('The time could not be changed. Try again.'));
+    } else if (firstProg?.next) await planProgramWorkout(firstProg.p, firstProg.next, restTo, firstProg.by.get(firstProg.next.id));
+    setCaught(tx('Moved to {d} at {t}. Enjoy your rest day.', { d: dayOnly(isoDay(restTo)), t: time(restTo.toISOString()) })); setV((x) => x + 1);
+  }
+
   // everything the athlete has to do today, in order
   type Todo = { key: string; when: string; title: string; meta: string; action: React.ReactNode; bar: string };
   const todos: Todo[] = [
@@ -288,6 +303,9 @@ export function AthleteHome() {
           <h2 id="h-today" className="text-[clamp(28px,3vw,36px)]">{tx('Today')}</h2>
           <ReadinessBadge athleteId={d.me} />
         </div>
+        {(first || today.length > 0) && !d.done.some((w) => w.day === todayKey) && !today.some((s) => s.status === 'in_progress') && (
+          <Rest athleteId={d.me} done={d.done} day={todayKey} own={!!ownToday} moveTo={dayOnly(isoDay(restTo))} onMove={moveOwn} coach={today.some((s) => s.format !== 'self') ? coach?.name.split(' ')[0] : undefined} />
+        )}
         {coach && !today.some((s) => s.format !== 'self') && nextWith && (
           <p className="mt-4">
             <span className="block font-display text-[clamp(26px,6vw,36px)] leading-tight">{days === 1 ? tx('Tomorrow you train with {n}', { n: coach.name.split(' ')[0] }) : tx('{d} days until your training with {n}', { d: days, n: coach.name.split(' ')[0] })}</span>
@@ -802,6 +820,12 @@ function CheckIn({ link, athlete, coach, open, onOpen }: { link: string; athlete
       <SubmitButton className="btn btn-primary w-full">{tx('Send check-in')}</SubmitButton>
     </form>
   );
+}
+
+/** Bella's advice to rest, from the watch and the days trained in a row. */
+function Rest({ athleteId, done, day, ...p }: { athleteId: string; done: { day: string; minutes: number }[]; day: string; own: boolean; moveTo: string; onMove: () => Promise<void>; coach?: string }) {
+  const { loading, r } = useWatchReadiness(athleteId);
+  return loading ? null : <BellaRest r={r} streak={load(done, day).streak} day={day} {...p} />;
 }
 
 /** The readiness score from the watch next to the greeting; nothing without watch data. */

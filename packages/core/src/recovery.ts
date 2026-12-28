@@ -180,3 +180,12 @@ export const RECOVERY_ROUTINES: HomeWorkout[] = [
     ],
   },
 ];
+
+const WHY = { sleep: 'Short night.', hrv: 'Your HRV is low.', rhr: 'Your resting heart rate is high.' };
+/** When Bella speaks up before a training. 'rest': HRV or resting heart rate say the body is still busy, or six days in a row were
+ *  trained. 'light': a short night alone; that asks for an easier training, not for a day off. Null: nothing to say. */
+export function restAdvice(r: WatchReadiness | null, streak: number): { kind: 'rest' | 'light'; why: string[] } | null {
+  const low = (r?.parts ?? []).filter((p) => p.value < 0.5);
+  if (r && r.score < 45) return { kind: low.some((p) => p.key !== 'sleep') ? 'rest' : 'light', why: low.map((p) => WHY[p.key]) };
+  return streak >= 6 ? { kind: 'rest', why: ['You trained {n} days in a row.'] } : null;
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { RECOVERY_ROUTINES, advice, load, readinessScore } from './recovery.ts';
+import { RECOVERY_ROUTINES, advice, load, readinessScore, restAdvice, watchReadiness } from './recovery.ts';
 
 const R = (o: Partial<Parameters<typeof readinessScore>[0]>) => ({ sleep_hours: null, sleep_quality: null, energy: null, soreness: null, stress: null, ...o });
 
@@ -40,4 +40,16 @@ test('every recovery routine adds up to about its minutes', () => {
     const s = w.exercises.reduce((a, e) => a + (e.target.duration_s ?? 0), 0);
     assert.ok(Math.abs(s / 60 - w.minutes) <= 1, `${w.title}: ${s / 60} min`);
   }
+});
+
+test('Bella advises rest only when the body asks for it', () => {
+  const day = (i: number) => `2026-12-${String(i).padStart(2, '0')}`;
+  const past = Array.from({ length: 14 }, (_, i) => ({ day: day(i + 1), sleep_minutes: 450, resting_hr: 55, hrv_ms: 60 }));
+  const on = (x: { sleep_minutes: number | null; resting_hr: number | null; hrv_ms: number | null }) => watchReadiness({ day: day(20), ...x }, past);
+  assert.equal(restAdvice(on({ sleep_minutes: 460, resting_hr: 55, hrv_ms: 61 }), 2), null);
+  assert.equal(restAdvice(on({ sleep_minutes: 330, resting_hr: 62, hrv_ms: 47 }), 2)?.kind, 'rest');
+  assert.equal(restAdvice(on({ sleep_minutes: 460, resting_hr: 57, hrv_ms: 56 }), 2), null);   // a little lower is normal
+  assert.equal(restAdvice(watchReadiness({ day: day(20), sleep_minutes: 300, resting_hr: null, hrv_ms: null }, past), 1)?.kind, 'light');   // one short night
+  assert.equal(restAdvice(null, 6)?.kind, 'rest');   // also without a watch
+  assert.equal(restAdvice(null, 5), null);
 });

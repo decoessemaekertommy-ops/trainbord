@@ -1249,6 +1249,20 @@ F Combien coûte Trainbord ?
 f prix pour les coachs; abonnement coach; trainbord est-il gratuit; dois-je payer; premium; licence
 = Pour le moment, Trainbord ne demande pas de paiement dans l'app aux coachs et à leurs clients. Je ne sais pas si cela changera plus tard. Ce qu'un client paie à son coach se règle entre eux, en dehors de l'app.
 
+@restday as /app#recovery Recovery
+N Moet ik vandaag trainen of rusten?
+n ik ben moe; rustdag nemen; slecht geslapen; bella zegt dat ik moet rusten; wanneer moet ik rusten; overtraind; ik voel me niet hersteld
+= Is je horloge gekoppeld, dan zeg ik het op Start als je HRV of rusthartslag aangeeft dat je niet hersteld bent. Ook na 6 trainingsdagen na elkaar raad ik rust aan. Je beslist altijd zelf.
+= Geen horloge? Ga dan af op je gevoel. Ben je ziek, uitgeput of heb je pijn, dan is rust de beste keuze.
+E Should I train or rest today?
+e i am tired; take a rest day; slept badly; bella says i should rest; when should i rest; overtrained; i do not feel recovered
+= If your watch is connected, I tell you on Home when your HRV or resting heart rate shows you have not recovered. After 6 training days in a row I also advise rest. You always decide yourself.
+= No watch? Go by how you feel. If you are ill, exhausted or in pain, rest is the best choice.
+F Dois-je m'entraîner ou me reposer aujourd'hui ?
+f je suis fatigué; prendre un jour de repos; mal dormi; bella dit que je dois me reposer; quand me reposer; surentraîné; je ne me sens pas récupéré
+= Si ta montre est connectée, je te le dis sur l'Accueil quand ta VFC ou ta fréquence cardiaque au repos montre que tu n'as pas récupéré. Après 6 jours d'entraînement de suite, je conseille aussi le repos. C'est toujours toi qui décides.
+= Pas de montre ? Fie-toi à ton ressenti. Malade, épuisé ou avec une douleur, le repos est le meilleur choix.
+
 @warmup cas
 N Moet ik opwarmen?
 n opwarming; hoe warm ik op; opwarmsets; warming-up; cooling-down; stretchen na de training
