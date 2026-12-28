@@ -21,7 +21,8 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://decoessemaekertommy-ops.github.io/trainbord/v2/'),
   title: { default: 'Trainbord — coaching software for trainers and athletes', template: '%s · Trainbord' },
   manifest: `${BASE}/manifest.webmanifest`,
-  icons: { icon: `${BASE}/icon-192.png`, apple: `${BASE}/apple-touch-icon.png` },
+  // new file names when the logo changes: browsers keep a tab icon for months under its old name
+  icons: { icon: { url: `${BASE}/tab-gold.png`, type: 'image/png', sizes: '96x96' }, apple: `${BASE}/touch-gold.png` },
   appleWebApp: { capable: true, title: 'Trainbord', statusBarStyle: 'black-translucent' },
 };
 
