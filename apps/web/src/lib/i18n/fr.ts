@@ -4049,4 +4049,8 @@ export const FR: Record<string, string> = {
   "First time: an estimate is about {a}. Take a light bar or two dumbbells.": "Première fois : environ {a} selon l'estimation. Prends une barre légère ou deux haltères.",
   "First time: pick a weight you can do with good technique, 2 to 3 reps in reserve. With sex and body weight in the sport profile, the app gives a first weight here.": "Première fois : choisis un poids que tu maîtrises avec une bonne technique, en gardant 2 à 3 répétitions en réserve. Avec le sexe et le poids du corps dans le profil sportif, l'app propose ici un premier poids.",
   "All reps done last time ({n} × {r} at {kg}): +{more}. That is a big step at this weight, so fewer reps at first are fine.": "Toutes les répétitions réussies la dernière fois ({n} × {r} à {kg}) : +{more}. C'est un grand pas à ce poids : un peu moins de répétitions au début, c'est très bien.",
+  "A runner on an athletics track in low sunlight": "Un coureur sur une piste d'athlétisme, soleil bas",
+  "A coach helping a client hold a stick overhead": "Un coach aide une cliente à tenir un bâton au-dessus de la tête",
+  "A group bending forward on their mats": "Un groupe penché en avant sur les tapis",
+  "A man with grey hair doing a Russian twist with a medicine ball": "Un homme aux cheveux gris fait un Russian twist avec un medecine-ball",
 };

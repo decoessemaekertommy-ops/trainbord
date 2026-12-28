@@ -4048,4 +4048,8 @@ export const NL: Record<string, string> = {
   "First time: an estimate is about {a}. Take a light bar or two dumbbells.": "Eerste keer: naar schatting ongeveer {a}. Neem een lichte stang of twee dumbbells.",
   "First time: pick a weight you can do with good technique, 2 to 3 reps in reserve. With sex and body weight in the sport profile, the app gives a first weight here.": "Eerste keer: kies een gewicht dat je met goede techniek aankan, met 2 tot 3 herhalingen over. Vul geslacht en lichaamsgewicht in bij het sportprofiel, dan geeft de app hier een eerste gewicht.",
   "All reps done last time ({n} × {r} at {kg}): +{more}. That is a big step at this weight, so fewer reps at first are fine.": "Vorige keer alle herhalingen gehaald ({n} × {r} met {kg}): +{more}. Dat is een grote stap bij dit gewicht, dus in het begin wat minder herhalingen is prima.",
+  "A runner on an athletics track in low sunlight": "Een loper op een atletiekpiste in laag zonlicht",
+  "A coach helping a client hold a stick overhead": "Een coach helpt een klant om een stok boven het hoofd te houden",
+  "A group bending forward on their mats": "Een groep buigt voorover op de mat",
+  "A man with grey hair doing a Russian twist with a medicine ball": "Een man met grijs haar doet een Russian twist met een medicijnbal",
 };

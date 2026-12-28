@@ -1,4 +1,4 @@
-import { type PhotoInput, type WorkoutPhoto, photoFor } from '@trainbord/core/photo-for';
+import { OLDER, type PhotoInput, type WorkoutPhoto, photoFor } from '@trainbord/core/photo-for';
 
 // Sport photos: one component so every photo loads the same way (lazy, the right width, an alt text) and keeps
 // the same treatment. The files are in public/photos as <name>-<width>.webp; widths per photo below.
@@ -9,6 +9,8 @@ const WIDTHS: Record<string, number[]> = {
   personal: [480, 831], 'duo-box': [480, 622], 'group-circuit': [480, 960, 1050], spinning: [480, 960, 1386], strength: [480, 960, 1386], speed: [480, 758],
   muscle: [480, 960, 1600], running: [480, 960, 1600], hyrox: [480, 960, 1600], 'fat-loss': [480, 960, 1600], core: [480, 960, 1600], 'team-floor': [480, 960, 1600], flexibility: [480, 960, 1600], cycling: [480, 960, 1600], swimming: [480, 960, 1600], 'after-workout': [480, 960, 1600], 'looking-ahead': [480, 960, 1600], rest: [480, 960, 1600], 'coach-talk': [480, 960, 1600], 'swiss-jump': [480, 960, 1346],
   'meal-breakfast-2': [480, 960, 1600], 'meal-lunch-2': [480, 960, 1600], 'meal-dinner-2': [480, 960, 1600], 'meal-snack': [480, 960, 1600], 'team-gym': [480, 960, 1600], 'all-programs': [480, 960, 1600], boxing: [480, 960, 1600],
+  // cropped from photos the owner chose on Pexels (free to use)
+  'coach-posture': [480, 960, 1600], kettlebell: [480, 960, 1600], 'running-track': [480, 960, 1600], 'mobility-class': [480, 960, 1600], 'battle-ropes': [480, 960], 'over-50': [480, 960, 1600],
 };
 export type PhotoName = keyof typeof WIDTHS;
 const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -32,7 +34,7 @@ export const MODE_PHOTO: Record<string, { name: PhotoName; alt: string; position
   duo: { name: 'duo-box', alt: 'Two people training together, one on a box jump' },
   groep: { name: 'group-circuit', alt: 'A group resting between rounds of a circuit in a gym', position: 'center 60%' },
   hyrox: { name: 'hyrox', alt: 'An athlete throwing a wall ball at a competition', position: 'center 55%' },
-  run: { name: 'running', alt: 'A runner on the road' },
+  run: { name: 'running-track', alt: 'A runner on an athletics track in low sunlight', position: '30% 60%' },
   tri: { name: 'swimming', alt: 'A swimmer doing front crawl in a pool lane', position: 'center 50%' },
   spinning: { name: 'spinning', alt: 'An indoor bike in a dark spinning room', position: 'center 60%' },
   boxing: { name: 'boxing', alt: 'A boxer with wrapped hands in his guard, in black and white', position: 'center 30%' },
@@ -42,19 +44,22 @@ export const GOAL_PHOTO: Record<string, { name: PhotoName; alt: string; position
   '': { name: 'all-programs', alt: 'A barbell and a kettlebell on the gym floor', position: 'center 55%' },   // no goal picked: all programs
   strength: { name: 'strength', alt: 'An athlete with a barbell on the back, ready to squat', position: 'center 8%' },
   muscle: { name: 'muscle', alt: 'An athlete pulling a lat pulldown, back muscles working', position: 'center 15%' },
-  running: { name: 'running', alt: 'Runners in a race and their shadows on the road', position: 'center 40%' },
+  running: { name: 'running-track', alt: 'A runner on an athletics track in low sunlight', position: 'center 52%' },
   hyrox: { name: 'hyrox', alt: 'An athlete throwing a wall ball at a competition', position: 'center 70%' },
   fat_loss: { name: 'fat-loss', alt: 'A coach holding the feet of a client doing sit-ups with a weight plate', position: 'center 50%' },
   core_mobility: { name: 'core', alt: 'A man doing a push-up on a mat outside', position: 'center 75%' },
-  posture: { name: 'coach-talk', alt: 'A coach talking with a client', position: 'center 35%' },
+  posture: { name: 'coach-posture', alt: 'A coach helping a client hold a stick overhead', position: 'center 25%' },
   team_sport: { name: 'team-gym', alt: 'Team players training together in the gym, one doing a dumbbell row on a bench', position: 'center 40%' },
-  stretching: { name: 'flexibility', alt: 'A dancer stretching in a side split', position: 'center 70%' },
+  stretching: { name: 'mobility-class', alt: 'A group bending forward on their mats', position: 'center 45%' },
   speed: { name: 'speed', alt: 'An athlete in mid-air during a jump', position: 'center 22%' },
   cycling: { name: 'cycling', alt: 'A cyclist on a time-trial bike on the road', position: 'center 50%' },
   triathlon: { name: 'cycling', alt: 'A cyclist on a time-trial bike on the road', position: 'center 50%' },
   swimming: { name: 'swimming', alt: 'A swimmer doing front crawl in a pool lane', position: 'center 50%' },
   boxing: { name: 'boxing', alt: 'A boxer with wrapped hands in his guard, in black and white', position: 'center 30%' },
 };
+
+/** The photo of a program: by its goal, except for programs for people over 50. */
+export const programPhoto = (p: { goal: string; title: string }) => (OLDER.test(p.title) ? { name: 'over-50', alt: 'A man with grey hair doing a Russian twist with a medicine ball', position: 'center 35%' } : GOAL_PHOTO[p.goal]) as (typeof GOAL_PHOTO)[string] | undefined;
 
 /** One photo per meal for the recipes: every recipe of that meal shows it. */
 export const MEAL_PHOTO: Record<string, { name: PhotoName; alt: string; position?: string }> = {
@@ -66,9 +71,9 @@ export const MEAL_PHOTO: Record<string, { name: PhotoName; alt: string; position
 
 /** What has to stay in view when a photo is cut to a wide strip. */
 const STRIP: Record<WorkoutPhoto, string> = {
-  strength: 'center 20%', muscle: 'center 25%', 'all-programs': 'center 45%', 'team-floor': 'center 60%', running: 'center 15%', cycling: 'center 60%', swimming: 'center 45%', spinning: 'center 32%', boxing: 'center 33%',
-  'swiss-jump': 'center 4%', hyrox: 'center 75%', speed: 'center 35%', core: 'center 72%', flexibility: 'center 78%', 'fat-loss': 'center 55%', 'coach-talk': 'center 28%', personal: 'center 35%', 'duo-box': 'center 48%',
-  'group-circuit': 'center 55%', 'team-gym': 'center 40%',
+  strength: 'center 20%', muscle: 'center 25%', 'all-programs': 'center 45%', kettlebell: 'center 22%', 'running-track': 'center 72%', cycling: 'center 60%', swimming: 'center 45%', spinning: 'center 32%', boxing: 'center 33%',
+  'swiss-jump': 'center 4%', hyrox: 'center 75%', speed: 'center 35%', core: 'center 72%', 'mobility-class': 'center 45%', 'battle-ropes': 'center 55%', 'coach-talk': 'center 28%', 'coach-posture': 'center 25%', personal: 'center 35%', 'duo-box': 'center 48%',
+  'group-circuit': 'center 55%', 'over-50': 'center 30%',
 };
 /** A wide strip with the photo that fits a workout or a class. It is decoration next to the title, so it has no alt text. */
 export function WorkoutStrip({ w, className = '', eager = false, sizes }: { w: PhotoInput; className?: string; eager?: boolean; sizes?: string }) {

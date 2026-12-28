@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { LockIcon, LockedWeek, type LockedWorkout } from '@/components/locked-week';
-import { GOAL_PHOTO, Photo } from '@/components/photo';
+import { programPhoto, Photo } from '@/components/photo';
 import { ProgramStretch } from '@/components/program-stretch';
 import { type Kind, goalLabel, isoDay, kindBar, levelLabel } from '@/lib/data';
 import { myAthleteId } from '@/lib/nutrition';
@@ -97,13 +97,14 @@ function View() {
     router.push(`/app/program?a=${data.id}`);
   }
 
+  const ph = programPhoto(d.plan);
   return (
     <div className="max-w-4xl">
       <title>{`${exText(d.plan.title)} · Trainbord`}</title>
       <Link href="/app/programs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← All programs')}</Link>
-      {GOAL_PHOTO[d.plan.goal] && (
+      {ph && (
         <div className="mt-4 aspect-[2/1] max-h-80 w-full overflow-hidden rounded-lg bg-raised sm:aspect-[3/1]">
-          <Photo name={GOAL_PHOTO[d.plan.goal].name} alt={tx(GOAL_PHOTO[d.plan.goal].alt)} position={GOAL_PHOTO[d.plan.goal].position} sizes="(min-width: 1024px) 900px, 100vw" eager />
+          <Photo name={ph.name} alt={tx(ph.alt)} position={ph.position} sizes="(min-width: 1024px) 900px, 100vw" eager />
         </div>
       )}
       <h1 className="mt-4 text-[clamp(32px,4.5vw,52px)]">{exText(d.plan.title)}</h1>

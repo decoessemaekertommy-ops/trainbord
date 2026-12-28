@@ -219,7 +219,7 @@ export function AthleteHome() {
 
   // the photo of the first training still to do today; nothing to do, no photo
   const first = today[0] ?? (firstProg?.next ? { ...firstProg.next, format: 'self' } : null);
-  const goalOf = today[0] ? d.programs.find((p) => p.linked.some((l) => l.id === today[0].id))?.plans?.goal : firstProg?.p.plans?.goal;
+  const of = today[0] ? d.programs.find((p) => p.linked.some((l) => l.id === today[0].id))?.plans : firstProg?.p.plans;
 
   // everything the athlete has to do today, in order
   type Todo = { key: string; when: string; title: string; meta: string; action: React.ReactNode; bar: string };
@@ -279,7 +279,7 @@ export function AthleteHome() {
       <section aria-labelledby="h-today" className="mt-6 overflow-hidden rounded-lg bg-ink p-5 text-ground sm:p-7">
         {first && (
           <div className="relative -mx-5 -mt-5 mb-4 sm:-mx-7 sm:-mt-7">
-            <WorkoutStrip w={{ title: first.title, kind: first.kind, format: first.format, goal: goalOf }} className="aspect-[2/1] sm:aspect-[3/1]" eager />
+            <WorkoutStrip w={{ title: first.title, kind: first.kind, format: first.format, goal: of?.goal, program: of?.title }} className="aspect-[2/1] sm:aspect-[3/1]" eager />
             <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink to-transparent" />
           </div>
         )}
