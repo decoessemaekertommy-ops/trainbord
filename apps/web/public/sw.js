@@ -13,7 +13,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   await self.clients.claim();
 })()));
 
-const scopePath = () => new URL(self.registration.scope).pathname;   // e.g. /trainbord/v2/
+const scopePath = () => new URL(self.registration.scope).pathname;   // '/' on trainbord.github.io
 // one copy per page: /app/workout/?id=… and /app/workout/ are the same page
 const pageKey = (url) => {
   const u = new URL(url);
@@ -101,7 +101,9 @@ self.addEventListener('push', (e) => {
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const url = new URL(e.notification.data && e.notification.data.url || '/', self.location.origin).href;
+  // the server writes addresses the way they were before the move (/trainbord/v2/app/…): put them under this app's own address
+  const to = new URL(e.notification.data && e.notification.data.url || 'app/', self.registration.scope);
+  const url = new URL(to.pathname.replace(/^\/trainbord\/v2(?=\/|$)/, '').replace(scopePath(), '/').replace(/^\/+/, '') + to.search + to.hash, self.registration.scope).href;
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const open = wins.find((w) => w.url.startsWith(self.registration.scope));

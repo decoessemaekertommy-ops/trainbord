@@ -1891,7 +1891,7 @@ export const FR: Record<string, string> = {
   "Stop this program": "Arrêter ce programme",
   "Strength, CrossFit & Hyrox": "Force, CrossFit & Hyrox",
   "Sugars": "Sucres",
-  "TOMMY-7K4Q or X8F2-M9QP-T3LD": "TOMMY-7K4Q ou X8F2-M9QP-T3LD",
+  "COACH-7K4Q or X8F2-M9QP-T3LD": "COACH-7K4Q ou X8F2-M9QP-T3LD",
   "Tap a step when it is done.": "Touchez une étape quand elle est terminée.",
   "Tap an exercise to see how it is done and which muscles it trains.": "Touchez un exercice pour voir comment il se fait et quels muscles il travaille.",
   "Tap the star on a food to keep it here.": "Touchez l'étoile d'un aliment pour le garder ici.",

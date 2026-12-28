@@ -18,7 +18,7 @@ const home = pageMeta({
 });
 export const metadata: Metadata = {
   ...home,
-  metadataBase: new URL('https://decoessemaekertommy-ops.github.io/trainbord/v2/'),
+  metadataBase: new URL('https://trainbord.github.io/'),
   title: { default: 'Trainbord — coaching software for trainers and athletes', template: '%s · Trainbord' },
   manifest: `${BASE}/manifest.webmanifest`,
   // new file names when the logo changes: browsers keep a tab icon for months under its old name

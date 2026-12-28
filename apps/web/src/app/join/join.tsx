@@ -136,7 +136,7 @@ function JoinCompany({ code: fromLink }: { code: string }) {
       <p className="mt-4 text-muted">{tx('Enter the code your coach or gym gave you. You use the same account for every gym or coach you train with.')}</p>
       <label className="mt-8 block"><span className="mb-1.5 block text-sm font-semibold">{tx('Code')}</span>
         <input value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="characters" autoComplete="off" spellCheck={false}
-          placeholder={tx('TOMMY-7K4Q or X8F2-M9QP-T3LD')} className="field w-full uppercase tracking-wide" /></label>
+          placeholder={tx('COACH-7K4Q or X8F2-M9QP-T3LD')} className="field w-full uppercase tracking-wide" /></label>
       {state.k === 'failed' && <p role="alert" className="mt-3 text-sm text-danger">{state.msg}</p>}
       <SubmitButton className="btn btn-primary mt-6 w-full" disabled={!typed.trim()}>{tx('Join')}</SubmitButton>
       <p className="mt-6 text-sm text-muted">{tx('Got a link from your coach? Then just open that link: it connects you straight away.')}</p>

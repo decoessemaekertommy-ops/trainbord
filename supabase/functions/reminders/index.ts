@@ -7,7 +7,7 @@ import { send } from "./webpush.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const BASE = "/trainbord/v2";
-const ORIGINS = ["https://decoessemaekertommy-ops.github.io", "http://localhost:3000"];
+const ORIGINS = ["https://trainbord.github.io", "https://decoessemaekertommy-ops.github.io", "http://localhost:3000"];
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";

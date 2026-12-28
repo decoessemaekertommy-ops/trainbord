@@ -4,5 +4,5 @@
     <string name="title_activity_main">Trainbord</string>
     <string name="package_name">be.trainbord.app</string>
     <string name="custom_url_scheme">be.trainbord.app</string>
-    <string name="health_connect_privacy_policy_url">https://decoessemaekertommy-ops.github.io/trainbord/v2/privacy/</string>
+    <string name="health_connect_privacy_policy_url">https://trainbord.github.io/privacy/</string>
 </resources>

@@ -1890,7 +1890,7 @@ export const NL: Record<string, string> = {
   "Stop this program": "Dit programma stoppen",
   "Strength, CrossFit & Hyrox": "Kracht, CrossFit & Hyrox",
   "Sugars": "Suikers",
-  "TOMMY-7K4Q or X8F2-M9QP-T3LD": "TOMMY-7K4Q of X8F2-M9QP-T3LD",
+  "COACH-7K4Q or X8F2-M9QP-T3LD": "COACH-7K4Q of X8F2-M9QP-T3LD",
   "Tap a step when it is done.": "Tik op een stap als die klaar is.",
   "Tap an exercise to see how it is done and which muscles it trains.": "Tik op een oefening om te zien hoe ze gaat en welke spieren ze traint.",
   "Tap the star on a food to keep it here.": "Tik op de ster bij een voedingsmiddel om het hier te houden.",

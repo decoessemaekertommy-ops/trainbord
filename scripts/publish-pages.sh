@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# Builds the v2 web app as static files into v2/ at the repo root, so GitHub Pages serves it at
-# https://decoessemaekertommy-ops.github.io/trainbord/v2/ next to the current app. Commit v2/ afterwards.
+# Builds the web app as static files into the site repository next to this one (github.com/trainbord/trainbord.github.io),
+# which GitHub Pages serves at https://trainbord.github.io/. Commit and push that repository afterwards.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-NEXT_PUBLIC_BASE_PATH=/trainbord/v2 pnpm --filter @trainbord/web build
+SITE_DIR="${SITE_DIR:-$PWD/../trainbord.github.io}"
+[ -d "$SITE_DIR/.git" ] || { echo "No site repository at $SITE_DIR"; exit 1; }
+NEXT_PUBLIC_BASE_PATH= pnpm --filter @trainbord/web build
 node scripts/security-headers.mjs apps/web/out
-rm -rf v2 && cp -r apps/web/out v2
-echo "Built into v2/ — commit and push to main to publish."
+find "$SITE_DIR" -mindepth 1 -maxdepth 1 ! -name .git ! -name README.md -exec rm -rf {} +
+cp -r apps/web/out/. "$SITE_DIR/"
+touch "$SITE_DIR/.nojekyll"
+echo "Built into $SITE_DIR — commit and push it to publish."

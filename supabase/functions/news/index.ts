@@ -5,7 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { XMLParser } from "npm:fast-xml-parser@4";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const UA = "Mozilla/5.0 (compatible; TrainbordNews/1.0; +https://decoessemaekertommy-ops.github.io/trainbord/v2/news/)";
+const UA = "Mozilla/5.0 (compatible; TrainbordNews/1.0; +https://trainbord.github.io/news/)";
 const MAX_AGE_DAYS = 90, PER_FEED = 25, KEEP_DAYS = 90;   // slow blogs still show their latest posts
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@", htmlEntities: true, processEntities: true, trimValues: true });
 

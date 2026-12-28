@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 // Link previews (WhatsApp, LinkedIn, X, Slack…): every public page gives its own title, description and address,
 // with the shared Trainbord image. App pages sit behind a sign-in, so they share the site's preview.
-export const SITE = 'https://decoessemaekertommy-ops.github.io/trainbord/v2';
+export const SITE = 'https://trainbord.github.io';
 const IMAGE = { url: `${SITE}/og.png`, width: 1200, height: 630, alt: 'Trainbord: coaching software for personal trainers and the athletes they train' };
 
 export function pageMeta({ title, description, path = '/', noindex = false }: { title: string; description: string; path?: string; noindex?: boolean }): Metadata {

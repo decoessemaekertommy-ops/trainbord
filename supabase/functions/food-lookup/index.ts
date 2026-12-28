@@ -7,8 +7,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const USDA_KEY = Deno.env.get("USDA_API_KEY") ?? "";
-const UA = "Trainbord/1.0 (https://decoessemaekertommy-ops.github.io/trainbord/)";
-const ORIGINS = ["https://decoessemaekertommy-ops.github.io", "http://localhost:3000"];
+const UA = "Trainbord/1.0 (https://trainbord.github.io/)";
+const ORIGINS = ["https://trainbord.github.io", "https://decoessemaekertommy-ops.github.io", "http://localhost:3000"];
 
 type Food = {
   source: "off" | "usda"; source_id: string; barcode: string | null; name: string; brand: string | null; basis: "g" | "ml";
