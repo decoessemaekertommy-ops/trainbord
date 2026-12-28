@@ -1340,14 +1340,14 @@ f téléphone perdu données disparues; autre appareil; trainbord sur ordinateur
 
 @print cas /app/calendar Calendar
 N Kan ik een training afdrukken of als pdf bewaren?
-n afdrukken; printen; pdf maken; schema op papier; exporteren naar pdf; programma als pdf
-= Ja, per training. Open de training en tik op Afdrukken. Kies daar je printer of Bewaar als pdf. Ook het maandoverzicht kan je afdrukken. Een volledig programma in één keer afdrukken kan nog niet.
+n afdrukken; printen; pdf maken; schema op papier; exporteren naar pdf; programma als pdf; programma downloaden; schema downloaden; programma printen
+= Ja, per training. Open de training en tik op Afdrukken. Kies daar je printer of Bewaar als pdf. Ook het maandoverzicht kan je afdrukken. Een volledig programma? Open het en tik op Downloaden als PDF: alle weken die voor jou open zijn staan er dan in.
 E Can I print a workout or save it as a PDF?
-e print; make a pdf; plan on paper; export to pdf; program as pdf
-= Yes, per workout. Open the workout and tap Print. Choose your printer there, or Save as PDF. You can print the monthly overview too. Printing a whole program at once is not possible yet.
+e print; make a pdf; plan on paper; export to pdf; program as pdf; download program; download my plan; print program
+= Yes, per workout. Open the workout and tap Print. Choose your printer there, or Save as PDF. You can print the monthly overview too. A whole program? Open it and tap Download as PDF: it holds every week that is open to you.
 F Puis-je imprimer une séance ou l'enregistrer en PDF ?
-f imprimer; faire un pdf; plan sur papier; exporter en pdf; programme en pdf
-= Oui, par séance. Ouvre la séance et touche Imprimer. Choisis ton imprimante, ou Enregistrer en PDF. Tu peux aussi imprimer le bilan du mois. Imprimer tout un programme en une fois n'est pas encore possible.
+f imprimer; faire un pdf; plan sur papier; exporter en pdf; programme en pdf; télécharger le programme; imprimer le programme
+= Oui, par séance. Ouvre la séance et touche Imprimer. Choisis ton imprimante, ou Enregistrer en PDF. Tu peux aussi imprimer le bilan du mois. Tout un programme ? Ouvre-le et touche Télécharger en PDF : il contient toutes les semaines ouvertes pour toi.
 
 @notyet cas
 N Kan ik iets voorstellen dat nog ontbreekt?

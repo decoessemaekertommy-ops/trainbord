@@ -73,8 +73,9 @@ export const AIM_STRETCH: Record<string, string[]> = {
 const LOADS: [RegExp, string[]][] = [
   [/hyrox|wall ?ball|sled|slee|burpee broad|sandbag lunge/i, ['quads', 'glutes', 'calves', 'hipflexors', 'shoulders']],
   [/ski ?erg|roei|row(er|ing)? ?(erg|machine)|concept/i, ['back', 'hamstrings', 'shoulders']],
-  [/run|loop|lopen|duurloop|interval|tempo|sprint|jog|km\b/i, ['calves', 'hamstrings', 'quads', 'hipflexors']],
-  [/fiets|bike|cycl|spinning/i, ['quads', 'hipflexors', 'calves']],
+  [/zwem|swim|crawl|schoolslag/i, ['back', 'shoulders', 'chest', 'triceps']],
+  [/fiets|bike|cycl|spinning|inrijden|uitrijden/i, ['quads', 'hipflexors', 'hamstrings', 'lowerback']],
+  [/run|loop|lopen|duurloop|interval|tempo|sprint|jog|km\b/i, ['calves', 'hamstrings', 'quads', 'hipflexors', 'glutes']],
   [/lunge|uitval|split squat|bulgarian/i, ['quads', 'glutes', 'hipflexors']],
   [/squat|leg press|beenpers|wall sit|step.?up|box jump|jump squat/i, ['quads', 'glutes', 'adductors']],
   [/deadlift|rdl|roemeen|romanian|good morning|swing|hip thrust|glute bridge|bridge|brug|hamstring|leg curl|nordic/i, ['hamstrings', 'glutes', 'lowerback']],
@@ -121,6 +122,11 @@ const ZONE_OF: Record<string, 'l' | 'u' | 'c'> = {
   quads: 'l', hamstrings: 'l', glutes: 'l', calves: 'l', hipflexors: 'l', adductors: 'l', lowerback: 'c', abs: 'c', obliques: 'c',
   back: 'u', chest: 'u', shoulders: 'u', triceps: 'u', biceps: 'u', traps: 'u', forearms: 'u',
 };
+
+/** A line that only says "cool down" or "stretch", without saying what. */
+const GENERAL = /^(cool|uitlopen|uitwandelen|uitfietsen|uitzwemmen|uitrijden|stretchen?\b|rekken\b|opwarm|dynamische|warm)/i;
+/** True when a workout names its own stretches (or is about stretching): then none are added. "Cooldown 5 min" does not count. */
+export const hasOwnStretch = (names: string[], title = '') => /yoga|stretch|mobilit/i.test(title) || names.some((n) => !GENERAL.test(n.trim()) && /stretch|\brekken\b|mobility|mobiliteit/i.test(n));
 
 export type ProgramStretch = { before: { name: string; cue: string; dose: string; muscle: string; phase: string }[]; after: { name: string; cue: string; dose: string; muscle: string; phase: string }[] };
 

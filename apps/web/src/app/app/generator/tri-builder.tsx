@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { GoalCheck, OwnRisk } from '@/components/goal-check';
 import { ModeIcon } from '@/components/modes';
+import { ProgramStretch } from '@/components/program-stretch';
 import { DayChips, FirstWeek } from '@/components/program-days';
 import { type AthleteOption, isoDay, myAthletes } from '@/lib/data';
 import { friendly } from '@/lib/errors';
@@ -351,6 +352,7 @@ export function TriBuilder() {
                               {it.notes && <span className="block text-muted">{exText(it.notes)}</span>}</li>
                           ))}
                         </ol>
+                        {s.kind !== 'race' && <div className="mt-3 sm:pl-11"><ProgramStretch names={s.items.map((x) => x.exercise_name)} title={s.title} /></div>}
                       </li>
                     ))}
                   </ul>

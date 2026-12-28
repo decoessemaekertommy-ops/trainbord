@@ -12,6 +12,7 @@ import { DateField } from '@/components/date-field';
 import { ExerciseInfo } from '@/components/exercise-info';
 import { GoalCheck, OwnRisk } from '@/components/goal-check';
 import { ModeIcon } from '@/components/modes';
+import { ProgramStretch } from '@/components/program-stretch';
 import { PhasePlan } from '@/components/phase-plan';
 import { DayChips, FirstWeek, TimeChips } from '@/components/program-days';
 import { type AthleteOption, isoDay, myAthletes } from '@/lib/data';
@@ -242,6 +243,7 @@ export function GymBuilder() {
                             </li>
                           ))}
                         </ol>
+                        <div className="mt-3 border-t border-line pt-3"><ProgramStretch names={s.items.map((x) => x.exercise_name)} title={s.title} /></div>
                       </li>
                     ))}
                   </ul>

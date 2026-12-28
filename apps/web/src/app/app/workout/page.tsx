@@ -212,6 +212,8 @@ function Workout() {
     );
   };
 
+  // the stretches that fit this training; a made workout that lists them in its cool-down already has them
+  const stretches = !!w.plan_workout_id || (w.format === 'self' && !ex.some((e) => /^cool/i.test(e.exercise_name) && / · /.test(e.notes ?? '')));
   return (
     <article className="max-w-[860px] pb-24">
       <div className="flex items-center justify-between gap-4 print:hidden">
@@ -312,7 +314,7 @@ function Workout() {
           {coach ? tx('This session has no exercises. Plan it from a program to fill it in.') : tx('Your coach has not added exercises to this session yet.')}
         </p>
       ) : <>
-      {w.plan_workout_id && <ProgramStretchPart part="before" fold={!coach} className={`mt-6 ${off(step > 0)}`} title={tx(w.title)} names={ex.map((e) => e.exercise_name)} />}
+      {stretches && <ProgramStretchPart part="before" fold={!coach} className={`mt-6 ${off(step > 0)}`} title={tx(w.title)} names={ex.map((e) => e.exercise_name)} />}
       {secs.map((s) => (
         <section key={s.key} className={`break-inside-avoid ${one ? 'mt-2 print:mt-10' : 'mt-10'} ${off(!s.items.some((e) => stepOf.get(e.id) === step))}`}>
           <h2 className={`border-b border-line pb-2 text-xl text-muted ${one ? 'not-print:sr-only' : ''}`}>{tx(SECTION[s.key])}</h2>
@@ -337,7 +339,7 @@ function Workout() {
           </ol>
         </section>
       ))}
-      {w.plan_workout_id && <ProgramStretchPart part="after" className={`mt-10 ${off(!last)}`} title={tx(w.title)} names={ex.map((e) => e.exercise_name)} />}
+      {stretches && <ProgramStretchPart part="after" className={`mt-10 ${off(!last)}`} title={tx(w.title)} names={ex.map((e) => e.exercise_name)} />}
       </>}
 
       {w.status === 'completed' && !coach && (

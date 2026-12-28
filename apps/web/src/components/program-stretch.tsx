@@ -4,15 +4,12 @@
 import { exName, exText } from '@/lib/i18n/exercises';
 import { useT } from '@/lib/i18n';
 import { useState } from 'react';
-import { type ProgramStretch, programStretch } from '@trainbord/core/stretching';
-
-/** True when the workout already has its own stretching, written by the coach. */
-export const hasOwnStretch = (names: string[]) => names.some((n) => /stretch|rekken|cool[- ]?down|mobility|mobiliteit/i.test(n));
+import { type ProgramStretch, hasOwnStretch, programStretch } from '@trainbord/core/stretching';
 
 export function ProgramStretchPart({ names, title, part, fold = false, className = '' }: { names: string[]; title?: string; part: 'before' | 'after'; fold?: boolean; className?: string }) {
   const tx = useT();
   const [open, setOpen] = useState(!fold);
-  if (hasOwnStretch(names)) return null;
+  if (hasOwnStretch(names, title)) return null;
   const s: ProgramStretch = programStretch(names, title);
   const list = s[part];
   if (!list.length) return null;
@@ -46,10 +43,11 @@ export function ProgramStretchPart({ names, title, part, fold = false, className
 /** Both parts together, for program overviews. */
 export function ProgramStretch({ names, title }: { names: string[]; title?: string }) {
   const tx = useT();
-  if (hasOwnStretch(names)) return null;
+  if (hasOwnStretch(names, title)) return null;
   return (
     <details className="group">
-      <summary className="cursor-pointer text-sm font-semibold underline-offset-4 hover:underline">{tx('Mobility and stretching')}</summary>
+      <summary className="cursor-pointer text-sm font-semibold underline-offset-4 hover:underline">{tx('Mobility and stretching')}
+        <span className="block pl-4 font-normal text-muted">{tx('Stretch after')}: {[...new Set(programStretch(names, title).after.map((x) => exText(x.muscle)))].join(', ').toLowerCase()}</span></summary>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <ProgramStretchPart names={names} title={title} part="before" />
         <ProgramStretchPart names={names} title={title} part="after" />

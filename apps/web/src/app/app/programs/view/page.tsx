@@ -2,6 +2,7 @@
 import { ExerciseInfo } from '@/components/exercise-info';
 import { exName, exProgram, exText } from '@/lib/i18n/exercises';
 import { t as tr, useT } from '@/lib/i18n';
+import { DownloadProgram } from '@/components/download-program';
 import { DateField } from '@/components/date-field';
 import { byProgramOrder } from '@trainbord/core/progress';
 import { prescription } from '@trainbord/core/workout';
@@ -167,7 +168,7 @@ function View() {
 
       <PhasePlan weeks={d.phases} week={week} onWeek={setWeek} />
 
-      <h2 className="mt-10 text-[28px]">{tx('Weeks')}</h2>
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-3"><h2 className="text-[28px]">{tx('Weeks')}</h2><DownloadProgram key={d.plan.id} planId={d.plan.id} minutes={mins} /></div>
       <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label={tx('Week')}>
         {weeks.map((wk) => (
           <button key={wk} role="tab" aria-selected={wk === week} onClick={() => setWeek(wk)}

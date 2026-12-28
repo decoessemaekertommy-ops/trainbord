@@ -1,6 +1,7 @@
 'use client';
 import { exName, exProgram, exText } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
+import { DownloadProgram } from '@/components/download-program';
 import { ProgramStretch } from '@/components/program-stretch';
 import { byProgramOrder, programWeek } from '@trainbord/core/progress';
 import { fitDays } from '@trainbord/core/schedule';
@@ -133,6 +134,7 @@ function Program() {
         <div className="h-2 rounded-full bg-raised" aria-hidden="true"><div className="h-full rounded-full bg-turf" style={{ width: `${d.workouts.length ? (done / d.workouts.length) * 100 : 0}%` }} /></div>
         <p className="mt-1 text-sm text-muted">{done} {tx('of')}{' '}{d.workouts.length} {tx('workouts done')}</p>
       </div>
+      <div className="mt-4"><DownloadProgram planId={d.a.plan_id} assignment={d.a} /></div>
 
       {next ? (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ink px-6 py-5 text-ground">
@@ -197,7 +199,7 @@ function Program() {
               <button onClick={() => toggleItems(w.id)} aria-expanded={shownItems === w.id} className="mt-2 min-h-10 text-sm text-muted underline underline-offset-4 hover:text-ink sm:ml-36">
                 {shownItems === w.id ? tx('Hide exercises') : tx('Show exercises')}
               </button>
-              {shownItems === w.id && <ItemList list={Array.isArray(items[w.id]) ? fitTime(items[w.id] as Item[], w, d.a.minutes) : items[w.id]} onInfo={setInfo} />}
+              {shownItems === w.id && <ItemList title={w.title} list={Array.isArray(items[w.id]) ? fitTime(items[w.id] as Item[], w, d.a.minutes) : items[w.id]} onInfo={setInfo} />}
             </li>
           );
         })}
@@ -276,7 +278,7 @@ function amount(i: Item) {
 }
 
 /** The exercises of one workout; tap a name for how it is done and which muscles it trains. */
-function ItemList({ list, onInfo }: { list: Item[] | 'error' | undefined; onInfo: (name: string) => void }) {
+function ItemList({ list, title, onInfo }: { title: string; list: Item[] | 'error' | undefined; onInfo: (name: string) => void }) {
   const tx = useT();
   if (!list) return <p className="mt-2 text-sm text-muted sm:ml-36">{tx('Loading exercises…')}</p>;
   if (list === 'error') return <p role="alert" className="mt-2 text-sm text-danger sm:ml-36">{tx('The exercises could not be loaded. Try again.')}</p>;
@@ -293,7 +295,7 @@ function ItemList({ list, onInfo }: { list: Item[] | 'error' | undefined; onInfo
         <li className="pt-1 text-xs text-muted">{tx('How fast is easy, zone 2 or threshold pace?')}<Explain term="zones" /></li>
       )}
       <li className="pt-1 text-xs text-muted">{tx('Tap an exercise to see how it is done and which muscles it trains.')}</li>
-      <li className="pt-2"><ProgramStretch names={list.map((i) => i.exercise_name)} /></li>
+      <li className="pt-2"><ProgramStretch names={list.map((i) => i.exercise_name)} title={title} /></li>
     </ol>
   );
 }

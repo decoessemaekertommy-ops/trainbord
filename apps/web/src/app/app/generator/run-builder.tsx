@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { GoalCheck, OwnRisk } from '@/components/goal-check';
 import { ModeIcon } from '@/components/modes';
+import { ProgramStretchPart } from '@/components/program-stretch';
 import { DayChips, FirstWeek } from '@/components/program-days';
 import { type AthleteOption, isoDay, myAthletes } from '@/lib/data';
 import { friendly } from '@/lib/errors';
@@ -297,6 +298,13 @@ export function RunBuilder() {
                   </ul>
                 </>
               )}
+
+              {/* the same muscles work in every run, so once is enough */}
+              <div className="mt-6 space-y-4 rounded-lg border border-line bg-surface p-5">
+                <div><h3 className="text-xl">{tx('Around every run')}</h3><p className="mt-1 text-sm text-muted">{tx('These also stand with each training in the app and in the PDF.')}</p></div>
+                <ProgramStretchPart part="before" fold names={['Duurloop']} />
+                <ProgramStretchPart part="after" names={['Duurloop']} />
+              </div>
 
               {(hr || pace) && (
                 <details className="mt-6 rounded-lg border border-line bg-surface">

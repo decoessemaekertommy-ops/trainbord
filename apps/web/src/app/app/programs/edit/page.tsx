@@ -9,6 +9,7 @@ import type { Database } from '@trainbord/db';
 import { programStart } from '@trainbord/core/schedule';
 import Link from 'next/link';
 import { toast } from '@/lib/toast';
+import { DownloadProgram } from '@/components/download-program';
 import { DuplicateProgram } from '@/components/duplicate-program';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { exProgram, exText } from '@/lib/i18n/exercises';
@@ -113,7 +114,7 @@ function Editor() {
       <title>{`${exText(plan.title)} · Trainbord`}</title>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/app/library?tab=programs" className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('All programs')}</Link>
-        <DuplicateProgram key={id} planId={id} className="btn btn-quiet min-h-9 px-3 text-sm" />
+        <span className="flex flex-wrap gap-2"><DownloadProgram key={`pdf-${id}`} planId={id} /><DuplicateProgram key={id} planId={id} className="btn btn-quiet min-h-9 px-3 text-sm" /></span>
       </div>
       {copied && mine && <p role="status" className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">{tx('This is your copy. Change it as you like; the original stays as it was.')}</p>}
       {!mine && <p className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">{tx('A colleague shared this program with')}{' '}{sharedIn?.name ?? tx('your company')}{tx('. You can give it to your clients; only the coach who made it can change it.')}</p>}
