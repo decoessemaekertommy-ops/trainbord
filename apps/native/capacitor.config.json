@@ -4,7 +4,7 @@
   "webDir": "www",
   "server": {
     "url": "https://decoessemaekertommy-ops.github.io/trainbord/v2/app/",
-    "allowNavigation": ["decoessemaekertommy-ops.github.io"],
+    "allowNavigation": ["decoessemaekertommy-ops.github.io", "challenges.cloudflare.com"],
     "errorPath": "offline.html"
   },
   "ios": {

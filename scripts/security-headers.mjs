@@ -12,13 +12,13 @@ for (const f of files) {
   const inline = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
   const csp = [
     "default-src 'self'",
-    `script-src 'self' 'wasm-unsafe-eval' blob: ${[...new Set(inline)].join(' ')}`,   // wasm and blob: the 3D model and the posture photos
+    `script-src 'self' 'wasm-unsafe-eval' blob: https://challenges.cloudflare.com ${[...new Set(inline)].join(' ')}`,   // wasm and blob: the 3D model and the posture photos; cloudflare: the robot check at sign-in
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",                                              // news pictures come from the news sites
     `media-src 'self' blob: https://${db}`,
     "font-src 'self' data:",
     `connect-src 'self' blob: data: https://${db} wss://${db} https://storage.googleapis.com`,   // googleapis: the pose model
-    "worker-src 'self' blob:", "frame-src 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'",
+    "worker-src 'self' blob:", "frame-src https://challenges.cloudflare.com", "object-src 'none'", "base-uri 'self'", "form-action 'self'",
   ].join('; ');
   if (!html.includes('<head>')) throw new Error(`no <head> in ${f}`);
   writeFileSync(path, html.replace('<head>', `<head><meta http-equiv="Content-Security-Policy" content="${csp}">`));

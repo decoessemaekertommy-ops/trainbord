@@ -72,6 +72,7 @@ export default function PrivacyPage() {
           <li><b>Pushdiensten</b> van je browser of toestel (Google, Apple of Mozilla), alleen als je herinneringen aanzet. De inhoud van een melding is versleuteld: de pushdienst kan ze niet lezen.</li>
           <li><b>Nieuws:</b> de foto&apos;s bij nieuwsberichten worden rechtstreeks van de nieuwssite geladen. Die site ziet dan je IP-adres, zoals bij elk bezoek aan een website. Klik je op een bericht, dan ga je naar de site van de bron en geldt hun privacybeleid.</li>
           <li><b>Voedingsdatabanken</b> (Open Food Facts, USDA): als je een product opzoekt of scant, vraagt onze server de voedingswaarden op. Er gaan geen persoonsgegevens mee.</li>
+          <li><b>Cloudflare Turnstile</b> (Cloudflare, Inc., Verenigde Staten): controleert bij het inloggen, registreren en opvragen van een nieuw wachtwoord of je geen robot bent. Cloudflare ziet daarvoor technische gegevens zoals je IP-adres en je browser, maar niet je e-mailadres, wachtwoord of trainingsgegevens.</li>
         </ul>
         <p>We geven gegevens nooit door aan andere partijen, tenzij de wet ons daartoe verplicht.</p>
 

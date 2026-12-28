@@ -4055,4 +4055,5 @@ export const FR: Record<string, string> = {
   "A man with grey hair doing a Russian twist with a medicine ball": "Un homme aux cheveux gris fait un Russian twist avec un medecine-ball",
   "Too many messages in a short time. Wait a minute.": "Trop de messages en peu de temps. Attends une minute.",
   "Too many searches in a short time. Try again in a few minutes.": "Trop de recherches en peu de temps. Réessaie dans quelques minutes.",
+  "The check that you are not a robot did not work. Try again, or switch off your ad blocker for this page.": "La vérification anti-robot n'a pas fonctionné. Réessayez, ou désactivez votre bloqueur de publicité pour cette page.",
 };

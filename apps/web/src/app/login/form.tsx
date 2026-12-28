@@ -2,8 +2,9 @@
 import { t as tr, useT } from '@/lib/i18n';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PasswordInput } from '@/components/password-input';
+import { CAPTCHA_MSG, captchaFailed, captchaToken, loadCaptcha } from '@/lib/captcha';
 import { basePath, supabase } from '@/lib/supabase';
 import { type Kind, StartChoice } from '@/components/start-choice';
 import { SubmitButton } from '@/components/submit-button';
@@ -38,6 +39,8 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
   const [pending, setPending] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState('');   // signed in before confirming: offer a new link
   const [forgot, setForgot] = useState(mode === 'forgot');
+  const box = useRef<HTMLDivElement>(null);   // where the robot check shows when it needs a tick
+  useEffect(() => { loadCaptcha().catch(() => {}); }, []);
   const redirect = () => (join ? `${location.origin}${basePath}/join/?${join}` : `${location.origin}${basePath}${next === '/app' ? '/app/' : next.replace(/^\/app\/([^?]*)/, '/app/$1/')}`);
 
   /** To another state of this same page, without loading anything: in the phone app a page load could leave the app. */
@@ -53,8 +56,9 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
     const password = String(form.get('password') ?? '');
     setError(''); setUnconfirmed(''); setPending(true);
     if (!signup) {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken: await captchaToken(box.current) } });
       setPending(false);
+      if (captchaFailed(error)) return setError(CAPTCHA_MSG);
       if (error?.code === 'email_not_confirmed') { setUnconfirmed(email); return setError(tx('Confirm your e-mail address first. The link is in your inbox.')); }
       if (error) return setError(offline(error) ? OFFLINE_MSG : tx('That e-mail address and password do not match.'));
       return router.replace(next);
@@ -68,9 +72,11 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
       options: {
         data: { first_name: firstName, role, with_coach: kind === 'client' },
         emailRedirectTo: redirect(),
+        captchaToken: await captchaToken(box.current),
       },
     });
     setPending(false);
+    if (captchaFailed(error)) return setError(CAPTCHA_MSG);
     // Supabase answers a sign-up for an address that already has an account with a stand-in user and sends nothing
     if (!error && data.user && data.user.identities?.length === 0) {
       return setError(tx('An account with this e-mail address already exists. Sign in instead, or reset your password if you forgot it.'));
@@ -137,6 +143,7 @@ export function AuthForm({ invite, code }: { invite?: string; code?: string } = 
         )}
         {error && <p role="alert" className="text-sm font-medium text-danger">{tx(error)}</p>}
         {unconfirmed && <Resend email={unconfirmed} redirect={redirect()} />}
+        <div ref={box} className="empty:hidden" />
         <SubmitButton className="btn btn-primary w-full" busy={pending}>
           {pending ? tx('One moment…') : signup ? tx('Create account') : tx('Sign in')}
         </SubmitButton>
@@ -166,6 +173,7 @@ function Resend({ email, redirect }: { email: string; redirect: string }) {
   const tx = useT();
   const [wait, setWait] = useState(0);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!wait) return;
     const t = setTimeout(() => setWait((w) => w - 1), 1000);
@@ -174,7 +182,8 @@ function Resend({ email, redirect }: { email: string; redirect: string }) {
 
   async function send() {
     setMsg(null); setWait(60);
-    const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirect } });
+    const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirect, captchaToken: await captchaToken(box.current) } });
+    if (captchaFailed(error)) { setWait(0); return setMsg({ ok: false, t: CAPTCHA_MSG }); }
     if (!error) return setMsg({ ok: true, t: tx('A new link is on its way to {a}. Use the newest e-mail: older links no longer work.', { a: email }) });
     if (error.code === 'over_email_send_rate_limit' || error.status === 429) return setMsg({ ok: false, t: tx('Too many e-mails in a short time. Wait a minute and try again.') });
     setWait(0);
@@ -183,6 +192,7 @@ function Resend({ email, redirect }: { email: string; redirect: string }) {
 
   return (
     <div className="mt-3">
+      <div ref={box} className="empty:hidden" />
       <button type="button" onClick={send} disabled={wait > 0} className="btn btn-quiet w-full">
         {wait > 0 ? tx('Send again in {a} s', { a: wait }) : tx('Send the confirmation e-mail again')}
       </button>
@@ -197,11 +207,13 @@ function Forgot({ onBack }: { onBack: () => void }) {
   const [sent, setSent] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   async function send(form: FormData) {
     const email = String(form.get('email') ?? '').trim();
     setPending(true); setError('');
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}${basePath}/reset/` });
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}${basePath}/reset/`, captchaToken: await captchaToken(box.current) });
     setPending(false);
+    if (captchaFailed(error)) return setError(CAPTCHA_MSG);
     if (error && (error.code === 'over_email_send_rate_limit' || error.status === 429)) return setError(tx('Too many e-mails in a short time. Wait a minute and try again.'));
     if (error) return setError(tx('The e-mail could not be sent. Check the address and try again.'));
     setSent(email);
@@ -220,6 +232,7 @@ function Forgot({ onBack }: { onBack: () => void }) {
       <form action={send} className="mt-8 space-y-5">
         <Field label={tx("E-mail address")} name="email" type="email" autoComplete="email" />
         {error && <p role="alert" className="text-sm font-medium text-danger">{tx(error)}</p>}
+        <div ref={box} className="empty:hidden" />
         <SubmitButton className="btn btn-primary w-full" busy={pending}>{pending ? tx('Sending…') : tx('Send reset link')}</SubmitButton>
       </form>
       <button type="button" onClick={onBack} className="mt-6 text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Back to sign in')}</button>

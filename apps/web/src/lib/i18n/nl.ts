@@ -4054,4 +4054,5 @@ export const NL: Record<string, string> = {
   "A man with grey hair doing a Russian twist with a medicine ball": "Een man met grijs haar doet een Russian twist met een medicijnbal",
   "Too many messages in a short time. Wait a minute.": "Te veel berichten op korte tijd. Wacht een minuut.",
   "Too many searches in a short time. Try again in a few minutes.": "Te veel zoekopdrachten op korte tijd. Probeer het over enkele minuten opnieuw.",
+  "The check that you are not a robot did not work. Try again, or switch off your ad blocker for this page.": "De controle dat je geen robot bent, lukte niet. Probeer opnieuw, of zet je adblocker uit voor deze pagina.",
 };
