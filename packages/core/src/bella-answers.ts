@@ -623,15 +623,15 @@ f intake; questionnaire de départ; bilan de santé; profil sportif; indiquer mo
 @chooseprogram s /app/programs Programs
 N Welk programma past bij mij?
 n programma kiezen; programma starten; schema zoeken; beginner programma; schema om af te vallen; ik wil afvallen welk schema; schema voor spieren; sterker worden; spieren opbouwen; trainingsschema; waar vind ik programma's
-= Kies bij Programma's je doel en hoeveel keer per week je kan trainen. Kijk ook naar het niveau: begin liever iets te makkelijk. Kies je dagen, dan staat elke training in je kalender.
+= Kies bij Programma's wat je wil doen, bijvoorbeeld Kracht of Lopen, en dan een programma. Kijk naar het niveau: begin liever iets te makkelijk. In het programma kies je hoeveel dagen per week en welke dagen, en dan staat elke training in je kalender.
 = Vind je niets? Met de Programmagenerator krijg je een schema op maat.
 E Which program suits me?
 e choose a program; get stronger; build muscle; start a program; find a plan; beginner program; plan to lose weight; plan for muscles; training plan; where are the programs
-= Under Programs, choose your goal and how many times a week you can train. Look at the level too: better start a bit too easy. Choose your days and every workout is in your calendar.
+= Under Programs, choose what you want to do, such as Strength or Running, and then a program. Look at the level: better start a bit too easy. In the program you choose how many days a week and which days, and every workout is in your calendar.
 = Nothing that fits? The Program generator makes one to measure.
 F Quel programme me convient ?
 f choisir un programme; devenir plus fort; prendre du muscle; commencer un programme; chercher un plan; programme débutant; programme pour perdre du poids; programme pour les muscles; plan d'entraînement; où sont les programmes
-= Sous Programmes, choisis ton objectif et combien de fois par semaine tu peux t'entraîner. Regarde aussi le niveau : commence plutôt un peu trop facile. Choisis tes jours et chaque séance est dans ton calendrier.
+= Sous Programmes, choisis ce que tu veux faire, par exemple Force ou Course, puis un programme. Regarde le niveau : commence plutôt un peu trop facile. Dans le programme, tu choisis combien de jours par semaine et lesquels, et chaque séance est dans ton calendrier.
 = Rien ne convient ? Le Générateur de programmes en fait un sur mesure.
 
 @makeprogram s /app/programs Programs
@@ -709,10 +709,10 @@ f arrêter le programme; autre programme; changer de programme; supprimer le pro
 @quick s /app Home
 N Kan ik ook één losse training doen?
 n snelle workout; training zonder programma; workout van 30 minuten; thuis trainen; workout zonder materiaal; ik heb weinig tijd; iets anders trainen
-= Ja. Kies op Start bij Iets anders trainen voor Snelle workout: zeg hoeveel tijd je hebt en waar je traint, en je krijgt een volledige training. Bij Workouts thuis staan kant-en-klare trainingen zonder fitness.
+= Ja. Open op Start onderaan Meer en kies bij Iets anders trainen voor Snelle workout: zeg hoeveel tijd je hebt en waar je traint, en je krijgt een volledige training. Bij Workouts thuis staan kant-en-klare trainingen zonder fitness.
 E Can I also do a single workout?
 e quick workout; training without a program; 30 minute workout; train at home; workout without equipment; i have little time; train something else
-= Yes. On Home, under Train something else, choose Quick workout: say how much time you have and where you train, and you get a complete workout. Workouts at home has ready-made ones without a gym.
+= Yes. On Home, open More at the bottom and choose Quick workout under Train something else: say how much time you have and where you train, and you get a complete workout. Workouts at home has ready-made ones without a gym.
 F Puis-je aussi faire une séance unique ?
 f séance rapide; entraînement sans programme; séance de 30 minutes; m'entraîner à la maison; séance sans matériel; j'ai peu de temps; faire autre chose
 = Oui. Sur l'Accueil, choisis Séance rapide : dis combien de temps tu as et où tu t'entraînes, et tu reçois une séance complète. Séances à la maison en propose des toutes prêtes, sans salle.
@@ -814,10 +814,10 @@ f noter l'eau; combien d'eau par jour; suivre la boisson; objectif d'eau
 @recipes as /app/nutrition/recipes Recipes
 N Zijn er recepten in de app?
 n recept; wat kan ik eten; maaltijd van de dag; gezonde maaltijd; eten voor training
-= Ja. Op Start staat de maaltijd van de dag, met ingrediënten, bereiding en voedingswaarden. Vanuit het recept zet je het meteen in je voedingsdagboek.
+= Ja. Op Start staat onder Meer de maaltijd van de dag, met ingrediënten, bereiding en voedingswaarden. Vanuit het recept zet je het meteen in je voedingsdagboek.
 E Are there recipes in the app?
 e recipe; what can i eat; meal of the day; healthy meal; food before training
-= Yes. Home shows the meal of the day, with ingredients, steps and nutrition values. From the recipe you add it straight to your food diary.
+= Yes. On Home, under More, you find the meal of the day, with ingredients, steps and nutrition values. From the recipe you add it straight to your food diary.
 F Y a-t-il des recettes dans l'app ?
 f recette; que puis-je manger; repas du jour; repas sain; manger avant l'entraînement
 = Oui. L'Accueil montre le repas du jour, avec ingrédients, préparation et valeurs nutritives. Depuis la recette, tu l'ajoutes directement à ton journal alimentaire.

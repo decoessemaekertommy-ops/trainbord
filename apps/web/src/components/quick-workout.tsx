@@ -28,6 +28,28 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
   );
 }
 
+/** Makes one: different from last time. */
+export async function makeQuick(q: Quick): Promise<Session> {
+  const out = generate({ ...quickOptions(q), recent: recent() }, await loadData(), Math.floor(Math.random() * 1e9));
+  rememberSession(out);
+  return out;
+}
+
+/** Puts it in the training log; the id, or null when it could not be saved (then nothing is left behind). */
+export async function saveQuick(athleteId: string, q: Quick, s: Session, at: Date): Promise<string | null> {
+  const { data: wo, error } = await supabase.from('workouts').insert({
+    athlete_id: athleteId, title: TITLE(q), kind: KIND(s, q.goal), format: 'self', source: 'manual',
+    scheduled_at: at.toISOString(), planned_minutes: Math.max(1, Math.round(s.seconds / 60)),
+  }).select('id').single();
+  if (error || !wo) return null;
+  const { error: exErr } = await supabase.from('workout_exercises').insert(quickRows(s).map((r, i) => ({
+    workout_id: wo.id, position: i, exercise_name: r.name, group_label: r.group, notes: r.notes, target: r.target,
+  })));
+  if (!exErr) return wo.id;
+  await supabase.from('workouts').delete().eq('id', wo.id);   // no half-made session left behind
+  return null;
+}
+
 export function QuickWorkout({ athleteId, onClose }: { athleteId: string; onClose: () => void }) {
   const tx = useT();
   const router = useRouter();
@@ -39,8 +61,8 @@ export function QuickWorkout({ athleteId, onClose }: { athleteId: string; onClos
 
   async function make() {
     setBusy(true); setError('');
-    // different from last time; only the hand-picked exercises with a cue go first, as there is no coach next to them
-    try { const out = generate({ ...quickOptions(q), recent: recent() }, await loadData(), Math.floor(Math.random() * 1e9)); setS(out); rememberSession(out); }
+    // only the hand-picked exercises with a cue go first, as there is no coach next to them
+    try { setS(await makeQuick(q)); }
     catch { setError(tx('The workout could not be made. Check your connection and try again.')); }
     setBusy(false);
   }
@@ -48,21 +70,9 @@ export function QuickWorkout({ athleteId, onClose }: { athleteId: string; onClos
   async function save(at: Date, open: boolean) {
     if (!s) return;
     setBusy(true); setError('');
-    const { data: wo, error } = await supabase.from('workouts').insert({
-      athlete_id: athleteId, title: TITLE(q), kind: KIND(s, q.goal), format: 'self', source: 'manual',
-      scheduled_at: at.toISOString(), planned_minutes: Math.max(1, Math.round(s.seconds / 60)),
-    }).select('id').single();
-    if (!error && wo) {
-      const { error: exErr } = await supabase.from('workout_exercises').insert(quickRows(s).map((r, i) => ({
-        workout_id: wo.id, position: i, exercise_name: r.name, group_label: r.group, notes: r.notes, target: r.target,
-      })));
-      if (!exErr) {
-        if (open) return router.push(`/app/workout?id=${wo.id}`);
-        setBusy(false);
-        return onClose();
-      }
-      await supabase.from('workouts').delete().eq('id', wo.id);   // no half-made session left behind
-    }
+    const id = await saveQuick(athleteId, q, s, at);
+    if (id && open) return router.push(`/app/workout?id=${id}`);
+    if (id) { setBusy(false); return onClose(); }
     setBusy(false);
     setError(tx('The workout could not be saved. Check your connection and try again.'));
   }

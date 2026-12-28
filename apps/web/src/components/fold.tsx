@@ -1,9 +1,11 @@
 'use client';
 // On a phone a long part of a screen starts folded, as one line to tap; on a large screen it is simply there.
 import { t as tr } from '@/lib/i18n';
+import { useHash } from '@/lib/hash';
 import { useEffect, useRef, useState } from 'react';
 
-export function Fold({ id, label, sub, open: ask, children }: { id?: string; label: string; sub?: string; open?: () => Promise<boolean>; children: React.ReactNode }) {
+export function Fold({ id, label, sub, inside = [], open: ask, children }: { id?: string; label: string; sub?: string; inside?: string[];   // parts in here that links point at
+  open?: () => Promise<boolean>; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [wide, setWide] = useState(false);
   const first = useRef(ask);
@@ -12,12 +14,11 @@ export function Fold({ id, label, sub, open: ask, children }: { id?: string; lab
     const set = () => setWide(q.matches);
     set(); q.addEventListener('change', set);
     let live = true;
-    // a link to this part ("/app#recovery") opens it
-    const hash = () => { if (id && window.location.hash === `#${id}`) { setOpen(true); setTimeout(() => document.getElementById(id)?.scrollIntoView(), 50); } };
-    hash(); window.addEventListener('hashchange', hash);
     first.current?.().then((x) => { if (live && x) setOpen(true); }).catch(() => { /* stays folded */ });
-    return () => { live = false; window.removeEventListener('hashchange', hash); q.removeEventListener('change', set); };
-  }, [id]);
+    return () => { live = false; q.removeEventListener('change', set); };
+  }, []);
+  // a link to this part ("/app#recovery") opens it
+  useHash([...(id ? [id] : []), ...inside], (h) => { setOpen(true); setTimeout(() => document.getElementById(h)?.scrollIntoView(), 80); });
   // the content is only made when it shows: opening a conversation marks its messages as read
   if (open || wide) return <>{children}</>;
   return (

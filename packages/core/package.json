@@ -47,6 +47,7 @@
     "./badges": "./src/badges.ts",
     "./lifting": "./src/lifting.ts",
     "./bella": "./src/bella.ts",
+    "./program-family": "./src/program-family.ts",
     "./bella-level": "./src/bella-level.ts"
   },
   "scripts": {

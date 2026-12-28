@@ -7,6 +7,7 @@ import { byProgramOrder } from '@trainbord/core/progress';
 import { prescription } from '@trainbord/core/workout';
 import { PhasePlan } from '@/components/phase-plan';
 import { DayChips, FirstWeek, TimeChips } from '@/components/program-days';
+import { bareTitle, categoryOf, familyKey } from '@trainbord/core/program-family';
 import { fitDays, programStart } from '@trainbord/core/schedule';
 import { fitTime, followsTime, shownMinutes, timeOption } from '@trainbord/core/session-time';
 import Link from 'next/link';
@@ -48,6 +49,17 @@ function View() {
   const [days, setDays] = useState<number[] | null>(null);   // null: the days of the profile
   const [time, setTime] = useState<number | null>(null);   // null: the time of the profile
   const [busy, setBusy] = useState(false);
+  const [others, setOthers] = useState<{ id: string; sessions_per_week: number; level: number | null }[]>([]);   // the same program with another number of days
+  const goal = d?.plan.goal, title = d?.plan.title;
+  useEffect(() => {
+    if (!goal || !title) return;
+    let live = true;
+    supabase.from('plans').select('id, title, goal, sessions_per_week, level').eq('is_public', true).is('archived_at', null).eq('goal', goal).then(({ data }) => {
+      const key = familyKey({ goal, title }), same = (data ?? []).filter((p) => familyKey(p) === key).sort((a, b) => a.sessions_per_week - b.sessions_per_week || (a.level ?? 9) - (b.level ?? 9));
+      if (live) setOthers(same.length > 1 && same.some((p) => p.id === id) ? same : []);
+    });
+    return () => { live = false; };
+  }, [goal, title, id]);
 
   useEffect(() => {
     let live = true;
@@ -101,13 +113,13 @@ function View() {
   return (
     <div className="max-w-4xl">
       <title>{`${exText(d.plan.title)} · Trainbord`}</title>
-      <Link href="/app/programs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← All programs')}</Link>
+      <Link href={`/app/programs${categoryOf(d.plan.goal) ? `?c=${categoryOf(d.plan.goal)!.key}` : ''}`} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← All programs')}</Link>
       {ph && (
         <div className="mt-4 aspect-[2/1] max-h-80 w-full overflow-hidden rounded-lg bg-raised sm:aspect-[3/1]">
           <Photo name={ph.name} alt={tx(ph.alt)} position={ph.position} sizes="(min-width: 1024px) 900px, 100vw" eager />
         </div>
       )}
-      <h1 className="mt-4 text-[clamp(32px,4.5vw,52px)]">{exText(d.plan.title)}</h1>
+      <h1 className="mt-4 text-[clamp(32px,4.5vw,52px)]">{others.length ? bareTitle(exText(d.plan.title)) : exText(d.plan.title)}</h1>
       <p className="mt-1 text-muted">
         {[tx(goalLabel(d.plan.goal)), levelLabel(d.plan.level) && tx(levelLabel(d.plan.level)), d.plan.sessions_per_week > 0 && tx('{n}× per week', { n: d.plan.sessions_per_week }), d.plan.duration_weeks && tx('{n} weeks', { n: d.plan.duration_weeks })].filter(Boolean).join(' · ')}
       </p>
@@ -120,6 +132,15 @@ function View() {
           </div>
         ) : (
           <div className="flex flex-wrap items-end gap-4">
+            {others.length > 0 && (
+              <div className="w-full">
+                <p className="mb-1.5 text-sm">{tx('Days a week')}</p>
+                <div role="group" aria-label={tx('Days a week')} className="flex flex-wrap gap-1">
+                  {others.map((p) => <button key={p.id} type="button" aria-pressed={p.id === id} onClick={() => { setDays(null); setWeek(1); router.replace(`/app/programs/view?id=${p.id}`, { scroll: false }); }}
+                    className="min-h-11 min-w-12 rounded-md border border-ground/30 px-3 text-sm font-semibold text-ground hover:border-ground aria-pressed:border-ground aria-pressed:bg-ground aria-pressed:text-ink">{p.sessions_per_week}</button>)}
+                </div>
+              </div>
+            )}
             <div className="w-full"><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark /></div>
             <div className="w-full">
               <p className="mb-1.5 text-sm">{tx('On these days')}</p>

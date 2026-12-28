@@ -17,7 +17,7 @@ import { friendly } from '@/lib/errors';
 
 const MAT_NAME = Object.fromEntries(MATERIALS.map((m) => [m.k, m.n]));
 const KEY = 'trainbord.gen.hyrox';
-const WHO: [Mode, string][] = [['pt', 'Personal'], ['duo', 'Duo'], ['group', 'Group']];
+const WHO: [Mode, string][] = [['pt', 'Personal training'], ['duo', 'Duo training'], ['group', 'Group training']];
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 export function HyroxBuilder() {

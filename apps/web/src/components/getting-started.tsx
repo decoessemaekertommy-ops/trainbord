@@ -19,13 +19,12 @@ export function markGuideRead() { try { localStorage.setItem(READ, '1'); } catch
 const guideRead = () => { try { return localStorage.getItem(READ) === '1'; } catch { return false; } };
 
 async function athleteSteps(uid: string, athleteId: string): Promise<Step[]> {
-  const [screening, programs, coaches, done, push, profile, gyms] = await Promise.all([
+  const [screening, programs, coaches, done, push, gyms] = await Promise.all([
     supabase.from('health_screenings').select('athlete_id').eq('athlete_id', athleteId).maybeSingle(),
     supabase.from('plan_assignments').select('id', { count: 'exact', head: true }).eq('athlete_id', athleteId),
     supabase.from('coach_athletes').select('id', { count: 'exact', head: true }).eq('athlete_id', athleteId).neq('status', 'ended'),
     supabase.from('workouts').select('id', { count: 'exact', head: true }).eq('athlete_id', athleteId).eq('status', 'completed'),
     supabase.from('push_subscriptions').select('id', { count: 'exact', head: true }).eq('user_id', uid),
-    supabase.from('profiles').select('locale').eq('id', uid).maybeSingle(),
     supabase.from('company_clients').select('company_id').eq('athlete_id', athleteId).neq('status', 'ended'),
   ]);
   const { data: auth } = await supabase.auth.getSession();
@@ -33,14 +32,12 @@ async function athleteSteps(uid: string, athleteId: string): Promise<Step[]> {
   // with a coach the intake is done together with the coach: only someone on their own fills it in here
   const withCoach = waiting || (coaches.count ?? 0) > 0 || (gyms.data?.length ?? 0) > 0;
   return [
-    { key: 'lang', title: 'Choose your language', text: 'Nederlands, English or Français. You can change it later in Settings.', action: '', done: langChosen() || (profile.data?.locale ?? 'en') !== 'en' },
+    { key: 'first', title: 'Do your first workout', text: withCoach ? 'Your coach guides you through it. Afterwards you see here what you did.' : 'Open today\'s session, tick off your sets and tap Finish workout at the end.', href: '/app/calendar', action: 'Open my calendar', done: (done.count ?? 0) > 0 },
     ...(withCoach ? [] : [{ key: 'intake', title: 'Fill in your intake', text: 'Your sport, your goal, the days you can train and a short health check. About 3 minutes.', href: '/app/intake', action: 'Start the intake', done: !!screening.data }]),
     waiting
       ? { key: 'plan', title: 'Connect your coach', text: 'Enter the code of your coach, or open the link they sent you. Your program and your messages then appear here.', href: '/join', action: 'Enter the code', done: false }
       : { key: 'plan', title: 'Choose a program', text: 'Ready-made programs, week by week. Train with a coach after all? Enter their code.', href: '/app/programs', action: 'Choose a program',
         second: { href: '/join', label: 'Enter a code' }, done: (programs.count ?? 0) > 0 || (coaches.count ?? 0) > 0 },
-    { key: 'how', title: 'See how a workout works', text: 'Logging a set, the rest timer, swapping an exercise, training without signal. Two minutes of reading.', href: '/app/start', action: 'How it works', done: guideRead() },
-    { key: 'first', title: 'Do your first workout', text: withCoach ? 'Your coach guides you through it. Afterwards you see here what you did.' : 'Open today\'s session, tick off your sets and tap Finish workout at the end.', href: '/app/calendar', action: 'Open my calendar', done: (done.count ?? 0) > 0 },
     { key: 'remind', title: 'Turn on reminders', text: 'A notification on training days and for your weekly check-in. On iPhone, first add Trainbord to your home screen.', href: '/app/settings#reminders', action: 'Reminders', done: inApp() || (push.count ?? 0) > 0 },
   ];
 }
@@ -104,7 +101,7 @@ export function GettingStarted({ role, athleteId, fallback = null }: { role: 'at
         <div className="h-full rounded-full bg-turf transition-[width]" style={{ width: `${(done / steps.length) * 100}%` }} />
       </div>
       <ol className="mt-4 divide-y divide-line">
-        {steps.map((s, i) => (role === 'coach' || all || s.key === next) && (
+        {steps.map((s, i) => (all || s.key === next) && (
           <li key={s.key} className="grid grid-cols-[2rem_1fr] gap-x-3 py-3">
             <span aria-hidden="true" className={`mt-0.5 flex size-7 items-center justify-center rounded-full border text-sm font-semibold ${s.done ? 'border-turf bg-turf-soft text-turf' : s.key === next ? 'border-ink text-ink' : 'border-line text-muted'}`}>
               {s.done ? <CheckIcon size={15} /> : i + 1}
@@ -129,7 +126,7 @@ export function GettingStarted({ role, athleteId, fallback = null }: { role: 'at
         ))}
       </ol>
       <div className="mt-3 flex flex-wrap justify-between gap-3 text-sm">
-        {role === 'athlete' && <button onClick={() => setAll(!all)} aria-expanded={all} className="underline underline-offset-4">{all ? tx('Only the next step') : tx('All steps')}</button>}
+        <button onClick={() => setAll(!all)} aria-expanded={all} className="underline underline-offset-4">{all ? tx('Only the next step') : tx('All steps')}</button>
         <Link href={role === 'coach' ? '/app/start?for=coach' : '/app/start'} className="underline underline-offset-4">{tx('How Trainbord works')}</Link>
         <button onClick={hide} className="text-muted underline underline-offset-4 hover:text-ink">{tx('Hide these steps')}</button>
       </div>

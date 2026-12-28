@@ -10,8 +10,8 @@ export type OwnType = 'pt' | 'duo' | 'groep';
 export type Own = { type: OwnType; title: string; wu: number; cd: number; blocks: OwnBlock[] };
 
 export const OWN_TYPES: Record<OwnType, { n: string; forms: OwnForm[] }> = {
-  pt: { n: 'Personal', forms: ['sets', 'circuit'] },
-  duo: { n: 'Duo', forms: ['duo', 'sets', 'circuit'] },
+  pt: { n: 'Personal training', forms: ['sets', 'circuit'] },
+  duo: { n: 'Duo training', forms: ['duo', 'sets', 'circuit'] },
   groep: { n: 'Group', forms: ['circuit', 'stations'] },
 };
 export const OWN_FORMS: Record<OwnForm, { n: string; d: string; fields: [keyof OwnBlock, string, number, number, number][] }> = {

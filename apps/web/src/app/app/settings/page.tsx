@@ -21,6 +21,7 @@ import { supabase, userId } from '@/lib/supabase';
 import { SubmitButton } from '@/components/submit-button';
 import { LanguagePicker } from '@/components/language-picker';
 import { friendly } from '@/lib/errors';
+import { useHash } from '@/lib/hash';
 
 type Profile = { first_name: string; last_name: string; phone: string; email: string };
 type Business = { business: string; city: string; vat: string; onboarded_at: string | null };
@@ -32,45 +33,40 @@ export default function SettingsPage() {
     <>
       <title>{tx('Settings · Trainbord')}</title>
       <h1 className="text-[clamp(40px,5vw,56px)]">{tx('Settings')}</h1>
-      <nav aria-label={tx('On this page')} className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-        <a href="#language" className="underline-offset-4 hover:underline">{tx('Language')}</a>
-        <a href="#profile" className="underline-offset-4 hover:underline">{tx('Profile')}</a>
-        {coach && <a href="#material" className="underline-offset-4 hover:underline">{tx('Material')}</a>}
-        {!coach && <a href="#gyms" className="underline-offset-4 hover:underline">{tx('Gyms & coaches')}</a>}
-        {!coach && <a href="#sport" className="underline-offset-4 hover:underline">{tx('Sport profile')}</a>}
-        {!coach && <a href="#health" className="underline-offset-4 hover:underline">{tx('Watch & health')}</a>}
-        {!coach && <a href="#reminders" className="underline-offset-4 hover:underline">{tx('Reminders')}</a>}
-        <a href="#account" className="underline-offset-4 hover:underline">{tx('Account')}</a>
-        <a href="#data" className="underline-offset-4 hover:underline">{tx('Your data')}</a>
-        <Link href={coach ? '/app/start?for=coach' : '/app/start'} className="underline-offset-4 hover:underline">{tx('How Trainbord works')}</Link>
-      </nav>
-      <div className="mt-8 space-y-12">
-        <Section id="language" title={tx('Language')} intro={tx('The language of the app on this device and in your account.')}>
-          <LanguagePicker />
-        </Section>
-        <AppearanceSection />
-        <WorkSection />
-        <ParentSection />
-        <ProfileSection coach={coach} />
-        {coach && <MaterialSection />}
-        {!coach && (
-          <Section id="gyms" title={tx('Gyms & coaches')} intro={tx("One account for every gym or coach you train with.")}>
-            <MyCompanies />
+      <div className="mt-6 max-w-3xl space-y-8">
+        <Group label={tx('The app')}>
+          <Section id="language" title={tx('Language')} intro={tx('The language of the app on this device and in your account.')}>
+            <LanguagePicker />
           </Section>
-        )}
-        {!coach && <SportSection />}
-        {!coach && (
-          <Section id="health" title={tx('Watch & health')} intro={tx("Your watch and phone data, straight into Trainbord.")}>
-            <HealthConnect />
-          </Section>
-        )}
-        {!coach && (
-          <Section id="reminders" title={tx('Reminders')} intro={tx("A notification for your weekly check-in and on days you have a session planned.")}>
-            <Reminders />
-          </Section>
-        )}
-        <AccountSection />
-        <DataSection coach={coach} />
+          <AppearanceSection />
+          {!coach && (
+            <Section id="reminders" title={tx('Reminders')} intro={tx("A notification for your weekly check-in and on days you have a session planned.")}>
+              <Reminders />
+            </Section>
+          )}
+          <Link href={coach ? '/app/start?for=coach' : '/app/start'} className={ROW}><span className="text-lg font-semibold">{tx('How Trainbord works')}</span><span aria-hidden="true" className="text-xl text-muted">›</span></Link>
+        </Group>
+        <Group label={tx('You and your training')}>
+          <ProfileSection coach={coach} />
+          {!coach && <SportSection />}
+          {!coach && (
+            <Section id="health" title={tx('Watch & health')} intro={tx("Your watch and phone data, straight into Trainbord.")}>
+              <HealthConnect />
+            </Section>
+          )}
+          {coach && <MaterialSection />}
+          <WorkSection />
+          {!coach && (
+            <Section id="gyms" title={tx('Gyms & coaches')} intro={tx("One account for every gym or coach you train with.")}>
+              <MyCompanies />
+            </Section>
+          )}
+          <ParentSection />
+        </Group>
+        <Group label={tx('Account and privacy')}>
+          <AccountSection />
+          <DataSection coach={coach} />
+        </Group>
       </div>
     </>
   );
@@ -128,13 +124,34 @@ function WorkSection() {
   );
 }
 
-function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
+const ROW = 'flex min-h-14 w-full items-center justify-between gap-4 px-5 py-3 text-left hover:bg-raised';
+
+/** A few settings that belong together, as one list. */
+function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`h-${id}`} className="scroll-mt-6">
-      <h2 id={`h-${id}`} className="text-[28px]">{tr(title)}</h2>
-      {intro && <p className="mt-1 max-w-[70ch] text-muted">{intro}</p>}
-      <div className="mt-4 rounded-lg border border-line bg-surface p-5">{children}</div>
+    <section aria-label={label}>
+      <h2 className="mb-2 text-[22px]">{label}</h2>
+      <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">{children}</div>
     </section>
+  );
+}
+
+/** One setting: a line that opens. A link to it ("/app/settings#reminders") opens it too. */
+function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  useHash([id], () => { setOpen(true); setTimeout(() => document.getElementById(id)?.scrollIntoView(), 80); });
+  return (
+    <div id={id} className="scroll-mt-20">
+      <h3 className="font-sans"><button type="button" aria-expanded={open} aria-controls={`p-${id}`} onClick={() => setOpen(!open)} className={ROW}>
+        <span className="text-lg font-semibold">{tr(title)}</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button></h3>
+      {/* closed it keeps what was typed */}
+      <div id={`p-${id}`} hidden={!open} className="px-5 pb-6">
+        {intro && <p className="mb-4 max-w-[70ch] text-sm text-muted">{intro}</p>}
+        {children}
+      </div>
+    </div>
   );
 }
 
