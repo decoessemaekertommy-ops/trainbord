@@ -4088,4 +4088,6 @@ export const FR: Record<string, string> = {
   "athlete on their own": "sportif autonome",
   "the answer did not help": "la réponse n'a pas aidé",
   "My program": "Mon programme",
+  "Still a question? Ask Bella": "Encore une question ? Demande à Bella",
+  "She knows her way around the app and explains training words. You find her at the bottom right of every page.": "Elle connaît bien l'app et explique les mots de l'entraînement. Tu la trouves en bas à droite de chaque page.",
 };

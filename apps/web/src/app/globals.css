@@ -28,6 +28,13 @@
   --radius-lg: 14px;
 }
 
+/* Bella: a blink now and then, and one wave when she appears */
+@keyframes bella-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes bella-wave { 0%, 100% { transform: rotate(0); } 25%, 65% { transform: rotate(16deg); } 45%, 85% { transform: rotate(-8deg); } }
+.bella-eyes { transform-box: fill-box; transform-origin: center; animation: bella-blink 5.5s infinite; }
+.bella-wave { transform-origin: 98px 88px; animation: bella-wave 1.4s ease-in-out 0.5s 1; }
+@media (prefers-reduced-motion: reduce) { .bella-eyes, .bella-wave { animation: none; } }
+
 @layer base {
   html { color-scheme: light; }
   /* a wide table or chart inside a grid scrolls in its own box instead of pushing the page wider than the screen */

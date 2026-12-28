@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { markGuideRead } from '@/components/getting-started';
+import { askBella } from '@/components/bella';
+import { BellaFigure } from '@/components/bella-figure';
 import { HowVideo } from '@/components/how-video';
 import { useT } from '@/lib/i18n';
 import { useAlone } from '@/lib/my-coaches';
@@ -141,9 +143,11 @@ function Guide() {
           </section>
         ))}
       </div>
-      <p className="mt-14 border-t border-line pt-6 text-muted">
-        {tx('Questions? Ask your coach in the messages, or look in Settings for your language, reminders and watch.')}
-      </p>
+      <div className="mt-14 flex items-center gap-5 rounded-lg border border-line bg-surface p-5">
+        <BellaFigure mood="hello" size={96} />
+        <div><h2 className="text-[24px]">{tx('Still a question? Ask Bella')}</h2><p className="mt-1 text-muted">{tx('She knows her way around the app and explains training words. You find her at the bottom right of every page.')}</p>
+          <button type="button" onClick={askBella} className="btn btn-primary mt-3">{tx('Ask Bella')}</button></div>
+      </div>
     </article>
   );
 }

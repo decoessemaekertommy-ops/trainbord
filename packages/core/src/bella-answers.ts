@@ -5,16 +5,16 @@
 export const ANSWERS = String.raw`
 @hello cas
 N Wie is Bella?
-n wat ben jij; wat kan jij; wat kan ik vragen; hallo; hey; goeiedag; hoi bella; ben je een echte mens; ben je een robot; waarom heet je bella
-= Ik ben Bella, de vraagbot van Trainbord. Mijn naam komt van dumbbell, barbell en kettlebell.
+n wat ben jij; mascotte; wat kan jij; wat kan ik vragen; hallo; hey; goeiedag; hoi bella; ben je een echte mens; ben je een robot; waarom heet je bella
+= Ik ben Bella, de mascotte van Trainbord: een kettlebell met een hoofdband. Mijn naam komt van dumbbell, barbell en kettlebell.
 = Vraag me hoe iets werkt in de app, of wat een woord zoals RPE of 1RM betekent. Mijn antwoorden zijn vooraf geschreven: ik ben geen mens en geen AI, dus ik weet niet alles.
 E Who is Bella?
-e what are you; what can you do; what can i ask; hello; hi; hey bella; are you human; are you a robot; why are you called bella
-= I am Bella, the help bot of Trainbord. My name comes from dumbbell, barbell and kettlebell.
+e what are you; mascot; what can you do; what can i ask; hello; hi; hey bella; are you human; are you a robot; why are you called bella
+= I am Bella, the mascot of Trainbord: a kettlebell with a headband. My name comes from dumbbell, barbell and kettlebell.
 = Ask me how something works in the app, or what a word such as RPE or 1RM means. My answers were written beforehand: I am not a person and not an AI, so I do not know everything.
 F Qui est Bella ?
-f que peux-tu faire; que puis-je demander; bonjour; salut; coucou bella; es-tu humaine; es-tu un robot; pourquoi tu t'appelles bella
-= Je suis Bella, le robot d'aide de Trainbord. Mon nom vient de dumbbell, barbell et kettlebell.
+f que peux-tu faire; mascotte; que puis-je demander; bonjour; salut; coucou bella; es-tu humaine; es-tu un robot; pourquoi tu t'appelles bella
+= Je suis Bella, la mascotte de Trainbord : un kettlebell avec un bandeau. Mon nom vient de dumbbell, barbell et kettlebell.
 = Demande-moi comment fonctionne l'app, ou ce que veut dire un mot comme RPE ou 1RM. Mes réponses sont écrites à l'avance : je ne suis ni une personne ni une IA, donc je ne sais pas tout.
 
 @thanks cas

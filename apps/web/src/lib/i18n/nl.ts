@@ -4087,4 +4087,6 @@ export const NL: Record<string, string> = {
   "athlete on their own": "zelfstandige sporter",
   "the answer did not help": "het antwoord hielp niet",
   "My program": "Mijn programma",
+  "Still a question? Ask Bella": "Nog een vraag? Vraag het aan Bella",
+  "She knows her way around the app and explains training words. You find her at the bottom right of every page.": "Ze kent de weg in de app en legt trainingswoorden uit. Je vindt haar rechtsonder op elke pagina.",
 };

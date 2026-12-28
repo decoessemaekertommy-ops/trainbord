@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Answer, BellaWho, Found } from '@trainbord/core/bella';
+import { BellaFigure, type Mood } from '@/components/bella-figure';
 import { XIcon } from '@/components/icons';
 import { leaveDraft } from '@/components/thread';
 import { useLang, useT } from '@/lib/i18n';
@@ -16,27 +17,22 @@ import { supabase } from '@/lib/supabase';
 type Brain = typeof import('@trainbord/core/bella');
 type Turn = { n: number; q: string; found: Found; helped?: boolean };
 const OPEN = 'tb-bella-open';
-
-/** A speech bubble with a barbell in it. */
-export const BellaMark = ({ size = 24 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M5.5 3.5h13a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H12l-4.5 4v-4h-2a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z" />
-    <path d="M9 10h6M9 7.5v5M15 7.5v5M7 8.8v2.4M17 8.8v2.4" />
-  </svg>
-);
+/** Her face goes with the answer. With danger or grief there is no mascot: only the words. */
+const MOOD = (t: Turn): Mood | null => (t.found.kind === 'answer' ? (t.helped || t.found.answer.id === 'thanks' ? 'happy' : t.found.answer.id === 'hello' ? 'hello' : t.helped === false ? 'unsure' : 'calm')
+  : t.found.kind === 'maybe' ? 'think' : t.found.kind === 'none' ? 'unsure' : null);
+export const askBella = () => window.dispatchEvent(new Event(OPEN));
 
 export function BellaButton({ place }: { place: 'page' | 'bar' }) {
   const tx = useT(), path = usePathname();
   const inWorkout = path.startsWith('/app/workout');
   if (place === 'bar' && !inWorkout) return null;
-  const open = () => window.dispatchEvent(new Event(OPEN));
   if (place === 'bar') return (
-    <button type="button" onClick={open} aria-label={tx('Ask Bella')} className="flex size-11 items-center justify-center rounded-full text-gold"><BellaMark /></button>
+    <button type="button" onClick={askBella} aria-label={tx('Ask Bella')} className="flex size-11 items-center justify-center rounded-full"><BellaFigure head size={36} /></button>
   );
   return (
-    <button type="button" onClick={open} aria-haspopup="dialog" data-theme="dark"
-      className={`fixed right-4 z-30 flex h-12 items-center gap-2 rounded-full border border-gold/60 bg-[#111111] px-3 text-gold shadow-lg shadow-black/20 transition-colors hover:border-gold bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 md:right-6 md:px-4 print:hidden ${inWorkout ? 'max-md:hidden md:bottom-24' : ''}`}>
-      <BellaMark /><span className="text-sm font-semibold max-md:sr-only">{tx('Ask Bella')}</span>
+    <button type="button" onClick={askBella} aria-haspopup="dialog" data-theme="dark"
+      className={`fixed right-4 z-30 flex h-14 items-center gap-2 rounded-full border border-gold/60 bg-[#111111] px-1.5 text-gold shadow-lg shadow-black/20 transition-colors hover:border-gold bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 md:right-6 md:pl-2 md:pr-5 print:hidden ${inWorkout ? 'max-md:hidden md:bottom-24' : ''}`}>
+      <BellaFigure head size={44} /><span className="text-sm font-semibold max-md:sr-only">{tx('Ask Bella')}</span>
     </button>
   );
 }
@@ -97,7 +93,7 @@ export function Bella() {
       className="m-0 ml-auto mt-auto h-[88dvh] max-h-none w-full max-w-none overflow-hidden rounded-t-2xl border border-line bg-ground p-0 text-ink backdrop:bg-black/50 md:mb-6 md:mr-6 md:h-[min(680px,calc(100dvh-3rem))] md:w-[420px] md:rounded-2xl print:hidden">
       <div className="flex h-full flex-col">
         <header data-theme="dark" className="flex items-center gap-3 bg-[#111111] px-4 py-3 text-ink">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-gold/60 text-gold"><BellaMark /></span>
+          <BellaFigure head size={44} />
           <div className="min-w-0 flex-1"><h2 className="text-[24px] leading-tight">Bella</h2><p className="text-sm text-muted">{tx('Help with the app and your training')}</p></div>
           <button type="button" onClick={close} aria-label={tx('Close')} className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink"><XIcon size={18} /></button>
         </header>
@@ -107,12 +103,15 @@ export function Bella() {
             <div role="alert"><p>{tx('Bella could not be loaded. Check your connection and try again.')}</p><button type="button" onClick={load} className="btn btn-quiet mt-3">{tx('Try again')}</button></div>
           ) : !brain ? <p className="text-muted">{tx('Loading…')}</p> : (
             <>
-              <p>{who === 'c' ? tx('Hi! What would you like to know? Ask me how something works, for you or for your clients.') : tx('Hi! What would you like to know? Ask me how something works, or choose a question.')}</p>
+              {!turns.length && <BellaFigure mood="hello" size={132} className="mx-auto mb-4" />}
+              <p className={turns.length ? '' : 'text-center'}>{who === 'c' ? tx('Hi! What would you like to know? Ask me how something works, for you or for your clients.') : tx('Hi! What would you like to know? Ask me how something works, or choose a question.')}</p>
               {!turns.length && chips(start)}
               {turns.map((t, i) => (
                 <div key={t.n} ref={i === turns.length - 1 ? last : undefined} className="mt-6 scroll-mt-2">
                   <p className="ml-auto w-fit max-w-[85%] break-words rounded-lg bg-raised px-4 py-2.5">{t.q}</p>
-                  <div className="mt-3">
+                  <div className="mt-3 flex items-start gap-3">
+                    {MOOD(t) && <BellaFigure mood={MOOD(t)!} size={54} className="-ml-1" />}
+                    <div className="min-w-0 flex-1">
                     {t.found.kind === 'answer' ? (
                       <>
                         {t.q !== t.found.answer[lang].q && <p className="font-semibold">{t.found.answer[lang].q}</p>}
@@ -147,6 +146,7 @@ export function Bella() {
                         {chips(start.slice(0, 3))}
                       </>
                     )}
+                    </div>
                   </div>
                 </div>
               ))}
