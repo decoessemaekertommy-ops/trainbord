@@ -17,6 +17,20 @@ f que peux-tu faire; mascotte; que puis-je demander; bonjour; salut; coucou bell
 = Je suis Bella, la mascotte de Trainbord : un kettlebell avec un bandeau. Mon nom vient de dumbbell, barbell et kettlebell.
 = Demande-moi comment fonctionne l'app, ou ce que veut dire un mot comme RPE ou 1RM. Mes réponses sont écrites à l'avance : je ne suis ni une personne ni une IA, donc je ne sais pas tout.
 
+@bellagrow as /app/progress#bella Your Bella
+N Hoe wordt Bella sterker?
+n waarom weegt bella 4 kg; bella wordt zwaarder; gouden bella; bella groeit; mijn bella; hoeveel kilo is bella
+= Door jou! Elke dag dat je een training afrondt, telt mee. Ik begin op 4 kg en kan groeien tot 32 kg, met sterkere armen en extra's onderweg. De laatste stap is goud.
+= Meer dan één training per dag telt maar één keer, en ik word nooit lichter. Neem dus gerust je rustdagen.
+E How does Bella get stronger?
+e why does bella weigh 4 kg; bella gets heavier; golden bella; bella grows; my bella; how many kilos is bella
+= Through you! Every day you finish a training counts. I start at 4 kg and can grow to 32 kg, with stronger arms and extras on the way. The last step is gold.
+= More than one training a day counts only once, and I never get lighter. So do take your rest days.
+F Comment Bella devient-elle plus forte ?
+f pourquoi bella pèse 4 kg; bella devient plus lourde; bella en or; bella grandit; ma bella; combien de kilos pèse bella
+= Grâce à toi ! Chaque jour où tu termines une séance compte. Je commence à 4 kg et je peux aller jusqu'à 32 kg, avec des bras plus forts et des surprises en chemin. La dernière étape est en or.
+= Plusieurs séances le même jour ne comptent qu'une fois, et je ne deviens jamais plus légère. Prends donc tes jours de repos.
+
 @thanks cas
 N Bedankt!
 n dank je; dankjewel; merci; top; super bedankt; perfect

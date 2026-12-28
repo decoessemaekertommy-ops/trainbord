@@ -10,7 +10,8 @@ import { BellaFigure, type Mood } from '@/components/bella-figure';
 import { XIcon } from '@/components/icons';
 import { leaveDraft } from '@/components/thread';
 import { useLang, useT } from '@/lib/i18n';
-import { readLasting } from '@/lib/cache';
+import { bellaNow } from '@trainbord/core/bella-level';
+import { readCache, readLasting } from '@/lib/cache';
 import { useRole } from '@/lib/role';
 import { supabase } from '@/lib/supabase';
 
@@ -45,11 +46,14 @@ export function Bella() {
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [who, setWho] = useState<BellaWho>('s');
+  const [mine, setMine] = useState<{ level?: number; kg?: number }>({});   // an athlete sees their own Bella, a coach the mascot
 
   const load = useCallback(() => { setFailed(false); import('@trainbord/core/bella').then(setBrain).catch(() => setFailed(true)); }, []);
   useEffect(() => {
     const show = () => {
       setWho(role === 'coach' ? 'c' : readLasting<boolean>('coached') ? 'a' : 's');   // the menu keeps "coached" up to date
+      const done = role === 'coach' ? null : readCache<{ id: string; day: string }[]>('badges');
+      if (done) { const { level, kg } = bellaNow(done).now; setMine({ level, kg }); } else setMine({});
       if (!dialog.current?.open) dialog.current?.showModal();
       setOpen(true); load();
       // a keyboard that jumps up would cover the suggestions on a phone
@@ -103,14 +107,14 @@ export function Bella() {
             <div role="alert"><p>{tx('Bella could not be loaded. Check your connection and try again.')}</p><button type="button" onClick={load} className="btn btn-quiet mt-3">{tx('Try again')}</button></div>
           ) : !brain ? <p className="text-muted">{tx('Loading…')}</p> : (
             <>
-              {!turns.length && <BellaFigure mood="hello" size={132} className="mx-auto mb-4" />}
+              {!turns.length && <BellaFigure mood="hello" {...mine} size={132} className="mx-auto mb-4" />}
               <p className={turns.length ? '' : 'text-center'}>{who === 'c' ? tx('Hi! What would you like to know? Ask me how something works, for you or for your clients.') : tx('Hi! What would you like to know? Ask me how something works, or choose a question.')}</p>
               {!turns.length && chips(start)}
               {turns.map((t, i) => (
                 <div key={t.n} ref={i === turns.length - 1 ? last : undefined} className="mt-6 scroll-mt-2">
                   <p className="ml-auto w-fit max-w-[85%] break-words rounded-lg bg-raised px-4 py-2.5">{t.q}</p>
                   <div className="mt-3 flex items-start gap-3">
-                    {MOOD(t) && <BellaFigure mood={MOOD(t)!} size={54} className="-ml-1" />}
+                    {MOOD(t) && <BellaFigure mood={MOOD(t)!} level={mine.level} size={54} className="-ml-1" />}
                     <div className="min-w-0 flex-1">
                     {t.found.kind === 'answer' ? (
                       <>

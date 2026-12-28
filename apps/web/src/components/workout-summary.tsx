@@ -2,6 +2,7 @@
 import { exName } from '@/lib/i18n/exercises';
 import { comma, dateLocale, t as tr, useT } from '@/lib/i18n';
 import { BadgeMoment } from '@/components/badges';
+import { BellaMoment } from '@/components/bella-growth';
 // After the last set: what you did, in numbers. Sets, total weight moved, time, new records, and how it compares
 // with the last time you did this workout.
 import { Explain } from '@/components/explain';
@@ -80,7 +81,7 @@ export function WorkoutSummary({ id, athleteId, title, planWorkoutId, startedAt,
           </ul>
         </div>
       )}
-      {!coach && extra && <BadgeMoment workoutId={id} />}
+      {!coach && extra && <><BellaMoment workoutId={id} /><BadgeMoment workoutId={id} /></>}
     </section>
   );
 }

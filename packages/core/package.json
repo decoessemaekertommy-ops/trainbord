@@ -46,7 +46,8 @@
     "./posture": "./src/posture.ts",
     "./badges": "./src/badges.ts",
     "./lifting": "./src/lifting.ts",
-    "./bella": "./src/bella.ts"
+    "./bella": "./src/bella.ts",
+    "./bella-level": "./src/bella-level.ts"
   },
   "scripts": {
     "test": "node --test src/*.test.ts"

@@ -35,6 +35,7 @@ import { QuickWorkout } from '@/components/quick-workout';
 import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
 import { BadgeStrip } from '@/components/badges';
+import { BellaStrip } from '@/components/bella-growth';
 import { lastMonth, monthName } from '@/lib/month';
 import { MyHomework } from '@/components/homework';
 import { daysUntil } from '@trainbord/core/homework';
@@ -342,7 +343,7 @@ export function AthleteHome() {
       {coach && d.coached?.closed && <BigResult d={d} />}
       {coach && d.coached?.programs.map((p) => <CoachedCard key={p.id} p={p} coach={coach.name.split(' ')[0]} today={todayKey} />)}
       {!fresh && <YourProgress d={d} prog={prog} today={todayKey} />}
-      {!fresh && <BadgeStrip />}
+      <div className="grid gap-x-3 lg:grid-cols-2"><BellaStrip />{!fresh && <BadgeStrip />}</div>
       {/* the first week of a month: last month at a glance */}
       {new Date().getDate() <= 7 && (d.history ?? []).some((x) => x.slice(0, 7) === lastMonth()) && (
         <Link href={`/app/month?m=${lastMonth()}`} className="mt-3 flex items-center justify-between gap-4 rounded-lg border border-line bg-surface px-5 py-4 hover:border-muted">

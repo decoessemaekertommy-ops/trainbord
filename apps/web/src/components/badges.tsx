@@ -11,18 +11,29 @@ import { isoDay } from '@/lib/data';
 import { readCache, writeCache } from '@/lib/cache';
 import { supabase } from '@/lib/supabase';
 
+/** Two cards on one screen ask once. */
+let asked: { at: number; r: Promise<{ data: unknown; error: unknown }> } | null = null;
+function readDone() {
+  if (!asked || Date.now() - asked.at > 2000) asked = { at: Date.now(), r: Promise.resolve(supabase.rpc('my_badge_sessions')) };
+  return asked.r;
+}
+
 /** The signed-in athlete's finished trainings, as numbers; null while loading or when it could not be read. */
-export function useBadges() {
+export function useDone(): DoneSession[] | null {
   const [done, setDone] = useState<DoneSession[] | null>(() => readCache<DoneSession[]>('badges'));
   useEffect(() => {
     let live = true;
-    supabase.rpc('my_badge_sessions').then(({ data, error }) => {
+    readDone().then(({ data, error }) => {
       if (error || !Array.isArray(data)) return;   // a bonus: the screen works without it
       writeCache('badges', data);
       if (live) setDone(data as unknown as DoneSession[]);
     });
     return () => { live = false; };
   }, []);
+  return done;
+}
+export function useBadges() {
+  const done = useDone();
   if (!done) return null;
   const { list, now } = badges(done);
   return { list, now: { ...now, weeks: weeksNow(done, isoDay(new Date())) } };

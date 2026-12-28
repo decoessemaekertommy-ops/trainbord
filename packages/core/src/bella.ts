@@ -180,7 +180,7 @@ const FIRST: Record<BellaWho, string[]> = {
 const ON_PAGE: [RegExp, string[]][] = [
   [/^\/app\/workout/, ['logset', 'whichweight', 'rest', 'swap', 'rpe', 'finish', 'livesession', 'plates']],
   [/^\/app\/calendar/, ['changedays', 'missed', 'bookclass', 'nexttraining', 'plansession', 'publishclass']],
-  [/^\/app\/progress/, ['progress', 'onerm', 'measure', 'pr', 'badges']],
+  [/^\/app\/progress/, ['progress', 'bellagrow', 'onerm', 'measure', 'badges']],
   [/^\/app\/nutrition/, ['foodgoal', 'logfood', 'water', 'recipes']],
   [/^\/app\/generator/, ['generator', 'material', 'timer', 'saveworkout', 'injurygen', 'goalrisk']],
   [/^\/app\/(?:library|programs?)/, ['giveprogram', 'editprogram', 'findexercise', 'chooseprogram', 'makeprogram', 'price', 'changedays', 'stopprogram']],

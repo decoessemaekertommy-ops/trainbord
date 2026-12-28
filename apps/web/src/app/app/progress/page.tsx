@@ -18,6 +18,7 @@ import { isoDay } from '@/lib/data';
 import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
 import { BadgeWall } from '@/components/badges';
+import { BellaSteps } from '@/components/bella-growth';
 
 // Progress of one athlete: the athlete's own (no parameter) or, for a coach, ?c=<coach-athlete link>.
 // Each chart answers one question and keeps its own unit; nothing from different sports is mixed.
@@ -152,7 +153,7 @@ function Progress() {
         </section>
       )}
 
-      {!link && <BadgeWall />}
+      {!link && <><BellaSteps /><BadgeWall /></>}
       <Records list={d.prs} now={d.now} />
 
       <div className="mt-10 grid grid-cols-1 gap-10 xl:grid-cols-2">
