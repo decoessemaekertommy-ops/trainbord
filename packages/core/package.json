@@ -9,6 +9,7 @@
     "./materials": "./src/materials.ts",
     "./progress": "./src/progress.ts",
     "./workout": "./src/workout.ts",
+    "./bella-coach": "./src/bella-coach.ts",
     "./plain": "./src/plain.ts",
     "./schedule": "./src/schedule.ts",
     "./session-time": "./src/session-time.ts",

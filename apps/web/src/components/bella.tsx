@@ -1,12 +1,17 @@
 'use client';
 // Bella, the help bot (dumbbell, barbell, kettlebell). The button is on every page of the app; during a workout, where the rest
-// timer sits at the bottom, it is in the bar at the top. The questions and answers are loaded the first time she is opened and
+// timer sits at the bottom, it is in the bar at the top. She answers questions about the app and training, knows every exercise,
+// makes a workout and does the sums (bella-coach.ts). All of it is loaded the first time she is opened and
 // the search runs on the device: nothing somebody types leaves it, except a question without an answer (see report()).
 import { useGenie } from '@/components/motion';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Answer, BellaWho, Found } from '@trainbord/core/bella';
+import type { Ctx, Reply } from '@trainbord/core/bella-coach';
+import { ExerciseInfo } from '@/components/exercise-info';
+import { coachData, myBody, myNext, mySets } from '@/lib/bella-mine';
+import { exName } from '@/lib/i18n/exercises';
 import { BellaFigure, type Mood } from '@/components/bella-figure';
 import { XIcon } from '@/components/icons';
 import { leaveDraft } from '@/components/thread';
@@ -17,11 +22,11 @@ import { useRole } from '@/lib/role';
 import { calm, gulp } from '@/lib/motion';
 import { supabase } from '@/lib/supabase';
 
-type Brain = typeof import('@trainbord/core/bella');
-type Turn = { n: number; q: string; found: Found; helped?: boolean };
+type Brain = typeof import('@trainbord/core/bella') & Pick<typeof import('@trainbord/core/bella-coach'), 'bella'>;
+type Turn = { n: number; q: string; found: Found | Reply; helped?: boolean };
 const OPEN = 'tb-bella-open';
 /** Her face goes with the answer. With danger or grief there is no mascot: only the words. */
-const MOOD = (t: Turn): Mood | null => (t.found.kind === 'answer' ? (t.helped || t.found.answer.id === 'thanks' ? 'happy' : t.found.answer.id === 'hello' ? 'hello' : t.helped === false ? 'unsure' : 'calm')
+const MOOD = (t: Turn): Mood | null => (t.found.kind === 'coach' ? (t.helped || t.found.id === 'workout' ? 'happy' : t.found.id === 'ex-which' ? 'think' : t.helped === false ? 'unsure' : 'calm') : t.found.kind === 'answer' ? (t.helped || t.found.answer.id === 'thanks' ? 'happy' : t.found.answer.id === 'hello' ? 'hello' : t.helped === false ? 'unsure' : 'calm')
   : t.found.kind === 'maybe' ? 'think' : t.found.kind === 'none' ? 'unsure' : null);
 export const askBella = () => window.dispatchEvent(new Event(OPEN));
 
@@ -88,9 +93,17 @@ export function Bella() {
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [who, setWho] = useState<BellaWho>('s');
+  const [ctx, setCtx] = useState<{ lang: string; c: Ctx } | null>(null), [info, setInfo] = useState('');
   const [mine, setMine] = useState<{ level?: number; kg?: number }>({});   // an athlete sees their own Bella, a coach the mascot
 
-  const load = useCallback(() => { setFailed(false); import('@trainbord/core/bella').then(setBrain).catch(() => setFailed(true)); }, []);
+  const load = useCallback(() => { setFailed(false); Promise.all([import('@trainbord/core/bella'), import('@trainbord/core/bella-coach')]).then(([a, b]) => setBrain({ ...a, bella: b.bella })).catch(() => setFailed(true)); }, []);
+  // the exercises come a moment later; until then, and without signal, she answers what she knows without them
+  useEffect(() => {
+    if (!open || !role || ctx?.lang === lang) return;
+    let live = true;
+    Promise.all([coachData(lang), role === 'coach' ? null : myBody().catch(() => null)]).then(([c, body]) => { if (live) setCtx({ lang, c: { ...c, body } }); }).catch(() => { /* no signal: next time she is opened */ });
+    return () => { live = false; };
+  }, [open, role, lang, ctx?.lang]);
   useEffect(() => {
     const show = () => {
       setWho(role === 'coach' ? 'c' : readLasting<boolean>('coached') ? 'a' : 's');   // the menu keeps "coached" up to date
@@ -111,29 +124,37 @@ export function Bella() {
     const clean = brain?.cleanQuestion(q);
     if (clean) supabase.rpc('bella_missed', { p_question: clean, p_lang: lang, p_who: who, ...(answer ? { p_answer: answer } : {}) }).then(() => {}, () => { /* no signal: nothing is lost for the person */ });
   }
-  function put(q: string, found: Found) { setTurns((t) => [...t, { n: t.length, q, found }].slice(-20)); }
-  function send(f: FormData) {
-    const q = String(f.get('q') ?? '').trim().slice(0, 200);
+  function put(q: string, found: Found | Reply) { setTurns((t) => [...t, { n: (t.at(-1)?.n ?? -1) + 1, q, found }].slice(-20)); }
+  const send = (f: FormData) => say(String(f.get('q') ?? ''));
+  function say(text: string) {
+    const q = text.trim().slice(0, 200), before = turns.at(-1)?.found;
     if (!q || !brain) return;
-    const found = brain.ask(q, lang, who);
+    const found = brain.bella(q, lang, who, ctx ? { ...ctx.c, last: before?.kind === 'coach' ? before.topic : null, seed: turns.length } : null);
     if (found.kind === 'none') report(q);
     put(q, found);
   }
   const pick = (a: Answer) => put(a[lang].q, { kind: 'answer', answer: a, also: [] });
   function helped(t: Turn, yes: boolean) {
     setTurns((x) => x.map((y) => (y.n === t.n ? { ...y, helped: yes } : y)));
-    if (!yes && t.found.kind === 'answer') report(t.q, t.found.answer.id);
+    if (!yes) report(t.q, t.found.kind === 'answer' ? t.found.answer.id : t.found.kind === 'coach' ? `coach:${t.found.id}` : undefined);
   }
   const toCoach = (q: string) => { leaveDraft(q); close(); router.push('/app/messages'); };
 
-  const start = brain && open ? brain.suggestions(path, who) : [];
+  const start = brain && open ? brain.suggestions(path, who, 3) : [];
+  const tries = [tx('Exercises for glutes with dumbbells'), tx('Make a workout of 30 minutes'), tx('5 km in 25:00, what can I do on 10 km?')];
+  const asks = (list: string[]) => list.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{list.map((q) => <button key={q} type="button" onClick={() => say(q)} className="min-h-10 rounded-full border border-line bg-surface px-3.5 py-1.5 text-left text-sm transition-colors hover:border-ink">{q}</button>)}</div>;
+  const did = (t: Turn) => (t.helped === undefined ? (
+    <p className="mt-3 flex flex-wrap items-center gap-x-4 text-sm text-muted">{tx('Did this help?')}
+      <button type="button" onClick={() => helped(t, true)} className="min-h-9 underline underline-offset-4 hover:text-ink">{tx('Yes')}</button>
+      <button type="button" onClick={() => helped(t, false)} className="min-h-9 underline underline-offset-4 hover:text-ink">{tx('No')}</button></p>
+  ) : <p role="status" className="mt-3 text-sm text-muted">{t.helped ? tx('Good to hear.') : who === 'a' ? tx('Pity. Try it in other words, or ask your coach.') : tx('Pity. Try it in other words.')}</p>);
   const chips = (list: Answer[]) => (
     <ul className="stage mt-3 grid gap-2">
       {list.map((a) => <li key={a.id}><button type="button" onClick={() => pick(a)} className="min-h-11 w-full rounded-md border border-line bg-surface px-3 py-2 text-left text-[15px] transition-colors hover:border-ink">{a[lang].q}</button></li>)}
     </ul>
   );
 
-  return (
+  return (<>
     <dialog ref={dialog} onClose={() => setOpen(false)} onCancel={onCancel} aria-label="Bella" onClick={(e) => { if (e.target === dialog.current) close(); }}
       className="m-0 ml-auto mt-auto h-[88dvh] max-h-none w-full max-w-none overflow-hidden rounded-t-2xl border border-line bg-ground p-0 text-ink backdrop:bg-black/50 md:mb-6 md:mr-6 md:h-[min(680px,calc(100dvh-3rem))] md:w-[420px] md:rounded-2xl print:hidden">
       <div className="flex h-full flex-col">
@@ -149,8 +170,8 @@ export function Bella() {
           ) : !brain ? <p className="text-muted">{tx('Loading…')}</p> : (
             <>
               {!turns.length && <BellaFigure mood="hello" {...mine} size={132} className="mx-auto mb-4" />}
-              <p className={turns.length ? '' : 'text-center'}>{who === 'c' ? tx('Hi! What would you like to know? Ask me how something works, for you or for your clients.') : tx('Hi! What would you like to know? Ask me how something works, or choose a question.')}</p>
-              {!turns.length && chips(start)}
+              <p className={turns.length ? '' : 'text-center'}>{who === 'c' ? tx('Hi! Ask me about an exercise, about training or about the app, for you or for your clients.') : tx('Hi! Ask me about an exercise, about training or about the app.')}</p>
+              {!turns.length && <>{asks(tries)}{chips(start)}</>}
               {turns.map((t, i) => (
                 <div key={t.n} ref={i === turns.length - 1 ? last : undefined} className="mt-6 scroll-mt-2">
                   <p className="ml-auto w-fit max-w-[85%] break-words rounded-lg bg-raised px-4 py-2.5">{t.q}</p>
@@ -160,15 +181,31 @@ export function Bella() {
                     {t.found.kind === 'answer' ? (
                       <>
                         {t.q !== t.found.answer[lang].q && <p className="font-semibold">{t.found.answer[lang].q}</p>}
+                        {who !== 'c' && ['startworkout', 'nexttraining'].includes(t.found.answer.id) && <Mine what="next" />}
                         {t.found.answer[lang].a.map((p) => <p key={p} className="mt-2 first:mt-0">{p}</p>)}
                         {t.found.answer.href && <Link href={t.found.answer.href} onClick={close} className="btn btn-primary mt-3 min-h-11">{tx('Open {p}', { p: tx(t.found.answer.page!) })}</Link>}
-                        {!['hello', 'thanks'].includes(t.found.answer.id) && (t.helped === undefined ? (
-                          <p className="mt-3 flex flex-wrap items-center gap-x-4 text-sm text-muted">{tx('Did this help?')}
-                            <button type="button" onClick={() => helped(t, true)} className="min-h-9 underline underline-offset-4 hover:text-ink">{tx('Yes')}</button>
-                            <button type="button" onClick={() => helped(t, false)} className="min-h-9 underline underline-offset-4 hover:text-ink">{tx('No')}</button></p>
-                        ) : <p role="status" className="mt-3 text-sm text-muted">{t.helped ? tx('Good to hear.') : who === 'a' ? tx('Pity. Try it in other words, or ask your coach.') : tx('Pity. Try it in other words.')}</p>)}
+                        {!['hello', 'thanks'].includes(t.found.answer.id) && did(t)}
                         {t.helped === false && who === 'a' && <button type="button" onClick={() => toCoach(t.q)} className="btn btn-quiet mt-2 min-h-11">{tx('Ask my coach')}</button>}
                         {t.found.also.length > 0 && t.helped !== true && <div className="mt-4"><p className="text-sm text-muted">{tx('Or did you mean:')}</p>{chips(t.found.also)}</div>}
+                      </>
+                    ) : t.found.kind === 'coach' ? (
+                      <>
+                        {t.found.title && <p className="font-semibold">{t.found.title}</p>}
+                        {who !== 'c' && t.found.guess && t.found.ex && <Mine what="sets" name={t.found.ex} other={t.found.guess} />}
+                        {t.found.text.map((p) => <p key={p} className="mt-2 first:mt-0">{p}</p>)}
+                        {who !== 'c' && !t.found.guess && t.found.want && t.found.ex && <Mine what="sets" name={t.found.ex} say={t.found.want === 'record'} />}
+                        {who === 'c' && t.found.want === 'record' && <p className="mt-2">{tx('You find the numbers of a client on their page, under Progress.')}</p>}
+                        {t.found.list && (
+                          <ul className="stage mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">{t.found.list.map((x) => (
+                            <li key={x.name}><button type="button" onClick={() => setInfo(x.name)} className="flex min-h-12 w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-raised">
+                              <span className="min-w-0"><span className="block text-[15px] font-medium">{exName(x.name)}</span><span className="block text-sm text-muted">{x.sub}</span></span>
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></button></li>
+                          ))}</ul>
+                        )}
+                        {t.found.ex && !t.found.list && <button type="button" onClick={() => setInfo((t.found as Reply).ex!)} className="btn btn-quiet mt-3 min-h-11">{tx('Steps and muscles')}</button>}
+                        {t.found.href && <Link href={t.found.href} onClick={close} className="btn btn-primary mt-3 min-h-11">{tx('Open {p}', { p: tx(t.found.page!) })}</Link>}
+                        {i === turns.length - 1 && asks(t.found.also)}
+                        {did(t)}
                       </>
                     ) : t.found.kind === 'maybe' ? (
                       <><p>{tx('I am not sure what you mean. Is it one of these?')}</p>{chips(t.found.options)}
@@ -204,9 +241,24 @@ export function Bella() {
             <input ref={input} name="q" required maxLength={200} autoComplete="off" enterKeyHint="send" aria-label={tx('Your question for Bella')} placeholder={tx('Type your question')} className="field min-w-0 flex-1" />
             <button type="submit" disabled={!brain} className="btn btn-primary shrink-0">{tx('Ask')}</button>
           </div>
-          <p className="mt-2 text-xs text-muted">{tx('Bella uses fixed answers, no AI. A question she cannot answer is kept without your name for 90 days, to improve her.')}</p>
+          <p className="mt-2 text-xs text-muted">{tx('Bella works without AI, so she does not know everything. A question she cannot answer is kept without your name for 90 days, to improve her.')}</p>
         </form>
       </div>
     </dialog>
-  );
+    {info && <ExerciseInfo name={info} canSwap={false} preview onSwap={async () => null} onClose={() => setInfo('')} />}
+  </>);
+}
+
+/** Somebody's own numbers in an answer: the last time and the best of an exercise, or the next workout. */
+function Mine({ what, name = '', say = false, other }: { what: 'sets' | 'next'; name?: string; say?: boolean; other?: string }) {
+  const tx = useT(), [got, setGot] = useState<string[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    (what === 'next' ? myNext().then((x) => (x ? [x] : [])) : mySets(name)).then((x) => { if (live) setGot(x); }).catch(() => { if (live) setGot([]); });
+    return () => { live = false; };
+  }, [what, name]);
+  if (!got) return say ? <p className="mt-2 text-muted">{tx('Loading…')}</p> : null;
+  if (!got.length && other) return <p className="mt-2">{other}</p>;
+  if (!got.length) return say ? <p className="mt-2">{tx('You have not logged this exercise yet. Tick off your sets in a workout and I remember them.')}</p> : null;
+  return <div className="mt-3 border-l-2 border-gold pl-3">{got.map((x) => <p key={x}>{x}</p>)}</div>;
 }

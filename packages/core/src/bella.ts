@@ -2,13 +2,14 @@
 // bella-answers.ts and the search runs on the device. It reads Dutch, English and French, forgives typing mistakes,
 // and says so when it does not know instead of guessing.
 import { ANSWERS } from './bella-answers.ts';
+import { TRAINING } from './bella-training.ts';
 
 export type BellaLang = 'nl' | 'en' | 'fr';
 /** c: coach, a: athlete with a coach, s: athlete on their own */
 export type BellaWho = 'c' | 'a' | 's';
 export type Answer = { id: string; who: string; href?: string; page?: string } & Record<BellaLang, { q: string; alt: string[]; a: string[] }>;
 export type Found =
-  | { kind: 'answer'; answer: Answer; also: Answer[] }
+  | { kind: 'answer'; answer: Answer; also: Answer[]; score?: number }
   | { kind: 'maybe'; options: Answer[] }
   | { kind: 'urgent' | 'talk' | 'none' };
 
@@ -28,7 +29,7 @@ export function parseAnswers(text: string): Answer[] {
     return out;
   });
 }
-export const BELLA: Answer[] = parseAnswers(ANSWERS);
+export const BELLA: Answer[] = [...parseAnswers(ANSWERS), ...parseAnswers(TRAINING)];
 
 // ── words ─────────────────────────────────────────────────────────────────────────────────────────────
 export const plainText = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/[’'`]/g, ' ').replace(/[^a-z0-9/]+/g, ' ').trim();
@@ -38,7 +39,7 @@ const joined = (s: string) => s.replace(/\b(?:(?:werkt|werken|lukt|gaat|doet het
 // words that say nothing about the subject
 const STOP: Record<BellaLang, Set<string>> = {
   nl: new Set('de het een en of ik je jij jouw mijn me mij we wij ons u uw hij zij ze hun zijn is ben bent was waren word wordt wat waar hoe waarom welke welk wie kan kun kunnen moet moeten mag wil willen zou gaat ga gaan doe doen doet dat dit die deze er in op aan van voor met naar bij uit om te tot door over als dan ook nog niet geen al wel maar eens even graag aub hallo hey nu hier daar zo heb hebt heeft hebben krijg iets iemand zien zie steeds altijd gewoon eigenlijk via werkt werken werk lukt helpen help'.split(' ')),
-  en: new Set('the a an and or i you your my me we our he she they their his her it its is am are was were be been do does did can could may must should would will what where how why which who that this these those there in on at of for with to from by out about as if then also not no but please hi hey now here so have has had get got something someone see just always really via want need im i m s t ve work works working help'.split(' ')),
+  en: new Set('the a an and or i you your my me we our he she they their his her it its is am are was were be been do does did can could may must should would will what where how why which who that this these those there in on at of for with to from by out about as if then also not no but please hi hey now here so have has had get got something someone see just always really via want need im i m s t ve work works working help use tell'.split(' ')),
   fr: new Set('le la les l un une des du de d et ou je j tu t mon ma mes ton ta tes me m moi toi nous vous notre votre nos vos il elle ils elles son sa ses leur est es suis sont etait etre ai as a ont avoir que qu qui quoi quel quelle quels quelles ou comment pourquoi peux peut puis puisse dois doit faut veux voudrais fais fait faire ce cet cette ces c y en dans sur sous a au aux pour par avec vers se s ne n pas plus si alors aussi mais svp ici la encore quelque chose toujours via marche fonctionne aide aider'.split(' ')),
 };
 // one idea, several words: they all count as the first one
@@ -167,7 +168,7 @@ export function ask(question: string, lang: BellaLang, who: BellaWho): Found {
   const list = [...all.values()].sort((a, b) => b.score - a.score), top = list[0];
   if (!top || top.score < 0.36) return { kind: 'none' };
   const near = list.slice(1).filter((x) => x.score >= Math.max(0.36, top.score - 0.25));
-  if (top.score >= 0.62 || (top.score >= 0.5 && (!near.length || top.score - near[0].score >= 0.12))) return { kind: 'answer', answer: top.answer, also: near.slice(0, 2).map((x) => x.answer) };
+  if (top.score >= 0.62 || (top.score >= 0.5 && (!near.length || top.score - near[0].score >= 0.12))) return { kind: 'answer', answer: top.answer, score: top.score, also: near.slice(0, 2).map((x) => x.answer) };
   return { kind: 'maybe', options: [top, ...near].slice(0, 3).map((x) => x.answer) };
 }
 

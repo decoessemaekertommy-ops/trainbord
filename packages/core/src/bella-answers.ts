@@ -7,15 +7,18 @@ export const ANSWERS = String.raw`
 N Wie is Bella?
 n wat ben jij; mascotte; wat kan jij; wat kan ik vragen; hallo; hey; goeiedag; hoi bella; ben je een echte mens; ben je een robot; waarom heet je bella
 = Ik ben Bella, de mascotte van Trainbord: een kettlebell met een hoofdband. Mijn naam komt van dumbbell, barbell en kettlebell.
-= Vraag me hoe iets werkt in de app, of wat een woord zoals RPE of 1RM betekent. Mijn antwoorden zijn vooraf geschreven: ik ben geen mens en geen AI, dus ik weet niet alles.
+= Ik ken alle oefeningen, zoek oefeningen voor elke spier, maak een training, reken je 1RM en je looptempo uit, en leg uit hoe de app werkt. Probeer: oefeningen voor billen met dumbbells, of: 5 km in 25:00, wat kan ik op 10 km?
+= Mijn antwoorden komen uit de gegevens van Trainbord: ik ben geen mens en geen AI, dus ik weet niet alles.
 E Who is Bella?
 e what are you; mascot; what can you do; what can i ask; hello; hi; hey bella; are you human; are you a robot; why are you called bella
 = I am Bella, the mascot of Trainbord: a kettlebell with a headband. My name comes from dumbbell, barbell and kettlebell.
-= Ask me how something works in the app, or what a word such as RPE or 1RM means. My answers were written beforehand: I am not a person and not an AI, so I do not know everything.
+= I know all the exercises, find exercises for every muscle, make a workout, work out your 1RM and running pace, and explain how the app works. Try: exercises for glutes with dumbbells, or: 5 km in 25:00, what can I do on 10 km?
+= My answers come from the data of Trainbord: I am not a person and not an AI, so I do not know everything.
 F Qui est Bella ?
 f que peux-tu faire; mascotte; que puis-je demander; bonjour; salut; coucou bella; es-tu humaine; es-tu un robot; pourquoi tu t'appelles bella
 = Je suis Bella, la mascotte de Trainbord : un kettlebell avec un bandeau. Mon nom vient de dumbbell, barbell et kettlebell.
-= Demande-moi comment fonctionne l'app, ou ce que veut dire un mot comme RPE ou 1RM. Mes réponses sont écrites à l'avance : je ne suis ni une personne ni une IA, donc je ne sais pas tout.
+= Je connais tous les exercices, je trouve des exercices pour chaque muscle, je fais une séance, je calcule ton 1RM et ton allure, et j'explique l'app. Essaie : exercices fessiers avec haltères, ou : 5 km en 25:00, combien sur 10 km ?
+= Mes réponses viennent des données de Trainbord : je ne suis ni une personne ni une IA, donc je ne sais pas tout.
 
 @bellagrow as /app/progress#bella Your Bella
 N Hoe wordt Bella sterker?
@@ -395,24 +398,24 @@ f explication de l'exercice; comment exécuter l'exercice; technique; vidéo de 
 
 @easier as
 N Een oefening is te moeilijk of te makkelijk. Wat nu?
-n makkelijkere oefening; moeilijkere versie; regressie; progressie; te zwaar voor mij; te licht; ik kan geen pull-up
+n makkelijkere oefening; moeilijkere versie; regressie; progressie; te zwaar voor mij; te licht; ik kan deze oefening niet
 = Tik op de naam van de oefening. Bij Regressie staat een makkelijkere versie en bij Progressie een moeilijkere. Je kan ook gewoon het gewicht aanpassen: je volgende gewichten houden er rekening mee.
 E An exercise is too hard or too easy. What now?
-e easier exercise; harder version; regression; progression; too heavy for me; too light; i cannot do a pull-up
+e easier exercise; harder version; regression; progression; too heavy for me; too light; i cannot do this exercise
 = Tap the name of the exercise. Regression shows an easier version and Progression a harder one. You can also just change the weight: your next weights take it into account.
 F Un exercice est trop dur ou trop facile. Que faire ?
-f exercice plus facile; version plus difficile; régression; progression; trop lourd pour moi; trop léger; je ne sais pas faire de traction
+f exercice plus facile; version plus difficile; régression; progression; trop lourd pour moi; trop léger; je n'arrive pas à faire cet exercice
 = Touche le nom de l'exercice. Régression montre une version plus facile et Progression une plus difficile. Tu peux aussi changer simplement la charge : tes prochaines charges en tiennent compte.
 
 @startworkout s /app Home
 N Hoe start ik een training?
-n training beginnen; waar is mijn training van vandaag; workout openen; wat moet ik vandaag doen
+n training beginnen; wat is mijn volgende training; volgende training; wanneer train ik; waar is mijn training van vandaag; workout openen; wat moet ik vandaag doen; wat moet ik vandaag trainen
 = Op Start staat je training van vandaag. Tik op Starten en ga oefening per oefening verder. Een andere training open je vanuit je Kalender.
 E How do I start a workout?
-e begin training; where is my workout of today; open workout; what do i have to do today
+e begin training; what is my next workout; next training; when do i train; where is my workout of today; open workout; what do i have to do today
 = Home shows your workout of today. Tap Start and go through it exercise by exercise. You open another workout from your Calendar.
 F Comment commencer une séance ?
-f débuter l'entraînement; où est ma séance du jour; ouvrir une séance; que dois-je faire aujourd'hui
+f débuter l'entraînement; quelle est ma prochaine séance; prochain entraînement; où est ma séance du jour; ouvrir une séance; que dois-je faire aujourd'hui
 = L'Accueil montre ta séance du jour. Touche Commencer et avance exercice par exercice. Tu ouvres une autre séance depuis ton Calendrier.
 
 @logset as
@@ -445,13 +448,13 @@ f combien de kilos; choisir un poids; ma charge n'est pas remplie; quel poids pr
 
 @rest as
 N Hoe werkt de rusttijd?
-n rust tussen sets; timer; langer rusten; rust overslaan; hoelang moet ik rusten; pauze
+n rusttimer; timer; langer rusten; rust overslaan; seconden aftellen; pauze
 = Als je een set afvinkt, telt de rusttijd af onderaan je scherm. Met +15 s rust je langer, met Rust overslaan ga je meteen verder. Rust bij zware oefeningen liever wat langer dan te kort.
 E How does the rest timer work?
-e rest between sets; timer; rest longer; skip rest; how long should i rest; break
+e timer; rest longer; skip rest; countdown; break
 = When you tick off a set, the rest counts down at the bottom of your screen. +15 s gives you longer, Skip rest lets you go on. With heavy exercises, rest a bit longer rather than too short.
 F Comment fonctionne le temps de repos ?
-f repos entre les séries; minuteur; se reposer plus; passer le repos; combien de temps se reposer; pause
+f minuteur; se reposer plus; passer le repos; compte à rebours; pause
 = Quand tu coches une série, le repos défile en bas de l'écran. +15 s te donne plus de temps, Passer le repos te fait continuer. Avec les exercices lourds, repose-toi plutôt un peu plus que trop peu.
 
 @swap as
@@ -637,11 +640,11 @@ n programma kiezen; programma starten; schema zoeken; beginner programma; schema
 = Kies bij Programma's wat je wil doen, bijvoorbeeld Kracht of Lopen, en dan een programma. Kijk naar het niveau: begin liever iets te makkelijk. In het programma kies je hoeveel dagen per week en welke dagen, en dan staat elke training in je kalender.
 = Vind je niets? Met de Programmagenerator krijg je een schema op maat.
 E Which program suits me?
-e choose a program; get stronger; build muscle; start a program; find a plan; beginner program; plan to lose weight; plan for muscles; training plan; where are the programs
+e choose a program; build muscle; start a program; find a plan; beginner program; plan to lose weight; plan for muscles; training plan; where are the programs
 = Under Programs, choose what you want to do, such as Strength or Running, and then a program. Look at the level: better start a bit too easy. In the program you choose how many days a week and which days, and every workout is in your calendar.
 = Nothing that fits? The Program generator makes one to measure.
 F Quel programme me convient ?
-f choisir un programme; devenir plus fort; prendre du muscle; commencer un programme; chercher un plan; programme débutant; programme pour perdre du poids; programme pour les muscles; plan d'entraînement; où sont les programmes
+f choisir un programme; prendre du muscle; commencer un programme; chercher un plan; programme débutant; programme pour perdre du poids; programme pour les muscles; plan d'entraînement; où sont les programmes
 = Sous Programmes, choisis ce que tu veux faire, par exemple Force ou Course, puis un programme. Regarde le niveau : commence plutôt un peu trop facile. Dans le programme, tu choisis combien de jours par semaine et lesquels, et chaque séance est dans ton calendrier.
 = Rien ne convient ? Le Générateur de programmes en fait un sur mesure.
 
@@ -1094,7 +1097,7 @@ f mon client voit-il le plan; cacher le programme; rendre le programme visible; 
 
 @plansession c /app/calendar Calendar
 N Hoe plan ik een training in de kalender?
-n afspraak maken; training inplannen; pt-sessie plannen; duosessie; sessie verplaatsen; sessie verwijderen; uur wijzigen; les geven door collega
+n afspraak maken; training inplannen; training plannen voor klant; pt-sessie plannen; duosessie; sessie verplaatsen; sessie verwijderen; uur wijzigen; les geven door collega
 = Klik in de Kalender op een leeg uur of op Training plannen. Kies voor wie, welke soort, het uur en eventueel de training uit het programma.
 = Verplaatsen doe je door te slepen; op je telefoon hou je de training eerst even vast. Open een training om ze te verwijderen.
 E How do I plan a session in the calendar?
