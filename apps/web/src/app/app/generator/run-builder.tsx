@@ -20,6 +20,7 @@ import { exName, exText } from '@/lib/i18n/exercises';
 import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
 import { type Known, ZONE_NAME, clock, knownRunner, planTitle, saveRunPlan } from '@/lib/running';
+import { Answers, type Step, StepForm, useSteps } from './steps';
 import { long, toRace, weekdayOf } from '@/lib/race-date';
 import { supabase, userId } from '@/lib/supabase';
 
@@ -32,6 +33,8 @@ const RACES: [string, string][] = [['', 'No recent result'], ['3000', '3 km'], [
 const AIM: Partial<Record<RunGoal, string>> = { '5k': '25:00', '10k': '50:00', half: '1:45', marathon: '3:30' };   // an example of a time goal
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const pill = 'min-h-11 rounded-full border border-line px-4 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface';
+
+type Form = { goal: RunGoal; level: RunLevel; weeks: number; raceOn: string; aim: string; speed: 'slower' | 'normal' | 'faster'; days: number[]; unit: 'km' | 'min'; mins: string; far: string; ground: Ground; easyAt: string; rest: string; max: string; guess: boolean; race: string; time: string; who: string };
 
 export function RunBuilder() {
   const tx = useT();
@@ -58,14 +61,18 @@ export function RunBuilder() {
   const [time, setTime] = useState('');
   const [clients, setClients] = useState<AthleteOption[]>([]);
   const [who, setWho] = useState('');
-  const [plan, setPlan] = useState<{ o: RunInput; p: RunPlan; race: { date: string; start: string } | null } | null>(null);
+  const [plan, setPlan] = useState<{ o: RunInput; p: RunPlan; race: { date: string; start: string } | null; form: Form } | null>(null);
   const [week, setWeek] = useState(1);
   const [start, setStart] = useState(isoDay(new Date()));
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(''), [jumped, setJumped] = useState(false);
   const [failed, setFailed] = useState('');
   const [risk, setRisk] = useState(false);   // the goal is not achievable and they want to try anyway
   const [old, setOld] = useState<{ id: string; title: string }[]>([]);   // running programs they started themselves: the new one takes their place
+
+  // the answers as they were when the program was made: leaving a step without updating brings them back
+  const form: Form = { goal, level, weeks, raceOn, aim, speed, days, unit, mins, far, ground, easyAt, rest, max, guess, race, time, who };
+  function put(f: Form) { setGoal(f.goal); setLevel(f.level); setWeeks(f.weeks); setRaceOn(f.raceOn); setAim(f.aim); setSpeed(f.speed); setDays(f.days); setUnit(f.unit); setMins(f.mins); setFar(f.far); setGround(f.ground); setEasyAt(f.easyAt); setRest(f.rest); setMax(f.max); setGuess(f.guess); setRace(f.race); setTime(f.time); setWho(f.who); }
 
   function fill(k: Known) {
     if (k.days.length >= 2) setDays(k.days.slice(0, 6));
@@ -93,7 +100,7 @@ export function RunBuilder() {
     return () => { live = false; };
   }, [role]);
   async function pick(id: string) {
-    setWho(id); setPlan(null); setError('');
+    setWho(id); setError('');
     if (!id) return;
     try { fill(await knownRunner(id)); } catch (e) { setError(friendly(e)); }
   }
@@ -111,35 +118,48 @@ export function RunBuilder() {
   const begin = goal === 'start', dated = !begin && goal !== 'base';
   const aimS = dated && aim.trim() ? parseRaceTime(aim, GOAL_M[goal]!) : null;
   const until = dated && raceOn ? toRace(raceOn, WEEKS[goal][1]) : null;
-  function make(e: React.FormEvent) {
-    e.preventDefault(); setError(''); setFailed('');
-    const say = (t: string, v?: Record<string, string | number>) => { setPlan(null); setError(tx(t, v)); };
-    if (days.length < 2) return say('Choose at least two days.');
-    if (days.length > 6) return say('Keep at least one day a week without running.');
-    const m = unit === 'km' ? (amount * pacing) / 60 : amount, r = rest ? Number(rest) : null, x = max && (rest || !guess) ? Number(max) : null;   // a maximum that is only our estimate does not oblige anybody
-    if (!begin) {
-      if (!(m >= 30 && m <= 1200)) return say(m < 30 ? 'Less than 30 minutes a week? Then choose Start to run.' : unit === 'km' ? 'Fill in how many kilometres a week you run now.' : 'Fill in how many minutes a week you run now.');
-      if (unit === 'km' && !race && !easyOk) return say('Fill in your easy pace as minutes:seconds per km, for example 6:30.');
-      if ((r == null) !== (x == null)) return say('For heart rate zones we need both: resting and maximum heart rate. Or leave both empty.');
-      if (r != null && x != null && !(r >= 30 && r <= 110 && x >= 120 && x <= 230 && x - r >= 40)) return say('Check the heart rates: resting is usually 40 to 80, maximum 150 to 210.');
+  const minutesNow = unit === 'km' ? (amount * pacing) / 60 : amount, restHr = rest ? Number(rest) : null, maxHr = max && (rest || !guess) ? Number(max) : null;   // a maximum that is only our estimate does not oblige anybody
+  const longestNow = far.trim() ? Number(far.replace(',', '.')) : null;
+  /** What is not right yet in a step; null when it is fine. */
+  function problem(k: 'goal' | 'when' | 'now' | 'how'): string | null {
+    const [lo] = WEEKS[goal];
+    if (k === 'goal') return dated && aim.trim() && !aimS ? tx('Fill in the time goal as hours:minutes or minutes:seconds, for example {a}.', { a: AIM[goal]! }) : null;
+    if (k === 'when') {
+      if (days.length < 2) return tx('Choose at least two days.');
+      if (days.length > 6) return tx('Keep at least one day a week without running.');
+      if (until && until.weeks < lo) return tx(until.weeks < 1 ? 'Choose a race date in the future.' : 'Only {n} full weeks are left until the race. This goal needs at least {m}.', { n: until.weeks, m: lo });
+      return null;
     }
-    const one = far.trim() ? Number(far.replace(',', '.')) : null;
-    if (!begin && one != null && !(one > 0 && one <= amount)) return say('Your longest run is part of what you run in a week, so it cannot be longer than that.');
-    let result: RunInput['race'] = null;
-    if (!begin && race) {
-      if (race === 'cooper') { const d = Number(time.replace(/[.\s]/g, '')); if (!(d >= 800 && d <= 4500)) return say('Fill in the metres of the Cooper test, for example 2400.'); result = { m: d, s: 720 }; }
-      else { const d = Number(race), s = parseRaceTime(time, d); if (!s) return say('Fill in the time as minutes:seconds, for example 27:30.'); result = { m: d, s }; }
+    if (begin) return null;
+    if (k === 'now') {
+      if (race && !known) return race === 'cooper' ? tx('Fill in the metres of the Cooper test, for example 2400.') : tx('Fill in the time as minutes:seconds, for example 27:30.');
+      if (!(minutesNow >= 30 && minutesNow <= 1200)) return tx(minutesNow < 30 ? 'Less than 30 minutes a week? Then choose Start to run.' : unit === 'km' ? 'Fill in how many kilometres a week you run now.' : 'Fill in how many minutes a week you run now.');
+      if (unit === 'km' && !race && !easyOk) return tx('Fill in your easy pace as minutes:seconds per km, for example 6:30.');
+      if (longestNow != null && !(longestNow > 0 && longestNow <= amount)) return tx('Your longest run is part of what you run in a week, so it cannot be longer than that.');
+      return null;
     }
-    const aimed = dated && aim.trim() ? parseRaceTime(aim, GOAL_M[goal]!) : null;
-    if (dated && aim.trim() && !aimed) return say('Fill in the time goal as hours:minutes or minutes:seconds, for example {a}.', { a: AIM[goal]! });
-    const [lo, hi] = WEEKS[goal];
-    if (until && until.weeks < lo) return say(until.weeks < 1 ? 'Choose a race date in the future.' : 'Only {n} full weeks are left until the race. This goal needs at least {m}.', { n: until.weeks, m: lo });
-    const o: RunInput = { goal, level, weeks: until?.weeks ?? Math.min(hi, Math.max(lo, weeks)), raceDay: until ? weekdayOf(raceOn) : null, days, minutes: begin ? 0 : m, speed, hrRest: r, hrMax: x, race: result, target: aimed, ground, longest: !begin && one ? Math.round(unit === 'km' ? one * 1000 : (one * 60000) / pacing) : null, unit, easy: unit === 'km' && !result ? easyS : null };
-    show(o, until ? { date: raceOn, start: until.start } : null);
+    if ((restHr == null) !== (maxHr == null)) return tx('For heart rate zones we need both: resting and maximum heart rate. Or leave both empty.');
+    if (restHr != null && maxHr != null && !(restHr >= 30 && restHr <= 110 && maxHr >= 120 && maxHr <= 230 && maxHr - restHr >= 40)) return tx('Check the heart rates: resting is usually 40 to 80, maximum 150 to 210.');
+    return null;
   }
-  function show(o: RunInput, on: { date: string; start: string } | null) {
-    setPlan({ o, p: runPlan(o), race: on }); setWeek(1); setRisk(false); setFailed('');
-    requestAnimationFrame(() => { if (window.innerWidth < 1024) document.getElementById('run-plan')?.scrollIntoView({ behavior: 'smooth' }); });
+  const keys = (begin ? ['goal', 'when'] : ['goal', 'when', 'now', 'how']) as ('goal' | 'when' | 'now' | 'how')[];
+  const { at, done, changing, go } = useSteps(keys.length, !!plan);
+  // the phone's own back button changes the step too: an error belongs to the step it was made on
+  const [errorAt, setErrorAt] = useState(at);
+  if (errorAt !== at) { setErrorAt(at); if (error && !jumped) setError(''); setJumped(false); }
+  if (done && plan && JSON.stringify(form) !== JSON.stringify(plan.form)) put(plan.form);
+  function next() {
+    setFailed('');
+    const wrong = problem(keys[at]); setError(wrong ?? ''); if (wrong) return;
+    if (!changing && at < keys.length - 1) return go(at + 1);
+    // everything has to fit together, also after changing one step
+    const other = keys.findIndex((k) => problem(k)); if (other >= 0) { setError(problem(keys[other])!); setJumped(other !== at); return go(other, changing); }
+    const [lo, hi] = WEEKS[goal], one = longestNow;
+    show({ goal, level, weeks: until?.weeks ?? Math.min(hi, Math.max(lo, weeks)), raceDay: until ? weekdayOf(raceOn) : null, days, minutes: begin ? 0 : minutesNow, speed, hrRest: restHr, hrMax: maxHr, race: begin ? null : known, target: aimS, ground, longest: !begin && one ? Math.round(unit === 'km' ? one * 1000 : (one * 60000) / pacing) : null, unit, easy: unit === 'km' && !known ? easyS : null }, until ? { date: raceOn, start: until.start } : null);
+  }
+  function show(o: RunInput, on: { date: string; start: string } | null, now: Partial<Form> = {}) {
+    setPlan({ o, p: runPlan(o), race: on, form: { ...form, ...now } }); setWeek(1); setRisk(false); setFailed('');
+if (!done) go('plan');
   }
 
   // not achievable: what does work, one tap away. The form follows, so it keeps showing what the program was made with.
@@ -147,9 +167,9 @@ export function RunBuilder() {
   const ways: { label: string; go: () => void }[] = [];
   if (plan && other) {
     const { o, p, race: on } = plan, can = p.target?.verdict === 'hard' ? p.target.can : null;
-    if (other.weeks) ways.push({ label: tx('Make it {n} weeks', { n: other.weeks }), go: () => { setWeeks(other.weeks!); show({ ...o, weeks: other.weeks! }, on); } });
-    if (can && p.check!.distance !== 'no') { const to = can >= 3600 ? 60 : 10, s = Math.ceil(can / to) * to; ways.push({ label: tx('Aim for {t}', { t: raceTime(s) }), go: () => { setAim(raceTime(s)); show({ ...o, target: s }, on); } }); }
-    if (other.goal && p.check!.distance === 'no') ways.push({ label: tx('First {goal}', { goal: tx(GOALS.find(([k]) => k === other.goal)![1]) }), go: () => { setGoal(other.goal!); setAim(''); setWeeks(o.weeks); show({ ...o, goal: other.goal!, target: null }, on); } });
+    if (other.weeks) ways.push({ label: tx('Make it {n} weeks', { n: other.weeks }), go: () => { setWeeks(other.weeks!); show({ ...o, weeks: other.weeks! }, on, { weeks: other.weeks! }); } });
+    if (can && p.check!.distance !== 'no') { const to = can >= 3600 ? 60 : 10, s = Math.ceil(can / to) * to; ways.push({ label: tx('Aim for {t}', { t: raceTime(s) }), go: () => { setAim(raceTime(s)); show({ ...o, target: s }, on, { aim: raceTime(s) }); } }); }
+    if (other.goal && p.check!.distance === 'no') ways.push({ label: tx('First {goal}', { goal: tx(GOALS.find(([k]) => k === other.goal)![1]) }), go: () => { setGoal(other.goal!); setAim(''); setWeeks(o.weeks); show({ ...o, goal: other.goal!, target: null }, on, { goal: other.goal!, aim: '', weeks: o.weeks }); } });
   }
   const slots = useMemo(() => plan?.p.weeks.flatMap((w) => w.sessions.map((s, i) => ({ id: `${w.week}-${i}`, week: w.week, day: s.day, position: i }))) ?? [], [plan]);
   async function save(now = true) {
@@ -177,15 +197,10 @@ export function RunBuilder() {
   const taper = plan?.p.weeks.find((w) => w.phase === 'taper' || w.phase === 'race');
   const hr = plan?.p.zones.some((z) => z.hr), pace = plan?.p.zones.some((z) => z.pace);
 
-  return (
-    <>
-      <title>{tx('Running generator · Trainbord')}</title>
-      <Link href={coach ? '/app/generator' : '/app/programs'} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{coach ? tx('← Generator') : tx('← All programs')}</Link>
-      <div className="mt-3 flex items-center gap-3"><ModeIcon k="run" /><h1 className="text-[clamp(32px,4vw,44px)]">{tx('Running generator')}</h1></div>
-      <p className="mt-2 max-w-[60ch] text-muted">{coach ? tx('Fill this in with your client. You get every week written out, and you can still change everything before you assign it.') : tx('Answer a few questions and get every week written out, on your own days.')}</p>
-
-      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[380px_minmax(0,1fr)]">
-        <form onSubmit={make} aria-label={tx('Settings')} className="min-w-0 space-y-6 rounded-lg border border-line bg-surface p-5">
+  const goalName = tx(GOALS.find(([k]) => k === goal)![1]), n = Math.min(hi, Math.max(lo, weeks));
+  const dayNames = days.map((d) => tx(DAY[d - 1])).join(', ');
+  const all: Record<(typeof keys)[number], Step> = {
+    goal: { title: 'Your goal', hint: 'What do you want to work towards?', said: [clients.find((c) => c.athlete === who)?.name, goalName, aimS && tx('Under {t}', { t: raceTime(aimS) }).toLowerCase()].filter(Boolean).join(' · '), body: <>
           {coach && clients.length > 0 && (
             <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('For whom')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
               <select value={who} onChange={(e) => pick(e.target.value)} className="field"><option value="">{tx('Nobody in particular')}</option>{clients.map((c) => <option key={c.athlete} value={c.athlete}>{c.name}</option>)}</select>
@@ -197,20 +212,21 @@ export function RunBuilder() {
             <div className="flex flex-wrap gap-1.5">{GOALS.map(([k, l]) => <button key={k} type="button" aria-pressed={goal === k} onClick={() => { setGoal(k); setWeeks(WEEKS[k][2]); if (k !== goal) setAim(''); }} className={pill}>{tx(l)}</button>)}</div>
             {GOALS.find(([k]) => k === goal)?.[2] && <p className="mt-2 text-sm text-muted">{tx(GOALS.find(([k]) => k === goal)![2])}</p>}
           </fieldset>
-          {begin ? (
-            <fieldset>
-              <legend className="mb-1.5 text-sm font-semibold">{tx('How fast to build up')}</legend>
-              <div className="flex flex-wrap gap-1.5">{SPEED.map(([k, l]) => <button key={k} type="button" aria-pressed={speed === k} onClick={() => setSpeed(k)} className={pill}>{tx(l)}</button>)}</div>
-              <p className="mt-2 text-sm text-muted">{tx('Faster only suits someone who ran not long ago.')}</p>
-            </fieldset>
-          ) : (
-            <>
             {dated && (
               <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Time goal')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
                 <span className="flex items-center gap-2"><span className="text-sm">{tx('Under')}</span><input value={aim} onChange={(e) => setAim(e.target.value)} placeholder={AIM[goal]} autoComplete="off" className="field w-32 tabular-nums" /></span>
                 <span className="mt-1.5 block text-xs text-muted" aria-live="polite">{aimS ? tx('{t}, that is {p} per km.', { t: raceTime(aimS), p: clock(Math.floor(aimS / (GOAL_M[goal]! / 1000))) }) : tx('Leave it empty if finishing is the goal. With a time you also train at the pace of the race.')}</span>
               </label>
             )}
+    </> },
+    when: { title: 'When', hint: 'How long, and on which days?', said: [begin ? tx(SPEED.find(([k]) => k === speed)![1]) : until ? tx('{n} weeks, race on {b}', { n: until.weeks, b: long(raceOn) }) : tx('{n} weeks', { n }), dayNames].join(' · '), body: <>
+          {begin ? (
+            <fieldset>
+              <legend className="mb-1.5 text-sm font-semibold">{tx('How fast to build up')}</legend>
+              <div className="flex flex-wrap gap-1.5">{SPEED.map(([k, l]) => <button key={k} type="button" aria-pressed={speed === k} onClick={() => setSpeed(k)} className={pill}>{tx(l)}</button>)}</div>
+              <p className="mt-2 text-sm text-muted">{tx('Faster only suits someone who ran not long ago.')}</p>
+            </fieldset>
+          ) : (<>
             {dated && (
               <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Race date')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
                 <input type="date" value={raceOn} min={isoDay(new Date())} onChange={(e) => setRaceOn(e.target.value)} className="field max-w-[260px]" />
@@ -220,15 +236,27 @@ export function RunBuilder() {
             {!until && <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Number of weeks')}</span>
               <select value={weeks} onChange={(e) => setWeeks(Number(e.target.value))} className="field max-w-[260px]">{Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((n) => <option key={n} value={n}>{tx('{n} weeks', { n })}{n === usual ? ` · ${tx('usual')}` : ''}</option>)}</select>
             </label>}
-            </>
-          )}
+          </>)}
           <fieldset>
             <legend className="mb-1.5 text-sm font-semibold">{tx('Running days')}</legend>
             <DayChips value={days} onChange={setDays} />
             {begin && days.length > 3 && <p className="mt-2 text-sm text-muted">{tx('This program has three runs a week. We take the days with the most rest in between.')}</p>}
           </fieldset>
-          {!begin && (
-            <>
+    </> },
+    now: { title: 'Where you are now', hint: 'The program starts there, so it is not too hard and not too easy.', said: [tx(LEVELS.find(([k]) => k === level)![1]), `${mins} ${tx(unit === 'km' ? 'km a week' : 'minutes a week')}`, longestNow != null && tx('longest {x}', { x: `${far} ${unit}` }), known && race !== 'cooper' && `${tx(RACES.find(([v]) => v === race)![1])}: ${time}`].filter(Boolean).join(' · '), body: <>
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-semibold">{tx('Level')}</legend>
+                <div className="flex flex-wrap gap-1.5">{LEVELS.map(([k, l]) => <button key={k} type="button" aria-pressed={level === k} onClick={() => setLevel(k)} className={pill}>{tx(l)}</button>)}</div>
+                <p className="mt-2 text-sm text-muted">{tx('Builds up by at most {p}% a week. Every fourth week is lighter.', { p: Math.round(GROWTH[level] * 100) })} {tx(level === 1 ? 'About {a}% easy and {b}% intensive, counted in runs.' : 'About {a}% easy and {b}% intensive, counted in minutes.', { a: 100 - HARD[level - 1] * 100, b: HARD[level - 1] * 100 })}</p>
+              </fieldset>
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-semibold">{tx('Recent result')} <span className="font-normal text-muted">{tx('(optional)')}</span></legend>
+                <div className="grid grid-cols-2 gap-3">
+                  <select aria-label={tx('Distance')} value={race} onChange={(e) => { setRace(e.target.value); setTime(''); }} className={`field ${race ? '' : 'col-span-2'}`}>{RACES.map(([v, l]) => <option key={v} value={v}>{tx(l)}</option>)}</select>
+                  {race && <input aria-label={race === 'cooper' ? tx('Metres') : tx('Time')} value={time} onChange={(e) => setTime(e.target.value)} inputMode={race === 'cooper' ? 'numeric' : 'text'} placeholder={race === 'cooper' ? '2400 m' : race === '21097' ? '1:55' : '27:30'} className="field" />}
+                </div>
+                <p className="mt-1.5 text-xs text-muted">{dated && aim.trim() && !race ? tx('Fill this in too: then you see whether the time goal is realistic.') : tx('With a result you also get your own paces per kilometre.')}</p>
+              </fieldset>
               <fieldset>
                 <legend className="mb-1.5 text-sm font-semibold">{tx('How much running now')} <span className="font-normal text-muted">{tx('a week')}</span></legend>
                 <div className="flex flex-wrap items-center gap-2">
@@ -246,15 +274,12 @@ export function RunBuilder() {
                 <span className="flex items-center gap-2"><input type="text" inputMode="decimal" value={far} onChange={(e) => setFar(e.target.value)} maxLength={5} className="field w-24 tabular-nums" /><span className="text-sm">{unit === 'km' ? 'km' : 'min'}</span></span>
                 <span className="mt-1.5 block text-xs text-muted">{tx('The long run starts there and grows from it. Empty: it is worked out from your week.')}</span>
               </label>
+    </> },
+    how: { title: 'Where you run', hint: 'The last questions. Heart rate is only needed if you train with a watch.', said: [tx(ground === 'flat' ? 'Flat' : 'Hilly'), restHr != null && maxHr != null ? tx('heart rate {a}–{b}', { a: restHr, b: maxHr }) : tx('without heart rate')].join(' · '), body: <>
               <fieldset>
                 <legend className="mb-1.5 text-sm font-semibold">{tx('Terrain')}</legend>
                 <div className="flex flex-wrap gap-1.5">{([['flat', 'Flat'], ['hilly', 'Hilly']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={ground === k} onClick={() => setGround(k)} className={pill}>{tx(l)}</button>)}</div>
                 <p className="mt-2 text-sm text-muted">{ground === 'flat' ? tx('No hill training: you do fartlek instead.') : tx('With hill training, and long runs on a hilly course.')}</p>
-              </fieldset>
-              <fieldset>
-                <legend className="mb-1.5 text-sm font-semibold">{tx('Level')}</legend>
-                <div className="flex flex-wrap gap-1.5">{LEVELS.map(([k, l]) => <button key={k} type="button" aria-pressed={level === k} onClick={() => setLevel(k)} className={pill}>{tx(l)}</button>)}</div>
-                <p className="mt-2 text-sm text-muted">{tx('Builds up by at most {p}% a week. Every fourth week is lighter.', { p: Math.round(GROWTH[level] * 100) })} {tx(level === 1 ? 'About {a}% easy and {b}% intensive, counted in runs.' : 'About {a}% easy and {b}% intensive, counted in minutes.', { a: 100 - HARD[level - 1] * 100, b: HARD[level - 1] * 100 })}</p>
               </fieldset>
               <fieldset>
                 <legend className="mb-1.5 text-sm font-semibold">{tx('Heart rate')} <span className="font-normal text-muted">{tx('(optional)')}</span></legend>
@@ -264,19 +289,20 @@ export function RunBuilder() {
                 </div>
                 <p className="mt-1.5 text-xs text-muted">{guess && max ? tx('The maximum is estimated from the age and can be off by a lot. A measured one is better.') : tx('Measure the resting heart rate lying down, right after waking up.')}</p>
               </fieldset>
-              <fieldset>
-                <legend className="mb-1.5 text-sm font-semibold">{tx('Recent result')} <span className="font-normal text-muted">{tx('(optional)')}</span></legend>
-                <div className="grid grid-cols-2 gap-3">
-                  <select aria-label={tx('Distance')} value={race} onChange={(e) => { setRace(e.target.value); setTime(''); }} className="field">{RACES.map(([v, l]) => <option key={v} value={v}>{tx(l)}</option>)}</select>
-                  {race && <input aria-label={race === 'cooper' ? tx('Metres') : tx('Time')} value={time} onChange={(e) => setTime(e.target.value)} inputMode={race === 'cooper' ? 'numeric' : 'text'} placeholder={race === 'cooper' ? '2400 m' : race === '21097' ? '1:55' : '27:30'} className="field" />}
-                </div>
-                <p className="mt-1.5 text-xs text-muted">{dated && aim.trim() && !race ? tx('Fill this in too: then you see whether the time goal is realistic.') : tx('With a result you also get your own paces per kilometre.')}</p>
-              </fieldset>
-            </>
-          )}
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-          <button className="btn btn-primary w-full">{plan ? tx('Generate again') : tx('Generate')}</button>
-        </form>
+    </> },
+  };
+  const steps = keys.map((k) => all[k]);
+
+  return (
+    <>
+      <title>{tx('Running generator · Trainbord')}</title>
+      <Link href={coach ? '/app/generator' : '/app/programs'} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{coach ? tx('← Generator') : tx('← All programs')}</Link>
+      <div className="mt-3 flex items-center gap-3"><ModeIcon k="run" /><h1 className="text-[clamp(32px,4vw,44px)]">{tx('Running generator')}</h1></div>
+      <p className="mt-2 max-w-[60ch] text-muted">{coach ? tx('Fill this in with your client. You get every week written out, and you can still change everything before you assign it.') : tx('Answer a few questions and get every week written out, on your own days.')}</p>
+
+      {!done && <StepForm steps={steps} at={at} changing={changing} error={error} onNext={next} onBack={() => { setError(''); go(at - 1); }} onLeave={() => { setError(''); go('plan'); }} />}
+      {done && <div className="mt-6 grid items-start gap-8 lg:grid-cols-[340px_minmax(0,1fr)]">
+        <div className="lg:sticky lg:top-6"><Answers steps={steps} onChange={(i) => { setError(''); go(i, true); }} /></div>
 
         <section id="run-plan" aria-label={tx('Program')} className="min-w-0 scroll-mt-20">
           {!plan ? <p className="rounded-lg border border-dashed border-line p-6 text-sm text-muted">{tx('Your program appears here. Nothing is saved until you say so.')}</p> : (
@@ -356,7 +382,7 @@ export function RunBuilder() {
             </>
           )}
         </section>
-      </div>
+      </div>}
     </>
   );
 }

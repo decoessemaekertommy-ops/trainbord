@@ -16,6 +16,7 @@ import { exText } from '@/lib/i18n/exercises';
 import { clock, knownRunner } from '@/lib/running';
 import { MaterialDialog, SaveDialog, SessionView } from './builder';
 import { Num, Pills, num, pill } from './made-shell';
+import { Fold, Pick, shortList, spared } from './form-parts';
 import { Timer } from './timer';
 import { WhoWhat } from './who-what';
 
@@ -97,9 +98,11 @@ export function SoloBuilder({ kind, who: forWho }: { kind: SoloKind; who: Who })
               <span className="mt-1.5 block text-xs text-muted">{tx('What is in the profile is filled in for you.')}</span></label>
           )}
           <Pills label="Time per workout" list={SOLO_MINUTES[kind].map((m) => [m, `${m} min`] as const)} value={f.minutes} onChange={(m) => set({ minutes: m, ...(soloFits(kind, f.type, m, mode) ? {} : { type: first(kind, m, mode) }) })} />
-          <Pills label={kind === 'mob1' ? 'Goal' : 'Workout'} list={Object.entries(types).filter(([k]) => soloFits(kind, k, f.minutes, mode)).map(([k, x]) => [k, x.n] as const)} value={f.type} onChange={(t) => set({ type: t })} note={types[f.type].d} />
-          {kind !== 'swim1' && <Pills label="Level" list={Object.entries(LEVEL_LABEL) as [Level, string][]} value={f.level} onChange={(v) => set({ level: v })} />}
+          <Pick label={kind === 'mob1' ? 'Goal' : 'Workout'} list={Object.entries(types).filter(([k]) => soloFits(kind, k, f.minutes, mode)).map(([k, x]) => [k, x.n] as const)} value={f.type} onChange={(t) => set({ type: t })} note={types[f.type].d} />
           {f.mode === 'group' && <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('People')}</span><input type="number" min={3} max={60} value={f.people} onChange={(e) => set({ people: Math.max(3, Math.min(60, Number(e.target.value) || 3)) })} className="field w-28" /></label>}
+          <Fold force={!!error} summary={[kind !== 'swim1' && tx(LEVEL_LABEL[f.level]), runs && f.ten.trim() && tx('{t} on 10 km', { t: f.ten }), rides && tx(f.inside === 'in' ? 'On an indoor trainer' : 'Outside'), rides && f.ftp.trim() && `FTP ${f.ftp}`,
+            swims && tx('{n} m without stopping', { n: f.far }), swims && tx(f.stroke === 'crawl' ? 'Front crawl' : 'Breaststroke'), swims && tx('pool of {n} m', { n: f.pool }), kind === 'combo1' && shortList(Object.keys(f.mats).filter((k) => MAT[k]).map((k) => exText(MAT[k])), tx('no material')), kind === 'combo1' && spared(f.injuries, tx)]}>
+          {kind !== 'swim1' && <Pills label="Level" list={Object.entries(LEVEL_LABEL) as [Level, string][]} value={f.level} onChange={(v) => set({ level: v })} />}
           {runs && !(kind === 'brick' && f.type === 'swimbike') && <div><Num label="Time on 10 km" value={f.ten} onChange={(v) => set({ ten: v })} optional wide placeholder="55:00" /><p className="mt-1.5 text-xs text-muted">{tx('With it you get your own paces. Without it you go by feel.')}</p></div>}
           {rides && <><Pills label="Where" list={[['out', 'Outside'], ['in', 'On an indoor trainer']]} value={f.inside} onChange={(v) => set({ inside: v })} />
             <div><Num label="FTP" value={f.ftp} onChange={(v) => set({ ftp: v })} unit="watts" optional placeholder="200" /><p className="mt-1.5 text-xs text-muted">{tx('The power you can hold for an hour. Without it you go by feel.')}</p></div></>}
@@ -114,6 +117,7 @@ export function SoloBuilder({ kind, who: forWho }: { kind: SoloKind; who: Who })
             <Pills label="Space" list={Object.entries(SPACE_LABEL) as [Space, string][]} value={f.space} onChange={(v) => set({ space: v })} />
             <div><p className="mb-1.5 text-sm font-semibold">{tx('Material')}</p><p className="text-sm text-muted">{Object.keys(f.mats).map((k) => MAT[k] && `${exText(MAT[k])}${f.must.includes(k) ? ' ★' : ''}`).filter(Boolean).join(', ') || tx('No material: bodyweight only')}</p><button type="button" onClick={() => setMats(true)} className="btn btn-quiet mt-2 min-h-9 px-3 text-sm">{tx('Change material')}</button></div>
             <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Spare')} <span className="font-normal text-muted">{tx('(optional)')}</span></legend><div className="flex flex-wrap gap-1.5">{INJURIES.map(([k, l]) => <button key={k} type="button" aria-pressed={f.injuries.includes(k)} onClick={() => set({ injuries: f.injuries.includes(k) ? f.injuries.replace(k, '') : f.injuries + k })} className={pill}>{tx(l)}</button>)}</div></fieldset></>}
+          </Fold>
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           <SubmitButton className="btn btn-primary w-full">{tx('Generate')}</SubmitButton>
         </form>

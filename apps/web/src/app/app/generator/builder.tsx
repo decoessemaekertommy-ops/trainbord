@@ -14,7 +14,7 @@ import {
   FINISHER_LABEL, FINISHER_MINUTES, FOCUS_LABEL, FORMS, GOAL_LABEL, INJURIES, LEVEL_LABEL, MODES, MODE_FORMS, SPACE_LABEL, defaults, lastOptions, loadData, minutes, mmss,
   myMaterial, planSession, recent, rememberOptions, rememberSession, saveWorkout, seen,
 } from '@/lib/generator';
-import { Pills } from './made-shell';
+import { Fold, Pick, shortList, spared } from './form-parts';
 import { Timer } from './timer';
 import { WhoWhat } from './who-what';
 import { SHAPES, type Shape, WANTS, type Want, wantsFor, withGoal } from '@trainbord/core/training-goals';
@@ -101,7 +101,6 @@ export function Builder({ mode }: { mode: Mode }) {
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
         {/* settings */}
         <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label={tx('Settings')} className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
-          {mode !== 'group' && <ForClient aims={o.aims ?? []} onAims={(aims) => { const next = { ...o, aims }; setO(next); run(next); }} />}
           {mode === 'group' && (
             <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('People')}</span>
               <input type="number" min={3} max={60} value={o.people} onChange={(e) => set({ people: Math.max(3, Math.min(60, Number(e.target.value) || 3)) })} className="field w-28" />
@@ -116,8 +115,10 @@ export function Builder({ mode }: { mode: Mode }) {
               ))}
             </div>
           </fieldset>
-          <Pills label="Goal" list={wantsFor(mode).map((w) => [w, WANTS[w].n] as const)} value={(o.want?.goal ?? '') as Want} onChange={(goal) => set({ want: { goal, shape: o.want?.shape ?? 'mix' } })} note={o.want ? WANTS[o.want.goal as Want].d : 'You changed the blocks yourself. Tap a goal to start from that again.'} />
-          {mode === 'group' && o.want && <Pills label="How" list={(Object.keys(SHAPES) as Shape[]).map((k) => [k, SHAPES[k].n] as const)} value={o.want.shape as Shape} onChange={(shape) => set({ want: { goal: o.want!.goal, shape } })} note={SHAPES[o.want.shape as Shape].d} />}
+          <Pick label="Goal" list={wantsFor(mode).map((w) => [w, WANTS[w].n] as const)} value={(o.want?.goal ?? '') as Want | ''} empty="Your own choice" onChange={(goal) => set({ want: { goal, shape: o.want?.shape ?? 'mix' } })} note={o.want ? WANTS[o.want.goal as Want].d : 'You changed the blocks yourself. Tap a goal to start from that again.'} />
+          {mode === 'group' && o.want && <Pick label="How" list={(Object.keys(SHAPES) as Shape[]).map((k) => [k, SHAPES[k].n] as const)} value={o.want.shape as Shape} onChange={(shape) => set({ want: { goal: o.want!.goal, shape } })} note={SHAPES[o.want.shape as Shape].d} />}
+          <Fold summary={[tx(LEVEL_LABEL[o.level]), shortList(Object.keys(o.mats).filter((k) => MAT_NAME[k]).map((k) => exText(MAT_NAME[k].n)), tx('no material')), spared(o.injuries, tx)]}>
+          {mode !== 'group' && <ForClient aims={o.aims ?? []} onAims={(aims) => { const next = { ...o, aims }; setO(next); run(next); }} />}
           <Seg label={tx('Level')} value={o.level} set={(v) => set({ level: v })} options={Object.entries(LEVEL_LABEL) as [Level, string][]} />
           <div>
             <p className="mb-1.5 text-sm font-semibold">{tx('Material')}</p>
@@ -137,6 +138,7 @@ export function Builder({ mode }: { mode: Mode }) {
               ))}
             </div>
           </fieldset>
+          </Fold>
 
           <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="flex min-h-11 w-full items-center justify-between gap-3 border-t border-line pt-3 text-left text-sm font-semibold">
             <span>{tx('More options')}<span className="block font-normal text-muted">{tx('Blocks, form, sets, space, finisher')}</span></span><span aria-hidden="true" className={`text-2xl text-muted transition-transform ${more ? 'rotate-45' : ''}`}>+</span>

@@ -9,6 +9,7 @@ import type { Who } from '@/components/modes';
 import { WhoWhat } from './who-what';
 import { INJURIES, LEVEL_LABEL, SPACE_LABEL, loadData, myMaterial } from '@/lib/generator';
 import { FinisherField, MaterialDialog, SaveDialog, SessionView } from './builder';
+import { Fold, Pick, shortList, spared } from './form-parts';
 import { Timer } from './timer';
 import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
@@ -66,19 +67,7 @@ export function HyroxBuilder({ who }: { who: Who }) {
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
         <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label={tx('Settings')} className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
-          <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">{tx('Session')}</legend>
-            <ul className="space-y-1.5">
-              {(Object.keys(HYROX_TYPES) as HyroxType[]).map((t) => (
-                <li key={t}>
-                  <label className={`flex cursor-pointer gap-3 rounded-md border px-3 py-2.5 ${o.type === t ? 'border-ink bg-raised' : 'border-line hover:border-muted'}`}>
-                    <input type="radio" name="type" checked={o.type === t} onChange={() => set({ type: t })} className="mt-1 size-4 accent-[var(--ember)]" />
-                    <span><span className="block text-sm font-semibold">{tx(HYROX_TYPES[t].n)}</span><span className="block text-xs text-muted">{tx(HYROX_TYPES[t].d)}</span></span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </fieldset>
+          <Pick label="Workout" list={(Object.keys(HYROX_TYPES) as HyroxType[]).map((t) => [t, HYROX_TYPES[t].n] as const)} value={o.type} onChange={(type) => set({ type })} note={HYROX_TYPES[o.type].d} />
           {o.mode === 'group' && (
             <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('People')}</span>
               <input type="number" min={3} max={60} value={o.people} onChange={(e) => set({ people: Math.max(3, Math.min(60, Number(e.target.value) || 3)) })} className="field w-28" /></label>
@@ -92,6 +81,7 @@ export function HyroxBuilder({ who }: { who: Who }) {
               ))}
             </div>
           </fieldset>
+          <Fold summary={[tx(LEVEL_LABEL[o.level]), tx(SPACE_LABEL[o.space]), shortList(Object.keys(o.mats).filter((k) => MAT_NAME[k]).map((k) => exText(MAT_NAME[k])), tx('no material')), spared(o.injuries, tx)]}>
           <Seg label={tx('Space')} value={o.space} options={Object.entries(SPACE_LABEL) as [Space, string][]} set={(v) => set({ space: v })} />
           <Seg label={tx('Level')} value={o.level} options={Object.entries(LEVEL_LABEL) as [Level, string][]} set={(v) => set({ level: v })} />
           <div>
@@ -114,6 +104,7 @@ export function HyroxBuilder({ who }: { who: Who }) {
             </div>
           </fieldset>
           <FinisherField value={o.finisher} set={(f) => set({ finisher: f })} />
+          </Fold>
           <SubmitButton className="btn btn-primary w-full">{tx('Generate')}</SubmitButton>
         </form>
 
