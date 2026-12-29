@@ -49,7 +49,7 @@ export function defaults(mode: Mode, mats: Record<string, number>): Options {
   return {
     // personal and duo follow the 1-on-1 lesson structure: 12 min warm-up, 43 min main part, 5 min cool-down
     mode, people: mode === 'pt' ? 1 : mode === 'duo' ? 2 : 12, ...(mode === 'group' ? { warmup: 10, core: 42, cooldown: 8 } : lessonSplit(60)),
-    space: mode === 'group' ? 'turnzaal' : 'fitness', level: 'gemengd', mats, injuries: '', blocks: BLOCKS[mode],
+    space: mode === 'group' ? 'turnzaal' : 'fitness', level: 'gemengd', mats, injuries: '', blocks: BLOCKS[mode], want: { goal: mode === 'pt' ? 'sterker' : 'afvallen', shape: 'mix' },
   };
 }
 

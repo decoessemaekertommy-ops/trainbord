@@ -36,7 +36,9 @@ export type Form = 'klassikaal' | 'circuit' | 'tabata' | 'hiit' | 'emom' | 'amra
 // goals: more goals for the same block; the exercises take turns between them, the block's form and dose follow `goal`
 export type BlockOptions = { form: Form; goal: Goal; goals?: Goal[]; focus: Focus; focuses?: Focus[]; rounds: number; count: number;
   /** set by the coach: seconds of work and rest per exercise (rest between sets for strength); the block then keeps its own length */
-  work?: number; rest?: number };
+  work?: number; rest?: number;
+  reps?: number;     // strength: other repetitions than the level gives (muscle growth, endurance)
+  teams?: boolean };   // amrap in teams: one works at a time, the team counts its rounds
 /** All goals of a block, the main one first, without doubles. */
 export const goalsOf = (b: Pick<BlockOptions, 'goal' | 'goals'>): Goal[] => [...new Set([b.goal, ...(b.goals ?? [])])];
 /** All focus areas of a block: the main one first, then the extra ones. */
@@ -50,6 +52,9 @@ export type Options = {
   finisher?: Finisher;   // a short closer after the core; its minutes come out of the core
   boxing?: { minutes: number };   // a block of boxing rounds after the main blocks (pads; bags for a group); its minutes come out of the core
   aims?: Aim[];   // from the client's screening: mobility and activation that go first in the warm-up and cool-down
+  want?: { goal: string; shape: string };   // the goal the blocks were made from (training-goals.ts)
+  free?: boolean;   // the coach changed the blocks
+  talk?: number;   // seconds to explain the stations, out of the core (group)
   must?: string[];   // material the coach wants used for sure: at least one exercise with it in the core
 };
 /** A short, hard closer for one thing, after the main work. */
@@ -121,9 +126,11 @@ const NOT_BEGINNER = /plyo push|jump squat.*gewicht|plyo squat met|cossack.*gewi
 const HANG = /pull-?up|chin-?up|optrekken|muscle-?up|hanging|hangend|dead hang|toes to bar/i;
 const MAIN_SLOTS = new Set(['squat', 'hpush', 'hinge', 'pull', 'vpush', 'lunge']);
 const GOAL_SLOTS: Partial<Record<Goal, string[]>> = {
+  kracht: ['squat', 'hpush', 'hinge', 'pull', 'core', 'lunge', 'vpush', 'core'],   // no conditioning between the lifts
   cardio: ['cardio', 'squat', 'core', 'cardio', 'lunge', 'hpush'],
   power: ['power', 'squat', 'power', 'hpush', 'power', 'hinge'],
   snelheid: ['cardio', 'power', 'lunge', 'cardio'],
+  balans: ['lunge', 'core', 'hinge', 'core', 'calves', 'vpush'],
 };
 
 // ── result ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -152,6 +159,8 @@ export type Block = {
   setsFirst?: boolean;   // all sets of one exercise before the next (timed sets)
   stations?: boolean;    // everyone works at their own station at the same time, then moves on
   finisher?: FinFocus;   // the closer at the end
+  reps?: number; teams?: boolean;
+  list?: boolean;   // only shows the exercises that another part uses: no time of its own
 };
 /** phase: when in the session and what for (Raise, Dynamic mobility, Static stretch…); muscle and dose: shown like an exercise. */
 export type Step = { name: string; cue: string; seconds: number; game?: boolean; phase?: string; muscle?: string; dose?: string; aim?: Aim };
@@ -218,6 +227,8 @@ type Ctx = { o: Options; b: BlockOptions; rand: () => number; used: Set<string>;
   need?: Set<string>;   // material the coach wants used that has no exercise yet and belongs in this block
   needLoose?: boolean };   // it fits the focus but no goal of any block: then the focus is enough
 
+/** Too fast or too much up and down for a calm training. */
+const WILD = /burpee|devil|sprawl|squat thrust|snatch|clean|thruster|swing|jack\b|jacks\b|high knees|sprint|climber|bear crawl|inchworm|plyo|man maker|zwaai|spiderman/i;
 /** Stretches that the data calls strength: no place in a strength or conditioning block. */
 const LOOSEN = /^(sfinx|opwaartse hond|tenen aantikken (met beide handen|links en rechts))/i;
 
@@ -230,6 +241,11 @@ function candidates(ctx: Ctx, pool: GenExercise[], repsForm: boolean) {
     if (o.level !== 'gevorderd' && (e.lvl === 'expert' || ADVANCED.test(e.n))) continue;
     if (o.level === 'beginner' && NOT_BEGINNER.test(e.n)) continue;
     if (repsForm && (STATIC.test(e.n) || e.fo === 'static' || (e.f ?? '').includes('r'))) continue;
+    if (b.goal === 'balans' && /[cpu]/.test(e.g ?? '') && !(e.g ?? '').includes('b')) continue;   // balance: nothing fast or explosive
+    if (b.goal === 'kracht' && /\(boksen\)|slam|swing/i.test(e.n)) continue;   // punches, slams and swings are for speed and conditioning
+    if (b.goal === 'kracht' && b.form === 'circuit' && ((/[cpso]/.test(e.g ?? '') && !/[ku]/.test(e.g ?? '')) || /voet(en|jes)\b.*snel|snelle voet/i.test(e.n))) continue;   // strength stations: nothing that is only fast
+    if (o.want?.goal === 'senior' && WILD.test(e.n)) continue;
+    if (repsForm && /sprint/i.test(e.n)) continue;   // a sprint is not counted in repetitions
     if (b.goal !== 'mobiliteit' && ((e.g ?? '') === 'm' || LOOSEN.test(e.n))) continue;   // pure mobility only in a mobility block
     const use = usable(e, o, ctx.left, n, b.form === 'circuit');
     if (use) out.push({ e, use });
@@ -248,6 +264,7 @@ function score(ctx: Ctx, e: GenExercise, use: string[]) {
   if (e.lvl === 'intermediate' && o.level === 'beginner') s -= 4;
   if (/\(|\bsmith\b|leverage|machine|board|decline|brede greep|smalle greep|reverse grip|zittend.*toestel/i.test(e.n)) s -= 0.6;   // odd variants last
   if (e.n.length > 32) s -= 0.4;
+  if (/plyo/i.test(e.n) && b.goal !== 'power' && b.goal !== 'snelheid') s -= 3;   // explosive work only where it is the point
   if (STAPLE.test(e.n)) s += 1.2;
   if (TECHNICAL.test(e.n) && !(o.level === 'gevorderd' && b.goal === 'power')) s -= o.level === 'gevorderd' ? 1.8 : 6;   // needs coaching first: not reached by taking turns
   if (b.goal === 'kracht' && /[cp]/.test(e.g ?? '') && !(e.g ?? '').includes('k')) s -= 0.8;
@@ -265,7 +282,7 @@ function pick(ctx: Ctx, slot: string, pool: GenExercise[], repsForm: boolean): {
   const { b } = ctx;
   const goalOk = (e: GenExercise) => servesGoal(e, b.goal);
   // the big patterns of a strength block want a compound lift (a press, not a fly)
-  const compound = (e: GenExercise) => b.goal !== 'kracht' || !MAIN_SLOTS.has(slot) || !!e.mc;
+  const compound = (e: GenExercise) => b.goal !== 'kracht' || !MAIN_SLOTS.has(slot) || !!e.mc || (!!e.own && STAPLE.test(e.n));   // the hand-picked basics count too: goblet squat, push-up, row
   const inFocus = (e: GenExercise) => servesFocus(e, b.focus);
   const fits = SLOT[slot] ?? (() => true);
   const tiers = [
@@ -367,15 +384,15 @@ function item(e: GenExercise, use: string[], slot: string, b: BlockOptions, o: O
   else if (b.form === 'tabata') dose = '20 s werken / 10 s rust';
   else if (b.form === 'hiit') { const [w, r] = work && rest != null ? [work, rest] : HIIT_WR[lvIndex(o.level)]; dose = `${w} s alles geven / ${r} s rust${perSide ? ' (wissel halverwege)' : ''}`; }
   else if (repsForm) {
-    reps = GOALS[b.goal].reps[lvIndex(o.level)];
-    if ((b.goal === 'uithouding' || b.goal === 'cardio') && CARDIO_MOVE.test(e.n) && !cal) reps *= 2;
+    reps = b.reps ?? GOALS[b.goal].reps[lvIndex(o.level)];
+    if ((b.goal === 'uithouding' || b.goal === 'cardio') && CARDIO_MOVE.test(e.n) && !cal && !perSide) reps *= 2;
     dose = cal ? `${reps} cal` : `${b.form === 'klassikaal' ? `${b.rounds} × ` : ''}${reps}${perSide ? ' per kant' : ''}`;
   } else dose = `${work} s${perSide ? ' (wissel halverwege)' : ''}`;
   return { name: e.n, cue: e.q ?? '', easier: e.e ?? '', harder: e.h ?? '', dose, reps, perSide, cal, slot, use };
 }
 
 /** Seconds a block takes, given its work and rest. */
-export function blockSeconds(b: Pick<Block, 'form' | 'goal' | 'rounds' | 'count' | 'work' | 'rest' | 'roundRest'>, level: Level): number {
+export function blockSeconds(b: Pick<Block, 'form' | 'goal' | 'rounds' | 'count' | 'work' | 'rest' | 'roundRest' | 'reps'>, level: Level): number {
   const rr = b.roundRest ?? ROUND_REST;
   switch (b.form) {
     case 'tabata': return b.rounds * 240 + (b.rounds - 1) * ROUND_REST;
@@ -385,7 +402,7 @@ export function blockSeconds(b: Pick<Block, 'form' | 'goal' | 'rounds' | 'count'
     case 'partner': return b.rounds * (b.count * 2 * b.work + (b.count * 2 - 1) * b.rest) + (b.rounds - 1) * rr;
     default:
       if (b.form === 'klassikaal' && b.goal === 'kracht') {
-        const set = GOALS.kracht.reps[lvIndex(level)] * 4 + 10;   // about 4 s a rep plus setting up
+        const set = (b.reps ?? GOALS.kracht.reps[lvIndex(level)]) * 4 + 10;   // about 4 s a rep plus setting up
         return b.count * b.rounds * (set + b.rest) - b.rest;
       }
       return b.rounds * (b.count * b.work + (b.count - 1) * b.rest) + (b.rounds - 1) * rr;
@@ -424,13 +441,15 @@ function timing(o: Options, blocks: BlockOptions[]) {
   });
 }
 
+const LOAD = new Set(['db', 'kb', 'wb', 'mb', 'lh', 'ez', 'smith', 'rack', 'kabel', 'vest', 'plates', 'toestel', 'zak']);
+const teamSize = (n: number) => { const t = Math.max(1, Math.round(n / 3)), lo = Math.floor(n / t), hi = Math.ceil(n / t); return lo === hi ? `${lo}` : `${lo} à ${hi}`; };
 function how(b: Block, o: Options): string {
   const n = o.people;
   switch (b.form) {
     case 'circuit': {
       if (n <= 2) return `${b.items.length} stations na elkaar · ${b.work} s werken / ${b.rest} s wisselen · ${b.rounds} ${b.rounds === 1 ? 'ronde' : 'rondes'}`;
       const g = Math.min(b.items.length, n), lo = Math.floor(n / g), hi = Math.ceil(n / g);
-      return `${b.items.length} stations · ${g} groepjes van ${lo === hi ? lo : `${lo} à ${hi}`} · ${b.work} s werken / ${b.rest} s doorschuiven · ${b.rounds} ${b.rounds === 1 ? 'ronde' : 'rondes'}`;
+      return `${b.items.length} stations · ${g} groepjes van ${lo === hi ? lo : `${lo} à ${hi}`} · ${b.work} s werken / ${b.rest} s doorschuiven · ${b.rounds} ${b.rounds === 1 ? 'ronde' : 'rondes'}${b.goal !== 'kracht' ? '' : b.items.some((i) => i.use.some((u) => LOAD.has(u))) ? ' · kies een gewicht waarmee je 8 tot 12 herhalingen haalt' : ' · zonder gewicht: zak telkens in 3 tellen, dat maakt het zwaarder'}`;
     }
     case 'klassikaal':
       if (b.goal === 'kracht') return `${b.rounds} sets per oefening · ${b.rest} s rust tussen de sets · laat 2 herhalingen in reserve`;
@@ -439,7 +458,8 @@ function how(b: Block, o: Options): string {
     case 'tabata': return `${b.rounds} × tabata: 8 × 20 s werken / 10 s rust, de oefeningen wisselen af${b.rounds > 1 ? ' · 1 min rust tussen de tabata\'s' : ''}`;
     case 'hiit': return `HIIT: ${b.work} s alles geven / ${b.rest} s rust per oefening, de oefeningen na elkaar · ${b.rounds} ${b.rounds === 1 ? 'ronde' : 'rondes'}${b.rounds > 1 ? ' · 1 min rust tussen de rondes' : ''}`;
     case 'emom': return `Elke minuut start je de volgende oefening; wie klaar is, rust tot de volgende minuut · ${b.rounds} ${b.rounds === 1 ? 'ronde' : 'rondes'}`;
-    case 'amrap': return `${b.rounds} min: zoveel mogelijk rondes, iedereen op eigen tempo · tel je rondes`;
+    case 'amrap': if (b.teams) return `Teams van ${teamSize(n)}: één werkt, de rest rust · wissel na elke oefening · ${b.rounds} min: het team telt samen zijn rondes`;
+      return `${b.rounds} min: zoveel mogelijk rondes, iedereen op eigen tempo · tel je rondes`;
     case 'piramide': return `${b.rounds} min: herhalingen lopen op en weer af (${LADDER[o.level].join('-')}), oefeningen na elkaar`;
     case 'fortime': case 'segments': return b.how;
   }
@@ -566,13 +586,16 @@ export function cooldown(T: number, o: Options, data: GenData, rand: () => numbe
 // ── the session ─────────────────────────────────────────────────────────────────────────────────────────
 const GOAL_NL: Record<Goal, string> = { kracht: 'kracht', uithouding: 'spieruithouding', cardio: 'conditie', power: 'explosiviteit', snelheid: 'snelheid', mobiliteit: 'mobiliteit', balans: 'balans', coord: 'coördinatie' };
 
+/** What the training is for, in the title; the goals themselves are in training-goals.ts. */
+export const WANT_NL: Record<string, string> = { sterker: 'sterker worden', spier: 'spieren opbouwen', afvallen: 'afvallen en fitter worden', conditie: 'betere conditie', billen: 'buik, billen en benen', boven: 'bovenlichaam', core: 'sterke core', houding: 'rug en houding', explosief: 'explosief en snel', senior: 'fit en in balans' };
 // the number of exercises per block: circuits pick their own count from the group size, tabata has one pair per tabata
 const planOf = (o: Options) => o.blocks.map((b) => ({ ...b, count: b.form === 'circuit' && !b.count ? stations(o.people) : b.form === 'tabata' ? b.rounds * Math.max(1, b.count || 2) : Math.max(1, b.count) }));
 /** The minutes the blocks get: the core minus the finisher and the boxing rounds. */
 function coreOptions(o: Options): Options {
   const fin = o.finisher && o.finisher.minutes > 0 ? o.finisher.minutes + 1 : 0;
   const box = o.boxing && o.boxing.minutes > 0 ? Math.round(o.boxing.minutes) + BLOCK_GAP / 60 : 0;
-  return fin || box ? { ...o, core: Math.max(5, o.core - fin - box) } : o;
+  const talk = (o.talk ?? 0) / 60;
+  return fin || box || talk ? { ...o, core: Math.max(5, o.core - fin - box - talk) } : o;
 }
 const coreWarning = /^De kern duurt /;
 function coreCheck(coreSeconds: number, o: Options): string[] {
@@ -599,7 +622,7 @@ export function retime(s: Session, o: Options): Session {
   });
   const coreSeconds = coreOf(blocks);
   return { ...s, blocks, coreSeconds, seconds: s.seconds - s.coreSeconds + coreSeconds,
-    warnings: s.warnings.filter((w) => !coreWarning.test(w)).concat(coreCheck(coreSeconds, o)) };
+    warnings: s.warnings.filter((w) => !coreWarning.test(w)).concat(coreCheck(coreSeconds + (o.talk ?? 0), o)) };
 }
 /** The dose of a timed exercise for the block's work and rest; null when it is counted in reps or has its own clock. */
 function timedDose(it: Item, b: Block): string | null {
@@ -609,7 +632,10 @@ function timedDose(it: Item, b: Block): string | null {
   return `${b.work} s${side}`;
 }
 
-export function generate(o: Options, data: GenData, seed: number): Session {
+/** The goal for a calm training: no jumping, whatever else the coach ticked. */
+const calmly = (o: Options): Options => (o.want?.goal === 'senior' && !o.injuries.includes('j') ? { ...o, injuries: `${o.injuries}j` } : o);
+export function generate(opts: Options, data: GenData, seed: number): Session {
+  const o = calmly(opts);
   useData(data);
   const rand = rng(seed), recent = new Set(o.recent ?? []);
   const used = new Set<string>(), roots = new Map<string, number>();
@@ -653,7 +679,7 @@ export function generate(o: Options, data: GenData, seed: number): Session {
       items.sort((x, y) => mc(x) - mc(y));
     }
     if (items.length < total) warnings.push(`Blok ${bi + 1}: maar ${items.length} van de ${total} oefeningen passen bij je materiaal, ruimte en blessures.`);
-    const block: Block = { form: b.form, goal: b.goal, ...(gs.length > 1 ? { goals: gs.slice(1) } : {}), focus: b.focus, ...(fs.length > 1 ? { focuses: fs.slice(1) } : {}), rounds: b.rounds, count: items.length, work: times[bi].work, rest: times[bi].rest, items, seconds: 0, how: '', loose };
+    const block: Block = { form: b.form, goal: b.goal, ...(gs.length > 1 ? { goals: gs.slice(1) } : {}), focus: b.focus, ...(fs.length > 1 ? { focuses: fs.slice(1) } : {}), rounds: b.rounds, count: items.length, ...(b.reps ? { reps: b.reps } : {}), ...(b.teams ? { teams: true } : {}), work: times[bi].work, rest: times[bi].rest, items, seconds: 0, how: '', loose };
     block.seconds = blockSeconds(block, o.level);
     block.how = how(block, o);
     return block;
@@ -667,10 +693,10 @@ export function generate(o: Options, data: GenData, seed: number): Session {
   if (box) for (const g of boxGear(o)) wanted.delete(g.key);
   for (const k of wanted) warnings.push(mustWarning(k, o, data));
   const coreSeconds = coreOf(blocks);
-  warnings.push(...coreCheck(coreSeconds, o));
-  const wu = warmup(o.warmup * 60, o, data, rand, recent), cd = cooldown(o.cooldown * 60, o, data, rand);
+  warnings.push(...coreCheck(coreSeconds + (o.talk ?? 0), o));
+  const wu = warmup(o.warmup * 60, o, data, rand, recent).concat(o.talk ? [{ name: 'Uitleg van de oefeningen', cue: 'Toon elke oefening kort, met een makkelijke en een zware versie. Verdeel de groep en zeg hoe jullie wisselen.', seconds: o.talk }] : []), cd = cooldown(o.cooldown * 60, o, data, rand);
   const goals = [...new Set(o.blocks.map((b) => b.goal))];
-  const what = goals.length === 1 ? GOAL_NL[goals[0]] : goals.map((g) => GOAL_NL[g]).join(' en ');
+  const what = o.want && WANT_NL[o.want.goal] ? WANT_NL[o.want.goal] : goals.length === 1 ? GOAL_NL[goals[0]] : goals.map((g) => GOAL_NL[g]).join(' en ');
   const title = o.mode === 'pt' ? `Personal training: ${what}` : o.mode === 'duo' ? `Duotraining: ${what}` : `Groepstraining voor ${o.people}: ${what}`;
   return {
     title, warmup: wu, blocks, cooldown: cd, coreSeconds,
@@ -793,7 +819,8 @@ export function materials(o: Options, blocks: Block[]): { key: string; count: nu
 }
 
 /** Another exercise for one spot, for the same pattern; everything else stays. */
-export function swap(s: Session, o: Options, data: GenData, bi: number, ii: number, seed: number): Session {
+export function swap(s: Session, given: Options, data: GenData, bi: number, ii: number, seed: number): Session {
+  const o = calmly(given);
   useData(data);
   const b = s.blocks[bi], old = b.items[ii];
   if (b.form === 'segments') return s;   // rounds (boxing) are swapped as a whole: generate again
@@ -802,7 +829,7 @@ export function swap(s: Session, o: Options, data: GenData, bi: number, ii: numb
   for (const n of used) roots.set(root(n), (roots.get(root(n)) ?? 0) + 1);
   const left = { ...o.mats };
   if (b.form === 'circuit') for (const it of b.items) if (it !== old) for (const a of it.use) left[a] -= perStation(a, true, need('circuit', o.people, b.items.length));
-  const opts: BlockOptions = { form: b.form, goal: b.goal, focus: b.focus, rounds: b.rounds, count: b.items.length };
+  const opts: BlockOptions = { form: b.form, goal: b.goal, focus: b.focus, rounds: b.rounds, count: b.items.length, ...(b.reps ? { reps: b.reps } : {}) };
   const pickOpts: BlockOptions = { ...opts, ...(old.goal ? { goal: old.goal } : {}), ...(old.focus ? { focus: old.focus } : {}) };
   const oo = b.finisher === 'conditie' && legsHeavy(o) && !o.injuries.includes('j') ? { ...o, injuries: o.injuries + 'j' } : o;
   const tried = [...(old.tried ?? []), old.name].slice(-6);
@@ -892,6 +919,7 @@ export function timeline(s: Session, o: Options): TimerStep[] {
   const out: TimerStep[] = [];
   for (const w of s.warmup) out.push({ part: 'Opwarming', name: w.name, detail: [w.muscle, w.dose, w.cue].filter(Boolean).join(' · '), seconds: w.seconds });
   s.blocks.forEach((b, bi) => {
+    if (b.list) return;
     const part = b.title ?? `Blok ${bi + 1}`;
     const gap = b.gap ?? BLOCK_GAP;
     if (bi > 0 && gap) out.push({ part, name: gap >= 90 ? 'Pauze, drinken en klaarzetten' : 'Drinkpauze', detail: b.how, seconds: gap, rest: true });

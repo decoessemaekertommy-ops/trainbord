@@ -82,6 +82,19 @@ const round = (n: string) => (n === '1' ? ['round', 'tour'] : ['rounds', 'tours'
 const RULES: Rule[] = [
   [/^.+$/, ([x]) => HYROX_SAYS[x] ?? PLAN_SAYS[x]],
   // one workout per sport
+  [/^Teams van (\d+(?: à \d+)?): één werkt, de rest rust$/, ([, n]) => [`Teams of ${n.replace('à', 'to')}: one works, the others rest`, `Équipes de ${n} : un travaille, les autres se reposent`]],
+  [/^(\d+) min: het team telt samen zijn rondes$/, ([, n]) => [`${n} min: the team counts its rounds together`, `${n} min : l’équipe compte ses tours ensemble`]],
+  [/^Verdeel de groep over (\d+) (?:baan|banen) volgens snelheid en vertrek 10 s na elkaar$/, ([, n]) => [`Divide the group over ${n} lane${n === '1' ? '' : 's'} by speed and start 10 s apart`, `Répartis le groupe sur ${n} couloir${n === '1' ? '' : 's'} selon la vitesse et partez à 10 s d’intervalle`]],
+  [/^Reeks (\d+): (\d+× \d+ min) snel, dan je partner$/, ([, n, x]) => [`Set ${n}: ${x} fast, then your partner`, `Série ${n} : ${x} rapide, puis ton partenaire`]],
+  [/^Aflossing: (\d+)× (\d+) beurten elk$/, ([, a, b]) => [`Relay: ${a}× ${b} turns each`, `Relais : ${a}× ${b} passages chacun`]],
+  [/^Fietsen: kop over kop, beurten van (\d+) min$/, ([, n]) => [`Cycling: turns of ${n} min in front`, `Vélo : relais de ${n} min en tête`]],
+  [/^(\d+) beurten van (\d+) min op kop$/, ([, a, b]) => [`${a} turns of ${b} min in front`, `${a} relais de ${b} min en tête`]],
+  [/^Ronde (\d+): ([AB]) loopt, ([AB]) doet kracht$/, ([, n, a, b]) => [`Round ${n}: ${a} runs, ${b} does strength`, `Tour ${n} : ${a} court, ${b} fait de la force`]],
+  [/^Lopen en kracht: (\d+)× wisselen$/, ([, n]) => [`Running and strength: change ${n}×`, `Course et force : ${n} changements`]],
+  [/^Om de (\d+) min wisselen$/i, ([, n]) => [`Change every ${n} min`, `Changez toutes les ${n} min`]],
+  [/^Kracht: telkens (\d+) herhalingen per oefening, zoveel rondes als lukt$/i, ([, n]) => [`Strength: ${n} reps per exercise each time, as many rounds as you can`, `Force : ${n} répétitions par exercice, autant de tours que possible`]],
+  [/^(Personal training|Duotraining|Groepstraining voor (\d+)): (sterker worden|spieren opbouwen|afvallen en fitter worden|betere conditie|buik, billen en benen|bovenlichaam|sterke core|rug en houding|explosief en snel|fit en in balans)$/, ([, k, n, w]) => {
+    const x = WANT[w]; return k === 'Personal training' ? [`Personal training: ${x[0]}`, `Personal training : ${x[1]}`] : k === 'Duotraining' ? [`Duo training: ${x[0]}`, `Entraînement en duo : ${x[1]}`] : [`Group training for ${n}: ${x[0]}`, `Cours collectif pour ${n} : ${x[1]}`]; }],
   [/^(\d+) van (\d+)$/, ([, a, b]) => [`${a} of ${b}`, `${a} sur ${b}`]],
   [/^(\d+ (?:min|s)) (versnellingen|wandelen|stevig fietsen)$/, ([, d, w]) => (w === 'wandelen' ? [`${d} walk`, `${d} de marche`] : w === 'versnellingen' ? [`${d} stride`, `${d} d’accélération`] : [`${d} steady ride, moderately hard`, `${d} de vélo soutenu`])],
   [/^(\d+ min) ([a-zé5 -]+)$/, ([, d, w]) => { const x = ENDURO[w] ? undefined : REPEAT[w]; return x && [`${d} ${x[0]}`, `${d} ${x[1]}`]; }],
@@ -275,6 +288,10 @@ const RULES: Rule[] = [
   [/^Finisher: (.+)$/, ([, w]) => { const f = FINISH[w] ?? [w, w]; return [`Finisher: ${f[0]}`, `Finisher : ${f[1]}`]; }],
   [/^Blok (\d+): maar (\d+) van de (\d+) oefeningen passen bij je materiaal, ruimte en blessures$/, ([, a, b, c]) => [`Block ${a}: only ${b} of the ${c} exercises fit your material, space and injuries`, `Bloc ${a} : seulement ${b} exercices sur ${c} conviennent à ton matériel, ton espace et tes blessures`]],
 ];
+const WANT: Record<string, [string, string]> = {
+  'sterker worden': ['getting stronger', 'devenir plus fort'], 'spieren opbouwen': ['building muscle', 'prise de muscle'], 'afvallen en fitter worden': ['losing weight and getting fitter', 'perte de poids et forme'], 'betere conditie': ['better conditioning', 'meilleure condition'],
+  'buik, billen en benen': ['belly, glutes and legs', 'ventre, fessiers et jambes'], bovenlichaam: ['upper body', 'haut du corps'], 'sterke core': ['strong core', 'gainage solide'], 'rug en houding': ['back and posture', 'dos et posture'], 'explosief en snel': ['explosive and fast', 'explosif et rapide'], 'fit en in balans': ['fit and in balance', 'en forme et en équilibre'],
+};
 const ZONE_TEXT: Record<string, [string, string]> = { Herstel: ['Recovery', 'Récupération'], 'Lange trage duur (LSD)': ['Long slow distance (LSD)', 'Longue sortie lente (LSD)'], 'Extensieve duur': ['Extensive endurance', 'Endurance extensive'],
   'Intensieve duur': ['Intensive endurance', 'Endurance intensive'], 'Tempo-interval': ['Tempo interval', 'Intervalles au tempo'], Weerstand: ['Resistance', 'Résistance'] };
 const PHASE_TEXT: Record<string, [string, string]> = { stabilisatie: ['stabilisation', 'stabilisation'], krachtuithouding: ['strength endurance', 'endurance de force'], spieropbouw: ['muscle growth', 'hypertrophie'], 'maximale kracht': ['maximal strength', 'force maximale'], 'explosieve kracht': ['power', 'puissance'] };

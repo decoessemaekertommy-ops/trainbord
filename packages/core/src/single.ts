@@ -15,19 +15,22 @@ export type SoloOptions = {
   longest?: number; stroke?: 'crawl' | 'breast'; pool?: 25 | 50; board?: boolean; test?: { t400: number; t200: number } | null;   // swimming
   mats?: Record<string, number>; must?: string[]; space?: Space; injuries?: string; focus?: 'full' | 'lower' | 'upper';                           // with strength
 };
-type Info = { n: string; d: string; least?: number; most?: number };   // least, most: the minutes it fits in
+type Info = { n: string; d: string; least?: number; most?: number; who?: Mode[] };   // least, most: the minutes it fits in
 export const SOLO_TYPES: Record<SoloKind, Record<string, Info>> = {
   run1: {
     easy: { n: 'Easy run', d: 'One easy pace, you can keep talking.' }, long: { n: 'Long run', d: 'Longer and very easy, for your endurance.', least: 60 }, steady: { n: 'Steady blocks', d: 'Blocks of 3 to 10 minutes, a bit faster than easy.' },
     tempo: { n: 'Threshold', d: 'Hard but controlled, for a faster 5 or 10 km.' }, short: { n: 'Short intervals', d: 'Fast repeats of about a minute, or 400 m when you fill in your 10 km time.' },
     fartlek: { n: 'Fartlek', d: 'Faster and slower on feel, without a watch.' }, hills: { n: 'Hills', d: 'Short climbs, with an easy jog back down.' }, walk: { n: 'Run-walk', d: 'Running and walking in turns, for who is just starting.', most: 45 },
+    relay: { n: 'Relay in pairs', d: 'One runs fast, the other recovers. Good when the levels differ.', who: ['duo', 'group'] },
   },
   bike1: {
     easy: { n: 'Endurance ride', d: 'One easy pace, you can keep talking.' }, steady: { n: 'Steady blocks', d: 'Longer blocks just below the threshold.' }, hard: { n: 'Threshold', d: 'Hard blocks you can only just keep up.' },
     sharp: { n: 'Short and very hard', d: 'Blocks of 2 to 4 minutes with as much rest.', least: 45 }, climb: { n: 'Climbing', d: 'Repeats uphill, or with a heavy gear on the flat.' }, recovery: { n: 'Recovery ride', d: 'Very easy, to loosen your legs.', most: 60 },
+    line: { n: 'Taking turns in front', d: 'Riding close behind each other, everybody takes a short turn in the wind.', least: 45, who: ['duo', 'group'] },
   },
   swim1: { drill: { n: 'Technique', d: 'Drills and easy lengths, to swim more smoothly.' }, long: { n: 'Endurance', d: 'As far as you can now without stopping, then repeats.' }, fast: { n: 'Speed', d: 'Fast repeats with rest, all equally fast.' } },
   combo1: {
+    swap: { n: 'One runs, one lifts', d: 'Half of you runs while the other half does strength, then you change.', who: ['duo', 'group'] },
     mix: { n: 'In turns', d: 'Every round a run and two strength exercises.' }, lift: { n: 'Strength first, then running', d: 'Heavy sets with fresh legs, then an easy run.', least: 45 }, run: { n: 'Running first, then strength', d: 'Threshold blocks first, then strength.', least: 60 },
   },
   brick: {
@@ -40,7 +43,7 @@ export const SOLO_TYPES: Record<SoloKind, Record<string, Info>> = {
 };
 export const SOLO_MINUTES: Record<SoloKind, number[]> = { run1: [30, 45, 60, 75, 90], bike1: [30, 45, 60, 90, 120], swim1: [30, 45, 60], combo1: [30, 45, 60, 75], brick: [45, 60, 75, 90, 120], mob1: [10, 15, 20, 30, 45] };
 /** The kinds of workout that fit in the chosen time. */
-export const soloFits = (k: SoloKind, t: string, minutes: number) => minutes >= (SOLO_TYPES[k][t]?.least ?? 0) && minutes <= (SOLO_TYPES[k][t]?.most ?? 999);
+export const soloFits = (k: SoloKind, t: string, minutes: number, mode: Mode = 'pt') => (SOLO_TYPES[k][t]?.who ?? [mode]).includes(mode) && minutes >= (SOLO_TYPES[k][t]?.least ?? 0) && minutes <= (SOLO_TYPES[k][t]?.most ?? 999);
 
 const LV: Record<Level, 0 | 1 | 2> = { beginner: 0, gemengd: 1, gevorderd: 2 };
 const part = (name: string, seconds: number, x: Partial<Item> = {}): Item => ({ name, cue: '', easier: '', harder: '', dose: '', reps: null, perSide: false, cal: false, slot: 'seg', use: [], est: Math.round(seconds), ...x });
@@ -58,9 +61,21 @@ function fits(list: [number, number][], rest: (m: number) => number, room: numbe
   const ok = list.filter(([k, m]) => k * m + (k - 1) * rest(m) <= room && k * m <= hard), top = Math.max(0, ...ok.map(([k, m]) => k * m)), near = ok.filter(([k, m]) => k * m >= top * 0.8);
   return near.length ? near[Math.floor(rand() * near.length)] : null;
 }
+/** How to keep two people or a group together. */
+type Tip = Partial<Record<SoloKind, (o: SoloOptions) => string>>;
+const DUO_TIP: Tip = {
+  run1: () => 'Verschil in niveau? De snelste loopt in de rust terug naar de andere', bike1: () => 'Verschil in niveau? De sterkste rijdt vooraan, de andere blijft in het wiel',
+  swim1: () => 'Vertrek 10 s na elkaar in dezelfde baan, de snelste eerst', mob1: () => 'Kijk naar elkaar: rug lang en rustig ademen',
+};
+const GROUP_TIP: Tip = {
+  run1: () => 'Maak 2 of 3 niveaugroepen. Wie sneller is, keert om en sluit achteraan weer aan', bike1: (o) => (o.inside ? 'Iedereen kiest zijn eigen weerstand, het tempo volgt de coach' : 'Rijd per twee naast elkaar en roep gevaren door naar achter'),
+  swim1: (o) => { const lanes = Math.max(1, Math.ceil(o.people / 5)); return `Verdeel de groep over ${lanes} ${lanes === 1 ? 'baan' : 'banen'} volgens snelheid en vertrek 10 s na elkaar`; },
+  brick: () => 'Zet de fietsen vooraf klaar met genoeg plaats ertussen', mob1: () => 'Zet de matjes in een halve cirkel, zodat iedereen je ziet',
+};
 const finish = (o: SoloOptions, title: string, kind: Session['kind'], warmup: Step[], blocks: Block[], cooldown: Step[], prep: string[], materials: Session['materials'] = [], warnings: string[] = []): Session => {
   const core = blocks.reduce((a, b) => a + b.seconds + (b.gap ?? 0), 0);
-  return { title, kind, warmup, blocks, cooldown, coreSeconds: core, seconds: sum(warmup) + core + sum(cooldown), materials, warnings, prep };
+  const together = o.mode === 'group' ? GROUP_TIP[o.kind] : o.mode === 'duo' ? DUO_TIP[o.kind] : undefined;
+  return { title, kind, warmup, blocks, cooldown, coreSeconds: core, seconds: sum(warmup) + core + sum(cooldown), materials, warnings, prep: together ? [together(o), ...prep] : prep };
 };
 
 // ── running ──
@@ -98,6 +113,11 @@ function run(o: SoloOptions, rand: () => number): Session {
     if (fast) items.push(rounds('5× 20 s versnellingen, 60 s rustig', 5, 20, 60, 'Rustig joggen', { rpe: 7, cue: 'Snel maar ontspannen, geen sprint.' }), part('Uitlopen 4 min', 260, { rpe: 3, cue: 'Heel rustig.' }));
     return finish(o, o.type === 'long' ? `Lange duurloop: ${m} min` : `Duurloop: ${m} min${fast ? ' + versnellingen' : ''}`, 'run', [], [block(o.type === 'long' ? 'Lange duurloop' : 'Duurloop', items)], stretch, prep);
   }
+  if (o.type === 'relay') {
+    const W = Math.max(8, Math.round(T * 0.2)), C = Math.max(4, Math.round(T * 0.1)), m = 1, sets = T >= 60 ? 3 : 2, room = T - S - W - C - (sets - 1) * 2, k = clamp(Math.floor(room / sets / (2 * m)), 3, 8), left = (T - S) * 60 - sets * k * 2 * m * 60 - (sets - 1) * 120, warm = Math.min(900, Math.round((left * 0.6) / 60) * 60);
+    const items = Array.from({ length: sets }, (_, i) => [rounds(`Reeks ${i + 1}: ${k}× ${m} min snel, dan je partner`, k * 2, m * 60, 0, 'Wissel', { rpe: 8, times: { n: k * 2, work: m * 60, rest: 0 }, cue: 'Geef een high five bij de wissel. Wie rust, wandelt of jogt heel rustig.' }), ...(i < sets - 1 ? [part('Samen rustig joggen', 120, { slot: 'rest', rpe: 3 })] : [])]).flat();
+    return finish(o, `Aflossing: ${sets}× ${k} beurten elk`, 'run', [{ name: 'Rustig inlopen', cue: guide(Z.lsd), seconds: warm }], [block('Aflossing per twee', items, 'De ene loopt snel, de andere herstelt. Kies een rondje van ongeveer 200 m of loop heen en weer. Oneven? Maak één groepje van 3'), block('Uitlopen', [part('Rustig uitlopen', left - warm, { rpe: 3, cue: guide(Z.lsd, false) })])], stretch, prep);
+  }
   const drill = T >= 45 ? 3 : 0, least = Math.max(8, Math.round(T * 0.17)), cool = Math.max(4, Math.round(T * 0.1)), h = hardRun(o, o.type, T - S - drill - least - cool, rand);
   if (!h) return run({ ...o, type: 'easy' }, rand);
   const left = T * 60 - (S + drill) * 60 - sum(h.items), warm = Math.min(1200, Math.max(least * 60, Math.round((left * 0.6) / 60) * 60)), down = left - warm;
@@ -122,6 +142,11 @@ function ride(o: SoloOptions, rand: () => number): Session {
   if (o.type === 'easy' || o.type === 'recovery') {
     const m = T - S, rec = o.type === 'recovery';
     return finish(o, `${rec ? 'Herstelrit' : 'Fietsen'}: ${m} min`, 'conditioning', [], [block(rec ? 'Herstelrit' : 'Duurrit', [part(`${m} min ${rec ? 'herstelrit' : 'rustig fietsen'}`, m * 60, { rpe: rec ? 2 : 4, cue: text(rec ? 'Heel licht trappen, je benen voelen achteraf losser.' : feel(o, 'easy'), m > 90 && 'Eet en drink elk half uur.') })])], stretch, bikePrep(o));
+  }
+  if (o.type === 'line') {
+    const W = Math.max(10, Math.round(T * 0.25)), C = Math.max(6, Math.round(T * 0.15)), m = [1, 1, 2][LV[o.level]], n = o.inside ? 2 : Math.min(8, Math.max(2, o.people)), turns = Math.max(4, Math.floor((T - S - W - C) / m)), left = (T - S) * 60 - turns * m * 60, warm = Math.round((left * 0.6) / 60) * 60;
+    return finish(o, `Fietsen: kop over kop, beurten van ${m} min`, 'conditioning', [{ name: 'Rustig infietsen', cue: text(feel(o, 'easy'), 'Oefen het rijden in elkaars wiel.'), seconds: warm }],
+      [block('Kop over kop', [rounds(`${turns} beurten van ${m} min op kop`, turns, m * 60, 0, 'Wissel', { rpe: 7, times: { n: turns, work: m * 60, rest: 0 }, cue: text('Op kop stevig, in het wiel rustiger.', 'Na je beurt schuif je opzij, laat je je zakken en sluit je achteraan aan.') }), part('Rustig uitfietsen', left - warm, { rpe: 3, cue: BIKE_FEEL.easy })], n > 2 ? `Rijd in één lijn, in groepjes van hoogstens 8` : 'Hou ongeveer een wiellengte afstand')], stretch, bikePrep(o));
   }
   const least = Math.max(8, Math.round(T * 0.18)), cool = Math.max(5, Math.round(T * 0.1)), h = hardRide(o, o.type, T - S - least - cool, rand);
   if (!h) return ride({ ...o, type: 'easy' }, rand);
@@ -174,6 +199,11 @@ function combo(o: SoloOptions, data: GenData, seed: number, rand: () => number):
       ...moves.slice((i % pairs) * 2, (i % pairs) * 2 + 2).map((m) => ({ ...m, round: i + 1, est: 60 + Math.floor(extra / 2) })), part('Rustig wandelen', 30, { slot: 'hx:run', round: i + 1, cue: 'Drink een slok en zet het volgende klaar' })]).flat();
     return { ...finish(o, `Lopen en kracht: ${k} rondes`, 'hybrid', s.warmup, [{ ...block('Om en om', items, `${k} rondes: ${r} min lopen + 2 oefeningen`), form: 'fortime', rounds: k }], s.cooldown, ['Zet het materiaal klaar waar je start en stopt met lopen'], s.materials) };
   }
+  if (o.type === 'swap') {
+    const W = Math.max(6, Math.round(T * 0.15)), room = T - W - C, turns = (x: number) => Math.max(1, Math.floor(room / (2 * x + 1))), r = [0, 1, -1].map((d) => [3, 4, 5][L] + d).reduce((a, x) => (room - turns(x) * (2 * x + 1) < room - turns(a) * (2 * a + 1) - 1 ? x : a)), k = turns(r), s = generate({ ...base(W, 20, 'amrap', 6, 1), people: Math.max(1, Math.ceil(o.people / 2)) }, data, seed), moves = s.blocks[0].items, half = Math.max(1, Math.ceil(moves.length / 2)), spare = room * 60 - k * (2 * r + 1) * 60, change = 30 + Math.floor(spare / (2 * k));
+    const items = Array.from({ length: k }, (_, i) => { const l = moves.slice((i % 2) * half, (i % 2) * half + half), list = (l.length ? l : moves).map((m) => m.name).join(' · '); return [part(`Ronde ${i + 1}: A loopt, B doet kracht`, r * 60, { rpe: 7, cue: list }), part('Wissel', change, { slot: 'rest', rpe: 2 }), part(`Ronde ${i + 1}: B loopt, A doet kracht`, r * 60, { rpe: 7, cue: list }), part('Wissel', change, { slot: 'rest', rpe: 2 })]; }).flat();
+    return finish(o, `Lopen en kracht: ${k}× wisselen`, 'hybrid', s.warmup, [{ ...s.blocks[0], title: 'De krachtoefeningen', gap: 0, seconds: 0, form: 'fortime', list: true, how: 'Dit zijn de oefeningen voor wie kracht doet', items: moves.map((m) => ({ ...m, reps: [8, 10, 12][L], dose: `${[8, 10, 12][L]}${m.perSide ? ' per kant' : ''}`, est: 0 })) }, block('Wisselen', items, `Verdeel jullie in A en B · om de ${r} min wisselen · kracht: telkens ${[8, 10, 12][L]} herhalingen per oefening, zoveel rondes als lukt`)], s.cooldown, ['Kies een loopronde van 200 tot 400 m die terugkomt bij het materiaal'], s.materials);
+  }
   const first = o.type === 'run', runs = first ? hardRun(o, 'tempo', Math.round(T * 0.33), rand) : null, W = first ? 0 : Math.max(8, Math.round(T * 0.15)), jog = first ? Math.max(8, Math.round(T * 0.15)) : 0;
   const lift = Math.round(first ? T - C - jog - (runs ? sum(runs.items) / 60 : 10) - 5 : (T - W - C) * 0.58), sets = lift < 14 ? 2 : 3;
   // as many exercises as fit in the minutes for strength
@@ -212,7 +242,7 @@ function mobility(o: SoloOptions, rand: () => number): Session {
 }
 
 export function solo(o: SoloOptions, data: GenData, seed: number): Session {
-  const rand = rng(seed), x = SOLO_TYPES[o.kind][o.type] && soloFits(o.kind, o.type, o.minutes) ? o : { ...o, type: Object.keys(SOLO_TYPES[o.kind])[0] };
+  const rand = rng(seed), x = SOLO_TYPES[o.kind][o.type] && soloFits(o.kind, o.type, o.minutes, o.mode) ? o : { ...o, type: Object.keys(SOLO_TYPES[o.kind]).find((t) => soloFits(o.kind, t, o.minutes, o.mode))! };
   const s = o.kind === 'run1' ? run(x, rand) : o.kind === 'bike1' ? ride(x, rand) : o.kind === 'swim1' ? swim(x, rand) : o.kind === 'brick' ? brick(x, rand) : o.kind === 'combo1' ? combo(x, data, seed, rand) : mobility(x, rand);
   return s;
 }

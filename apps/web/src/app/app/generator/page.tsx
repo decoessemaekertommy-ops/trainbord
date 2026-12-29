@@ -32,10 +32,10 @@ export default function Page() {
 
 function Generator() {
   const tx = useT();
-  const mode = useSearchParams().get('m') ?? '';
+  const q = useSearchParams(), mode = q.get('m') ?? '', w = q.get('w'), who = w === 'duo' || w === 'groep' ? w : 'pt';
   if (mode === 'pt' || mode === 'duo') return <Builder key={mode} mode={mode} />;
   if (mode === 'groep') return <Builder key={mode} mode="group" />;
-  if (mode === 'hyrox') return <HyroxBuilder />;
+  if (mode === 'hyrox') return <HyroxBuilder key={who} who={who} />;
   if (mode === 'spinning' || mode === 'swissjump' || mode === 'boxing') return <ClassBuilder key={mode} kind={mode} />;
   if (mode === 'program') return <GymBuilder />;
   if (mode === 'run') return <RunBuilder />;
@@ -45,7 +45,7 @@ function Generator() {
   if (mode === 'swim') return <SwimBuilder />;
   if (mode === 'mobility') return <MobilityBuilder />;
   if (mode === 'hyroxplan') return <HyroxPlanBuilder />;
-  if (mode in SOLO_TYPES) return <SoloBuilder key={mode} kind={mode as SoloKind} />;
+  if (mode in SOLO_TYPES) return <SoloBuilder key={mode + who} kind={mode as SoloKind} who={who} />;
   if (mode === 'own') return <OwnBuilder />;
   if (mode === 'ownplan') return <OwnPlanBuilder />;
   if (mode === 'ownclass') return <OwnClassBuilder />;

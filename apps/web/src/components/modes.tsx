@@ -8,9 +8,9 @@ export const modes = [
   { k: 'bike', n: 'Cycling generator', d: 'A tour, more power, climbing or your health, outside or indoors.' },
   { k: 'swim', n: 'Swimming generator', d: 'Further, faster or with better technique, from 25 metres on.' },
   { k: 'mobility', n: 'Mobility generator', d: 'Short sessions at home to become more supple.' },
-  { k: 'pt', n: 'Personal training', d: 'One client, built around their goal, material and injuries.' },
-  { k: 'duo', n: 'Duo training', d: 'Two people together, in forms where they push or alternate.' },
-  { k: 'groep', n: 'Group training', d: 'Circuits, tabata, EMOM and more for a whole group.' },
+  { k: 'pt', n: 'Personal training', d: 'One client: their goal, material and injuries decide.' },
+  { k: 'duo', n: 'Duo training', d: 'Two people together, who take turns and push each other.' },
+  { k: 'groep', n: 'Group training', d: 'Stations, pairs, teams or all together, with explanation and a build-up.' },
   { k: 'hyrox', n: 'Hyrox workout', d: 'Running and the 8 race stations, with substitutes for any material.' },
   { k: 'run1', n: 'Running workout', d: 'Easy, threshold, intervals, hills, fartlek or run-walk.' },
   { k: 'combo1', n: 'Running and strength', d: 'In turns, or one after the other, in one workout.' },
@@ -28,9 +28,14 @@ const only = (...k: Mode['k'][]) => k.map((x) => modes.find((m) => m.k === x)!);
 /** The generator in groups: programs of several weeks, single workouts and group classes. */
 export const MODE_GROUPS = [
   { t: 'Programs', d: 'Several weeks, with a build-up.', list: only('program', 'run', 'combo', 'hyroxplan', 'bike', 'swim', 'tri', 'mobility'), own: { k: 'ownplan', n: 'Build your own program', d: 'Choose the weeks and the days, put your own workouts on them and copy a week in one tap.' } },
-  { t: 'Single workouts', d: 'One workout to give now or to plan, for every sport.', list: only('pt', 'duo', 'groep', 'hyrox', 'run1', 'combo1', 'bike1', 'swim1', 'brick', 'mob1'), own: { k: 'own', n: 'Build your own workout', d: 'Choose personal, duo or group, add your own exercises in blocks and run it with the timer.' } },
+  { t: 'Single workouts', d: 'Choose for whom, then what: strength and fitness, Hyrox, running, cycling, swimming or mobility.', list: only('pt', 'duo', 'groep'), own: { k: 'own', n: 'Build your own workout', d: 'Choose personal, duo or group, add your own exercises in blocks and run it with the timer.' } },
   { t: 'Group classes', d: 'On music or with the bell.', list: only('spinning', 'swissjump', 'boxing'), own: { k: 'ownclass', n: 'Build your own class', d: 'Your own tracks, combinations or rounds, or another class such as yoga or pilates, with the timer.' } },
 ];
+
+/** Single workouts: first for whom, then what. */
+export const WHO = [['pt', 'Personal'], ['duo', 'Duo'], ['groep', 'Group']] as const;
+export const WHAT = [['gym', 'Strength and fitness'], ['hyrox', 'Hyrox'], ['run1', 'Running'], ['combo1', 'Running and strength'], ['bike1', 'Cycling'], ['swim1', 'Swimming'], ['brick', 'Brick workout'], ['mob1', 'Mobility']] as const;
+export type Who = (typeof WHO)[number][0];
 
 const paths: Record<string, React.ReactNode> = {
   program: <><rect x="7" y="10" width="34" height="31" rx="4" className="!fill-none" /><path d="M7 19h34M16 6v8M32 6v8" /><path d="M14 35v-4M21 35v-7M28 35v-9M35 35V24" className="!stroke-ember" /></>,

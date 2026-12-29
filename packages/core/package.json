@@ -21,6 +21,7 @@
     "./mobility-plan": "./src/mobility-plan.ts",
     "./combo-plan": "./src/combo-plan.ts",
     "./single": "./src/single.ts",
+    "./training-goals": "./src/training-goals.ts",
     "./gym-check": "./src/gym-check.ts",
     "./photo-for": "./src/photo-for.ts",
     "./start-load": "./src/start-load.ts",

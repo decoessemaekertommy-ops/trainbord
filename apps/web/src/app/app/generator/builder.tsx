@@ -14,7 +14,10 @@ import {
   FINISHER_LABEL, FINISHER_MINUTES, FOCUS_LABEL, FORMS, GOAL_LABEL, INJURIES, LEVEL_LABEL, MODES, MODE_FORMS, SPACE_LABEL, defaults, lastOptions, loadData, minutes, mmss,
   myMaterial, planSession, recent, rememberOptions, rememberSession, saveWorkout, seen,
 } from '@/lib/generator';
+import { Pills } from './made-shell';
 import { Timer } from './timer';
+import { WhoWhat } from './who-what';
+import { SHAPES, type Shape, WANTS, type Want, wantsFor, withGoal } from '@trainbord/core/training-goals';
 import { ForClient } from './for-client';
 import { ExerciseInfo } from '@/components/exercise-info';
 import { AIM_LABEL } from '@trainbord/core/corrective';
@@ -22,6 +25,8 @@ import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
 
 const MAT_NAME = Object.fromEntries(MATERIALS.map((m) => [m.k, m]));
+/** A group needs a longer warm-up and cool-down than one client: about 17% and 13% of the time. */
+const groupSplit = (t: number) => { const warmup = Math.round(t * 0.17), cooldown = Math.round(t * 0.13); return { warmup, core: t - warmup - cooldown, cooldown }; };
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 export function Builder({ mode }: { mode: Mode }) {
@@ -43,7 +48,7 @@ export function Builder({ mode }: { mode: Mode }) {
       try {
         const [data, mats] = await Promise.all([loadData(), myMaterial()]);
         if (!live) return;
-        const start = { ...defaults(mode, mats), ...(lastOptions(mode) ?? {}), mode };
+        const last = lastOptions(mode), start = withGoal({ ...defaults(mode, mats), ...(last ?? {}), ...(last && !last.want && last.blocks && !last.free ? { want: defaults(mode, mats).want } : {}), mode });
         setO(start);
         const first = generate({ ...start, recent: recent(), seen: seen() }, data, newSeed());
         setS(first); rememberSession(first);
@@ -66,10 +71,11 @@ export function Builder({ mode }: { mode: Mode }) {
     if (!o || !s) return;
     setS(swap(s, { ...o, recent: recent(), seen: seen() }, await loadData(), bi, ii, newSeed()));
   }
-  const set = (patch: Partial<Options>) => setO((x) => (x ? { ...x, ...patch } : x));
+  // the blocks follow the goal, the time, the level and the group, until the coach changes a block
+  const set = (patch: Partial<Options>) => setO((x) => { if (!x) return x; const n = { ...x, ...patch, ...(patch.blocks ? { want: undefined, free: true } : patch.want ? { free: undefined } : {}) }; return n.want ? withGoal(n) : n; });
   // a new form or a goal that turns strength on or off: the coach's own timing no longer fits
   const strong = (b: Pick<BlockOptions, 'form' | 'goal'>) => b.form === 'klassikaal' && b.goal === 'kracht';
-  const setBlock = (i: number, patch: Partial<BlockOptions>) => setO((x) => (x ? { ...x, blocks: x.blocks.map((b, j) => {
+  const setBlock = (i: number, patch: Partial<BlockOptions>) => setO((x) => (x ? { ...x, want: undefined, free: true, blocks: x.blocks.map((b, j) => {
     if (j !== i) return b;
     const n = { ...b, ...patch };
     return n.form !== b.form || strong(n) !== strong(b) ? { ...n, work: undefined, rest: undefined } : n;
@@ -77,7 +83,7 @@ export function Builder({ mode }: { mode: Mode }) {
   /** The coach moves the work/rest bar: the open session follows at once, with the same exercises. */
   const setTiming = (i: number, patch: Pick<BlockOptions, 'work' | 'rest'>) => {
     if (!o) return;
-    const next = { ...o, blocks: o.blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)) };
+    const next = { ...o, want: undefined, free: true, blocks: o.blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)) };
     setO(next);
     const g = s?.blocks[i];
     if (s && g && g.form === next.blocks[i].form && strong(g) === strong(next.blocks[i])) setS(retime(s, next));
@@ -90,11 +96,7 @@ export function Builder({ mode }: { mode: Mode }) {
   return (
     <>
       <title>{`${tx(info.n)} · Trainbord`}</title>
-      <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Generator')}</Link>
-      <div className="mt-3 flex items-center gap-3">
-        <ModeIcon k={mode === 'group' ? 'groep' : mode} />
-        <h1 className="text-[clamp(32px,4vw,44px)]">{tx(info.n)}</h1>
-      </div>
+      <WhoWhat who={mode === 'group' ? 'groep' : mode} what="gym" />
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
         {/* settings */}
@@ -109,13 +111,13 @@ export function Builder({ mode }: { mode: Mode }) {
             <legend className="mb-1.5 text-sm font-semibold">{tx('Time per workout')}</legend>
             <div className="grid grid-cols-4 gap-1.5">
               {[...new Set([30, 45, 60, 75, ...([30, 45, 60, 75].includes(total) ? [] : [total])])].sort((a, b) => a - b).map((m) => (
-                <button key={m} type="button" aria-pressed={m === total} onClick={() => m !== total && set(lessonSplit(m))}
+                <button key={m} type="button" aria-pressed={m === total} onClick={() => m !== total && set(mode === 'group' ? groupSplit(m) : lessonSplit(m))}
                   className="min-h-11 rounded-md border border-line text-sm font-semibold hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{m} min</button>
               ))}
             </div>
           </fieldset>
-          <Seg label={tx('Goal')} value={o.blocks[0].goal} on={(g) => o.blocks.some((b) => goalsOf(b).includes(g))} set={(g) => o.blocks.forEach((_, i) => setBlock(i, { goal: g, goals: undefined }))} options={Object.entries(GOAL_LABEL) as [Goal, string][]} />
-          <Seg label={tx('Focus')} value={o.blocks[0].focus} on={(f) => o.blocks.some((b) => focusesOf(b).includes(f))} set={(f) => o.blocks.forEach((_, i) => setBlock(i, { focus: f, focuses: undefined }))} options={Object.entries(FOCUS_LABEL) as [Focus, string][]} />
+          <Pills label="Goal" list={wantsFor(mode).map((w) => [w, WANTS[w].n] as const)} value={(o.want?.goal ?? '') as Want} onChange={(goal) => set({ want: { goal, shape: o.want?.shape ?? 'mix' } })} note={o.want ? WANTS[o.want.goal as Want].d : 'You changed the blocks yourself. Tap a goal to start from that again.'} />
+          {mode === 'group' && o.want && <Pills label="How" list={(Object.keys(SHAPES) as Shape[]).map((k) => [k, SHAPES[k].n] as const)} value={o.want.shape as Shape} onChange={(shape) => set({ want: { goal: o.want!.goal, shape } })} note={SHAPES[o.want.shape as Shape].d} />}
           <Seg label={tx('Level')} value={o.level} set={(v) => set({ level: v })} options={Object.entries(LEVEL_LABEL) as [Level, string][]} />
           <div>
             <p className="mb-1.5 text-sm font-semibold">{tx('Material')}</p>
@@ -266,7 +268,7 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
       {s.blocks.map((b, bi) => { const ri = rounds?.info(b); return (
         <section key={bi} aria-labelledby={`b${bi}`} className="mt-8">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <h3 id={`b${bi}`} className="text-[24px]">{b.title ? exText(b.title) : `${tx('Block')} ${bi + 1} · ${tx(FORMS[b.form].n)}`}</h3>
+            <h3 id={`b${bi}`} className="text-[24px]">{b.title ? exText(b.title) : `${tx('Block')} ${bi + 1} · ${tx(b.teams ? 'In teams' : FORMS[b.form].n)}`}</h3>
             <span className="text-sm text-muted">{b.title ? '' : `${goalsOf(b).map((g) => tx(GOAL_LABEL[g])).join(' + ')} · ${focusesOf(b).map((f) => tx(FOCUS_LABEL[f])).join(' + ')} · `}{minutes(b.seconds)}</span>
           </div>
           <p className="mt-1 text-sm text-muted">{exText(b.how)}</p>

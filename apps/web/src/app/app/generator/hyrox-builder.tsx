@@ -4,9 +4,9 @@ import { t as tr, useT } from '@/lib/i18n';
 import { type Level, type Mode, type Session, type Space } from '@trainbord/core/generator';
 import { HYROX_TYPES, type HyroxOptions, type HyroxType, addRound, generateHyrox, hyroxStations, removeRound, roundsOf, swapHyrox } from '@trainbord/core/hyrox';
 import { MATERIALS } from '@trainbord/core/materials';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ModeIcon } from '@/components/modes';
+import type { Who } from '@/components/modes';
+import { WhoWhat } from './who-what';
 import { INJURIES, LEVEL_LABEL, SPACE_LABEL, loadData, myMaterial } from '@/lib/generator';
 import { FinisherField, MaterialDialog, SaveDialog, SessionView } from './builder';
 import { Timer } from './timer';
@@ -17,10 +17,10 @@ import { friendly } from '@/lib/errors';
 
 const MAT_NAME = Object.fromEntries(MATERIALS.map((m) => [m.k, m.n]));
 const KEY = 'trainbord.gen.hyrox';
-const WHO: [Mode, string][] = [['pt', 'Personal training'], ['duo', 'Duo training'], ['group', 'Group training']];
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
-export function HyroxBuilder() {
+export function HyroxBuilder({ who }: { who: Who }) {
+  const mode: Mode = who === 'groep' ? 'group' : who;
   const tx = useT();
   const [o, setO] = useState<HyroxOptions | null>(null);
   const [s, setS] = useState<Session | null>(null);
@@ -37,13 +37,14 @@ export function HyroxBuilder() {
         const [data, mats] = await Promise.all([loadData(), myMaterial()]);
         let last: Partial<HyroxOptions> = {};
         try { last = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* private mode */ }
-        const start: HyroxOptions = { mode: 'pt', people: 1, warmup: 10, core: 45, cooldown: 8, space: 'turnzaal', level: 'gemengd', mats, injuries: '', type: 'compromised', ...last };
+        const start: HyroxOptions = { people: 1, warmup: 10, core: 45, cooldown: 8, space: 'turnzaal', level: 'gemengd', mats, injuries: '', type: 'compromised', ...last, mode };
+        start.people = mode === 'pt' ? 1 : mode === 'duo' ? 2 : Math.max(3, last.people && last.people > 2 ? last.people : 10);
         if (!live) return;
         setO(start); setS(generateHyrox(start, data, newSeed()));
       } catch (e) { if (live) setError(friendly(e)); }
     })();
     return () => { live = false; };
-  }, []);
+  }, [mode]);
 
   async function run(next = o) {
     if (!next) return;
@@ -61,8 +62,7 @@ export function HyroxBuilder() {
   return (
     <>
       <title>{tx('Hyrox · Trainbord')}</title>
-      <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Generator')}</Link>
-      <div className="mt-3 flex items-center gap-3"><ModeIcon k="hyrox" /><h1 className="text-[clamp(32px,4vw,44px)]">{tx('Hyrox')}</h1></div>
+      <WhoWhat who={who} what="hyrox" />
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
         <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label={tx('Settings')} className="space-y-5 rounded-lg border border-line bg-surface p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
@@ -79,7 +79,6 @@ export function HyroxBuilder() {
               ))}
             </ul>
           </fieldset>
-          <Seg label={tx('Who')} value={o.mode} options={WHO} set={(m) => set({ mode: m, people: m === 'pt' ? 1 : m === 'duo' ? 2 : Math.max(3, o.people) })} />
           {o.mode === 'group' && (
             <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('People')}</span>
               <input type="number" min={3} max={60} value={o.people} onChange={(e) => set({ people: Math.max(3, Math.min(60, Number(e.target.value) || 3)) })} className="field w-28" /></label>

@@ -734,13 +734,13 @@ f programme de mobilité; devenir plus souple; souplesse programme; apprendre le
 @oneworkout s /app/generator Generator
 N Kan ik één losse training per sport maken?
 n losse looptraining; losse fietstraining; losse zwemtraining; koppeltraining triatlon; losse mobiliteitssessie; één training lopen; training voor vandaag lopen
-= Ja. Open de Generator en kijk onder Losse trainingen: lopen, lopen en kracht, fietsen, zwemmen, een koppeltraining of mobiliteit. Kies de tijd en het soort training, start de timer, bewaar ze of plan ze in.
+= Ja. Open de Generator en kies onder Losse trainingen eerst voor wie: personal, duo of groep. Tik daarna bij Wat op lopen, fietsen, zwemmen, Hyrox, een koppeltraining of mobiliteit. Start de timer, bewaar de training of plan ze in.
 E Can I make a single workout per sport?
 e single running workout; single cycling workout; single swimming workout; brick workout triathlon; single mobility session; one running workout; running workout for today
-= Yes. Open the Generator and look under Single workouts: running, running and strength, cycling, swimming, a brick workout or mobility. Choose the time and the kind of workout, start the timer, save it or plan it.
+= Yes. Open the Generator and choose under Single workouts for whom first: personal, duo or group. Then tap running, cycling, swimming, Hyrox, a brick workout or mobility under What. Start the timer, save the workout or plan it.
 F Puis-je faire une séance unique par sport ?
 f séance de course unique; séance de vélo unique; séance de natation unique; enchaînement triathlon; séance de mobilité unique; une séance de course; séance de course pour aujourd'hui
-= Oui. Ouvre le Générateur et regarde sous Séances uniques : course, course et force, vélo, natation, un enchaînement ou mobilité. Choisis la durée et le type de séance, lance le minuteur, enregistre-la ou planifie-la.
+= Oui. Ouvre le Générateur et choisis d'abord pour qui sous Séances uniques : personal, duo ou groupe. Touche ensuite course, vélo, natation, Hyrox, un enchaînement ou mobilité sous Quoi. Lance le minuteur, enregistre la séance ou planifie-la.
 
 @ownplan s /app/generator?m=ownplan Build your own program
 N Kan ik zelf een programma maken?

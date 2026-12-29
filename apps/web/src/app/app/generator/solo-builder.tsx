@@ -5,9 +5,8 @@ import { MATERIALS } from '@trainbord/core/materials';
 import { parseRaceTime, tenKFrom } from '@trainbord/core/running';
 import { type SoloKind, type SoloOptions, SOLO_MINUTES, SOLO_TYPES, solo, soloFits } from '@trainbord/core/single';
 import { swimSpeed } from '@trainbord/core/triathlon';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ModeIcon, modes } from '@/components/modes';
+import { type Who, modes } from '@/components/modes';
 import { SubmitButton } from '@/components/submit-button';
 import { type AthleteOption, myAthletes } from '@/lib/data';
 import { friendly } from '@/lib/errors';
@@ -18,11 +17,13 @@ import { clock, knownRunner } from '@/lib/running';
 import { MaterialDialog, SaveDialog, SessionView } from './builder';
 import { Num, Pills, num, pill } from './made-shell';
 import { Timer } from './timer';
+import { WhoWhat } from './who-what';
 
 type Form = { type: string; minutes: number; level: Level; mode: Mode; people: number; ten: string; ftp: string; inside: 'out' | 'in'; far: string; stroke: 'crawl' | 'breast'; pool: 25 | 50; board: 'yes' | 'no'; t4: string; t2: string; mats: Record<string, number>; must: string[]; space: Space; injuries: string; focus: 'full' | 'lower' | 'upper' };
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 const mmss = (v: string) => { const m = /^(\d{1,2})[:.](\d{2})$/.exec(v.trim()); return m && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : null; };
 const MAT = Object.fromEntries(MATERIALS.map((m) => [m.k, m.n]));
+const first = (k: SoloKind, minutes: number, mode: Mode) => Object.keys(SOLO_TYPES[k]).find((t) => soloFits(k, t, minutes, mode))!;
 /** What does not go together, as a text for the form; otherwise the options for the generator. */
 function options(kind: SoloKind, f: Form): SoloOptions | string {
   const far = num(f.far), a = mmss(f.t4), b = mmss(f.t2), ftp = num(f.ftp), ten = f.ten.trim() ? parseRaceTime(f.ten, 10000) : null, runs = ['run1', 'combo1', 'brick'].includes(kind), swims = kind === 'swim1' || (kind === 'brick' && f.type === 'swimbike'), rides = kind === 'bike1' || kind === 'brick';
@@ -34,7 +35,8 @@ function options(kind: SoloKind, f: Form): SoloOptions | string {
   return { kind, type: f.type, minutes: f.minutes, level: f.level, mode: f.mode, people: f.mode === 'pt' ? 1 : f.mode === 'duo' ? 2 : f.people, tenK: runs ? ten : null, ftp: rides ? ftp : null, inside: f.inside === 'in', longest: far ?? 200, stroke: f.stroke, pool: f.pool, board: f.board === 'yes', test: a && b ? { t400: a, t200: b } : null, mats: f.mats, must: f.must, space: f.space, injuries: f.injuries, focus: f.focus };
 }
 
-export function SoloBuilder({ kind }: { kind: SoloKind }) {
+export function SoloBuilder({ kind, who: forWho }: { kind: SoloKind; who: Who }) {
+  const mode: Mode = forWho === 'groep' ? 'group' : forWho;
   const tx = useT(), info = modes.find((m) => m.k === kind)!, types = SOLO_TYPES[kind], key = `trainbord.gen.${kind}`;
   const [f, setF] = useState<Form | null>(null), [s, setS] = useState<Session | null>(null), [o, setO] = useState<SoloOptions | null>(null), [error, setError] = useState(''), [broken, setBroken] = useState('');
   const [timer, setTimer] = useState(false), [dialog, setDialog] = useState<'save' | 'plan' | null>(null), [note, setNote] = useState(''), [mats, setMats] = useState(false);
@@ -48,8 +50,8 @@ export function SoloBuilder({ kind }: { kind: SoloKind }) {
         const [data, mine] = await Promise.all([loadData(), myMaterial()]);
         let last: Partial<Form> = {};
         try { last = JSON.parse(localStorage.getItem(key) ?? '{}'); } catch { /* private mode */ }
-        const start: Form = { type: Object.keys(types)[0], minutes: kind === 'mob1' ? 20 : 60, level: 'gemengd', mode: 'pt', people: 8, inside: 'out', far: '200', stroke: 'crawl', pool: 25, board: 'yes', space: 'fitness', injuries: '', focus: 'full', must: [], ...last, ten: '', ftp: '', t4: '', t2: '', mats: last.mats ?? mine };
-        if (!types[start.type] || !soloFits(kind, start.type, start.minutes)) start.type = Object.keys(types)[0];
+        const start: Form = { type: Object.keys(types)[0], minutes: kind === 'mob1' ? 20 : 60, level: 'gemengd', people: 8, inside: 'out', far: '200', stroke: 'crawl', pool: 25, board: 'yes', space: 'fitness', injuries: '', focus: 'full', must: [], ...last, mode, ten: '', ftp: '', t4: '', t2: '', mats: last.mats ?? mine };
+        if (!types[start.type] || !soloFits(kind, start.type, start.minutes, mode)) start.type = first(kind, start.minutes, mode);
         if (!live) return;
         const x = options(kind, start); setF(start);
         if (typeof x !== 'string') { setO(x); setS(solo(x, data, newSeed())); }
@@ -57,7 +59,7 @@ export function SoloBuilder({ kind }: { kind: SoloKind }) {
     })();
     if (runs) myAthletes().then((l) => { if (live) setClients(l); }).catch(() => {});   // without the list the form works too
     return () => { live = false; };
-  }, [kind, key, types, runs]);
+  }, [kind, key, types, runs, mode]);
 
   const set = (p: Partial<Form>) => setF((x) => (x ? { ...x, ...p } : x));
   async function run() {
@@ -86,9 +88,7 @@ export function SoloBuilder({ kind }: { kind: SoloKind }) {
   return (
     <>
       <title>{`${tx(info.n)} · Trainbord`}</title>
-      <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Generator')}</Link>
-      <div className="mt-3 flex items-center gap-3"><ModeIcon k={kind} /><h1 className="text-[clamp(32px,4vw,44px)]">{tx(info.n)}</h1></div>
-      <p className="mt-2 max-w-[60ch] text-muted">{tx(info.d)}</p>
+      <WhoWhat who={forWho} what={kind} />
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
         <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label={tx('Settings')} className="min-w-0 space-y-6 rounded-lg border border-line bg-surface p-5">
           {runs && clients.length > 0 && (
@@ -96,10 +96,9 @@ export function SoloBuilder({ kind }: { kind: SoloKind }) {
               <select value={who} onChange={(e) => pick(e.target.value)} className="field"><option value="">{tx('Nobody in particular')}</option>{clients.map((c) => <option key={c.athlete} value={c.athlete}>{c.name}</option>)}</select>
               <span className="mt-1.5 block text-xs text-muted">{tx('What is in the profile is filled in for you.')}</span></label>
           )}
-          <Pills label="Time per workout" list={SOLO_MINUTES[kind].map((m) => [m, `${m} min`] as const)} value={f.minutes} onChange={(m) => set({ minutes: m, ...(soloFits(kind, f.type, m) ? {} : { type: Object.keys(types)[0] }) })} />
-          <Pills label={kind === 'mob1' ? 'Goal' : 'Workout'} list={Object.entries(types).filter(([k]) => soloFits(kind, k, f.minutes)).map(([k, x]) => [k, x.n] as const)} value={f.type} onChange={(t) => set({ type: t })} note={types[f.type].d} />
+          <Pills label="Time per workout" list={SOLO_MINUTES[kind].map((m) => [m, `${m} min`] as const)} value={f.minutes} onChange={(m) => set({ minutes: m, ...(soloFits(kind, f.type, m, mode) ? {} : { type: first(kind, m, mode) }) })} />
+          <Pills label={kind === 'mob1' ? 'Goal' : 'Workout'} list={Object.entries(types).filter(([k]) => soloFits(kind, k, f.minutes, mode)).map(([k, x]) => [k, x.n] as const)} value={f.type} onChange={(t) => set({ type: t })} note={types[f.type].d} />
           {kind !== 'swim1' && <Pills label="Level" list={Object.entries(LEVEL_LABEL) as [Level, string][]} value={f.level} onChange={(v) => set({ level: v })} />}
-          <Pills label="Who" list={[['pt', 'One person'], ['duo', 'Two people'], ['group', 'A group']] as [Mode, string][]} value={f.mode} onChange={(m) => set({ mode: m })} />
           {f.mode === 'group' && <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('People')}</span><input type="number" min={3} max={60} value={f.people} onChange={(e) => set({ people: Math.max(3, Math.min(60, Number(e.target.value) || 3)) })} className="field w-28" /></label>}
           {runs && !(kind === 'brick' && f.type === 'swimbike') && <div><Num label="Time on 10 km" value={f.ten} onChange={(v) => set({ ten: v })} optional wide placeholder="55:00" /><p className="mt-1.5 text-xs text-muted">{tx('With it you get your own paces. Without it you go by feel.')}</p></div>}
           {rides && <><Pills label="Where" list={[['out', 'Outside'], ['in', 'On an indoor trainer']]} value={f.inside} onChange={(v) => set({ inside: v })} />
