@@ -52,3 +52,59 @@ export function Answers({ steps, onChange }: { steps: Step[]; onChange: (i: numb
     </section>
   );
 }
+
+/** A step that also knows what is not right yet; null when it is fine. */
+export type Ask = Step & { check: () => string | null };
+/** An answer, and how to put it back. */
+export type Held = readonly [unknown, () => void];
+export const hold = <T,>(v: T, set: (v: T) => void): Held => [v, () => set(v)];
+export type Flow = ReturnType<typeof useFlow>;
+
+/** The questions one by one, then the program. `held` is everything that was answered: leaving a step without updating brings back what the program was made with. */
+export function useFlow(asks: Ask[], held: readonly Held[]) {
+  const [kept, setKept] = useState<readonly Held[] | null>(null), [fresh, setFresh] = useState(false), [error, setError] = useState(''), [jumped, setJumped] = useState(false);
+  const { at, done, changing, go } = useSteps(asks.length, !!kept || fresh), [errorAt, setErrorAt] = useState(at);
+  const same = (a: readonly Held[], b: readonly Held[]) => JSON.stringify(a.map((x) => x[0])) === JSON.stringify(b.map((x) => x[0]));
+  if (fresh) { setFresh(false); setKept(held); } else if (done && kept && !same(kept, held)) kept.forEach(([, back]) => back());
+  // the phone's own back button changes the step too: an error belongs to the step it was made on
+  if (errorAt !== at) { setErrorAt(at); if (error && !jumped) setError(''); setJumped(false); }
+  return {
+    asks, at, done, changing, error, setError,
+    /** The program was just made with these answers: remember them and show it. */
+    keep: () => { setFresh(true); setError(''); if (!done) go('plan'); },
+    next: (make: () => void) => {
+      const wrong = asks[at].check(); setError(wrong ?? ''); if (wrong) return;
+      if (!changing && at < asks.length - 1) return go(at + 1);
+      // everything has to fit together, also after changing one step
+      const other = asks.findIndex((a) => a.check()); if (other >= 0) { setError(asks[other].check()!); setJumped(other !== at); return go(other, changing); }
+      make();
+    },
+    back: () => { setError(''); go(at - 1); }, leave: () => { setError(''); go('plan'); }, open: (i: number) => { setError(''); go(i, true); },
+  };
+}
+
+/** The form step by step; when there is a program, the answers next to it. */
+export function Stepped({ flow, steps, make, under, children }: { flow: Flow; steps: Step[]; make: () => void; under?: ReactNode; children: ReactNode }) {
+  if (!flow.done) return <StepForm steps={steps} at={flow.at} changing={flow.changing} error={flow.error} onNext={() => flow.next(make)} onBack={flow.back} onLeave={flow.leave} />;
+  return (
+    <div className="mt-6 grid items-start gap-8 lg:grid-cols-[340px_minmax(0,1fr)]">
+      <div className="lg:sticky lg:top-6"><Answers steps={steps} onChange={flow.open} />{under}</div>
+      {children}
+    </div>
+  );
+}
+
+/** One line that sums up a step. */
+export const sum = (...parts: (string | 0 | false | null | undefined)[]) => parts.filter(Boolean).join(' · ');
+const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export const dayNames = (days: number[], tx: (k: string) => string) => days.map((d) => tx(DAY[d - 1])).join(', ');
+
+/** For whom: only a coach with clients sees it, on the first step. */
+export function ForWhom({ clients, who, onPick, note }: { clients: { athlete: string; name: string }[]; who: string; onPick: (id: string) => void; note: string }) {
+  const tx = useT();
+  return (
+    <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('For whom')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+      <select value={who} onChange={(e) => onPick(e.target.value)} className="field"><option value="">{tx('Nobody in particular')}</option>{clients.map((c) => <option key={c.athlete} value={c.athlete}>{c.name}</option>)}</select>
+      <span className="mt-1.5 block text-xs text-muted">{tx(note)}</span></label>
+  );
+}

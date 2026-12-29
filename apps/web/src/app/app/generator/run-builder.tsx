@@ -127,7 +127,7 @@ export function RunBuilder() {
     if (k === 'when') {
       if (days.length < 2) return tx('Choose at least two days.');
       if (days.length > 6) return tx('Keep at least one day a week without running.');
-      if (until && until.weeks < lo) return tx(until.weeks < 1 ? 'Choose a race date in the future.' : 'Only {n} full weeks are left until the race. This goal needs at least {m}.', { n: until.weeks, m: lo });
+      if (until && until.weeks < lo) return tx(until.weeks < 1 ? 'Choose a race date at least a week from now.' : 'Only {n} full weeks are left until the race. This goal needs at least {m}.', { n: until.weeks, m: lo });
       return null;
     }
     if (begin) return null;

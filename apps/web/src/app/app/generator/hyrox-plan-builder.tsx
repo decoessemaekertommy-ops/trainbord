@@ -26,6 +26,7 @@ import { long, toRace, weekdayOf } from '@/lib/race-date';
 import { useRole } from '@/lib/role';
 import { clock, knownRunner } from '@/lib/running';
 import { supabase, userId } from '@/lib/supabase';
+import { type Ask, ForWhom, Stepped, dayNames, hold, sum, useFlow } from './steps';
 
 const LEVELS: [1 | 2 | 3, string, string][] = [[1, 'First Hyrox', 'You have never done one, or you are new to this kind of training.'], [2, 'Experienced', 'You have done one, or you have been running and lifting for a while.'], [3, 'Competitive', 'You train 4 times a week or more and want a fast time.']];
 const CLASSES: [HyroxClass, string][] = [['women', 'Women Open'], ['men', 'Men Open'], ['women_pro', 'Women Pro'], ['men_pro', 'Men Pro'], ['women_duo', 'Women doubles'], ['men_duo', 'Men doubles'], ['mixed', 'Mixed doubles']];
@@ -61,7 +62,6 @@ export function HyroxPlanBuilder() {
   const [start, setStart] = useState(isoDay(new Date()));
   const [risk, setRisk] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const [failed, setFailed] = useState('');
   const [info, setInfo] = useState('');
   const [old, setOld] = useState<{ id: string; title: string }[]>([]);   // a Hyrox program they started themselves: the new one takes its place
@@ -80,7 +80,7 @@ export function HyroxPlanBuilder() {
     let live = true;
     (async () => {
       try {
-        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (l.some((c) => c.athlete === forWho)) await pick(forWho); }
+        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (l.some((c) => c.athlete === forWho)) { setWho(forWho); await fill(forWho); } }
         else {
           const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
           const { data } = await supabase.from('plan_assignments').select('id, plans(title, goal)').eq('athlete_id', athlete).eq('status', 'active').eq('assigned_by', me);
@@ -92,30 +92,64 @@ export function HyroxPlanBuilder() {
     })();
     return () => { live = false; };
   }, [role]);
+  const until = raceOn ? toRace(raceOn, 16) : null, n = until?.weeks ?? weeks;
+  const say = (t: string, v?: Record<string, string | number>) => tx(t, v);
+  const runKm = km.trim() ? Number(km.replace(',', '.')) : null, fiveK = five.trim() ? parseRaceTime(five, 5000) : null, before = did ? finish(didIn) : null, target = aim.trim() ? finish(aim) : null;
+  const asks: Ask[] = [
+    { title: 'Your goal', hint: 'Which race, and how fast?', said: sum(tx(CLASSES.find(([k]) => k === cls)![1]), target && tx('Under {t}', { t: hms(target) }).toLowerCase()), check: () => (aim.trim() && !target ? say('Fill in the time goal as hours:minutes, for example 1:30.') : null), body: <>
+          <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Division')}</legend>
+            <div className="flex flex-wrap gap-1.5">{CLASSES.map(([k, l]) => <button key={k} type="button" aria-pressed={cls === k} onClick={() => setCls(k)} className={pill}>{tx(l)}</button>)}</div>
+            <p className="mt-2 text-sm text-muted">{tx('This decides the weights of the stations.')}</p></fieldset>
+          <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Time goal')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+            <span className="flex items-center gap-2"><span className="text-sm">{tx('Under')}</span><input value={aim} onChange={(e) => setAim(e.target.value)} placeholder="1:30" autoComplete="off" className="field w-28 tabular-nums" /></span></label>
+    </> },
+    { title: 'When', hint: 'How long, and on which days?', said: sum(until ? tx('{n} weeks, race on {b}', { n, b: long(raceOn) }) : tx('{n} weeks', { n }), dayNames(days, tx), `${minutes} min`),
+      check: () => (days.length < 3 ? say('Choose at least three days: a Hyrox needs running, strength and stations.') : days.length > 6 ? say('Keep at least one day a week without training.')
+        : until && until.weeks < 4 ? say(until.weeks < 1 ? 'Choose a race date at least a week from now.' : 'Only {n} full weeks are left until the race. This goal needs at least {m}.', { n: until.weeks, m: 4 }) : null), body: <>
+          <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Race date')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+            <input type="date" value={raceOn} min={isoDay(new Date())} onChange={(e) => setRaceOn(e.target.value)} className="field max-w-[260px]" />
+            <span className="mt-1.5 block text-xs text-muted">{until && until.weeks >= 4 ? tx('{n} weeks, from {a} until the race on {b}.', { n: until.weeks, a: long(until.start), b: long(raceOn) }) : tx('The program then ends exactly on that day, with a taper before it.')}</span></label>
+          {!until && <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Number of weeks')}</legend>
+            <div className="grid max-w-md grid-cols-6 gap-1">{HYROX_WEEKS.map((n) => <button key={n} type="button" aria-pressed={weeks === n} aria-label={tx('{n} weeks', { n })} onClick={() => setWeeks(n)} className="min-h-11 min-w-0 rounded-md border border-line text-sm font-semibold hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{n}</button>)}</div></fieldset>}
+          <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Training days')}</legend><DayChips value={days} onChange={setDays} /></fieldset>
+          <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Time per workout')}</legend>
+            <div className="grid max-w-md grid-cols-4 gap-1">{[45, 60, 75, 90].map((m) => <button key={m} type="button" aria-pressed={m === minutes} onClick={() => setMinutes(m)} className="min-h-11 min-w-0 rounded-md border border-line text-sm font-semibold hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{m} min</button>)}</div></fieldset>
+    </> },
+    { title: 'Where you are now', hint: 'The program starts there, so it is not too hard and not too easy.', said: sum(tx(LEVELS[level - 1][1]), !!before && tx('Hyrox in {t}', { t: hms(before) }), runKm != null && tx('longest {x}', { x: `${km} km` }), !!fiveK && `5 km: ${five}`),
+      check: () => (did && !before ? say('Fill in the time of your earlier Hyrox as hours:minutes:seconds, for example 1:35:20.') : runKm != null && !(runKm > 0 && runKm <= 60) ? say('Fill in the longest run in kilometres, for example 5.')
+        : five.trim() && !fiveK ? say('Fill in the time as minutes:seconds, for example 27:30.') : null), body: <>
+          <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Done a Hyrox before?')}</legend>
+            <select value={did} onChange={(e) => { const v = e.target.value as HyroxBefore['cls'] | ''; setDid(v); if (v && level === 1) setLevel(2); if (v && v !== 'relay') setCls(v); }} aria-label={tx('Done a Hyrox before?')} className="field max-w-[260px]"><option value="">{tx('No, never')}</option>{DID.map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</select>
+            {did && <label className="mt-3 block"><span className="mb-1.5 block text-sm">{tx('What was your time?')}</span><input value={didIn} onChange={(e) => setDidIn(e.target.value)} placeholder="1:35:20" autoComplete="off" className="field w-32 tabular-nums" /></label>}
+            {did && <p className="mt-2 text-xs text-muted">{tx('Your paces, the simulations and your next time are worked out from it.')}</p>}</fieldset>
+          <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Level')}</legend>
+            <div className="flex flex-wrap gap-1.5">{LEVELS.map(([k, l]) => <button key={k} type="button" aria-pressed={level === k} onClick={() => setLevel(k)} className={pill}>{tx(l)}</button>)}</div>
+            <p className="mt-2 text-sm text-muted">{tx(LEVELS[level - 1][2])}</p></fieldset>
+          <div className="flex flex-wrap gap-x-4 gap-y-5">
+            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Longest run now')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+              <span className="flex items-center gap-2"><input value={km} onChange={(e) => setKm(e.target.value)} inputMode="decimal" placeholder="5" className="field w-24" /><span className="text-sm">km</span></span></label>
+            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Time on 5 km')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+              <input value={five} onChange={(e) => setFive(e.target.value)} placeholder="27:30" autoComplete="off" className="field w-28 tabular-nums" /></label>
+            <p className="w-full text-xs text-muted">{tx('With these you see whether the race is achievable, and you get your own paces.')}</p>
+          </div>
+    </> },
+    { title: 'Where you train', hint: 'The last question.', said: tx(GEAR.find(([k]) => k === gear)![1]), check: () => null, body: <>
+          <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Material')}</legend>
+            <div className="flex flex-wrap gap-1.5">{GEAR.map(([k, l]) => <button key={k} type="button" aria-pressed={gear === k} onClick={() => setGear(k)} className={pill}>{tx(l)}</button>)}</div>
+            <p className="mt-2 text-sm text-muted">{tx('A Hyrox gym has a sled, a SkiErg and a rower. Without them you get a substitute.')}</p></fieldset>
+    </> },
+  ];
+  const flow = useFlow(asks, [hold(who, setWho), hold(level, setLevel), hold(cls, setCls), hold(weeks, setWeeks), hold(raceOn, setRaceOn), hold(days, setDays), hold(minutes, setMinutes), hold(gear, setGear), hold(km, setKm), hold(five, setFive), hold(did, setDid), hold(didIn, setDidIn), hold(aim, setAim)]);
   async function pick(id: string) {
-    setWho(id); setPlan(null); setError('');
-    if (!id) return;
-    try { await fill(id); } catch (e) { setError(friendly(e)); }
+    setWho(id); flow.setError('');
+    if (id) try { await fill(id); } catch (e) { flow.setError(friendly(e)); }
   }
-
-  const until = raceOn ? toRace(raceOn, 16) : null;
   function show(o: HyroxPlanInput, race: { date: string; start: string } | null) {
     setPlan({ o, p: hyroxPlan(o), race }); setWeek(1); setRisk(false); setFailed('');
-    requestAnimationFrame(() => { if (window.innerWidth < 1024) document.getElementById('hyrox-plan')?.scrollIntoView({ behavior: 'smooth' }); });
+    flow.keep();
   }
-  function make(e: React.FormEvent) {
-    e.preventDefault(); setError('');
-    const say = (t: string, v?: Record<string, string | number>) => { setPlan(null); setError(tx(t, v)); };
-    if (days.length < 3) return say('Choose at least three days: a Hyrox needs running, strength and stations.');
-    if (days.length > 6) return say('Keep at least one day a week without training.');
-    if (until && until.weeks < 4) return say(until.weeks < 1 ? 'Choose a race date in the future.' : 'Only {n} full weeks are left until the race. This goal needs at least {m}.', { n: until.weeks, m: 4 });
-    const runKm = km.trim() ? Number(km.replace(',', '.')) : null, fiveK = five.trim() ? parseRaceTime(five, 5000) : null;
-    if (runKm != null && !(runKm > 0 && runKm <= 60)) return say('Fill in the longest run in kilometres, for example 5.');
-    if (five.trim() && !fiveK) return say('Fill in the time as minutes:seconds, for example 27:30.');
-    const before = did ? finish(didIn) : null, target = aim.trim() ? finish(aim) : null;
-    if (did && !before) return say('Fill in the time of your earlier Hyrox as hours:minutes:seconds, for example 1:35:20.');
-    if (aim.trim() && !target) return say('Fill in the time goal as hours:minutes, for example 1:30.');
-    show({ level, weeks: until?.weeks ?? weeks, days, minutes, gear, cls, runKm, fiveK, prev: did && before ? { cls: did, s: before } : null, target, raceDay: until ? weekdayOf(raceOn) : null }, until ? { date: raceOn, start: until.start } : null);
+  function make() {
+    show({ level, weeks: n, days, minutes, gear, cls, runKm, fiveK, prev: did && before ? { cls: did, s: before } : null, target, raceDay: until ? weekdayOf(raceOn) : null }, until ? { date: raceOn, start: until.start } : null);
   }
   const no = plan?.p.check.level === 'no', fits = plan && no && !plan.race ? insteadHyrox(plan.o) : null;
   const slots = useMemo(() => plan?.p.weeks.flatMap((w) => w.sessions.map((s, i) => ({ id: `${w.week}-${i}`, week: w.week, day: s.day, position: i }))) ?? [], [plan]);
@@ -135,6 +169,9 @@ export function HyroxPlanBuilder() {
     } catch (e) { setFailed(friendly(e)); setBusy(false); }
   }
 
+  const [one, ...later] = asks, client = clients.find((c) => c.athlete === who)?.name;
+  const steps = [{ ...one, said: sum(client, one.said), body: <>{coach && clients.length > 0 && <ForWhom clients={clients} who={who} onPick={pick} note="Level, days, time and material are filled in from the profile." />}{one.body}</> }, ...later];
+
   if (!role) return <p className="text-muted">{tx('Loading…')}</p>;
   const shown = plan?.p.weeks.find((w) => w.week === week), top = plan ? Math.max(...plan.p.weeks.map((w) => w.minutes)) : 1;
   return (
@@ -144,47 +181,7 @@ export function HyroxPlanBuilder() {
       <div className="mt-3 flex items-center gap-3"><ModeIcon k="hyroxplan" /><h1 className="text-[clamp(32px,4vw,44px)]">{tx('Hyrox generator')}</h1></div>
       <p className="mt-2 max-w-[60ch] text-muted">{tx('Weeks of running, strength and stations towards your race: 8 × 1 km with a station after every kilometre.')}</p>
 
-      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[380px_minmax(0,1fr)]">
-        <form onSubmit={make} aria-label={tx('Settings')} className="min-w-0 space-y-6 rounded-lg border border-line bg-surface p-5">
-          {coach && clients.length > 0 && (
-            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('For whom')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
-              <select value={who} onChange={(e) => pick(e.target.value)} className="field"><option value="">{tx('Nobody in particular')}</option>{clients.map((c) => <option key={c.athlete} value={c.athlete}>{c.name}</option>)}</select>
-              <span className="mt-1.5 block text-xs text-muted">{tx('Level, days, time and material are filled in from the profile.')}</span></label>
-          )}
-          <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Level')}</legend>
-            <div className="flex flex-wrap gap-1.5">{LEVELS.map(([k, l]) => <button key={k} type="button" aria-pressed={level === k} onClick={() => setLevel(k)} className={pill}>{tx(l)}</button>)}</div>
-            <p className="mt-2 text-sm text-muted">{tx(LEVELS[level - 1][2])}</p></fieldset>
-          <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Division')}</legend>
-            <div className="flex flex-wrap gap-1.5">{CLASSES.map(([k, l]) => <button key={k} type="button" aria-pressed={cls === k} onClick={() => setCls(k)} className={pill}>{tx(l)}</button>)}</div>
-            <p className="mt-2 text-sm text-muted">{tx('This decides the weights of the stations.')}</p></fieldset>
-          <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Race date')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
-            <input type="date" value={raceOn} min={isoDay(new Date())} onChange={(e) => setRaceOn(e.target.value)} className="field max-w-[260px]" />
-            <span className="mt-1.5 block text-xs text-muted">{until && until.weeks >= 4 ? tx('{n} weeks, from {a} until the race on {b}.', { n: until.weeks, a: long(until.start), b: long(raceOn) }) : tx('The program then ends exactly on that day, with a taper before it.')}</span></label>
-          {!until && <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Number of weeks')}</legend>
-            <div className="grid max-w-md grid-cols-6 gap-1">{HYROX_WEEKS.map((n) => <button key={n} type="button" aria-pressed={weeks === n} aria-label={tx('{n} weeks', { n })} onClick={() => setWeeks(n)} className="min-h-11 min-w-0 rounded-md border border-line text-sm font-semibold hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{n}</button>)}</div></fieldset>}
-          <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Training days')}</legend><DayChips value={days} onChange={setDays} /></fieldset>
-          <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Time per workout')}</legend>
-            <div className="grid max-w-md grid-cols-4 gap-1">{[45, 60, 75, 90].map((m) => <button key={m} type="button" aria-pressed={m === minutes} onClick={() => setMinutes(m)} className="min-h-11 min-w-0 rounded-md border border-line text-sm font-semibold hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{m} min</button>)}</div></fieldset>
-          <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Material')}</legend>
-            <div className="flex flex-wrap gap-1.5">{GEAR.map(([k, l]) => <button key={k} type="button" aria-pressed={gear === k} onClick={() => setGear(k)} className={pill}>{tx(l)}</button>)}</div>
-            <p className="mt-2 text-sm text-muted">{tx('A Hyrox gym has a sled, a SkiErg and a rower. Without them you get a substitute.')}</p></fieldset>
-          <div className="flex flex-wrap gap-x-4 gap-y-5">
-            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Longest run now')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
-              <span className="flex items-center gap-2"><input value={km} onChange={(e) => setKm(e.target.value)} inputMode="decimal" placeholder="5" className="field w-24" /><span className="text-sm">km</span></span></label>
-            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Time on 5 km')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
-              <input value={five} onChange={(e) => setFive(e.target.value)} placeholder="27:30" autoComplete="off" className="field w-28 tabular-nums" /></label>
-            <p className="w-full text-xs text-muted">{tx('With these you see whether the race is achievable, and you get your own paces.')}</p>
-          </div>
-          <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Done a Hyrox before?')}</legend>
-            <select value={did} onChange={(e) => { const v = e.target.value as HyroxBefore['cls'] | ''; setDid(v); if (v && level === 1) setLevel(2); if (v && v !== 'relay') setCls(v); }} aria-label={tx('Done a Hyrox before?')} className="field max-w-[260px]"><option value="">{tx('No, never')}</option>{DID.map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</select>
-            {did && <label className="mt-3 block"><span className="mb-1.5 block text-sm">{tx('What was your time?')}</span><input value={didIn} onChange={(e) => setDidIn(e.target.value)} placeholder="1:35:20" autoComplete="off" className="field w-32 tabular-nums" /></label>}
-            {did && <p className="mt-2 text-xs text-muted">{tx('Your paces, the simulations and your next time are worked out from it.')}</p>}</fieldset>
-          <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Time goal')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
-            <span className="flex items-center gap-2"><span className="text-sm">{tx('Under')}</span><input value={aim} onChange={(e) => setAim(e.target.value)} placeholder="1:30" autoComplete="off" className="field w-28 tabular-nums" /></span></label>
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-          <button className="btn btn-primary w-full">{plan ? tx('Generate again') : tx('Generate')}</button>
-        </form>
-
+      <Stepped flow={flow} steps={steps} make={make}>
         <section id="hyrox-plan" aria-label={tx('Program')} className="min-w-0 scroll-mt-20">
           {!plan ? <p className="rounded-lg border border-dashed border-line p-6 text-sm text-muted">{tx('Your program appears here. Nothing is saved until you say so.')}</p> : (
             <>
@@ -252,7 +249,7 @@ export function HyroxPlanBuilder() {
             </>
           )}
         </section>
-      </div>
+      </Stepped>
       {info && <ExerciseInfo name={info} canSwap={false} preview onSwap={async () => null} onClose={() => setInfo('')} />}
     </>
   );

@@ -24,7 +24,9 @@ import { dateLocale, useT } from '@/lib/i18n';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
+import { long } from '@/lib/race-date';
 import { supabase, userId } from '@/lib/supabase';
+import { type Ask, ForWhom, Stepped, dayNames, hold, sum, useFlow } from './steps';
 
 type Goal = [GymGoal, string, string];
 const GOALS: [string, Goal[]][] = [
@@ -65,7 +67,6 @@ export function GymBuilder() {
   const [week, setWeek] = useState(1);
   const [start, setStart] = useState(isoDay(new Date()));
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [failed, setFailed] = useState('');
   const [raceOn, setRaceOn] = useState('');   // race goals: the date, and for Hyrox the longest run now
@@ -85,7 +86,7 @@ export function GymBuilder() {
     let live = true;
     (async () => {
       try {
-        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (l.some((c) => c.athlete === forWho)) await pick(forWho); }
+        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (l.some((c) => c.athlete === forWho)) { setWho(forWho); fill(await knownGym(forWho)); } }
         else {
           const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
           const [k, m] = await Promise.all([knownGym(athlete), supabase.from('plan_assignments').select('id, plans(title, goal)').eq('athlete_id', athlete).eq('status', 'active').eq('assigned_by', me)]);
@@ -97,26 +98,74 @@ export function GymBuilder() {
     })();
     return () => { live = false; };
   }, [role]);
+  const gym = gear.includes('gym'), dated = RACES.includes(goal), km = goal === 'hyrox' && runKm ? Number(runKm.replace(',', '.')) : null;
+  const asks: Ask[] = [
+    { title: 'Your goal', hint: 'What do you want to work towards?', said: tx(ALL.find(([k]) => k === goal)![1]), check: () => null, body: <>
+          <fieldset>
+            <legend className="text-sm font-semibold">{tx('Goal')}</legend>
+            {GOALS.map(([g, list]) => (
+              <div key={g} role="group" aria-label={tx(g)} className="mt-3">
+                <p className="mb-1.5 text-sm text-muted">{tx(g)}</p>
+                <div className="flex flex-wrap gap-1.5">{list.map(([k, l]) => <button key={k} type="button" aria-pressed={goal === k} onClick={() => setGoal(k)} className={pill}>{tx(l)}</button>)}</div>
+              </div>
+            ))}
+            <p aria-live="polite" className="mt-3 rounded-md bg-raised px-3 py-2.5 text-sm">{tx(ALL.find(([k]) => k === goal)![2])}{goal === 'hyrox' && <> <Link href="/app/generator?m=hyroxplan" className="font-semibold underline underline-offset-4">{tx('With running and stations too? Take the Hyrox generator.')}</Link></>}</p>
+          </fieldset>
+    </> },
+    { title: 'When', hint: 'How long, and on which days?', said: sum(tx('{n} weeks', { n: weeks }), dayNames(days, tx), `${minutes} min`, dated && !!raceOn && tx('race on {b}', { b: long(raceOn) }), km != null && tx('longest {x}', { x: `${runKm} km` })),
+      check: () => (days.length < 2 ? tx('Choose at least two days.') : days.length > 6 ? tx('Keep at least one day a week without training.') : km != null && !(km >= 0 && km <= 60) ? tx('Fill in the longest run in kilometres, for example 5.') : null), body: <>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Number of weeks')}</legend>
+            <div className="grid max-w-md grid-cols-6 gap-1">{GYM_WEEKS.map((n) => <button key={n} type="button" aria-pressed={weeks === n} aria-label={tx('{n} weeks', { n })} onClick={() => setWeeks(n)}
+              className="min-h-11 min-w-0 rounded-md border border-line text-sm font-semibold hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{n}</button>)}</div>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Training days')}</legend>
+            <DayChips value={days} onChange={setDays} />
+          </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Time per workout')}</legend>
+            <TimeChips value={minutes} onChange={setMinutes} />
+          </fieldset>
+          {dated && (
+            <div className="flex flex-wrap gap-x-4 gap-y-5">
+              <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Race date')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+                <input type="date" value={raceOn} min={isoDay(new Date())} onChange={(e) => setRaceOn(e.target.value)} className="field w-44" /></label>
+              {goal === 'hyrox' && <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Longest run now')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
+                <span className="flex items-center gap-2"><input value={runKm} onChange={(e) => setRunKm(e.target.value)} inputMode="decimal" placeholder="5" className="field w-24" /><span className="text-sm">km</span></span></label>}
+              <p className="w-full text-xs text-muted">{goal === 'hyrox' ? tx('With these two you see whether the race is achievable.') : tx('Then you see whether the program is finished in time.')}</p>
+            </div>
+          )}
+    </> },
+    { title: 'Level, material and injuries', hint: 'The exercises are chosen to fit this.', said: sum(tx(LEVELS[level - 1][1]), tx(gym ? 'Full gym' : 'At home'), !gym && gear.map((k) => tx(GEAR.find(([x]) => x === k)![1])).join(', '), INJURIES.filter(([k]) => injuries.includes(k)).map(([, l]) => tx(l)).join(', ') || tx('no injuries')), check: () => null, body: <>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Level')}</legend>
+            <div className="flex flex-wrap gap-1.5">{LEVELS.map(([k, l]) => <button key={k} type="button" aria-pressed={level === k} onClick={() => setLevel(k)} className={pill}>{tx(l)}</button>)}</div>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Material')}</legend>
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" aria-pressed={gym} onClick={() => setGear(['gym'])} className={pill}>{tx('Full gym')}</button>
+              <button type="button" aria-pressed={!gym} onClick={() => gym && setGear([])} className={pill}>{tx('At home')}</button>
+            </div>
+            {!gym && <><p className="mb-1.5 mt-3 text-sm text-muted">{tx('What do you have at home? Nothing is fine too.')}</p>
+              <div className="flex flex-wrap gap-1.5">{GEAR.map(([k, l]) => <button key={k} type="button" aria-pressed={gear.includes(k)} onClick={() => setGear(gear.includes(k) ? gear.filter((x) => x !== k) : [...gear, k])} className={pill}>{tx(l)}</button>)}</div></>}
+          </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Spare')} <span className="font-normal text-muted">{tx('(optional)')}</span></legend>
+            <div className="flex flex-wrap gap-1.5">{INJURIES.map(([k, l]) => <button key={k} type="button" aria-pressed={injuries.includes(k)} onClick={() => setInjuries(injuries.includes(k) ? injuries.replace(k, '') : injuries + k)} className={pill}>{tx(l)}</button>)}</div>
+            {limits && <p className="mt-2 text-sm">{tx('In the profile:')} <span className="text-muted">{limits}</span></p>}
+          </fieldset>
+    </> },
+  ];
+  const flow = useFlow(asks, [hold(who, setWho), hold(goal, setGoal), hold(level, setLevel), hold(weeks, setWeeks), hold(days, setDays), hold(minutes, setMinutes), hold(gear, setGear), hold(injuries, setInjuries), hold(sex, setSex), hold(limits, setLimits), hold(raceOn, setRaceOn), hold(runKm, setRunKm)]);
   async function pick(id: string) {
-    setWho(id); setPlan(null); setError(''); setLimits(''); setInjuries(''); setSex(null);
-    if (!id) return;
-    try { fill(await knownGym(id)); } catch (e) { setError(friendly(e)); }
+    setWho(id); flow.setError(''); setLimits(''); setInjuries(''); setSex(null);
+    if (id) try { fill(await knownGym(id)); } catch (e) { flow.setError(friendly(e)); }
   }
 
-  function make(e: React.FormEvent) {
-    e.preventDefault(); setError(''); setFailed('');
-    const say = (t: string) => { setPlan(null); setError(tx(t)); };
-    if (days.length < 2) return say('Choose at least two days.');
-    if (days.length > 6) return say('Keep at least one day a week without training.');
-    const km = goal === 'hyrox' && runKm ? Number(runKm.replace(',', '.')) : null;
-    if (km != null && !(km >= 0 && km <= 60)) return say('Fill in the longest run in kilometres, for example 5.');
-    const same = plan && JSON.stringify({ ...plan.o, seed: 0 }) === JSON.stringify({ goal, level, weeks, days, minutes, gear, injuries, sex, seed: 0 });
-    const o: GymInput = { goal, level, weeks, days, minutes, gear, injuries, sex, seed: same ? (plan.o.seed ?? 0) + 1 : 0 };
-    show(o, RACES.includes(goal) ? raceOn : '', km); if (!same) setWeek(1);
-    requestAnimationFrame(() => { if (window.innerWidth < 1024) document.getElementById('gym-plan')?.scrollIntoView({ behavior: 'smooth' }); });
-  }
-
-  function show(o: GymInput, race: string, km: number | null) { setPlan({ o, p: gymPlan(o), race, runKm: km }); setRisk(false); setFailed(''); }
+  function make() { show({ goal, level, weeks, days, minutes, gear, injuries, sex, seed: 0 }, dated ? raceOn : '', km); setWeek(1); }
+  function show(o: GymInput, race: string, km: number | null) { setPlan({ o, p: gymPlan(o), race, runKm: km }); setRisk(false); setFailed(''); flow.keep(); }
 
   // achievable or not; it follows the start date, because that decides how many weeks are left until the race
   const from = coach ? isoDay(new Date()) : start;
@@ -142,8 +191,11 @@ export function GymBuilder() {
     } catch (e) { setFailed(friendly(e)); setBusy(false); }
   }
 
+  const [one, ...later] = asks, client = clients.find((c) => c.athlete === who)?.name;
+  const steps = [{ ...one, said: sum(client, one.said), body: <>{coach && clients.length > 0 && <ForWhom clients={clients} who={who} onPick={pick} note="Level, days, time and material are filled in from the profile." />}{one.body}</> }, ...later];
+
   if (!role) return <p className="text-muted">{tx('Loading…')}</p>;
-  const shown = plan?.p.weeks.find((w) => w.week === week), gym = gear.includes('gym');
+  const shown = plan?.p.weeks.find((w) => w.week === week);
 
   return (
     <>
@@ -152,68 +204,7 @@ export function GymBuilder() {
       <div className="mt-3 flex items-center gap-3"><ModeIcon k="program" /><h1 className="text-[clamp(32px,4vw,44px)]">{tx('Program generator')}</h1></div>
       <p className="mt-2 max-w-[60ch] text-muted">{coach ? tx('Fill this in with your client. You get every week written out, and you can still change everything before you assign it.') : tx('Choose a goal and a number of weeks, and get every workout written out on your own days.')}</p>
 
-      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[380px_minmax(0,1fr)]">
-        <form onSubmit={make} aria-label={tx('Settings')} className="min-w-0 space-y-6 rounded-lg border border-line bg-surface p-5">
-          {coach && clients.length > 0 && (
-            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('For whom')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
-              <select value={who} onChange={(e) => pick(e.target.value)} className="field"><option value="">{tx('Nobody in particular')}</option>{clients.map((c) => <option key={c.athlete} value={c.athlete}>{c.name}</option>)}</select>
-              <span className="mt-1.5 block text-xs text-muted">{tx('Level, days, time and material are filled in from the profile.')}</span>
-            </label>
-          )}
-          <fieldset>
-            <legend className="text-sm font-semibold">{tx('Goal')}</legend>
-            {GOALS.map(([g, list]) => (
-              <div key={g} role="group" aria-label={tx(g)} className="mt-3">
-                <p className="mb-1.5 text-sm text-muted">{tx(g)}</p>
-                <div className="flex flex-wrap gap-1.5">{list.map(([k, l]) => <button key={k} type="button" aria-pressed={goal === k} onClick={() => setGoal(k)} className={pill}>{tx(l)}</button>)}</div>
-              </div>
-            ))}
-            <p aria-live="polite" className="mt-3 rounded-md bg-raised px-3 py-2.5 text-sm">{tx(ALL.find(([k]) => k === goal)![2])}{goal === 'hyrox' && <> <Link href="/app/generator?m=hyroxplan" className="font-semibold underline underline-offset-4">{tx('With running and stations too? Take the Hyrox generator.')}</Link></>}</p>
-          </fieldset>
-          {RACES.includes(goal) && (
-            <div className="flex flex-wrap gap-x-4 gap-y-5">
-              <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Race date')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
-                <input type="date" value={raceOn} min={isoDay(new Date())} onChange={(e) => setRaceOn(e.target.value)} className="field w-44" /></label>
-              {goal === 'hyrox' && <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Longest run now')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
-                <span className="flex items-center gap-2"><input value={runKm} onChange={(e) => setRunKm(e.target.value)} inputMode="decimal" placeholder="5" className="field w-24" /><span className="text-sm">km</span></span></label>}
-              <p className="w-full text-xs text-muted">{goal === 'hyrox' ? tx('With these two you see whether the race is achievable.') : tx('Then you see whether the program is finished in time.')}</p>
-            </div>
-          )}
-          <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">{tx('Number of weeks')}</legend>
-            <div className="grid max-w-md grid-cols-6 gap-1">{GYM_WEEKS.map((n) => <button key={n} type="button" aria-pressed={weeks === n} aria-label={tx('{n} weeks', { n })} onClick={() => setWeeks(n)}
-              className="min-h-11 min-w-0 rounded-md border border-line text-sm font-semibold hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{n}</button>)}</div>
-          </fieldset>
-          <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">{tx('Training days')}</legend>
-            <DayChips value={days} onChange={setDays} />
-          </fieldset>
-          <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">{tx('Time per workout')}</legend>
-            <TimeChips value={minutes} onChange={setMinutes} />
-          </fieldset>
-          <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">{tx('Level')}</legend>
-            <div className="flex flex-wrap gap-1.5">{LEVELS.map(([k, l]) => <button key={k} type="button" aria-pressed={level === k} onClick={() => setLevel(k)} className={pill}>{tx(l)}</button>)}</div>
-          </fieldset>
-          <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">{tx('Material')}</legend>
-            <div className="flex flex-wrap gap-1.5">
-              <button type="button" aria-pressed={gym} onClick={() => setGear(['gym'])} className={pill}>{tx('Full gym')}</button>
-              <button type="button" aria-pressed={!gym} onClick={() => gym && setGear([])} className={pill}>{tx('At home')}</button>
-            </div>
-            {!gym && <><p className="mb-1.5 mt-3 text-sm text-muted">{tx('What do you have at home? Nothing is fine too.')}</p>
-              <div className="flex flex-wrap gap-1.5">{GEAR.map(([k, l]) => <button key={k} type="button" aria-pressed={gear.includes(k)} onClick={() => setGear(gear.includes(k) ? gear.filter((x) => x !== k) : [...gear, k])} className={pill}>{tx(l)}</button>)}</div></>}
-          </fieldset>
-          <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">{tx('Spare')} <span className="font-normal text-muted">{tx('(optional)')}</span></legend>
-            <div className="flex flex-wrap gap-1.5">{INJURIES.map(([k, l]) => <button key={k} type="button" aria-pressed={injuries.includes(k)} onClick={() => setInjuries(injuries.includes(k) ? injuries.replace(k, '') : injuries + k)} className={pill}>{tx(l)}</button>)}</div>
-            {limits && <p className="mt-2 text-sm">{tx('In the profile:')} <span className="text-muted">{limits}</span></p>}
-          </fieldset>
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-          <button className="btn btn-primary w-full">{plan ? tx('Generate again') : tx('Generate')}</button>
-        </form>
-
+      <Stepped flow={flow} steps={steps} make={make} under={plan && <button type="button" onClick={() => show({ ...plan.o, seed: (plan.o.seed ?? 0) + 1 }, plan.race, plan.runKm)} className="btn btn-quiet mt-4 w-full">{tx('Other exercises')}</button>}>
         <section id="gym-plan" aria-label={tx('Program')} className="min-w-0 scroll-mt-20">
           {!plan ? <p className="rounded-lg border border-dashed border-line p-6 text-sm text-muted">{tx('Your program appears here. Nothing is saved until you say so.')}</p> : (
             <>
@@ -264,7 +255,7 @@ export function GymBuilder() {
             </>
           )}
         </section>
-      </div>
+      </Stepped>
       {info && <ExerciseInfo name={info} canSwap={false} preview onSwap={async () => null} onClose={() => setInfo('')} />}
     </>
   );

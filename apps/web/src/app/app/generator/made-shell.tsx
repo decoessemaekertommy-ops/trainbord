@@ -6,7 +6,7 @@ import { programStart } from '@trainbord/core/schedule';
 import { prescription } from '@trainbord/core/workout';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DateField } from '@/components/date-field';
 import { ExerciseInfo } from '@/components/exercise-info';
 import { GoalCheck, OwnRisk } from '@/components/goal-check';
@@ -23,6 +23,7 @@ import { myAthleteId } from '@/lib/nutrition';
 import { long } from '@/lib/race-date';
 import { useRole } from '@/lib/role';
 import { supabase, userId } from '@/lib/supabase';
+import { type Flow, ForWhom, Stepped } from './steps';
 
 export type Made = { key: number; p: MadePlan; info: MadeInfo; days: number[]; race: { date: string; start: string } | null };
 const PHASE = { base: 'Base', build: 'Build-up', special: 'Last phase', taper: 'Tapering', race: 'Last week' } as const;
@@ -49,19 +50,28 @@ export function Num({ label, value, onChange, unit, optional = false, placeholde
 /** A number as people type it: a comma or a point; null when it is empty or not a number. */
 export const num = (v: string): number | null => { const x = Number(v.trim().replace(',', '.')); return v.trim() && Number.isFinite(x) ? x : null; };
 
-export function MadeShell({ mode, title, intro, children, error, onSubmit, onWho, made, ways = [], replaces }: {
-  mode: string; title: string; intro: string; children: ReactNode; error: string; onSubmit: () => void; onWho: (athlete: string) => Promise<void>; made: Made | null;
-  ways?: { label: string; go: () => void }[]; replaces: (goal: string) => boolean;
+/** The date it is for, or a number of weeks. */
+export function DateWeeks({ label, on, setOn, until, lo, hi, weeks, setWeeks }: { label: string | null; on: string; setOn: (v: string) => void; until: { weeks: number; start: string } | null; lo: number; hi: number; weeks: number; setWeeks: (n: number) => void }) {
+  const tx = useT();
+  return (<>
+    {label && <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx(label)} <span className="font-normal text-muted">{tx('(optional)')}</span></span><input type="date" value={on} min={isoDay(new Date())} onChange={(e) => setOn(e.target.value)} className="field max-w-[260px]" />
+      {until && until.weeks >= lo && <span className="mt-1.5 block text-xs text-muted">{tx('{n} weeks, from {a} until {b}.', { n: until.weeks, a: long(until.start), b: long(on) })}</span>}</label>}
+    {!until && <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('Number of weeks')}</span><select value={Math.min(hi, Math.max(lo, weeks))} onChange={(e) => setWeeks(Number(e.target.value))} className="field max-w-[260px]">{Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((n) => <option key={n} value={n}>{tx('{n} weeks', { n })}</option>)}</select></label>}
+  </>);
+}
+
+export function MadeShell({ mode, title, intro, flow, make, who, setWho, onWho, made, ways = [], replaces, note }: {
+  mode: string; title: string; intro: string; flow: Flow; make: () => void; who: string; setWho: (athlete: string) => void; onWho: (athlete: string) => Promise<void>; made: Made | null;
+  ways?: { label: string; go: () => void }[]; replaces: (goal: string) => boolean; note?: string;
 }) {
   const tx = useT(), role = useRole(), router = useRouter(), forWho = useSearchParams().get('who') ?? '', coach = role === 'coach';
-  const [clients, setClients] = useState<AthleteOption[]>([]), [who, setWho] = useState('');
+  const [clients, setClients] = useState<AthleteOption[]>([]);
   const [week, setWeek] = useState(1), [start, setStart] = useState(isoDay(new Date()));
   const [risk, setRisk] = useState(false), [busy, setBusy] = useState(false), [failed, setFailed] = useState(''), [info, setInfo] = useState('');
   const [mine, setMine] = useState<{ id: string; title: string; goal: string }[]>([]);
   const [last, setLast] = useState(0);
   if (made && made.key !== last) { setLast(made.key); setWeek(1); setRisk(false); setFailed(''); }   // a new program starts at week 1
 
-  useEffect(() => { if (made && window.innerWidth < 1024) document.getElementById('made-plan')?.scrollIntoView({ behavior: 'smooth' }); }, [made?.key]);   // eslint-disable-line react-hooks/exhaustive-deps -- only for a new program
   useEffect(() => {
     if (!role) return;
     let live = true;
@@ -96,6 +106,10 @@ export function MadeShell({ mode, title, intro, children, error, onSubmit, onWho
     } catch (e) { setFailed(friendly(e)); setBusy(false); }
   }
 
+  async function pick(id: string) { setWho(id); flow.setError(''); if (id) try { await onWho(id); } catch (x) { flow.setError(friendly(x)); } }
+  const [one, ...later] = flow.asks, client = clients.find((c) => c.athlete === who)?.name;
+  const steps = [{ ...one, said: client ? `${client} · ${one.said}` : one.said, body: <>{coach && clients.length > 0 && <ForWhom clients={clients} who={who} onPick={pick} note="What is in the profile is filled in for you." />}{one.body}</> }, ...later];
+
   if (!role) return <p className="text-muted">{tx('Loading…')}</p>;
   const shown = made?.p.weeks.find((w) => w.week === week), top = made ? Math.max(...made.p.weeks.map((w) => w.minutes)) : 1, flat = made?.p.unit === null;
   const amount = (n: number) => (made?.p.unit === 'm' ? `${n.toLocaleString(dateLocale())} m` : tx('about {k} km', { k: n }));
@@ -106,22 +120,12 @@ export function MadeShell({ mode, title, intro, children, error, onSubmit, onWho
       <div className="mt-3 flex items-center gap-3"><ModeIcon k={mode} /><h1 className="text-[clamp(32px,4vw,44px)]">{tx(title)}</h1></div>
       <p className="mt-2 max-w-[60ch] text-muted">{tx(intro)}</p>
 
-      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[380px_minmax(0,1fr)]">
-        <form onSubmit={(e) => { e.preventDefault(); onSubmit(); }} aria-label={tx('Settings')} className="min-w-0 space-y-6 rounded-lg border border-line bg-surface p-5">
-          {coach && clients.length > 0 && (
-            <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('For whom')} <span className="font-normal text-muted">{tx('(optional)')}</span></span>
-              <select value={who} onChange={async (e) => { setWho(e.target.value); setFailed(''); if (e.target.value) try { await onWho(e.target.value); } catch (x) { setFailed(friendly(x)); } }} className="field"><option value="">{tx('Nobody in particular')}</option>{clients.map((c) => <option key={c.athlete} value={c.athlete}>{c.name}</option>)}</select>
-              <span className="mt-1.5 block text-xs text-muted">{tx('What is in the profile is filled in for you.')}</span></label>
-          )}
-          {children}
-          {(error || (!made && failed)) && <p role="alert" className="text-sm text-danger">{error || failed}</p>}
-          <button className="btn btn-primary w-full">{made ? tx('Generate again') : tx('Generate')}</button>
-        </form>
-
+      <Stepped flow={flow} steps={steps} make={make}>
         <section id="made-plan" aria-label={tx('Program')} className="min-w-0 scroll-mt-20">
-          {!made || error ? <p className="rounded-lg border border-dashed border-line p-6 text-sm text-muted">{tx('Your program appears here. Nothing is saved until you say so.')}</p> : (
+          {!made ? <p className="rounded-lg border border-dashed border-line p-6 text-sm text-muted">{tx('Your program appears here. Nothing is saved until you say so.')}</p> : (
             <>
               <h2 className="text-3xl">{exText(made.info.title)}</h2>
+              {note && <p className="mt-2 text-muted">{note}</p>}
               <GoalCheck level={made.p.check.level} title={tx({ no: 'Not achievable this way', tight: 'Just achievable', ok: 'Achievable', ample: 'Well achievable' }[made.p.check.level])} coach={coach} instead={no ? ways : []}
                 reasons={made.p.check.reasons.map((r) => tx(r.k, r.v && Object.fromEntries(Object.entries(r.v).map(([k, v]) => [k, typeof v === 'string' && dateLocale().startsWith('en') ? v.replace(/^(\d+),(\d)$/, '$1.$2') : v]))))} small={tx('An estimate from averages: sleep, food and how regularly you train decide a lot.')} />
               {made.p.warnings.map((w) => <p key={w.k} className="mt-3 rounded-md border border-volt/60 bg-raised px-4 py-3 text-sm">{tx(w.k, w.v)}</p>)}
@@ -179,7 +183,7 @@ export function MadeShell({ mode, title, intro, children, error, onSubmit, onWho
             </>
           )}
         </section>
-      </div>
+      </Stepped>
       {info && <ExerciseInfo name={info} canSwap={false} preview onSwap={async () => null} onClose={() => setInfo('')} />}
     </>
   );
