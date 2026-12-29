@@ -4994,6 +4994,6 @@ export const NL: Record<string, string> = {
   "Swim where there is a lifeguard, and never alone.": "Zwem waar een redder is, en nooit alleen.",
   "Some of your swimming days follow each other. A day in between is better when you start.": "Sommige van je zwemdagen volgen op elkaar. Een dag ertussen is beter als je begint.",
   "Some of your days follow each other. On those days upper and lower body take turns, so every muscle gets about 48 hours of rest.": "Sommige van je dagen volgen op elkaar. Op die dagen wisselen boven- en onderlichaam af, zodat elke spier ongeveer 48 uur rust krijgt.",
-  "On these days your other run comes right before the long run. So it stays easy. With a rest day in between you can also train faster.": "Op deze dagen komt je andere loop vlak voor de lange duurloop. Daarom blijft die rustig. Met een rustdag ertussen kan je ook sneller trainen.",
+  "On these days your other run comes right before or after the long run. So it stays easy. With a rest day in between you can also train faster.": "Op deze dagen komt je andere loop vlak voor of na de lange duurloop. Daarom blijft die rustig. Met een rustdag ertussen kan je ook sneller trainen.",
   "With these days two hard workouts follow each other. Is there a rest day possible in between? Then you recover better.": "Met deze dagen volgen twee zware trainingen op elkaar. Kan er een rustdag tussen? Dan herstel je beter.",
 };

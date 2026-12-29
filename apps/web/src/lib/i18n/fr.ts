@@ -4995,6 +4995,6 @@ export const FR: Record<string, string> = {
   "Swim where there is a lifeguard, and never alone.": "Nage là où il y a un sauveteur, et jamais seul.",
   "Some of your swimming days follow each other. A day in between is better when you start.": "Certains de tes jours de natation se suivent. Un jour entre les deux est préférable quand tu débutes.",
   "Some of your days follow each other. On those days upper and lower body take turns, so every muscle gets about 48 hours of rest.": "Certains de tes jours se suivent. Ces jours-là, haut et bas du corps alternent, pour que chaque muscle ait environ 48 heures de repos.",
-  "On these days your other run comes right before the long run. So it stays easy. With a rest day in between you can also train faster.": "Ces jours-là, ton autre course vient juste avant la sortie longue. Elle reste donc facile. Avec un jour de repos entre les deux, tu peux aussi t’entraîner plus vite.",
+  "On these days your other run comes right before or after the long run. So it stays easy. With a rest day in between you can also train faster.": "Ces jours-là, ton autre course vient juste avant ou après la sortie longue. Elle reste donc facile. Avec un jour de repos entre les deux, tu peux aussi t’entraîner plus vite.",
   "With these days two hard workouts follow each other. Is there a rest day possible in between? Then you recover better.": "Avec ces jours, deux séances dures se suivent. Un jour de repos entre les deux est-il possible ? Tu récupères alors mieux.",
 };
