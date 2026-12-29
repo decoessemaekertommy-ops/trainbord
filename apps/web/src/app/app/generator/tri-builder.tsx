@@ -2,6 +2,7 @@
 // Triathlon program: the distance, the days and hours, and what somebody can do now in each sport. Every week is written out:
 // swimming, cycling, running, a ride with a run straight after it, and strength. A coach gets it as a program to check, change
 // and assign; someone who trains on their own starts it straight away.
+import { TextMorph } from '@/components/motion';
 import { ZONE_NAME as ZONE, parseRaceTime, raceTime } from '@trainbord/core/running';
 import { programStart } from '@trainbord/core/schedule';
 import { TRI_DIST, TRI_HOURS, TRI_WEEKS, type Sport, type Terrain, type TriGoal, type TriInput, type TriPhase, type TriPlan, type Water, insteadTri, mss, parsePart, triPlan } from '@trainbord/core/triathlon';
@@ -366,12 +367,12 @@ export function TriBuilder() {
                 </details>
               )}
 
-              <div className="mt-6 rounded-lg bg-ink p-5 text-ground">
+              <div className="mt-6 edge-light glow rounded-lg bg-ink p-5 text-ground">
                 {plan.race && <p>{tx('{n} weeks, from {a} until the race on {b}.', { n: plan.p.weeks.length, a: long(plan.race.start), b: long(plan.race.date) })}</p>}
                 {!coach && !plan.race && <><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark />
                   <FirstWeek start={start} slots={slots} days={used} className="mt-3" /></>}
                 {no && <OwnRisk ok={risk} onChange={setRisk} coach={coach} />}
-                <div className="flex flex-wrap gap-x-3"><button type="button" onClick={() => save()} disabled={busy || (no && !risk)} className={`btn btn-volt ${coach && !plan.race ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>{!coach && !plan.race && <SaveLater busy={busy} disabled={no && !risk} onSave={() => save(false)} />}</div>
+                <div className="flex flex-wrap gap-x-3"><button type="button" onClick={() => save()} disabled={busy || (no && !risk)} className={`btn btn-volt ${coach && !plan.race ? '' : 'mt-4'}`}><TextMorph>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</TextMorph></button>{!coach && !plan.race && <SaveLater busy={busy} disabled={no && !risk} onSave={() => save(false)} />}</div>
                 <p className="mt-3 text-sm text-ground/70">{!coach && old.length > 0 && `${tx('This replaces {a}.', { a: old.map((x) => exText(x.title)).join(' + ') })} `}{coach ? tx('You go to the program, where you can change every workout and assign it to a client.') : tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}</p>
                 {failed && <p role="alert" className="mt-2 text-sm text-volt">{failed}</p>}
               </div>

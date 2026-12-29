@@ -49,7 +49,7 @@ export function TodayWorkout({ athleteId, name, next, onOther }: { athleteId: st
 
   if (!now) return null;
   const s = now.find((x) => x.status === 'in_progress') ?? now[0];
-  const box = 'mb-8 rounded-lg bg-ink p-5 text-ground sm:p-7';
+  const box = 'mb-8 edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-7';
   if (s) return (
     <section aria-labelledby="h-tw" className={box}>
       <h2 id="h-tw" className="text-sm font-semibold text-gold">{tx('Today\'s workout')}</h2>

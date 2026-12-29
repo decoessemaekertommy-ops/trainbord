@@ -291,7 +291,7 @@ export function AthleteHome() {
       )}
 
       {/* someone new on their own: one thing to do. Otherwise today: everything to do, in one place */}
-      {newAlone ? <FirstWorkout athleteId={d.me} /> : <section aria-labelledby="h-today" className="mt-6 overflow-hidden rounded-lg bg-ink p-5 text-ground sm:p-7">
+      {newAlone ? <FirstWorkout athleteId={d.me} /> : <section aria-labelledby="h-today" className="mt-6 overflow-hidden edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-7">
         {first && (
           <div className="relative -mx-5 -mt-5 mb-4 sm:-mx-7 sm:-mt-7">
             <WorkoutStrip w={{ title: first.title, kind: first.kind, format: first.format, goal: of?.goal, program: of?.title }} className="aspect-[2/1] sm:aspect-[3/1]" eager />

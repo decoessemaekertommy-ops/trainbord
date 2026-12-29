@@ -160,7 +160,7 @@ function Editor() {
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
 
       {solo && (
-        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ink p-5 text-ground">
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 edge-light glow rounded-lg bg-ink p-5 text-ground">
           <p>{tx('Ready? Choose a start date and your days.')}</p>
           <Link href={`/app/programs/view?id=${id}`} className="btn btn-volt">{tx('Look and start')}</Link>
         </section>

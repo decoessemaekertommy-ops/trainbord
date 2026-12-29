@@ -117,7 +117,7 @@ function Month() {
         : !data ? <p className="mt-8 text-muted">{tx('Loading…')}</p>
         : !data.now.n ? <p className="mt-8 rounded-md border border-dashed border-line px-5 py-10 text-center text-muted">{tx('No finished trainings in this month.')}</p> : (
         <>
-          <section className="mt-8 rounded-lg bg-ink p-5 text-ground sm:p-7">
+          <section className="mt-8 edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-7">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
               <Big v={String(data.now.n)} l={tx(data.now.n === 1 ? 'training' : 'trainings')} diff={data.now.n - data.prev.n} show={!!data.prev.n} />
               <Big v={hours(data.now.minutes)} l={tx('hours trained')} />

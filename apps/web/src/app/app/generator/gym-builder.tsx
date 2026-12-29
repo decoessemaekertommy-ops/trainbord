@@ -1,6 +1,7 @@
 'use client';
 // Program generator: choose a goal and a number of weeks, see every workout of every week, and save it. A coach gets it
 // as a program to check, change and assign; someone who trains on their own starts it straight away.
+import { TextMorph } from '@/components/motion';
 import { type Gear, type GymGoal, type GymInput, type GymPlan, GYM_WEEKS, gymPlan } from '@trainbord/core/strength-plan';
 import { gymCheck, insteadGym } from '@trainbord/core/gym-check';
 import { programStart } from '@trainbord/core/schedule';
@@ -244,11 +245,11 @@ export function GymBuilder() {
                 </>
               )}
 
-              <div className="mt-6 rounded-lg bg-ink p-5 text-ground">
+              <div className="mt-6 edge-light glow rounded-lg bg-ink p-5 text-ground">
                 {!coach && <><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark />
                   <FirstWeek start={start} slots={slots} days={plan.o.days} className="mt-3" /></>}
                 {no && <OwnRisk ok={risk} onChange={setRisk} coach={coach} />}
-                <div className="flex flex-wrap gap-x-3"><button type="button" onClick={() => save()} disabled={busy || (no && !risk)} className={`btn btn-volt ${coach ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>{!coach && <SaveLater busy={busy} disabled={!!no && !risk} onSave={() => save(false)} />}</div>
+                <div className="flex flex-wrap gap-x-3"><button type="button" onClick={() => save()} disabled={busy || (no && !risk)} className={`btn btn-volt ${coach ? '' : 'mt-4'}`}><TextMorph>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</TextMorph></button>{!coach && <SaveLater busy={busy} disabled={!!no && !risk} onSave={() => save(false)} />}</div>
                 <p className="mt-3 text-sm text-ground/70">{!coach && gone.length > 0 && `${tx('This replaces {a}.', { a: gone.map((x) => exText(x.title)).join(' + ') })} `}{coach ? tx('You go to the program, where you can change every workout and assign it to a client.') : tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}</p>
                 {failed && <p role="alert" className="mt-2 text-sm text-volt">{failed}</p>}
               </div>

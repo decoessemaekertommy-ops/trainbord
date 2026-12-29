@@ -43,7 +43,7 @@ export function OwnRisk({ ok, onChange, coach }: { ok: boolean; onChange: (v: bo
   const tx = useT();
   return (
     <label className="mb-4 mt-4 flex cursor-pointer items-start gap-3 rounded-md border border-ground/40 p-3.5 text-sm first:mt-0">
-      <input type="checkbox" checked={ok} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--volt)]" />
+      <input type="checkbox" checked={ok} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-5 shrink-0 [--cb-line:var(--ground)] [--cb-off:var(--ink)] [--cb-tick:var(--ink)] [--cb:var(--volt)]" />
       <span><span className="block font-semibold">{tx('This goal is not achievable with this program.')}</span>
         {coach ? tx('I talked about it with my client, who wants to try at their own risk.') : tx('I know that and want to try at my own risk. I stop when something hurts.')}</span>
     </label>

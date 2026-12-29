@@ -1,4 +1,5 @@
 'use client';
+import { useReach } from '@/components/motion';
 import { useT } from '@/lib/i18n';
 // The left navigation on tablets and computers. Grouped, one line icon per item (lucide, 18 px), the label next to it.
 // From 1024 px the labels show; between 768 and 1024 px it folds into a rail of icons with a tooltip per item.
@@ -25,7 +26,7 @@ export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: R
   const tx = useT();
   const path = usePathname().replace(/\/$/, '');
   const router = useRouter();
-  const { platformAdmin } = useCompanies();
+  const { platformAdmin } = useCompanies(), reach = useReach('y');
   const coach = role === 'coach';
   const own = useMyCoaching(!coach, path), all = useCoachCounts(coach, path);
   const counts = coach ? all : { unread: own.unread, checkIns: 0 };
@@ -65,7 +66,7 @@ export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: R
         <span className="max-lg:hidden"><Logo size={28} /></span>
       </Link>
 
-      <nav aria-label={tx('App')} className="mt-6 flex-1 lg:overflow-y-auto lg:overflow-x-hidden lg:[scrollbar-width:none]">
+      <nav {...reach} aria-label={tx('App')} className="reach-side mt-6 flex-1 lg:overflow-y-auto lg:overflow-x-hidden lg:[scrollbar-width:none]">
         {groups.map((g, gi) => (
           <div key={tx(g.label)} className={gi ? 'mt-5' : ''}>
             <p className="mb-1.5 px-3 text-[11px] font-medium uppercase tracking-[0.08em] text-muted/70 max-lg:sr-only">{tx(g.label)}</p>
@@ -111,7 +112,7 @@ function Row({ item, active, count }: { item: Item; active: boolean; count: numb
     ${active ? 'bg-raised text-ink before:absolute before:inset-y-2.5 before:left-0 before:w-px before:bg-gold' : 'text-muted hover:bg-raised/60 hover:text-ink'}`;
   const inner = (
     <>
-      <Icon size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+      <Icon data-icon size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
       <span className="truncate max-lg:sr-only">{tx(item.label)}</span>
       {count > 0 && (
         <span aria-label={`${count} new`} className="ml-auto min-w-5 rounded-full bg-danger px-1.5 text-center text-[11px] font-semibold leading-5 text-white tabular-nums max-lg:absolute max-lg:right-2 max-lg:top-1 max-lg:ml-0 max-lg:min-w-4 max-lg:px-1 max-lg:leading-4">

@@ -1,6 +1,7 @@
 'use client';
 // Homework between trainings. The coach gives it on the client's page (mobility, a stretch, a walk); the client sees it
 // on their home screen, taps an exercise to see how, and ticks the days they did it. The coach sees how it goes.
+import { TextMorph } from '@/components/motion';
 import { useEffect, useState } from 'react';
 import { PRESETS, type Preset, type TaskItem, taskOpen, taskWeek } from '@trainbord/core/homework';
 import { DateField } from '@/components/date-field';
@@ -202,7 +203,7 @@ export function GiveHomework({ athleteId, name, onClose, onDone }: { athleteId: 
       <label className="mt-5 block"><span className="mb-1.5 block text-sm font-semibold">{tx('Note for {n} (optional)', { n: name })}</span>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={2} placeholder={tx('Best after getting up. Stop when it hurts.')} className="w-full rounded-md border border-line bg-ground p-3" /></label>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
-      <button type="button" onClick={save} disabled={busy} className="btn btn-primary mt-5 w-full">{busy ? tx('Saving…') : tx('Give homework')}</button>
+      <button type="button" onClick={save} disabled={busy} className="btn btn-primary mt-5 w-full"><TextMorph>{busy ? tx('Saving…') : tx('Give homework')}</TextMorph></button>
     </Modal>
   );
 }

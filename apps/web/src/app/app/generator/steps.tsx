@@ -1,6 +1,7 @@
 'use client';
 // A program in steps: one subject on each screen, then the result with the answers above it. The step is in the address, so
 // the back button of the phone goes one step back instead of leaving the generator.
+import { TextMorph } from '@/components/motion';
 import { useSearchParams } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useT } from '@/lib/i18n';
@@ -29,12 +30,12 @@ export function StepForm({ steps, at, changing, error, onNext, onBack, onLeave }
       <div className="mt-5 rounded-lg border border-line bg-surface p-5 sm:p-6">
         <h2 ref={head} tabIndex={-1} className="text-[28px] leading-tight outline-none">{tx(s.title)}</h2>
         {s.hint && <p className="mt-1.5 text-muted">{tx(s.hint)}</p>}
-        <div className="mt-6 space-y-6">{s.body}</div>
+        <div key={at} className="stage mt-6 space-y-6">{s.body}</div>
         {error && <p role="alert" className="mt-5 text-sm text-danger">{error}</p>}
       </div>
       <div className="mt-4 flex gap-3">
         {changing ? <button type="button" onClick={onLeave} className="btn btn-quiet">{tx('Cancel')}</button> : at > 0 && <button type="button" onClick={onBack} className="btn btn-quiet">{tx('Back')}</button>}
-        <button className="btn btn-primary flex-1">{changing ? tx('Update the program') : last ? tx('Make the program') : tx('Next')}</button>
+        <button className="btn btn-primary flex-1"><TextMorph>{changing ? tx('Update the program') : last ? tx('Make the program') : tx('Next')}</TextMorph></button>
       </div>
     </form>
   );
@@ -44,8 +45,8 @@ export function StepForm({ steps, at, changing, error, onNext, onBack, onLeave }
 export function Answers({ steps, onChange }: { steps: Step[]; onChange: (i: number) => void }) {
   const tx = useT();
   return (
-    <section aria-label={tx('Your answers')} className="rounded-lg border border-line bg-surface">
-      <ul className="divide-y divide-line">{steps.map((s, i) => (
+    <section aria-label={tx('Your answers')} className="glow rounded-lg border border-line bg-surface">
+      <ul className="stage divide-y divide-line">{steps.map((s, i) => (
         <li key={s.title}><button type="button" onClick={() => onChange(i)} className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-3 text-left hover:bg-raised">
           <span className="min-w-0"><span className="block text-sm text-muted">{tx(s.title)}</span><span className="block font-medium">{s.said}</span></span><span className="shrink-0 text-sm underline underline-offset-4">{tx('Change')}</span></button></li>
       ))}</ul>

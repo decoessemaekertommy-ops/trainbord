@@ -1,6 +1,7 @@
 'use client';
 // Hyrox generator: weeks towards a race. A coach gets it as a program to check, change and assign; someone who trains on their own
 // starts it straight away or keeps it for later.
+import { TextMorph } from '@/components/motion';
 import { HYROX_WEEKS, type HyroxBefore, type HyroxClass, hms, type HyroxGear, type HyroxPlan, type HyroxPlanInput, hyroxPlan, insteadHyrox } from '@trainbord/core/hyrox-plan';
 import { parseRaceTime } from '@trainbord/core/running';
 import { programStart } from '@trainbord/core/schedule';
@@ -235,12 +236,12 @@ export function HyroxPlanBuilder() {
                   </ul>
                 </>
               )}
-              <div className="mt-6 rounded-lg bg-ink p-5 text-ground">
+              <div className="mt-6 edge-light glow rounded-lg bg-ink p-5 text-ground">
                 {plan.race && <p>{tx('{n} weeks, from {a} until the race on {b}.', { n: plan.p.weeks.length, a: long(plan.race.start), b: long(plan.race.date) })}</p>}
                 {!coach && !plan.race && <><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark /><FirstWeek start={start} slots={slots} days={plan.o.days} className="mt-3" /></>}
                 {no && <OwnRisk ok={risk} onChange={setRisk} coach={coach} />}
                 <div className="flex flex-wrap gap-x-3">
-                  <button type="button" onClick={() => save()} disabled={busy || (no && !risk)} className={`btn btn-volt ${coach && !plan.race ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>
+                  <button type="button" onClick={() => save()} disabled={busy || (no && !risk)} className={`btn btn-volt ${coach && !plan.race ? '' : 'mt-4'}`}><TextMorph>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</TextMorph></button>
                   {!coach && !plan.race && <SaveLater busy={busy} disabled={!!no && !risk} onSave={() => save(false)} />}
                 </div>
                 <p className="mt-3 text-sm text-ground/70">{!coach && old.length > 0 && `${tx('This replaces {a}.', { a: old.map((x) => exText(x.title)).join(' + ') })} `}{coach ? tx('You go to the program, where you can change every workout and assign it to a client.') : tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}</p>

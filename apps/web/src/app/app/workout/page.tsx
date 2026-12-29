@@ -1,4 +1,5 @@
 'use client';
+import { Odometer, TextMorph } from '@/components/motion';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
 import { Photo, WorkoutStrip } from '@/components/photo';
@@ -395,7 +396,7 @@ function Workout() {
           {one && <button onClick={() => go(step - 1)} className="btn btn-quiet">{tx('Back')}</button>}
           {w.status === 'completed'
             ? <p className="text-turf">{tx('Workout finished.')}{pending > 0 ? tx(' It is sent to the app as soon as you have a connection.') : ` ${tx(coach ? 'The weights for next time are worked out from what was logged.' : 'The weights for next time are worked out from what you logged and how hard it felt.')}`}</p>
-            : <button onClick={finish} disabled={finishing} className="btn btn-primary">{finishing ? tx('Saving…') : tx('Finish workout')}</button>}
+            : <button onClick={finish} disabled={finishing} className="btn btn-primary"><TextMorph>{finishing ? tx('Saving…') : tx('Finish workout')}</TextMorph></button>}
         </div>
       )}
       {info && (
@@ -464,7 +465,7 @@ function Stat({ value, label }: { value: number; label: string }) {
   return (
     <div className="flex items-baseline gap-2">
       <dt className="sr-only">{tr(label)}</dt>
-      <dd className="figure text-4xl">{value}</dd>
+      <dd className="figure text-4xl"><Odometer>{value}</Odometer></dd>
       <dd aria-hidden className="text-sm text-muted">{tr(label)}</dd>
     </div>
   );
@@ -523,7 +524,7 @@ function RestTimer({ end, total, onDone, onAdd }: { end: number; total: number; 
   return (
     <div role="timer" aria-live="polite" className="fixed inset-x-0 bottom-0 z-30 border-t max-md:bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] border-line bg-surface/95 px-4 py-3 backdrop-blur print:hidden">
       <div className="mx-auto flex max-w-[860px] items-center gap-4">
-        <p className="figure w-20 text-3xl tabular-nums">{left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : tx('Go')}</p>
+        <p className="figure w-20 text-3xl tabular-nums"><Odometer still>{left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : tx('Go')}</Odometer></p>
         <div className="h-1.5 flex-1 rounded-full bg-raised" aria-hidden="true">
           <div className="h-full rounded-full bg-ember transition-[width] duration-200" style={{ width: `${(1 - left / total) * 100}%` }} />
         </div>

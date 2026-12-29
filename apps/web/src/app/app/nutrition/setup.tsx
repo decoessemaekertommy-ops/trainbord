@@ -1,4 +1,5 @@
 'use client';
+import { TextMorph } from '@/components/motion';
 import { useT } from '@/lib/i18n';
 import { type Activity, type Aim, type Sex, recommend } from '@trainbord/core/nutrition';
 import Link from 'next/link';
@@ -117,7 +118,7 @@ export function GoalSetup({ athleteId, onDone }: { athleteId: string; onDone: ()
               ))}
             </dl>
             {error && <p role="alert" className="mt-3 text-sm text-volt">{error}</p>}
-            <button onClick={save} disabled={busy} className="btn btn-volt mt-5 w-full">{busy ? tx('Saving…') : tx('Use these as my goals')}</button>
+            <button onClick={save} disabled={busy} className="btn btn-volt mt-5 w-full"><TextMorph>{busy ? tx('Saving…') : tx('Use these as my goals')}</TextMorph></button>
           </>
         ) : (
           <p className="mt-2 text-lg">{tx('Fill in sex, age, height and weight: your calories appear here right away.')}</p>

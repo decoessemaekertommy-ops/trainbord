@@ -130,7 +130,7 @@ function View() {
       <div className="mt-4 flex flex-wrap gap-2">
         {d.plan.owner_id === d.me ? <Link href={`/app/programs/edit?id=${d.plan.id}`} className="btn btn-quiet min-h-9 px-3 text-sm">{tx('Change this program')}</Link> : <KeepProgram key={d.plan.id} planId={d.plan.id} />}
       </div>
-      <section aria-label={tx('Start')} className="mt-6 rounded-lg bg-ink p-5 text-ground sm:p-6">
+      <section aria-label={tx('Start')} className="mt-6 edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-6">
         {following ? (
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="text-lg">{tx('You are following this program.')}</p>

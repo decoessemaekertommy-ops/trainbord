@@ -1,4 +1,5 @@
 'use client';
+import { TextMorph } from '@/components/motion';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { t as tr, useT } from '@/lib/i18n';
 // "I have 30 minutes and dumbbells": the generator makes a workout on the spot. Start it now or put it in the calendar.
@@ -101,7 +102,7 @@ export function QuickWorkout({ athleteId, onClose }: { athleteId: string; onClos
             </div>
           ))}
           <div className="mt-5 flex flex-wrap gap-2">
-            <button onClick={() => save(new Date(), true)} disabled={busy} className="btn btn-primary">{busy ? tx('Saving…') : tx('Start now')}</button>
+            <button onClick={() => save(new Date(), true)} disabled={busy} className="btn btn-primary"><TextMorph>{busy ? tx('Saving…') : tx('Start now')}</TextMorph></button>
             <button onClick={make} disabled={busy} className="btn btn-quiet">{tx('Another one')}</button>
           </div>
           <div className="mt-4 flex flex-wrap items-end gap-2">

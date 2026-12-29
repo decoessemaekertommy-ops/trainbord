@@ -1,4 +1,5 @@
 'use client';
+import { TextMorph } from '@/components/motion';
 import { exText } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
 import { MyCompanies } from '@/components/my-companies';
@@ -312,7 +313,7 @@ function MaterialSection() {
             ))}
           </div>
           <div className="sticky bottom-0 -mx-5 -mb-5 mt-6 flex flex-wrap items-center gap-4 border-t border-line bg-surface px-5 py-4">
-            <button onClick={save} disabled={pending} className="btn btn-primary">{pending ? tx('Saving…') : tx('Save material')}</button>
+            <button onClick={save} disabled={pending} className="btn btn-primary"><TextMorph>{pending ? tx('Saving…') : tx('Save material')}</TextMorph></button>
             <p className="text-sm text-muted">{n ? tx('{a} kinds of material ticked.', { a: n }) : tx('Nothing ticked: trainings use no material.')}</p>
             {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-muted' : 'text-danger'}`}>{tx(msg.t)}</p>}
           </div>

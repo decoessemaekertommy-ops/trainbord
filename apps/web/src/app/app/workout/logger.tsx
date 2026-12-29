@@ -1,11 +1,11 @@
 'use client';
+import { RingTick, TextMorph } from '@/components/motion';
 import { exName } from '@/lib/i18n/exercises';
 import { comma, useT } from '@/lib/i18n';
 import { saveSet } from '@/lib/offline-sets';
 import { useState } from 'react';
 import type { Suggestion } from '@trainbord/core/progression';
 import { type Target, clock, isBodyweight, isCardio, parseClock } from '@trainbord/core/workout';
-import { CheckIcon } from '@/components/icons';
 import { isBarbell, warmupSets } from '@trainbord/core/lifting';
 import { Plates, readBar } from '@/components/plates';
 
@@ -140,7 +140,7 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
               <td className="py-1 pr-2 tabular-nums">{r.reps}</td>
               <td className="py-1 text-right">
                 <button onClick={() => tickWarm(i)} disabled={r.saving} aria-pressed={r.completed} aria-label={tx(r.completed ? 'Warm-up set {n} done, tap to undo' : 'Mark warm-up set {n} done', { n: i + 1 })}
-                  className={`inline-flex size-10 items-center justify-center rounded-md border border-dashed ${r.completed ? 'border-turf bg-turf-soft text-turf' : 'border-line text-muted/50 hover:border-ink hover:text-ink'}`}><CheckIcon size={18} /></button>
+                  className={`inline-flex size-10 items-center justify-center rounded-full ${r.completed ? 'text-turf' : 'text-muted hover:text-ink'}`}><RingTick on={r.completed} dashed /></button>
               </td>
             </tr>
           ))}
@@ -157,8 +157,8 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
               </td>
               <td className="py-1 text-right">
                 <button onClick={() => tick(i)} disabled={r.saving} aria-pressed={r.completed} aria-label={tx(r.completed ? 'Set {n} done, tap to undo' : 'Mark set {n} done', { n: i + 1 })}
-                  className={`inline-flex size-10 items-center justify-center rounded-md border ${r.completed ? 'border-turf bg-turf-soft text-turf' : 'border-line text-muted/50 hover:border-ink hover:text-ink'}`}>
-                  <CheckIcon size={18} />
+                  className={`inline-flex size-10 items-center justify-center rounded-full ${r.completed ? 'text-turf' : 'text-muted hover:text-ink'}`}>
+                  <RingTick on={r.completed} />
                 </button>
               </td>
             </tr>
@@ -218,7 +218,7 @@ export function DoneToggle({ workoutId, exId, name, target, sets, onLogged, more
       )}
       <button onClick={toggle} aria-pressed={done}
         className={`inline-flex min-h-10 items-center gap-2 rounded-md border px-3 text-sm font-semibold ${done ? 'border-turf bg-turf-soft text-turf' : 'border-line hover:border-ink'}`}>
-        <CheckIcon /> {done ? tx('Done') : tx('Mark done')}
+        <RingTick on={done} size={20} /> <TextMorph>{done ? tx('Done') : tx('Mark done')}</TextMorph>
       </button>
       {more && <More>{more}</More>}
       {error && <p role="alert" className="mt-2 text-sm text-danger">{tx(error)}</p>}

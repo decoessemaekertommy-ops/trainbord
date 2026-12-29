@@ -1,4 +1,5 @@
 'use client';
+import { ArcPad } from '@/components/motion';
 import { comma, t as tr, useT } from '@/lib/i18n';
 // After a session: how hard it was (RPE 1-10), how the athlete felt and whether anything hurt.
 // The athlete fills it in; the coach reads it here and in "Needs attention". Pain is a signal to talk, never a diagnosis.
@@ -71,12 +72,8 @@ export function SessionFeedback({ id, initial, canEdit, asked }: { id: string; i
 
       <fieldset className="mt-5">
         <legend className="text-sm font-semibold">{tx('How hard was the whole session?')}{' '}<span className="font-normal text-muted">(RPE)</span><Explain term="rpe" /></legend>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-            <button key={n} type="button" aria-pressed={f.rpe === n} onClick={() => setF({ ...f, rpe: n })} className={`${chip} w-10 px-0`} aria-label={`${n}: ${tx(RPE_LABEL[n])}`}>{n}</button>
-          ))}
-        </div>
-        <p className="mt-1 h-5 text-sm text-muted">{f.rpe != null ? tx(RPE_LABEL[f.rpe]) : tx('1 is very easy, 10 is everything you had.')}</p>
+        <div className="mt-3"><ArcPad value={f.rpe == null ? null : Math.round(f.rpe)} onChange={(n) => setF({ ...f, rpe: n })} label={tx('How hard was the whole session?')} say={(n) => tx(RPE_LABEL[n])} hint={tx('Slide along the arc')} /></div>
+        <p className="mt-2 text-center text-sm text-muted">{tx('1 is very easy, 10 is everything you had.')}</p>
       </fieldset>
 
       <fieldset className="mt-4">

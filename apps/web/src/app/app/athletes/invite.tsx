@@ -1,4 +1,6 @@
 'use client';
+import { CheckIcon, CopyIcon } from '@/components/icons';
+import { IconSwap, TextMorph } from '@/components/motion';
 import { t as tr, useT } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { Modal } from '@/components/modal';
@@ -42,7 +44,7 @@ export function InviteDialog({ link, name, email, phone, onClose }: { link: stri
             <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="field font-mono text-sm" />
           </label>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={copy} className="btn btn-primary">{copied ? tx('Link copied') : tx('Copy link')}</button>
+            <button onClick={copy} className="btn btn-primary"><IconSwap on={copied} a={<CopyIcon size={18} />} b={<CheckIcon size={18} />} /><TextMorph>{copied ? tx('Link copied') : tx('Copy link')}</TextMorph></button>
             <a className="btn btn-quiet" target="_blank" rel="noopener" href={`https://wa.me/${wa}?text=${encodeURIComponent(text)}`}>{tx('WhatsApp')}</a>
             <a className="btn btn-quiet" href={`mailto:${email}?subject=${encodeURIComponent('Your Trainbord invite')}&body=${encodeURIComponent(text)}`}>{tx('E-mail')}</a>
           </div>

@@ -1,4 +1,5 @@
 'use client';
+import { TextMorph } from '@/components/motion';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 // What a coach does about a flag without opening the program editor: make the next workout lighter,
 // move a program a week later, and keep private notes on an athlete.
@@ -35,7 +36,7 @@ export function LightenNext({ athleteId, name, className = 'btn btn-quiet', onDo
             placeholder={tx('Your knee hurt last time: take it easy and stop when it hurts.')} className="mt-1 w-full rounded-md border border-line bg-ground p-3" />
           {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
           <div className="mt-4 flex gap-2">
-            <button onClick={save} disabled={busy} className="btn btn-primary">{busy ? tx('Saving…') : tx('Make it lighter')}</button>
+            <button onClick={save} disabled={busy} className="btn btn-primary"><TextMorph>{busy ? tx('Saving…') : tx('Make it lighter')}</TextMorph></button>
             <button onClick={() => setOpen(false)} className="btn btn-quiet">{tx('Cancel')}</button>
           </div>
         </Modal>

@@ -1,4 +1,5 @@
 'use client';
+import { TextMorph } from '@/components/motion';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { useCompanies } from '@/lib/company';
@@ -233,7 +234,7 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
   const total = parts.reduce((a, p) => a + p.sec, 0);
   return (
     <>
-      <div className="rounded-lg bg-ink p-5 text-ground sm:p-6">
+      <div className="edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-6">
         <h2 className="text-[clamp(26px,3vw,34px)]">{exText(s.title)}</h2>
         <p className="mt-1 text-ground/70">{minutes(s.seconds)}{o.mode === 'group' ? ` · ${o.people} ${tx('people')}` : ''}{o.level ? ` · ${tx(LEVEL_LABEL[o.level]).toLowerCase()}` : ''}{s.prep || !o.space ? '' : ` · ${tx(SPACE_LABEL[o.space]).toLowerCase()}`}</p>
         {s.materials.length > 0 && <p className="mt-2 text-sm text-ground/80"><span className="font-semibold">{tx('Put out:')}</span> {s.materials.map((m) => (MAT_NAME[m.key]?.loc ? exText(MAT_NAME[m.key].n) : `${m.count} × ${exText(MAT_NAME[m.key]?.n ?? m.key).toLowerCase()}`)).join(', ')}</p>}
@@ -660,7 +661,7 @@ export function SaveDialog({ kind, s, mode, format, onClose, onDone }: { kind: '
       )}
       <p className="mt-4 text-sm text-muted">{kind === 'save' ? tx('It goes to Saved workouts, at the bottom of the generator and in the Library under Workouts. Plan it from there.') : tx('Each athlete gets the session in their calendar, with the exercises to log.')}</p>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
-      <button onClick={go} disabled={busy || !valid || !title.trim()} className="btn btn-primary mt-4">{busy ? tx('Saving…') : kind === 'save' ? tx('Save') : tx('Plan')}</button>
+      <button onClick={go} disabled={busy || !valid || !title.trim()} className="btn btn-primary mt-4"><TextMorph>{busy ? tx('Saving…') : kind === 'save' ? tx('Save') : tx('Plan')}</TextMorph></button>
     </Modal>
   );
 }

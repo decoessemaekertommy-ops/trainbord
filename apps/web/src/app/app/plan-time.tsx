@@ -1,4 +1,5 @@
 'use client';
+import { TextMorph } from '@/components/motion';
 import { useT } from '@/lib/i18n';
 import { DateField } from '@/components/date-field';
 import { useState } from 'react';
@@ -50,7 +51,7 @@ export function PlanTimeDialog({ title, sub, initial, onSave, onClose, client }:
         </div>
       </fieldset>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
-      <button onClick={save} disabled={busy || !day || !time} className="btn btn-primary mt-5 w-full">{busy ? tx('Saving…') : client ? tx('Put in the calendar of {n}', { n: client }) : tx('Put in my calendar')}</button>
+      <button onClick={save} disabled={busy || !day || !time} className="btn btn-primary mt-5 w-full"><TextMorph>{busy ? tx('Saving…') : client ? tx('Put in the calendar of {n}', { n: client }) : tx('Put in my calendar')}</TextMorph></button>
       {!client && <p className="mt-2 text-xs text-muted">{tx('You get a reminder on that day if reminders are on. You can move it later in your calendar.')}</p>}
     </Modal>
   );

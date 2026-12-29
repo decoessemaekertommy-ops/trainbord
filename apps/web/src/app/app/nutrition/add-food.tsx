@@ -1,4 +1,5 @@
 'use client';
+import { TextMorph } from '@/components/motion';
 import { t as tr, useT } from '@/lib/i18n';
 import { type InputUnit, NUTRIENTS, scaleAll, toBasis, unitsFor } from '@trainbord/core/nutrition';
 import { useEffect, useRef, useState } from 'react';
@@ -370,7 +371,7 @@ export function Amount({ food, day, meal, athleteId, item, onBack, onDone }: {
 
       {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <button onClick={submit} disabled={busy || !base} className="btn btn-primary">{busy ? tx('Saving…') : item ? tx('Save changes') : tx('Add to {a}', { a: tx(MEALS.find((x) => x.k === m)?.n ?? '').toLowerCase() })}</button>
+        <button onClick={submit} disabled={busy || !base} className="btn btn-primary"><TextMorph>{busy ? tx('Saving…') : item ? tx('Save changes') : tx('Add to {a}', { a: tx(MEALS.find((x) => x.k === m)?.n ?? '').toLowerCase() })}</TextMorph></button>
         {onBack && <button onClick={onBack} className="btn btn-quiet">{tx('Back')}</button>}
         {item && <button onClick={remove} disabled={busy} className="btn btn-quiet ml-auto text-danger">{tx('Remove')}</button>}
       </div>

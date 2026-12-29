@@ -1,4 +1,5 @@
 'use client';
+import { TextMorph } from '@/components/motion';
 import { exName, exProgram, exText } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
 import { DownloadProgram } from '@/components/download-program';
@@ -250,7 +251,7 @@ function MyDays({ a, own, slots, onDone }: { a: Assignment; own: boolean; slots:
               <p className="mt-2 text-sm text-muted">{tx('Less time: fewer small exercises, the main lifts stay. More time: extra sets. This is for strength workouts; runs and rides keep their own length.')}</p>
             </div>
           )}
-          <button onClick={save} disabled={busy} className="btn btn-primary mt-4">{busy ? tx('Saving…') : tx('Save')}</button>
+          <button onClick={save} disabled={busy} className="btn btn-primary mt-4"><TextMorph>{busy ? tx('Saving…') : tx('Save')}</TextMorph></button>
         </div>
       )}
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}

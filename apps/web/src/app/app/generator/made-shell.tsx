@@ -1,6 +1,7 @@
 'use client';
 // What the generators for cycling, swimming, mobility and running with strength share: for whom, the result week by week, and
 // saving, starting or keeping it. Each of them brings its own form and makes its own program.
+import { TextMorph } from '@/components/motion';
 import type { MadePlan } from '@trainbord/core/plan-kit';
 import { programStart } from '@trainbord/core/schedule';
 import { prescription } from '@trainbord/core/workout';
@@ -169,12 +170,12 @@ export function MadeShell({ mode, title, intro, flow, make, who, setWho, onWho, 
                   </ul>
                 </>
               )}
-              <div className="mt-6 rounded-lg bg-ink p-5 text-ground">
+              <div className="mt-6 edge-light glow rounded-lg bg-ink p-5 text-ground">
                 {made.race && <p>{tx('{n} weeks, from {a} until {b}.', { n: made.p.weeks.length, a: long(made.race.start), b: long(made.race.date) })}</p>}
                 {!coach && !made.race && <><DateField label={tx('Start on')} value={start} min={isoDay(new Date())} onChange={setStart} dark /><FirstWeek start={start} slots={slots} days={made.days} className="mt-3" /></>}
                 {no && <OwnRisk ok={risk} onChange={setRisk} coach={coach} />}
                 <div className="flex flex-wrap gap-x-3">
-                  <button type="button" onClick={() => save()} disabled={busy || (no && !risk)} className={`btn btn-volt ${coach && !made.race ? '' : 'mt-4'}`}>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</button>
+                  <button type="button" onClick={() => save()} disabled={busy || (no && !risk)} className={`btn btn-volt ${coach && !made.race ? '' : 'mt-4'}`}><TextMorph>{busy ? tx('Saving…') : coach ? tx('Save and check the program') : tx('Start this program')}</TextMorph></button>
                   {!coach && !made.race && <SaveLater busy={busy} disabled={!!no && !risk} onSave={() => save(false)} />}
                 </div>
                 <p className="mt-3 text-sm text-ground/70">{!coach && old.length > 0 && `${tx('This replaces {a}.', { a: old.map((x) => exText(x.title)).join(' + ') })} `}{coach ? tx('You go to the program, where you can change every workout and assign it to a client.') : tx('Every workout is put on its own day in your calendar. You can move one to another day yourself.')}</p>

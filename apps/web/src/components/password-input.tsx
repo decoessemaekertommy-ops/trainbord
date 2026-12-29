@@ -20,7 +20,8 @@ export function PasswordInput({ className = 'field', ...input }: Omit<React.Inpu
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
           <circle cx="12" cy="12" r="3" />
-          {show && <path d="M3 3l18 18" />}
+          {/* the strike is drawn through the eye */}
+          <path d="M3 3l18 18" pathLength={1} strokeDasharray="1 2" className="transition-[stroke-dashoffset] duration-300" style={{ strokeDashoffset: show ? 0 : 1.1 }} />
         </svg>
       </button>
     </span>

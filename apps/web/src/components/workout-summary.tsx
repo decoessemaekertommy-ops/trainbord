@@ -57,7 +57,7 @@ export function WorkoutSummary({ id, athleteId, title, planWorkoutId, startedAt,
     .filter((r) => { const k = `${r.exercise_name}|${r.metric}`; return !seen.has(k) && !!seen.add(k); });
 
   return (
-    <section aria-labelledby="h-sum" className="mt-10 rounded-lg bg-ink p-5 text-ground sm:p-7">
+    <section aria-labelledby="h-sum" className="mt-10 edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-7">
       <h2 id="h-sum" className="scroll-mt-24 text-[clamp(26px,3vw,34px)]">{coach ? tx('Session summary') : tx('Session done')}</h2>
       <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {[

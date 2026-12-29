@@ -23,7 +23,7 @@ export function FirstWorkout({ athleteId }: { athleteId: string }) {
     setBusy(false); setError(tx('The workout could not be made. Check your connection and try again.'));
   }
   return (
-    <section aria-labelledby="h-first" className="mt-6 rounded-lg bg-ink p-5 text-ground sm:p-7">
+    <section aria-labelledby="h-first" className="mt-6 edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-7">
       <h2 id="h-first" className="text-[clamp(28px,3vw,36px)]">{tx('Your first workout')}</h2>
       <p className="mt-1 text-ground/75">{tx('Full body, with warm-up and cool-down. Where, and how long?')}</p>
       <div role="group" aria-label={tx('Where')} className="mt-4 flex flex-wrap gap-2">

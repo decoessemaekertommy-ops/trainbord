@@ -184,7 +184,7 @@ function Assess() {
 
       {d.kind === 'review' && <AdaptProgram athleteId={d.athlete} name={d.name.split(' ')[0]} answers={d.answers} heldOn={d.held_on} nextReview={d.next_review} />}
 
-      <section className="mt-12 rounded-lg bg-ink p-5 text-ground sm:p-7" aria-labelledby="h-next">
+      <section className="mt-12 edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-7" aria-labelledby="h-next">
         <h2 id="h-next" className="text-[26px]">{d.kind === 'nutrition' ? tx('Next nutrition check') : d.kind === 'screening' ? tx('Retest') : tx('Next review')}</h2>
         <p className="mt-1 text-sm text-ground/75">{d.kind === 'screening' ? tx('Screen again after 6 weeks, at the end of a training block, to see what changed.') : d.kind === 'intake' ? tx('The first review comes 4 weeks after the intake: early enough to adjust while habits form.') : d.kind === 'nutrition' ? tx('After 4 weeks: long enough to try the new habits, short enough to adjust.') : tx('Every 6 weeks: one training block, then retest and set the next goals.')} {tx('Change the date if it suits better.')}</p>
         <div className="mt-4 flex flex-wrap items-end gap-3">

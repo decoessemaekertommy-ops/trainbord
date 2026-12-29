@@ -1,6 +1,7 @@
 'use client';
 // Two things a coach does for all clients at once: write one message to several of them (each gets it in their own
 // conversation), and write the greeting that a new client gets by itself when they connect.
+import { TextMorph } from '@/components/motion';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { workingCompany } from '@/lib/company';
@@ -155,7 +156,7 @@ function Welcome({ saved, onSaved }: { saved: string; onSaved: (t: string) => vo
       <Preview text={text} first="Emma" />
       {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
       <div className="mt-5 flex flex-wrap gap-2">
-        <button type="button" onClick={() => save(text.trim())} disabled={busy || !text.trim() || text.trim() === saved} className="btn btn-primary">{busy ? tx('Saving…') : saved ? tx('Save') : tx('Turn on')}</button>
+        <button type="button" onClick={() => save(text.trim())} disabled={busy || !text.trim() || text.trim() === saved} className="btn btn-primary"><TextMorph>{busy ? tx('Saving…') : saved ? tx('Save') : tx('Turn on')}</TextMorph></button>
         {saved && <button type="button" onClick={() => save('')} disabled={busy} className="btn btn-quiet">{tx('Turn off')}</button>}
       </div>
     </div>

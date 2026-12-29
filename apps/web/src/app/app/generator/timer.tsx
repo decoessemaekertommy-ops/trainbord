@@ -1,4 +1,6 @@
 'use client';
+import { PauseIcon, PlayIcon } from '@/components/icons';
+import { IconSwap, Odometer, TextMorph } from '@/components/motion';
 import { exText } from '@/lib/i18n/exercises';
 import { useT } from '@/lib/i18n';
 import { type Options, type Session, timeline } from '@trainbord/core/generator';
@@ -90,9 +92,9 @@ export function Timer({ s, o, onClose }: { s: Session; o: Options; onClose: () =
             <p className="mt-3 max-w-3xl font-serif text-[clamp(34px,7vw,72px)] leading-tight">{exText(step.name)}</p>
             <p className="mt-3 max-w-2xl text-lg text-ground/75">{exText(step.detail)}</p>
             {left != null
-              ? <p aria-live="off" className="figure mt-8 text-[clamp(72px,18vw,168px)] leading-none tabular-nums">{mmss(left)}</p>
+              ? <p aria-live="off" className="figure mt-8 text-[clamp(72px,18vw,168px)] leading-none tabular-nums"><Odometer still>{mmss(left)}</Odometer></p>
               : <>
-                <p aria-live="off" className="figure mt-8 text-[clamp(56px,14vw,128px)] leading-none tabular-nums text-ground/80">{mmss(elapsed)}</p>
+                <p aria-live="off" className="figure mt-8 text-[clamp(56px,14vw,128px)] leading-none tabular-nums text-ground/80"><Odometer still>{mmss(elapsed)}</Odometer></p>
                 <button onClick={() => { beep(1320, 200); go(i + 1); }} className="btn btn-volt mt-8 min-h-16 px-10 text-xl">{tx('Done')}</button>
               </>}
             {next && <p className="mt-8 text-sm text-ground/60">{tx('Next:')}{' '}{exText(next.name)}{next.seconds ? ` · ${mmss(next.seconds)}` : ''}</p>}
@@ -104,7 +106,7 @@ export function Timer({ s, o, onClose }: { s: Session; o: Options; onClose: () =
         <div className="flex items-center justify-center gap-3 px-5 pb-[calc(env(safe-area-inset-bottom)+20px)]">
           <button onClick={() => go(i - 1)} disabled={i === 0} className="btn border border-ground/30 text-ground hover:bg-ground/10" aria-label={tx('Previous step')}>{tx('Back')}</button>
           {left != null && (
-            <button onClick={() => { beep(660, 80); setPaused((p) => !p); }} className="btn btn-volt min-w-32">{paused ? (i === 0 && left === step.seconds ? tx('Start') : tx('Resume')) : tx('Pause')}</button>
+            <button onClick={() => { beep(660, 80); setPaused((p) => !p); }} className="btn btn-volt min-w-32"><IconSwap on={!paused} a={<PlayIcon size={18} />} b={<PauseIcon size={18} />} /><TextMorph>{paused ? (i === 0 && left === step.seconds ? tx('Start') : tx('Resume')) : tx('Pause')}</TextMorph></button>
           )}
           <button onClick={() => go(i + 1)} className="btn border border-ground/30 text-ground hover:bg-ground/10" aria-label={tx('Next step')}>{tx('Skip')}</button>
         </div>

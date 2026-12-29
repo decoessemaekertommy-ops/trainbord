@@ -4604,4 +4604,5 @@ export const NL: Record<string, string> = {
   "without strength": "zonder kracht",
   "no tests": "geen testen",
   "To see whether it is realistic, fill in the swimming test, the speed on the bike and a running result in the last step.": "Wil je zien of het realistisch is? Vul dan in de laatste stap de zwemtest, je snelheid op de fiets en een loopresultaat in.",
+  "Slide along the arc": "Schuif over de boog",
 };

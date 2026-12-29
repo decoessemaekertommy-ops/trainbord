@@ -4605,4 +4605,5 @@ export const FR: Record<string, string> = {
   "without strength": "sans musculation",
   "no tests": "sans tests",
   "To see whether it is realistic, fill in the swimming test, the speed on the bike and a running result in the last step.": "Pour voir si c'est réaliste, remplissez à la dernière étape le test de natation, la vitesse à vélo et un résultat de course.",
+  "Slide along the arc": "Glissez le long de l'arc",
 };

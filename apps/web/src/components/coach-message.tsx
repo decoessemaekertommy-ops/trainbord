@@ -1,5 +1,6 @@
 'use client';
 // After a training: a short word from the coach. It is the first thing the client reads on their home screen.
+import { TextMorph } from '@/components/motion';
 import { useState } from 'react';
 import { GiveHomework } from '@/components/homework';
 import { toast } from '@/lib/toast';
@@ -29,7 +30,7 @@ export function CoachMessage({ id, athleteId, name, initial }: { id: string; ath
       <div className="mt-3 flex flex-wrap gap-2">{IDEAS.map((k) => <button key={k} type="button" onClick={() => { const add = tx(k); setText((t) => (t.includes(add) ? t : `${t.trim()} ${add}`.trim()).slice(0, 500)); setState(''); }} className="min-h-10 rounded-md border border-line px-3 text-left text-sm hover:border-ink">{tx(k)}</button>)}</div>
       <textarea value={text} onChange={(e) => { setText(e.target.value); setState(''); }} maxLength={500} rows={2} aria-labelledby="h-word" className="mt-3 w-full rounded-md border border-line bg-ground p-3" />
       <div className="mt-3 flex flex-wrap items-center gap-4">
-        <button type="button" onClick={send} disabled={busy || text.trim() === saved} className="btn btn-primary">{busy ? tx('Saving…') : saved ? tx('Save the change') : tx('Send')}</button>
+        <button type="button" onClick={send} disabled={busy || text.trim() === saved} className="btn btn-primary"><TextMorph>{busy ? tx('Saving…') : saved ? tx('Save the change') : tx('Send')}</TextMorph></button>
         <button type="button" onClick={() => setHomework(true)} className="btn btn-quiet">{tx('Give homework')}</button>
         {state && <p role="status" className="text-sm text-muted">{state}</p>}
       </div>

@@ -3,6 +3,7 @@
 // so a form cannot be sent twice; when the action ends, with or without an error, it works again.
 // `busy` covers forms that track their own request (onSubmit handlers). The global guard in <UxHelpers> also drops
 // a second submit that arrives before the button has re-rendered (a double click, Enter held down).
+import { TextMorph } from '@/components/motion';
 import { useEffect, useRef } from 'react';
 import { useFormStatus } from 'react-dom';
 
@@ -17,7 +18,7 @@ export function SubmitButton({ busy, disabled, children, ...rest }: React.Button
   }, [on]);
   return (
     <button ref={ref} type="submit" {...rest} disabled={disabled || on} aria-busy={on || undefined}>
-      {children}
+      {typeof children === 'string' ? <TextMorph>{children}</TextMorph> : children}
     </button>
   );
 }

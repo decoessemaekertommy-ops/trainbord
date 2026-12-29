@@ -1,4 +1,5 @@
 'use client';
+import { Odometer } from '@/components/motion';
 import { useEffect, useRef, useState } from 'react';
 import { t as tr } from '@/lib/i18n';
 
@@ -191,7 +192,7 @@ export function Stat({ value, label, note }: { value: string; label: string; not
   return (
     <div className="flex min-w-0 flex-col rounded-lg border border-line bg-surface p-3 sm:p-5">
       <p className="text-xs text-muted sm:text-sm">{tr(label)}</p>
-      <p className="figure whitespace-nowrap text-[28px] leading-tight max-sm:order-first sm:mt-1 sm:text-5xl">{value}</p>
+      <p className="figure whitespace-nowrap text-[28px] leading-tight max-sm:order-first sm:mt-1 sm:text-5xl"><Odometer>{value}</Odometer></p>
       {note && <p className="mt-1 text-sm text-muted max-sm:hidden">{note}</p>}
     </div>
   );

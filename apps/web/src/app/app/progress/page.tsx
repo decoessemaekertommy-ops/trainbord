@@ -135,7 +135,7 @@ function Progress() {
         </div>
       )}
       {!link && tab === 'badges' ? <><BellaSteps /><BadgeWall /></> : <>
-      <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="stage mt-5 grid grid-cols-3 gap-2 sm:gap-3">
         <Stat value={String(v.last4)} label={tx("Sessions, last 4 weeks")} />
         <Stat value={String(v.streak)} label={tx("Weeks in a row")} note={v.streak ? tx('with at least one session') : tx('Train this week to start a streak')} />
         <Stat value={best ? `${comma(Math.round(best * 10) / 10)} kg` : '–'} label={shown ? `${tx('Best estimated 1RM')}, ${exName(shown)}` : tx('Best estimated 1RM')} />

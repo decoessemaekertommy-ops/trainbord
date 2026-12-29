@@ -153,7 +153,26 @@ function useSystemTheme() {
   }, []);
 }
 
+/** Edge glow: tells the card under the mouse or finger where the light is. */
+function useEdgeGlow() {
+  useEffect(() => {
+    let lit: HTMLElement | null = null;
+    const off = () => { lit?.removeAttribute('data-glow'); lit = null; };
+    const on = (e: PointerEvent) => {
+      const el = e.target instanceof Element ? e.target.closest<HTMLElement>('.glow') : null;
+      if (el !== lit) { off(); lit = el; el?.setAttribute('data-glow', ''); }
+      if (!el) return;
+      const r = el.getBoundingClientRect(); el.style.setProperty('--gx', `${Math.round(e.clientX - r.left)}px`); el.style.setProperty('--gy', `${Math.round(e.clientY - r.top)}px`);
+    };
+    const up = (e: PointerEvent) => { if (e.pointerType !== 'mouse') window.setTimeout(off, 350); };   // a finger leaves: the light fades
+    document.addEventListener('pointermove', on, { passive: true }); document.addEventListener('pointerdown', on, { passive: true });
+    document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); document.documentElement.addEventListener('pointerleave', off);
+    return () => { document.removeEventListener('pointermove', on); document.removeEventListener('pointerdown', on); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); document.documentElement.removeEventListener('pointerleave', off); };
+  }, []);
+}
+
 export function UxHelpers() {
+  useEdgeGlow();
   useFieldChecks();
   useSubmitGuard();
   useEnterToCommit();

@@ -1,4 +1,5 @@
 'use client';
+import { IconSwap } from '@/components/motion';
 import { comma, useT } from '@/lib/i18n';
 import { MEAL_PHOTO, Photo } from '@/components/photo';
 import Link from 'next/link';
@@ -114,7 +115,7 @@ function RecipeView() {
               <li key={i}>
                 <label className={`flex cursor-pointer gap-4 rounded-lg border border-line bg-surface p-4 ${done[i] ? 'opacity-55' : ''}`}>
                   <input type="checkbox" checked={!!done[i]} onChange={() => setDone((d) => d.map((x, j) => (j === i ? !x : x)))} className="sr-only" />
-                  <span aria-hidden="true" className={`figure grid size-9 shrink-0 place-items-center rounded-full text-lg ${done[i] ? 'bg-turf text-white' : 'bg-raised'}`}>{done[i] ? <CheckIcon size={18} /> : i + 1}</span>
+                  <span aria-hidden="true" className={`figure grid size-9 shrink-0 place-items-center rounded-full text-lg ${done[i] ? 'bg-turf text-white' : 'bg-raised'}`}><IconSwap on={!!done[i]} a={i + 1} b={<CheckIcon size={18} />} /></span>
                   <span className={`pt-1 ${done[i] ? 'line-through' : ''}`}><span className="sr-only">{tx('Step')}{' '}{i + 1}: </span>{s}</span>
                 </label>
               </li>
@@ -123,7 +124,7 @@ function RecipeView() {
           <p className="mt-2 text-xs text-muted">{tx('Tap a step when it is done.')}</p>
           {r.tip && <p className="mt-4 rounded-lg border-l-4 border-volt bg-surface p-4"><span className="font-semibold">{tx('Tip:')}{' '}</span>{r.tip}</p>}
 
-          <div className="mt-6 rounded-lg bg-ink p-5 text-ground">
+          <div className="mt-6 edge-light glow rounded-lg bg-ink p-5 text-ground">
             <p className="font-semibold">{tx('Ate this? Put it in your food diary')}</p>
             <div className="mt-3 flex flex-wrap items-end gap-3">
               <label className="flex flex-col text-sm">{tx('Portions')}

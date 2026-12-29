@@ -1,4 +1,5 @@
 'use client';
+import { TextMorph } from '@/components/motion';
 import { useT } from '@/lib/i18n';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -56,7 +57,7 @@ export function ConsentGate({ userId, again, onDone, askBirth }: { userId: strin
       </div>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{tx(error)}</p>}
       <div className="mt-6 flex flex-wrap gap-3">
-        <button onClick={go} disabled={!privacy || !health || busy || (askBirth && !birthOk)} className="btn btn-primary">{busy ? tx('Saving…') : tx('Agree and continue')}</button>
+        <button onClick={go} disabled={!privacy || !health || busy || (askBirth && !birthOk)} className="btn btn-primary"><TextMorph>{busy ? tx('Saving…') : tx('Agree and continue')}</TextMorph></button>
         <button onClick={() => supabase.auth.signOut()} className="btn btn-quiet">{tx('Not now, sign out')}</button>
       </div>
       <p className="mt-3 text-sm text-muted">{tx('Both are needed to use Trainbord: without your health data the app cannot coach you.')}</p>

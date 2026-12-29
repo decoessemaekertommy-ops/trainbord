@@ -2,6 +2,7 @@
 // Bella, the help bot (dumbbell, barbell, kettlebell). The button is on every page of the app; during a workout, where the rest
 // timer sits at the bottom, it is in the bar at the top. The questions and answers are loaded the first time she is opened and
 // the search runs on the device: nothing somebody types leaves it, except a question without an answer (see report()).
+import { useGenie } from '@/components/motion';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -13,6 +14,7 @@ import { useLang, useT } from '@/lib/i18n';
 import { bellaNow } from '@trainbord/core/bella-level';
 import { readCache, readLasting } from '@/lib/cache';
 import { useRole } from '@/lib/role';
+import { calm, gulp } from '@/lib/motion';
 import { supabase } from '@/lib/supabase';
 
 type Brain = typeof import('@trainbord/core/bella');
@@ -26,8 +28,9 @@ export const askBella = () => window.dispatchEvent(new Event(OPEN));
 const SPOT = 'tb-bella-spot';
 /** Drag Bella to another spot; this device remembers it. Kept as a share of the free room, so it fits every screen; never under the
  *  bar at the top or the menu at the bottom. A tap (moved less than 6 px) opens her as always. */
-function useDrag() {
+function useDrag(skin: React.RefObject<HTMLSpanElement | null>) {
   const [spot, setSpot] = useState<{ x: number; y: number } | null>(() => { try { const s = JSON.parse(localStorage.getItem(SPOT) ?? 'null'); return s && s.x >= 0 && s.x <= 1 && s.y >= 0 && s.y <= 1 ? s : null; } catch { return null; } });
+  const before = useRef({ x: 0, y: 0 }), rest = useRef(0);
   const g = useRef<{ dx: number; dy: number; x: number; y: number; far: boolean; w: number; h: number } | null>(null), was = useRef(false);
   const at = (x: number, y: number, w: number, h: number) => {
     const phone = window.innerWidth < 768, top = phone ? 68 : 12, bottom = phone ? 76 : 12;
@@ -41,16 +44,20 @@ function useDrag() {
       onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
         if (e.button !== 0) return;
         const r = e.currentTarget.getBoundingClientRect();
-        g.current = { dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY, far: false, w: r.width, h: r.height }; was.current = false;
+        g.current = { dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY, far: false, w: r.width, h: r.height }; was.current = false; before.current = { x: e.clientX, y: e.clientY };
         e.currentTarget.setPointerCapture(e.pointerId);
       },
       onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => {
         const d = g.current;
         if (!d || (!d.far && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6)) return;
         d.far = true; was.current = true;
+        // she stretches in the direction she is pulled, and settles when you hold still
+        const vx = Math.abs(e.clientX - before.current.x), vy = Math.abs(e.clientY - before.current.y), k = calm() ? 0 : Math.min(0.2, Math.hypot(vx, vy) / 90);
+        before.current = { x: e.clientX, y: e.clientY }; window.clearTimeout(rest.current);
+        if (skin.current) { skin.current.style.setProperty('scale', vx > vy ? `${1 + k} ${1 - k * 0.8}` : `${1 - k * 0.8} ${1 + k}`); rest.current = window.setTimeout(() => { skin.current?.style.removeProperty('scale'); }, 90); }
         setSpot(at(e.clientX - d.dx, e.clientY - d.dy, d.w, d.h));
       },
-      onPointerUp: () => { if (g.current?.far && spot) try { localStorage.setItem(SPOT, JSON.stringify(spot)); } catch { /* this visit only */ } g.current = null; },
+      onPointerUp: () => { if (g.current?.far) { window.clearTimeout(rest.current); skin.current?.style.removeProperty('scale'); gulp(skin.current); } if (g.current?.far && spot) try { localStorage.setItem(SPOT, JSON.stringify(spot)); } catch { /* this visit only */ } g.current = null; },
       onPointerCancel: () => { g.current = null; },
     },
   };
@@ -59,15 +66,15 @@ function useDrag() {
 export function BellaButton({ place }: { place: 'page' | 'bar' }) {
   const tx = useT(), path = usePathname();
   const inWorkout = path.startsWith('/app/workout');
-  const drag = useDrag();
+  const skin = useRef<HTMLSpanElement>(null), drag = useDrag(skin);
   if (place === 'bar' && !inWorkout) return null;
   if (place === 'bar') return (
-    <button type="button" onClick={askBella} aria-label={tx('Ask Bella')} className="flex size-11 items-center justify-center rounded-full"><BellaFigure head size={36} /></button>
+    <button type="button" data-bella onClick={askBella} aria-label={tx('Ask Bella')} className="squish flex size-11 items-center justify-center rounded-full"><BellaFigure head size={36} /></button>
   );
   return (
-    <button type="button" {...drag.on} onClick={() => { if (!drag.moved()) askBella(); }} style={drag.style} aria-haspopup="dialog" aria-label={tx('Ask Bella')}
+    <button type="button" data-bella {...drag.on} onClick={() => { if (!drag.moved()) askBella(); }} style={drag.style} aria-haspopup="dialog" aria-label={tx('Ask Bella')}
       className={`[--bella-top:68px] [--bella-bottom:calc(76px+env(safe-area-inset-bottom))] md:[--bella-top:12px] md:[--bella-bottom:12px] fixed right-4 z-30 flex touch-none select-none [-webkit-touch-callout:none] active:cursor-grabbing rounded-lg drop-shadow-[0_3px_5px_rgb(0_0_0/0.28)] transition-transform hover:scale-105 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 md:right-6 print:hidden ${inWorkout ? 'max-md:hidden md:bottom-24' : ''}`}>
-      <BellaFigure head size={64} />
+      <span ref={skin} className="squish block"><BellaFigure head size={64} /></span>
     </button>
   );
 }
@@ -75,6 +82,7 @@ export function BellaButton({ place }: { place: 'page' | 'bar' }) {
 export function Bella() {
   const tx = useT(), lang = useLang(), role = useRole(), path = usePathname(), router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null), last = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null);
+  const { open: pour, close, onCancel } = useGenie(dialog, '[data-bella]');
   const [brain, setBrain] = useState<Brain | null>(null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -88,15 +96,14 @@ export function Bella() {
       setWho(role === 'coach' ? 'c' : readLasting<boolean>('coached') ? 'a' : 's');   // the menu keeps "coached" up to date
       const done = role === 'coach' ? null : readCache<{ id: string; day: string }[]>('badges');
       if (done) { const { level, kg } = bellaNow(done).now; setMine({ level, kg }); } else setMine({});
-      if (!dialog.current?.open) dialog.current?.showModal();
+      pour();
       setOpen(true); load();
       // a keyboard that jumps up would cover the suggestions on a phone
       if (window.matchMedia('(pointer: fine)').matches) input.current?.focus();
     };
     window.addEventListener(OPEN, show);
     return () => window.removeEventListener(OPEN, show);
-  }, [role, load]);
-  const close = () => dialog.current?.close();
+  }, [role, load, pour]);
   useEffect(() => { last.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); }, [turns.length]);
 
   /** A question without an answer is kept without a name, so an answer can be written. Never one about pain or health. */
@@ -121,13 +128,13 @@ export function Bella() {
 
   const start = brain && open ? brain.suggestions(path, who) : [];
   const chips = (list: Answer[]) => (
-    <ul className="mt-3 grid gap-2">
+    <ul className="stage mt-3 grid gap-2">
       {list.map((a) => <li key={a.id}><button type="button" onClick={() => pick(a)} className="min-h-11 w-full rounded-md border border-line bg-surface px-3 py-2 text-left text-[15px] transition-colors hover:border-ink">{a[lang].q}</button></li>)}
     </ul>
   );
 
   return (
-    <dialog ref={dialog} onClose={() => setOpen(false)} aria-label="Bella" onClick={(e) => { if (e.target === dialog.current) close(); }}
+    <dialog ref={dialog} onClose={() => setOpen(false)} onCancel={onCancel} aria-label="Bella" onClick={(e) => { if (e.target === dialog.current) close(); }}
       className="m-0 ml-auto mt-auto h-[88dvh] max-h-none w-full max-w-none overflow-hidden rounded-t-2xl border border-line bg-ground p-0 text-ink backdrop:bg-black/50 md:mb-6 md:mr-6 md:h-[min(680px,calc(100dvh-3rem))] md:w-[420px] md:rounded-2xl print:hidden">
       <div className="flex h-full flex-col">
         <header data-theme="dark" className="flex items-center gap-3 bg-[#111111] px-4 py-3 text-ink">
