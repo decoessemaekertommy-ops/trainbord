@@ -32,8 +32,7 @@ export function ProgramCatalogue() {
       <h1 className="text-[clamp(40px,5vw,56px)]">{tx('Programs')}</h1>
       <p className="mt-2 max-w-[60ch] text-muted">{tx('What do you want to do? Choose, and start today. Week 1 is free.')}</p>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
-      <MyPrograms />
-      {!plans ? <p className="mt-8 text-muted">{tx('Loading programs…')}</p> : <Suspense><ProgramBrowser plans={plans} href={(id) => `/app/programs/view?id=${id}`} /></Suspense>}
+      {!plans ? <p className="mt-8 text-muted">{tx('Loading programs…')}</p> : <Suspense><ProgramBrowser top={<MyPrograms />} plans={plans} href={(id) => `/app/programs/view?id=${id}`} /></Suspense>}
       <Link href="/app/generator?m=ownplan" className="mt-8 flex items-center gap-4 rounded-lg border border-dashed border-muted bg-surface p-5 transition-colors hover:border-ink">
         <ModeIcon k="ownplan" />
         <span className="min-w-0 flex-1"><span className="block font-semibold">{tx('Build your own program')}</span><span className="mt-1 block text-sm text-muted">{tx('Choose the weeks and the days, put your own workouts on them and copy a week in one tap.')}</span></span>

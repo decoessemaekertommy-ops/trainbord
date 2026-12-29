@@ -4,20 +4,20 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { CATEGORIES, type Family, type FamilyPlan, families, familyTitle } from '@trainbord/core/program-family';
+import { CATEGORIES, type Family, type FamilyPlan, GROUPS, categoryOf, families, familyTitle, shelves } from '@trainbord/core/program-family';
 import { GOAL_PHOTO, Photo } from '@/components/photo';
-import { GOALS, LEVELS, goalLabel, levelLabel } from '@/lib/data';
+import { LEVELS, goalLabel, levelLabel } from '@/lib/data';
 import { useT } from '@/lib/i18n';
 import { exProgram, exText } from '@/lib/i18n/exercises';
 
 type P = FamilyPlan & { description: string };
 export const words = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const order = Object.fromEntries(GOALS.map(([g], i) => [g, i]));
-const byLevel = (a: Family<P>, b: Family<P>) => (order[a.goal] ?? 99) - (order[b.goal] ?? 99) || Math.min(...a.plans.map((x) => x.level ?? 9)) - Math.min(...b.plans.map((x) => x.level ?? 9)) || a.key.localeCompare(b.key, 'nl', { numeric: true });
 const GEN = { program: 'Program generator', run: 'Running generator', tri: 'Triathlon generator', hyroxplan: 'Hyrox generator', combo: 'Running + strength', bike: 'Cycling generator', swim: 'Swimming generator', mobility: 'Mobility generator' } as const;
 
-export function ProgramBrowser<T extends P>({ plans, href, note, every = false }: {
+export function ProgramBrowser<T extends P>({ plans, href, note, every = false, top, apart }: {
   plans: T[]; href: (id: string) => string; note?: (p: T) => string;
+  top?: React.ReactNode;   // above the categories, gone once a category or a search is open
+  apart?: (p: T) => boolean;   // stands in `top`, so not in a category; searching does find it
   every?: boolean;   // a coach opens each number of days on its own, to edit it
 }) {
   const tx = useT(), sp = useSearchParams();
@@ -31,14 +31,17 @@ export function ProgramBrowser<T extends P>({ plans, href, note, every = false }
     setLevel(0); window.scrollTo(0, 0);
   };
   const known = new Set(CATEGORIES.flatMap((c) => c.goals));
-  const inCat = (c: string) => plans.filter((p) => (c === 'other' ? !known.has(p.goal) : CATEGORIES.find((x) => x.key === c)!.goals.includes(p.goal)));
+  const inCat = (c: string) => plans.filter((p) => !apart?.(p)).filter((p) => (c === 'other' ? !known.has(p.goal) : CATEGORIES.find((x) => x.key === c)!.goals.includes(p.goal)));
   const asked = words(q).split(/\s+/).filter(Boolean);
   const found = asked.length ? plans.filter((p) => { const hay = words(`${tx(p.title)} ${p.title} ${p.description} ${exProgram(p.description)} ${goalLabel(p.goal)}`); return asked.every((w) => hay.includes(w)); }) : null;
   const pool = found ?? (cat || other ? inCat(cat?.key ?? 'other') : null);
-  const all = pool ? families(pool).sort(byLevel) : [];
+  const all = pool ? families(pool) : [];
   const levels = LEVELS.filter(([l]) => all.some((f) => f.plans.some((p) => p.level === l)));
   const shown = level ? all.filter((f) => f.plans.some((p) => p.level === level)) : all;
-  const goals = [...new Set(shown.map((f) => f.goal))];
+  // on their shelves, from the first step to the hardest; what was searched for goes by category
+  const parts = found
+    ? [...CATEGORIES.map((c) => ({ label: c.label, items: shelves(c.key, shown.filter((f) => categoryOf(f.goal)?.key === c.key)).flatMap((x) => x.items) })), { label: 'Other', items: shown.filter((f) => !categoryOf(f.goal)) }].filter((x) => x.items.length)
+    : shelves(cat?.key ?? 'other', shown);
 
   const card = (f: Family<T>) => {
     const main = level ? f.plans.find((p) => p.level === level)! : f.main;
@@ -48,8 +51,8 @@ export function ProgramBrowser<T extends P>({ plans, href, note, every = false }
       ds.length ? tx('{n}× per week', { n: ds.length > 2 && ds.at(-1)! - ds[0] === ds.length - 1 ? `${ds[0]}–${ds.at(-1)}` : ds.join(' / ') }) : '', ws.length ? tx('{n} weeks', { n: ws.length > 1 ? `${ws[0]}–${ws.at(-1)}` : ws[0] }) : ''].filter(Boolean).join(' · ');
     const title = familyTitle(f, exText(tx(main.title)));
     return (
-      <li key={f.key} className="rounded-lg border border-line bg-surface transition-colors hover:border-muted">
-        <Link href={href(main.id)} className="block p-5"><span className="block text-lg font-semibold">{title}</span><span className="mt-1 block text-sm text-muted">{meta}</span></Link>
+      <li key={f.key}>
+        <Link href={href(main.id)} className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-raised"><span className="min-w-0"><span className="block font-semibold">{title}</span><span className="mt-0.5 block text-sm text-muted">{meta}</span></span><span aria-hidden="true" className="text-xl text-muted">›</span></Link>
         {every && f.plans.length > 1 && (
           <p className="flex flex-wrap items-center gap-2 px-5 pb-4 text-sm"><span className="text-muted">{tx('Days a week')}</span>
             {f.plans.map((p) => <Link key={p.id} href={href(p.id)} className="flex min-h-10 min-w-10 items-center justify-center rounded-md border border-line px-2 font-semibold hover:border-ink" aria-label={exText(tx(p.title))}>{p.sessions_per_week}</Link>)}</p>
@@ -64,23 +67,31 @@ export function ProgramBrowser<T extends P>({ plans, href, note, every = false }
         <span className="sr-only">{tx('Search programs')}</span>
         <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setLevel(0); }} placeholder={tx('Search, e.g. marathon, kracht, thuis')} className="field" />
       </label>
-      {!pool ? (
-        <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {[...CATEGORIES, { key: 'other', label: 'Other', goals: [], photo: '' }].map((c) => {
-            const n = families(inCat(c.key)).length, ph = GOAL_PHOTO[c.photo];
-            if (!n) return null;
-            return (
-              <li key={c.key}>
-                <button type="button" onClick={() => go(c.key)} className="group block w-full overflow-hidden rounded-lg border border-line bg-surface text-left transition-colors hover:border-muted">
-                  <span className="block aspect-[3/2] overflow-hidden bg-raised">{ph && <Photo name={ph.name} alt="" position={ph.position} sizes="(min-width: 1024px) 240px, 50vw" />}</span>
-                  <span className="block p-3 sm:p-4"><span className="block font-semibold leading-tight [hyphens:auto]">{tx(c.label)}</span>
-                    <span className="mt-1 block text-sm text-muted">{n === 1 ? tx('1 program') : tx('{n} programs', { n })}</span></span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
+      {!pool ? <>{top}{
+        [...GROUPS, { label: 'Other', keys: ['other'] }].map((g) => {
+          const cats = g.keys.map((k) => CATEGORIES.find((c) => c.key === k) ?? { key: 'other', label: 'Other', photo: '' }).map((c) => ({ ...c, n: families(inCat(c.key)).length })).filter((c) => c.n);
+          if (!cats.length) return null;
+          return (
+            <section key={g.label} className="mt-8">
+              <h3 className="font-display text-[24px] font-normal leading-tight">{tx(g.label)}</h3>
+              <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {cats.map((c) => {
+                  const ph = GOAL_PHOTO[c.photo];
+                  return (
+                    <li key={c.key}>
+                      <button type="button" onClick={() => go(c.key)} className="group block h-full w-full overflow-hidden rounded-lg border border-line bg-surface text-left transition-colors hover:border-muted">
+                        <span className="block aspect-[3/2] overflow-hidden bg-raised">{ph && <Photo name={ph.name} alt="" position={ph.position} sizes="(min-width: 1024px) 240px, 50vw" />}</span>
+                        <span className="block p-3 sm:p-4"><span className="block font-semibold leading-tight [hyphens:auto]">{tx(c.label)}</span>
+                          <span className="mt-1 block text-sm text-muted">{c.n === 1 ? tx('1 program') : tx('{n} programs', { n: c.n })}</span></span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })
+      }</> : (
         <>
           <div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 className="text-[28px]">{found ? tx('Search results') : tx(cat?.label ?? 'Other')}</h2>
@@ -95,10 +106,10 @@ export function ProgramBrowser<T extends P>({ plans, href, note, every = false }
           )}
           <p className="sr-only" aria-live="polite">{shown.length === 1 ? tx('1 program') : tx('{n} programs', { n: shown.length })}</p>
           {!shown.length && <p className="mt-4">{tx('No program matches.')}</p>}
-          {goals.map((g) => (
-            <section key={g} className="mt-5">
-              {goals.length > 1 && <h3 className="mb-2 text-lg">{goalLabel(g) || tx('Other')}</h3>}
-              <ul className="grid gap-3 sm:grid-cols-2">{shown.filter((f) => f.goal === g).map((f) => card(f as Family<T>))}</ul>
+          {parts.map((x) => (
+            <section key={x.label} className="mt-7">
+              {x.label && <h3 className="mb-2 font-display text-[22px] font-normal leading-tight">{tx(x.label)}</h3>}
+              <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">{x.items.map((f) => card(f as Family<T>))}</ul>
             </section>
           ))}
           {!found && cat?.generators?.map((g) => (

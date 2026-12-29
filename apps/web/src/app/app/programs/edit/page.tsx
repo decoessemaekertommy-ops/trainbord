@@ -9,6 +9,7 @@ import type { Database } from '@trainbord/db';
 import { programStart } from '@trainbord/core/schedule';
 import Link from 'next/link';
 import { toast } from '@/lib/toast';
+import { DeleteProgram } from '@/components/delete-program';
 import { DownloadProgram } from '@/components/download-program';
 import { DuplicateProgram } from '@/components/duplicate-program';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
@@ -115,7 +116,7 @@ function Editor() {
       <title>{`${exText(plan.title)} · Trainbord`}</title>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href={all} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('All programs')}</Link>
-        <span className="flex flex-wrap gap-2"><DownloadProgram key={`pdf-${id}`} planId={id} /><DuplicateProgram key={id} planId={id} className="btn btn-quiet min-h-9 px-3 text-sm" /></span>
+        <span className="flex flex-wrap gap-2"><DownloadProgram key={`pdf-${id}`} planId={id} /><DuplicateProgram key={id} planId={id} className="btn btn-quiet min-h-9 px-3 text-sm" />{me && plan.owner_id === me && !plan.is_public && <DeleteProgram planId={id} title={exText(plan.title)} solo={solo} onDone={() => router.push(all)} />}</span>
       </div>
       {params.get('new') === '1' && mine && <p role="status" className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">{tx('Your program is ready to fill in. Open a workout below and add the exercises.')}</p>}
       {copied && mine && <p role="status" className="mt-3 rounded-md border border-line bg-surface px-4 py-3 text-sm">{tx('This is your copy. Change it as you like; the original stays as it was.')}</p>}
@@ -226,7 +227,7 @@ function Editor() {
         <SubmitButton className="btn btn-primary">{tx('Add workout')}</SubmitButton>
       </form>}
 
-      {mine && <button onClick={archive} className="mt-12 text-sm text-muted underline underline-offset-4 hover:text-danger">{tx('Archive program')}</button>}
+      {mine && plan.is_public && <button onClick={archive} className="mt-12 text-sm text-muted underline underline-offset-4 hover:text-danger">{tx('Archive program')}</button>}
       </fieldset>
     </>
   );

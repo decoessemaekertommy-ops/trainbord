@@ -34,3 +34,69 @@ export function families<P extends FamilyPlan>(plans: P[], days = 3): Family<P>[
   });
 }
 export const familyTitle = (f: { key: string; main: { title: string } }, translated: string) => (f.key === 'hyrox|Hyrox' ? 'Hyrox' : bareTitle(translated));
+
+// The order of the front page, and the shelves inside a category: from the first step to the hardest, like with like.
+export const GROUPS: { label: string; keys: string[] }[] = [
+  { label: 'Stronger and fitter', keys: ['strength', 'muscle', 'fit'] },
+  { label: 'Running and endurance', keys: ['running', 'triathlon', 'endurance', 'hyrox'] },
+  { label: 'Supple and good posture', keys: ['mobility', 'posture'] },
+  { label: 'For your sport', keys: ['sport'] },
+];
+type Shelf = { label: string; has: string[] };   // has: how the titles start, in the order they stand on the shelf
+const SHELVES: Record<string, Shelf[]> = {
+  strength: [
+    { label: 'To begin with', has: ['Kracht voor beginners', 'Full body', 'Kracht en balans voor 50-plussers'] },
+    { label: 'Getting stronger', has: ['Sterker worden', 'Upper/lower', 'Powerbuilding', 'Kracht 5×', 'Kracht 6×'] },
+    { label: 'At home or with little equipment', has: ['Kracht thuis', 'Calisthenics', 'Kettlebell'] },
+    { label: 'Strength next to running', has: ['Kracht voor lopers', 'Hybride'] },
+  ],
+  muscle: [
+    { label: 'Whole body', has: ['Spieropbouw full body', 'Spieropbouw (hypertrofie)', 'Push / pull / legs', 'Athletic build'] },
+    { label: 'Upper body', has: ['Spieropbouw bovenlichaam'] },
+    { label: 'Glutes and legs', has: ['Billen en benen thuis', 'Billen en benen'] },
+  ],
+  fit: [
+    { label: 'Losing weight and getting fit', has: ['Fit in 2×', 'Afvallen en fit', 'Afvallen intensief', 'Vetverlies en conditie'] },
+    { label: 'Bootcamp and functional', has: ['Bootcamp', 'Functional fitness'] },
+    { label: 'Boxing', has: ['Boksfit', 'Boksconditie', 'Boksen + kracht'] },
+  ],
+  running: [
+    { label: 'To begin with', has: ['Beginnen met lopen'] },
+    { label: '5 km', has: ['5 km in', '5 km sneller'] },
+    { label: '10 km', has: ['10 km in', '10 km sneller'] },
+    { label: 'Half marathon', has: ['Halve marathon'] },
+    { label: 'Marathon', has: ['Marathon'] },
+    { label: 'Hills and trail', has: ['Sneller lopen met heuvels', 'Trailrunning'] },
+  ],
+  triathlon: [{ label: 'From short to long', has: ['Sprinttriatlon', 'Olympische', 'Halve triatlon', 'Hele triatlon'] }],
+  endurance: [
+    { label: 'Cycling', has: ['Fietsconditie', 'Sneller fietsen', 'Wielrennen', 'Cyclo'] },
+    { label: 'Swimming', has: ['Beter borstcrawl', 'Zwemconditie', 'Zwemmen gevorderd', 'Zwemmen voor triatlon', 'Zwemmen competitie'] },
+  ],
+  mobility: [
+    { label: 'Core and back', has: ['Gezonde rug', 'Core thuis', 'Core en rug', 'Core en mobiliteit'] },
+    { label: 'More supple', has: ['Dagelijks stretchen', 'Stretching voor beginners', 'Mobiliteit en stretching', 'Soepele heupen', 'Diepe flexibiliteit'] },
+    { label: 'Next to your sport', has: ['Stretching na krachttraining', 'Stretching voor lopers', 'Yoga voor sporters'] },
+  ],
+  sport: [
+    { label: 'Team sport, through the season', has: ['Off-season', 'Pre-season', 'In-season'] },
+    { label: 'Faster, higher, more agile', has: ['Sneller sprinten', 'Sneller en explosiever', 'Hoger springen', 'Wendbaarheid'] },
+  ],
+};
+const easiest = (f: Family<FamilyPlan>) => Math.min(9, ...f.plans.map((p) => p.level ?? 9));
+/** The programs of a category on their shelves. What fits nowhere comes last, easy ones first. No label: there is only one shelf. */
+export function shelves<P extends FamilyPlan>(cat: string, list: Family<P>[]): { label: string; items: Family<P>[] }[] {
+  const def = SHELVES[cat] ?? [], left = new Set(list), out: { label: string; items: Family<P>[] }[] = [];
+  // the longest start wins: "Billen en benen thuis" is not "Billen en benen"
+  const place = (f: Family<P>) => { let best: [number, number, number] | null = null; def.forEach((s, i) => s.has.forEach((h, j) => { if (f.main.title.toLowerCase().startsWith(h.toLowerCase()) && (!best || h.length > best[2])) best = [i, j, h.length]; })); return best as [number, number, number] | null; };
+  const at = new Map(list.map((f) => [f, place(f)]));
+  def.forEach((s, i) => {
+    const items = list.filter((f) => at.get(f)?.[0] === i).sort((a, b) => at.get(a)![1] - at.get(b)![1] || easiest(a) - easiest(b));
+    items.forEach((f) => left.delete(f));
+    if (items.length) out.push({ label: s.label, items });
+  });
+  const rest = [...left].sort((a, b) => easiest(a) - easiest(b) || a.key.localeCompare(b.key, 'nl', { numeric: true }));
+  if (rest.length) out.push({ label: out.length ? 'Other' : '', items: rest });
+  if (out.length === 1 && cat !== 'triathlon') out[0].label = '';
+  return out;
+}

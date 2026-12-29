@@ -4160,6 +4160,7 @@ export type Database = {
         }
         Returns: Json
       }
+      delete_own_program: { Args: { p_plan: string }; Returns: string };
       delete_my_account: {
         Args: Record<PropertyKey, never>
         Returns: undefined
