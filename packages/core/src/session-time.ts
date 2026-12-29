@@ -44,7 +44,8 @@ export function workoutMinutes(rows: TimedRow[], title = ''): number {
   return s / 60;
 }
 
-const isLift = (r: TimedRow) => !!r.sets && !WARM.test(r.exercise_name) && !COOL.test(r.exercise_name) && (r.reps_min != null || (r.duration_s ? r.duration_s <= 60 : (r.distance_m ?? 0) / r.sets < 200));
+export const isBig = (name: string) => BIG.test(name);
+export const isLift = (r: TimedRow) => !!r.sets && !WARM.test(r.exercise_name) && !COOL.test(r.exercise_name) && (r.reps_min != null || (r.duration_s ? r.duration_s <= 60 : (r.distance_m ?? 0) / r.sets < 200));
 
 /** Whether the length of this workout follows the time someone has: strength workouts written for an hour. */
 const FIXED = /1RM|^test\b|simulatie|wedstrijd/i;   // a test or a race: its length is part of it

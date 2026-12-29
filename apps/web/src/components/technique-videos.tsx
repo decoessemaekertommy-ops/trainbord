@@ -1,11 +1,12 @@
 'use client';
+import { VoiceRecorder, canRecord } from '@/components/voice';
 import { exName } from '@/lib/i18n/exercises';
 import { useT } from '@/lib/i18n';
 // Technique videos on a session: the athlete films an exercise and uploads it, the coach watches and writes feedback.
 // Private bucket: only the athlete and their coach can open them, through links that expire after an hour.
 import { useEffect, useState } from 'react';
 import { useAlone } from '@/lib/my-coaches';
-import { supabase } from '@/lib/supabase';
+import { supabase, userId } from '@/lib/supabase';
 import { SubmitButton } from '@/components/submit-button';
 
 type V = { id: string; path: string; exercise_name: string; note: string; coach_comment: string; commented_at: string | null; created_at: string; url?: string };
@@ -18,6 +19,14 @@ export function TechniqueVideos({ workoutId, athleteId, exercises, coach }: { wo
   const [list, setList] = useState<V[] | null>(null);
   const [v, setV] = useState(0);
   const [adding, setAdding] = useState(false);
+  const [link, setLink] = useState('');   // the coach's conversation with this client, to answer by voice
+  const any = !!list?.length;
+  useEffect(() => {
+    if (!coach || !any) return;
+    let live = true;
+    userId().then((me) => supabase.from('coach_athletes').select('id').eq('coach_id', me).eq('athlete_id', athleteId).eq('status', 'active').limit(1)).then(({ data }) => { if (live) setLink(data?.[0]?.id ?? ''); }).catch(() => {});
+    return () => { live = false; };
+  }, [coach, any, athleteId]);
 
   useEffect(() => {
     let live = true;
@@ -41,13 +50,13 @@ export function TechniqueVideos({ workoutId, athleteId, exercises, coach }: { wo
       {!coach && !list.length && !adding && <p className="mt-1 text-sm text-muted">{tx('Film a set and upload it: your coach looks at your technique and gives feedback.')}</p>}
       {adding && <Upload workoutId={workoutId} athleteId={athleteId} exercises={exercises} onDone={(ok) => { setAdding(false); if (ok) setV((x) => x + 1); }} />}
       <ul className="mt-4 space-y-6">
-        {list.map((x) => <Item key={x.id} x={x} coach={coach} onChange={() => setV((n) => n + 1)} />)}
+        {list.map((x) => <Item key={x.id} x={x} coach={coach} link={link} onChange={() => setV((n) => n + 1)} />)}
       </ul>
     </section>
   );
 }
 
-function Item({ x, coach, onChange }: { x: V; coach: boolean; onChange: () => void }) {
+function Item({ x, coach, link, onChange }: { x: V; coach: boolean; link: string; onChange: () => void }) {
   const tx = useT();
   const [text, setText] = useState(x.coach_comment);
   const [state, setState] = useState('');
@@ -70,13 +79,14 @@ function Item({ x, coach, onChange }: { x: V; coach: boolean; onChange: () => vo
       {x.url ? <video src={x.url} controls preload="metadata" playsInline className="mt-2 aspect-video max-h-[60vh] w-full rounded-md bg-ink object-contain" />
         : <p className="mt-2 text-sm text-muted">{tx('The video could not be loaded.')}</p>}
       {x.note && <p className="mt-2 text-sm"><span className="text-muted">{tx('Athlete:')}{' '}</span>{x.note}</p>}
-      {coach ? (
+      {coach ? (<>
         <form action={saveComment} className="mt-3">
           <label className="block"><span className="mb-1 block text-sm font-semibold">{tx('Your feedback')}</span>
             <textarea value={text} onChange={(e) => { setText(e.target.value); setState(''); }} rows={3} maxLength={2000} className="field min-h-20 py-2" placeholder={tx('What is good, and one thing to change')} />
           </label>
           <div className="mt-2 flex items-center gap-3"><SubmitButton className="btn btn-primary">{tx('Save feedback')}</SubmitButton><span className="text-sm text-muted" aria-live="polite">{state}</span></div>
         </form>
+        {link && canRecord() && <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3"><span className="text-sm text-muted">{tx('Or say it: your voice message goes to your conversation.')}</span><VoiceRecorder link={link} onSent={() => setState(tx('Sent. It is in your conversation.'))} onError={setState} onBusy={() => {}} /></div>}</>
       ) : (
         <>
           <p className="mt-2 text-sm">{x.coach_comment ? <><span className="font-semibold">{tx('Coach:')}{' '}</span>{x.coach_comment}</> : <span className="text-muted">{tx('Waiting for your coach\'s feedback.')}</span>}</p>
@@ -110,7 +120,7 @@ function Upload({ workoutId, athleteId, exercises, onDone }: { workoutId: string
   return (
     <form action={save} className="mt-4 grid gap-3 rounded-lg border border-line bg-surface p-4">
       <label className="block"><span className="mb-1 block text-sm font-semibold">{tx('Video')}</span>
-        <input type="file" accept="video/mp4,video/quicktime,video/webm" capture="environment" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setState(''); }} className="block text-sm" />
+        <input type="file" accept="video/mp4,video/quicktime,video/webm" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setState(''); }} className="block text-sm" />
         <span className="mt-1 block text-xs text-muted">{tx('One set is enough. At most 50 MB, MP4, MOV or WebM.')}</span>
       </label>
       {exercises.length > 0 && (

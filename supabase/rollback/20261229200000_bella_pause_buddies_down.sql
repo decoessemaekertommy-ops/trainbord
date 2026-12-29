@@ -1,0 +1,10 @@
+do $$ begin if exists (select 1 from pg_extension where extname = 'pg_cron') then perform cron.unschedule('trainbord-monday'); end if; end $$;
+drop function if exists private.monday_reports();
+drop trigger if exists zz_video_notice on public.workout_videos;
+drop function if exists private.video_notice();
+drop function if exists public.create_buddy_invite(uuid), public.buddy_invite_info(text), public.accept_buddy_invite(text), public.my_buddies(), public.clap_buddy(uuid), public.remove_buddy(uuid);
+drop table if exists public.buddy_claps, public.buddy_invites, public.training_buddies;
+drop function if exists public.start_pause(date), public.end_pause(), private.move_programs(uuid, date, int);
+drop table if exists public.athlete_pauses;
+alter table public.profiles drop column if exists bella;
+drop function if exists private.bella_ok(jsonb);

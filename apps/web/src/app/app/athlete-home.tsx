@@ -1,4 +1,5 @@
 'use client';
+import { BreakCard } from '@/components/pause';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
 import { MEAL_PHOTO, Photo, WorkoutStrip } from '@/components/photo';
@@ -290,6 +291,8 @@ export function AthleteHome() {
           <Link href="/join" className="btn btn-primary mt-4">{tx('Enter the code')}</Link>
         </section>
       )}
+
+      <BreakCard onChange={() => setV((x) => x + 1)} />
 
       {/* someone new on their own: one thing to do. Otherwise today: everything to do, in one place */}
       {newAlone ? <FirstWorkout athleteId={d.me} /> : <section aria-labelledby="h-today" className="mt-6 overflow-hidden edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-7">

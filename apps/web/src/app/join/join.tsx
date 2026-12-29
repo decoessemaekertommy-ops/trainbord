@@ -1,4 +1,7 @@
 'use client';
+import { forgetBuddy, rememberBuddy } from '@/lib/buddies';
+import { friendly } from '@/lib/errors';
+import { exText } from '@/lib/i18n/exercises';
 import { useT } from '@/lib/i18n';
 import type { Session } from '@supabase/supabase-js';
 import Link from 'next/link';
@@ -14,8 +17,42 @@ type State = { k: 'checking' } | { k: 'signed-out' } | { k: 'accepting' } | { k:
 
 export function Join() {
   const q = useSearchParams();
+  if (q.get('b')) return <JoinBuddy token={q.get('b')!} />;
   if (q.get('c') || !q.get('t')) return <JoinCompany code={q.get('c') ?? ''} />;
   return <JoinCoach token={q.get('t') ?? ''} />;
+}
+
+type Inviter = { name: string; plan_id: string | null; plan: string | null; mine: boolean | null };
+/** A friend asks somebody to train along (?b=TOKEN). Nothing is shared before they say yes here. */
+function JoinBuddy({ token }: { token: string }) {
+  const tx = useT(), router = useRouter();
+  const [session, setSession] = useState<Session | null | undefined>(undefined), [who, setWho] = useState<Inviter | null | undefined>(undefined), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  useEffect(() => {
+    rememberBuddy(token);
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    supabase.rpc('buddy_invite_info', { p_token: token }).then(({ data, error }) => { if (error) return setError(friendly(error)); setWho(data as unknown as Inviter | null); if (!data) forgetBuddy(); });
+    return () => data.subscription.unsubscribe();
+  }, [token]);
+  async function yes() {
+    setBusy(true); setError('');
+    const { data, error } = await supabase.rpc('accept_buddy_invite', { p_token: token });
+    if (error) { setBusy(false); return setError(friendly(error)); }
+    forgetBuddy();
+    const plan = (data as { plan_id: string | null } | null)?.plan_id;
+    router.push(plan ? `/app/programs/view?id=${plan}` : '/app/progress#buddies');
+  }
+  if (who === null) return <div role="alert"><h1 className="text-[44px]">{tx('This link does not work anymore')}</h1><p className="mt-4 text-muted">{tx('A link works once, for 14 days. Ask your friend for a new one.')}</p><Link href="/app" className="btn btn-primary mt-8">{tx('Open Trainbord')}</Link></div>;
+  if (!who || session === undefined) return <p role={error ? 'alert' : 'status'} className={error ? 'text-danger' : 'text-muted'}>{error || tx('One moment…')}</p>;
+  const intro = <><h1 className="text-[44px] leading-tight">{tx('{n} asks you to train along', { n: who.name })}</h1>
+    {who.plan && <p className="mt-3 text-lg">{tx('Program: {p}', { p: exText(who.plan) })}</p>}
+    <p className="mt-3 text-muted">{tx('You see each other\'s first name, mascot and the days you trained this week. Nothing else.')} {tx('From 18 years.')}</p></>;
+  if (!session) return <>{intro}<p className="my-6 rounded-md bg-ember-soft px-4 py-3 text-sm">{tx('Make a free account, or sign in. After that you choose whether you train along.')}</p><AuthForm buddy={token} /></>;
+  if (who.mine) return <>{intro}<p className="mt-6 text-muted">{tx('This is your own link. Send it to somebody else.')}</p><Link href="/app/progress#buddies" onClick={forgetBuddy} className="btn btn-primary mt-6">{tx('Open Trainbord')}</Link></>;
+  return <>{intro}
+    <button type="button" onClick={yes} disabled={busy} className="btn btn-primary mt-8 w-full">{busy ? tx('One moment…') : tx('Yes, I train along')}</button>
+    <Link href="/app" onClick={forgetBuddy} className="btn btn-quiet mt-3 w-full">{tx('No, thank you')}</Link>
+    {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}</>;
 }
 
 function JoinCoach({ token }: { token: string }) {

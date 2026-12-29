@@ -1,4 +1,5 @@
 'use client';
+import { BreakCard, TakeBreak } from '@/components/pause';
 import { TextMorph } from '@/components/motion';
 import { exName, exProgram, exText } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
@@ -125,7 +126,8 @@ function Program() {
     <div className="max-w-4xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/app" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Home')}</Link>
-        {self && <button onClick={stop} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Stop this program')}</button>}
+        <span className="flex flex-wrap items-center gap-x-5">{next && <TakeBreak key={`t${v}`} onChange={() => setV((x) => x + 1)} />}
+        {self && <button onClick={stop} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Stop this program')}</button>}</span>
       </div>
       <h1 className="mt-4 text-[clamp(36px,5vw,56px)]">{exText(d.plan.title)}</h1>
       <p className="mt-1 text-muted">
@@ -138,6 +140,7 @@ function Program() {
       </div>
       <div className="mt-4"><DownloadProgram planId={d.a.plan_id} assignment={d.a} /></div>
 
+      <BreakCard key={`b${v}`} onChange={() => setV((x) => x + 1)} />
       {next ? (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ink px-6 py-5 text-ground">
           <p className="text-lg"><span className="font-semibold">{tx('Next:')}</span> {dayText(dayOf(next))} · {tx(next.title)}{next.est_minutes ? ` · ${next.est_minutes} min` : ''}</p>

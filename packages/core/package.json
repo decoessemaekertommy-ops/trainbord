@@ -9,6 +9,8 @@
     "./dropoff": "./src/dropoff.ts",
     "./goals": "./src/goals.ts",
     "./brand": "./src/brand.ts",
+    "./bella-look": "./src/bella-look.ts",
+    "./short": "./src/short.ts",
     "./materials": "./src/materials.ts",
     "./progress": "./src/progress.ts",
     "./workout": "./src/workout.ts",

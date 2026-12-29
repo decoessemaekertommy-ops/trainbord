@@ -103,6 +103,7 @@ export function Landing() {
                   </li>
                 ))}
               </ul>
+              <Link href="/coaches" className="btn btn-quiet mt-6">{tx('Everything for coaches')}</Link>
             </div>
             <div className="max-lg:hidden"><AthleteList /></div>
           </div>
@@ -168,6 +169,7 @@ export function Landing() {
           <Logo size={24} />
           <ul className="flex flex-wrap gap-6">
             <li><Link className="hover:text-ink" href="/login">{tx('Sign in')}</Link></li>
+            <li><Link className="hover:text-ink" href="/coaches">{tx('For coaches')}</Link></li>
             <li><Link className="hover:text-ink" href="/privacy">{tx('Privacy')}</Link></li>
           </ul>        </div>
       </footer>

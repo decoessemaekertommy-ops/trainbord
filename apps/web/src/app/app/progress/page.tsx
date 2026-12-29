@@ -1,4 +1,5 @@
 'use client';
+import { Buddies } from '@/components/buddies';
 import { exName } from '@/lib/i18n/exercises';
 import { comma, t as tr, dateLocale, useT } from '@/lib/i18n';
 import { type Change, GIRTHS, GIRTH_RANGE, type Measurement, WEIGHT_RANGE, changes, fromRow, parseValue, signed } from '@trainbord/core/measurements';
@@ -52,7 +53,7 @@ function Progress() {
   const [lift, setLift] = useState('');
   const [reload, setReload] = useState(0);
   const [tab, setTab] = useState<'numbers' | 'badges'>('numbers');   // Bella and the badges have their own tab
-  useHash(['bella', 'badges'], (id) => { setTab('badges'); setTimeout(() => document.getElementById(id)?.scrollIntoView(), 80); });
+  useHash(['bella', 'badges', 'buddies'], (id) => { setTab('badges'); setTimeout(() => document.getElementById(id)?.scrollIntoView(), id === 'buddies' ? 900 : 80); });
 
   useEffect(() => {
     let live = true;
@@ -133,12 +134,12 @@ function Progress() {
 
       {!link && (
         <div role="tablist" aria-label={tx('Progress')} className="mt-4 inline-flex rounded-md border border-line bg-surface p-1">
-          {([['numbers', 'Charts'], ['badges', 'Badges & Bella']] as const).map(([k, l]) => (
+          {([['numbers', 'Charts'], ['badges', 'Bella & buddies']] as const).map(([k, l]) => (
             <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className="min-h-10 rounded px-4 text-sm font-medium text-muted aria-selected:bg-raised aria-selected:text-ink">{tx(l)}</button>
           ))}
         </div>
       )}
-      {!link && tab === 'badges' ? <><BellaSteps /><BadgeWall /></> : <>
+      {!link && tab === 'badges' ? <><BellaSteps /><Buddies /><BadgeWall /></> : <>
       <div className="stage mt-5 grid grid-cols-3 gap-2 sm:gap-3">
         <Stat value={String(v.last4)} label={tx("Sessions, last 4 weeks")} />
         <Stat value={String(v.streak)} label={tx("Weeks in a row")} note={v.streak ? tx('with at least one session') : tx('Train this week to start a streak')} />

@@ -100,8 +100,8 @@ function AppearanceSection() {
         <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label={tx('Colour of the app and Bella')}>
           {BRAND_COLOURS.map((c, i) => <button key={c.hex} type="button" aria-pressed={i ? mine === c.hex : !mine} aria-label={tx(c.name)} title={tx(c.name)} onClick={() => { const v = i ? c.hex : null; setMine(v); setMyColour(v); }}
             className="size-10 rounded-full border-4 border-surface outline outline-1 outline-line aria-pressed:outline-2 aria-pressed:outline-ink" style={{ background: c.hex }} />)}
-          <BellaFigure mood="happy" size={64} className="ml-2" />
-        </div></>}
+          </div></>}
+      <Link href="/app/bella" className="mt-6 flex items-center gap-4 rounded-lg border border-line p-3 hover:border-muted"><BellaFigure mood="hello" size={72} /><span className="flex-1"><span className="block text-lg font-semibold">{tx('Make your Bella')}</span><span className="block text-sm text-muted">{tx('Her name, her colours and what she wears')}</span></span><span aria-hidden="true" className="text-xl text-muted">›</span></Link>
     </Section>
   );
 }

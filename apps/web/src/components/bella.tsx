@@ -156,12 +156,12 @@ export function Bella() {
   );
 
   return (<>
-    <dialog ref={dialog} onClose={() => setOpen(false)} onCancel={onCancel} aria-label="Bella" onClick={(e) => { if (e.target === dialog.current) close(); }}
+    <dialog ref={dialog} onClose={() => setOpen(false)} onCancel={onCancel} aria-label={tx('Bella')} onClick={(e) => { if (e.target === dialog.current) close(); }}
       className="m-0 ml-auto mt-auto h-[88dvh] max-h-none w-full max-w-none overflow-hidden rounded-t-2xl border border-line bg-ground p-0 text-ink backdrop:bg-black/50 md:mb-6 md:mr-6 md:h-[min(680px,calc(100dvh-3rem))] md:w-[420px] md:rounded-2xl print:hidden">
       <div className="flex h-full flex-col">
         <header data-theme="dark" className="flex items-center gap-3 bg-[#111111] px-4 py-3 text-ink">
           <BellaFigure head size={44} />
-          <div className="min-w-0 flex-1"><h2 className="text-[24px] leading-tight">Bella</h2><p className="text-sm text-muted">{tx('Help with the app and your training')}</p></div>
+          <div className="min-w-0 flex-1"><h2 className="text-[24px] leading-tight">{tx('Bella')}</h2><p className="text-sm text-muted">{tx('Help with the app and your training')}</p></div>
           <button type="button" onClick={close} aria-label={tx('Close')} className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink"><XIcon size={18} /></button>
         </header>
 

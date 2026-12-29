@@ -1,6 +1,7 @@
 'use client';
+import { WeekReport } from '@/components/week-report';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
-import { exText } from '@/lib/i18n/exercises';
+import { exName, exText } from '@/lib/i18n/exercises';
 // The coach's home: who needs attention this week (at most 5: low readiness today, behind on their program,
 // no training for a week, pain reported, very hard sessions in a row, program almost done), with a short summary of all athletes above it. With many athletes the list stays short.
 import Link from 'next/link';
@@ -32,6 +33,7 @@ type Row = {
   pass: string | null;   // a pass almost used up or ending   // health check with a yes and no doctor's OK yet
   checkIn: boolean;
   drop?: DropOff | null;   // trains clearly less than this person used to
+  away?: string | null;   // on a break until this day
   last: string | null;                                       // iso time of the last completed session
   watch: { sleep_minutes: number | null; resting_hr: number | null; hrv_ms: number | null } | null;   // newest day from the watch
 };
@@ -77,11 +79,12 @@ export function CoachOverview() {
         supabase.from('session_passes').select('athlete_id, kind, total, used, valid_until, created_at').in('athlete_id', ids).order('created_at', { ascending: false }),
       ]);
       const since = new Date(Date.now() - 7 * 864e5).toISOString();
-      const [skips, prs, assess, talks] = await Promise.all([
+      const [skips, prs, assess, talks, breaks] = await Promise.all([
         supabase.from('workouts').select('athlete_id').in('athlete_id', ids).eq('status', 'skipped').gte('scheduled_at', since),
         supabase.from('personal_records').select('athlete_id, exercise_name').in('athlete_id', ids).gte('achieved_at', since),
         supabase.from('coach_assessments').select('athlete_id, kind, next_review, held_on').in('athlete_id', ids).order('held_on', { ascending: false }),
         supabase.from('workouts').select('athlete_id, purpose').in('athlete_id', ids).not('purpose', 'is', null).eq('status', 'planned').gte('scheduled_at', new Date(Date.now() - 864e5).toISOString()),
+        supabase.from('athlete_pauses').select('athlete_id, back_on').in('athlete_id', ids).is('ended_at', null).gt('back_on', isoDay(new Date())),
       ]);
       const todayKey = isoDay(new Date());
       const as = assigns.data ?? [];
@@ -106,8 +109,9 @@ export function CoachOverview() {
         const fb = feedbackFlags(done.slice(0, 20).map((s) => ({ rpe: s.rpe == null ? null : Number(s.rpe), feeling: s.feeling, pain_area: s.pain_area, pain_level: s.pain_level, at: s.ended_at ?? s.scheduled_at ?? '' })));
         const wk = done.filter((s) => (s.ended_at ?? s.scheduled_at ?? '') >= since);
         const rpes = wk.map((s) => s.rpe).filter((x) => x != null).map(Number);
+        const away = (breaks.data ?? []).find((x) => x.athlete_id === a.athlete)?.back_on ?? null;
         return {
-          link: a.link, name: a.name, athlete: a.athlete, assign: current ? { id: current.id, start_date: current.start_date } : null,
+          away, link: a.link, name: a.name, athlete: a.athlete, assign: current ? { id: current.id, start_date: current.start_date } : null,
           week: {
             done: wk.length, skipped: (skips.data ?? []).filter((x) => x.athlete_id === a.athlete).length,
             rpe: rpes.length ? Math.round((rpes.reduce((x, y) => x + y, 0) / rpes.length) * 10) / 10 : null,
@@ -222,6 +226,7 @@ export function CoachOverview() {
         {need.length > shown.length && <p className="mt-2 text-sm text-muted">{tx('And')}{' '}{need.length - shown.length} {tx('more: see')}{' '}<Link href="/app/athletes" className="underline underline-offset-4">{tx('all athletes')}</Link>.</p>}
         </>
       )}
+      {rows && <WeekReport rows={rows.map((r) => ({ link: r.link, name: r.name, done: r.week.done, prs: r.week.prs.map(exName), pain: r.week.pain && r.fb.pain ? { area: r.fb.pain.area, level: r.fb.pain.level } : null, quiet: r.week.done === 0 && !!r.last, away: r.away ? new Date(`${r.away}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long' }) : null }))} />}
       {rows && <WeekTable rows={rows} />}
     </section>
   );
@@ -243,9 +248,9 @@ function flagsOf(r: Row): string[] {
   const today = r.days[r.days.length - 1].score, idle = idleDays(r);
   return [
     today != null && today < LOW && tr('Low readiness today'),
-    r.program && r.program.behind > 0 && (r.program.behind === 1 ? tr('1 workout behind') : tr('{n} workouts behind', { n: r.program.behind })),
-    r.drop && (r.drop.kind === 'stopped' ? tr('Dropping out? Usually {a}× in two weeks, now none', { a: r.drop.usual }) : tr('Dropping out? Usually {a}× in two weeks, now {b}×', { a: r.drop.usual, b: r.drop.recent })),
-    !r.drop && idle != null && idle >= 7 && tr('No training for {a} days', { a: idle }),
+    !r.away && r.program && r.program.behind > 0 && (r.program.behind === 1 ? tr('1 workout behind') : tr('{n} workouts behind', { n: r.program.behind })),
+    !r.away && r.drop && (r.drop.kind === 'stopped' ? tr('Dropping out? Usually {a}× in two weeks, now none', { a: r.drop.usual }) : tr('Dropping out? Usually {a}× in two weeks, now {b}×', { a: r.drop.usual, b: r.drop.recent })),
+    !r.away && !r.drop && idle != null && idle >= 7 && tr('No training for {a} days', { a: idle }),
     r.screenYes && tr('Health check: a yes, no doctor’s OK yet'),
     r.review === 'due' && tr('Follow-up review due: plan it'),
     r.review === 'none' && tr('No intake yet'),
@@ -261,6 +266,7 @@ function flagsOf(r: Row): string[] {
 
 /** Higher means look at this athlete first. */
 function attention(r: Row): number {
+  if (r.away) return r.fb.pain ? 3 : 0;   // on a break: nothing to chase
   const today = r.days[r.days.length - 1].score, idle = idleDays(r) ?? 0;
   const pain = r.fb.pain ? (r.fb.pain.level >= 5 ? 5 : 3) : 0;
   const ending = r.program?.left != null && r.program.left >= 0 && r.program.left <= 7 ? 1 : 0;

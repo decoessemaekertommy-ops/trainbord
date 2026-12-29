@@ -1,4 +1,6 @@
 'use client';
+import { useRole } from '@/lib/role';
+import { InviteBuddy } from '@/components/buddies';
 import { ExerciseInfo } from '@/components/exercise-info';
 import { exName, exProgram, exText } from '@/lib/i18n/exercises';
 import { t as tr, useT } from '@/lib/i18n';
@@ -44,6 +46,7 @@ function View() {
   const tx = useT();
   const params = useSearchParams(), id = params.get('id') ?? '', fresh = params.get('saved') === '1';
   const router = useRouter();
+  const coach = useRole() === 'coach';
   const [d, setD] = useState<Data | null>(null);
   const [info, setInfo] = useState('');   // the exercise that was tapped: how to, easier and harder
   const [error, setError] = useState('');
@@ -175,7 +178,7 @@ function View() {
 
       <PhasePlan weeks={d.phases} week={week} onWeek={setWeek} />
 
-      <div className="mt-10 flex flex-wrap items-center justify-between gap-3"><h2 className="text-[28px]">{tx('Weeks')}</h2><DownloadProgram key={d.plan.id} planId={d.plan.id} minutes={mins} /></div>
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-3"><h2 className="text-[28px]">{tx('Weeks')}</h2><span className="flex flex-wrap gap-2">{d.plan.is_public && !coach && <InviteBuddy plan={{ id: d.plan.id, title: exText(d.plan.title) }} label={tx('Do this together')} />}<DownloadProgram key={d.plan.id} planId={d.plan.id} minutes={mins} /></span></div>
       <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label={tx('Week')}>
         {weeks.map((wk) => (
           <button key={wk} role="tab" aria-selected={wk === week} onClick={() => setWeek(wk)}

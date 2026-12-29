@@ -17,14 +17,14 @@ const OFFLINE_MSG = 'No connection. Check your internet and try again.';
 /** the request never reached the server (no internet, blocked): not a wrong password */
 const offline = (e: { status?: number; name?: string; message?: string }) => !e.status || /fetch|network/i.test(`${e.name} ${e.message}`);
 
-export function AuthForm({ invite, code }: { invite?: string; code?: string } = {}) {
+export function AuthForm({ invite, code, buddy }: { invite?: string; code?: string; buddy?: string } = {}) {
   const tx = useT();
-  const join = invite ? `t=${invite}` : code ? `c=${encodeURIComponent(code)}` : '';
+  const join = invite ? `t=${invite}` : code ? `c=${encodeURIComponent(code)}` : buddy ? `b=${buddy}` : '';
   const params = useSearchParams();
   const mode = params.get('mode');
   // signing up: invited people are always clients; anyone else chooses first. Signing in needs no choice: the account knows.
   const as = params.get('as');
-  const kind: Kind | null = join ? 'client' : as === 'client' || as === 'athlete' || as === 'trainer' ? as : null;
+  const kind: Kind | null = buddy ? 'athlete' : join ? 'client' : as === 'client' || as === 'athlete' || as === 'trainer' ? as : null;
   const role: 'athlete' | 'coach' = kind === 'trainer' ? 'coach' : 'athlete';
   // invited people are usually new: they start on sign-up
   const signup = join ? mode !== 'signin' : mode === 'signup';

@@ -1,4 +1,6 @@
 'use client';
+import { pendingBuddy } from '@/lib/buddies';
+import { forgetBellaLook, loadBellaLook } from '@/lib/bella-look';
 import { useT } from '@/lib/i18n';
 import type { Session } from '@supabase/supabase-js';
 import Link from 'next/link';
@@ -93,6 +95,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     return () => { live = false; };
   }, [session]);
 
+  useEffect(() => { if (!session) return; loadBellaLook().catch(() => { /* the copy on this device */ }); return forgetBellaLook; }, [session]);
+
   // a minor: may the account be used yet, and may health data be kept? (the database enforces both)
   useEffect(() => {
     if (!session || consent !== 'ok') return;
@@ -100,6 +104,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     guardianStatus().then((g) => { if (live) setGuardian(g); });
     return () => { live = false; };
   }, [session, consent, gv]);
+
+  // came in through a friend's link before there was an account: back to the question whether to train along
+  useEffect(() => { const t = consent === 'ok' ? pendingBuddy() : null; if (t) router.replace(`/join?b=${encodeURIComponent(t)}`); }, [consent, router]);
 
   // use without signal: the app's pages on this device, and this week's own workouts on the phone
   useEffect(() => { registerOffline(); }, []);

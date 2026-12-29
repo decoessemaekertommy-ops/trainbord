@@ -13,7 +13,7 @@ function storage(): Storage | null { try { return window.sessionStorage; } catch
 export function clearCache() {
   mem.clear(); uid = null;
   // the copies kept for use without signal belong to the person who signed out
-  try { for (const k of Object.keys(window.localStorage)) if (/^tb-(offline-|profile:|brand:)/.test(k)) window.localStorage.removeItem(k); } catch {}
+  try { for (const k of Object.keys(window.localStorage)) if (/^tb-(offline-|profile:|brand:|bella-look:)/.test(k)) window.localStorage.removeItem(k); } catch {}
   const s = storage();
   if (!s) return;
   for (const k of Object.keys(s)) if (k.startsWith(PREFIX) || /^tb-(gen:|way$)/.test(k)) s.removeItem(k);   // also the answers in the generators and the way back

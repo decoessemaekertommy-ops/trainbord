@@ -50,7 +50,7 @@ export function BellaSteps() {
         <div className="flex items-center gap-5">
           <BellaFigure mood={naps ? 'sleep' : 'happy'} level={b.now.level} kg={b.now.kg} size={132} />
           <div className="min-w-0 flex-1"><p className="font-display text-[26px] leading-tight">{b.now.kg} kg</p>
-            <p className="text-sm text-muted">{b.days === 1 ? tx('1 training day') : tx('{n} training days', { n: b.days })}</p><Way b={b} /></div>
+            <p className="text-sm text-muted">{b.days === 1 ? tx('1 training day') : tx('{n} training days', { n: b.days })}</p><Way b={b} /><Link href="/app/bella" className="btn btn-quiet mt-3">{tx('Make your Bella')}</Link></div>
         </div>
         <ol className="mt-5 grid grid-cols-4 gap-x-2 gap-y-4 border-t border-line pt-5 sm:grid-cols-8">
           {BELLA_LEVELS.map((l) => {

@@ -45,6 +45,13 @@ export type Database = {
         }
         Relationships: []
       }
+      athlete_pauses: {
+        Row: { id: string; athlete_id: string; from_day: string; back_on: string; weeks: number; ended_at: string | null; created_at: string }
+        ComputedFields: never
+        Insert: { athlete_id: string; back_on: string; weeks: number }
+        Update: { back_on?: string }
+        Relationships: []
+      }
       athletes: {
         Row: {
           birth_date: string | null
@@ -2723,6 +2730,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          bella: Json | null
           avatar_path: string | null
           birth_date: string | null
           created_at: string
@@ -2742,6 +2750,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bella?: Json | null
           avatar_path?: string | null
           birth_date?: string | null
           created_at?: string
@@ -2760,6 +2769,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          bella?: Json | null
           avatar_path?: string | null
           birth_date?: string | null
           created_at?: string
@@ -4048,6 +4058,14 @@ export type Database = {
         }[]
       }
       admin_premium_interest: { Args: Record<PropertyKey, never>; Returns: number }
+      start_pause: { Args: { p_back: string }; Returns: Json }
+      end_pause: { Args: Record<PropertyKey, never>; Returns: number }
+      create_buddy_invite: { Args: { p_plan?: string }; Returns: string }
+      buddy_invite_info: { Args: { p_token: string }; Returns: Json }
+      accept_buddy_invite: { Args: { p_token: string }; Returns: Json }
+      my_buddies: { Args: Record<PropertyKey, never>; Returns: Json }
+      clap_buddy: { Args: { p_id: string }; Returns: undefined }
+      remove_buddy: { Args: { p_id: string }; Returns: undefined }
       admin_companies: {
         Args: Record<PropertyKey, never>
         Returns: {

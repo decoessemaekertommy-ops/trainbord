@@ -1,4 +1,5 @@
 'use client';
+import { ShortToday } from '@/components/short-today';
 import { Odometer, TextMorph } from '@/components/motion';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
@@ -252,6 +253,7 @@ function Workout() {
             <span className="text-muted"> · {w.planned_minutes} {tx('min')}</span>
           </p>
         )}
+        {(!coach || w.format === 'self') && !w.hidden_content && !w.group_id && <ShortToday w={w} onChange={(n) => { setW(n); setAt(null); setLoads((x) => x + 1); keepWorkout(n, sugg, people); }} className={`mt-4 print:hidden ${off(step > 0)}`} />}
         {(coach || people.length > 1) && <p className="mt-1 text-muted">{people.join(', ')}</p>}
         {pw?.plans && (
           <p className={`mt-3 text-sm ${off(step > 0)}`}>
