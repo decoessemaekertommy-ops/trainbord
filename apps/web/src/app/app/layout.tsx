@@ -11,7 +11,8 @@ import { GuardianGate, GuardianNote } from '@/components/guardian';
 import { type GuardianStatus, guardianStatus } from '@/lib/guardian';
 import { HealthSync } from '@/components/health-sync';
 import { Bella, BellaButton } from '@/components/bella';
-import { Logo } from '@/components/logo';
+import { BrandLogo } from '@/components/brand-logo';
+import { useBrand, useBrandColours } from '@/lib/brand';
 import { PRIVACY_VERSION } from '@/lib/privacy';
 import { acceptInvite, pendingCode, pendingInvite, redeemCode } from '@/lib/invite';
 import { type Role, RoleContext } from '@/lib/role';
@@ -33,6 +34,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [name, setName] = useState('');
   const [accountRole, setRole] = useState<Role>(null);
   const view = useView();
+  const brand = useBrand();
+  useBrandColours(brand);
   // a coach who picked "My training" sees the app as an athlete, with their own profile
   const role: Role = accountRole === 'coach' && view === 'athlete' ? 'athlete' : accountRole;
   const [joinError, setJoinError] = useState('');
@@ -109,7 +112,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-[#111111] print:hidden" />
       {/* phones: a slim top bar; the tab bar at the bottom carries the navigation */}
       <header data-theme="dark" className="print:hidden sticky top-0 z-40 flex items-center justify-between bg-surface px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] text-ink md:hidden">
-        <Link href="/app" aria-label={tx('Trainbord, home')}><Logo size={28} /></Link>
+        <Link href="/app" aria-label={tx('Trainbord, home')}><BrandLogo brand={brand} /></Link>
         <div className="flex items-center">
         {role && consent === 'ok' && <BellaButton place="bar" />}
         {role && (
@@ -121,8 +124,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* tablets and computers: the grouped sidebar (icons only below 1024 px) */}
       <aside data-theme="dark" className="print:hidden bg-surface px-3 pb-4 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] text-ink max-md:hidden md:sticky md:top-0 md:h-dvh lg:px-4">
         {role && session
-          ? <Sidebar role={role} accountRole={accountRole} name={name} email={session.user.email ?? ''} onSignOut={() => supabase.auth.signOut()} />
-          : <Link href="/app" aria-label={tx('Trainbord, home')} className="flex h-11 items-center max-lg:justify-center lg:px-2"><Logo size={28} /></Link>}
+          ? <Sidebar role={role} accountRole={accountRole} name={name} email={session.user.email ?? ''} brand={brand} onSignOut={() => supabase.auth.signOut()} />
+          : <Link href="/app" aria-label={tx('Trainbord, home')} className="flex h-11 items-center max-lg:justify-center lg:px-2"><BrandLogo brand={brand} /></Link>}
       </aside>
       <main className={`mx-auto w-full max-w-[1080px] px-5 py-8 sm:px-8 ${role ? 'max-md:pb-[calc(6rem+env(safe-area-inset-bottom))]' : 'pb-[max(2rem,env(safe-area-inset-bottom))]'} lg:py-12 lg:pb-[max(3rem,env(safe-area-inset-bottom))]`}>
         {role && !pathname.startsWith('/app/workout') && <OfflineNote />}

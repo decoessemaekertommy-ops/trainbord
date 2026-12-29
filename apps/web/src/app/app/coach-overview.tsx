@@ -8,12 +8,14 @@ import { useEffect, useState } from 'react';
 import { weekStart } from '@trainbord/core';
 import { type FeedbackFlags, daysLeft, feedbackFlags } from '@trainbord/core/feedback';
 import { type WatchDay, watchReadiness } from '@trainbord/core/recovery';
+import { type DropOff, dropOff } from '@trainbord/core/dropoff';
 import { reviewDue } from '@trainbord/core/assessment';
 import { isoDay, myAthletes } from '@/lib/data';
 import { hm } from '@/lib/health';
 import { type Linked, programStatus, withDates } from '@/lib/program';
 import { readCache, writeCache } from '@/lib/cache';
 import { supabase } from '@/lib/supabase';
+import { leaveDraft } from '@/components/thread';
 import { LightenNext, ShiftProgram } from '@/components/coach-actions';
 
 type Row = {
@@ -29,6 +31,7 @@ type Row = {
   food: boolean;   // the nutrition check agreed at the last nutrition talk is due and not planned
   pass: string | null;   // a pass almost used up or ending   // health check with a yes and no doctor's OK yet
   checkIn: boolean;
+  drop?: DropOff | null;   // trains clearly less than this person used to
   last: string | null;                                       // iso time of the last completed session
   watch: { sleep_minutes: number | null; resting_hr: number | null; hrv_ms: number | null } | null;   // newest day from the watch
 };
@@ -67,7 +70,7 @@ export function CoachOverview() {
         supabase.from('health_daily').select('athlete_id, day, sleep_minutes, resting_hr, hrv_ms').in('athlete_id', ids).gte('day', isoDay(new Date(Date.now() - 35 * 864e5))).order('day', { ascending: false }).limit(5000),
         supabase.from('plan_assignments').select('id, athlete_id, plan_id, start_date, days, plans(title, duration_weeks)').in('athlete_id', ids).eq('status', 'active').order('start_date', { ascending: false }),
         supabase.from('check_ins').select('coach_athlete_id').in('coach_athlete_id', athletes.map((a) => a.link)).eq('week_start', weekStart(new Date())).not('submitted_at', 'is', null),
-        supabase.from('workouts').select('athlete_id, scheduled_at, ended_at, rpe, feeling, pain_area, pain_level').in('athlete_id', ids).eq('status', 'completed').order('scheduled_at', { ascending: false }).limit(500),
+        supabase.from('workouts').select('athlete_id, scheduled_at, ended_at, rpe, feeling, pain_area, pain_level').in('athlete_id', ids).eq('status', 'completed').gte('scheduled_at', new Date(Date.now() - 400 * 864e5).toISOString()).order('scheduled_at', { ascending: false }).limit(1000),
         supabase.from('health_daily').select('athlete_id, day, sleep_minutes, resting_hr, hrv_ms').in('athlete_id', ids).gte('day', days[5]).order('day', { ascending: false }),
         supabase.from('health_screenings').select('athlete_id').in('athlete_id', ids).eq('any_yes', true).eq('doctor_ok', false),
         supabase.from('workout_videos').select('athlete_id').in('athlete_id', ids).eq('coach_comment', ''),
@@ -122,7 +125,7 @@ export function CoachOverview() {
             const last = (assess.data ?? []).find((x) => x.athlete_id === a.athlete && x.kind === 'nutrition');
             return !!last && reviewDue(last.next_review, todayKey, (talks.data ?? []).some((x) => x.athlete_id === a.athlete && x.purpose === 'nutrition'));
           })(),
-          program, fb, screenYes: (screens.data ?? []).some((x) => x.athlete_id === a.athlete), videos: (vids.data ?? []).filter((x) => x.athlete_id === a.athlete).length, pass: passFlag((passes.data ?? []).filter((x) => x.athlete_id === a.athlete)), checkIn: checked.has(a.link), last: last ? (last.ended_at ?? last.scheduled_at) : null,
+          program, fb, screenYes: (screens.data ?? []).some((x) => x.athlete_id === a.athlete), videos: (vids.data ?? []).filter((x) => x.athlete_id === a.athlete).length, pass: passFlag((passes.data ?? []).filter((x) => x.athlete_id === a.athlete)), checkIn: checked.has(a.link), drop: dropOff(done.map((x) => x.ended_at ?? x.scheduled_at).filter(Boolean).map((x) => isoDay(new Date(x!))), todayKey), last: last ? (last.ended_at ?? last.scheduled_at) : null,
           watch: (watch.data ?? []).find((h) => h.athlete_id === a.athlete) ?? null,
         };
       });
@@ -173,6 +176,9 @@ export function CoachOverview() {
                       {r.review === 'none' ? tx('Fill in the intake') : tx('Start the review')}
                     </Link>
                   )}
+                  {r.drop && (
+                    <Link href={`/app/messages?c=${r.link}`} onClick={() => leaveDraft(dropWord(r))} className="mt-1 inline-block text-sm underline underline-offset-4">{tx('Write to {n}', { n: r.name.split(' ')[0] })}</Link>
+                  )}
                   {(r.fb.pain || r.fb.lighterWeek || r.fb.lowFeeling >= 2 || (r.program?.behind ?? 0) > 0) && (
                     <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
                       {(r.fb.pain || r.fb.lighterWeek || r.fb.lowFeeling >= 2) && (
@@ -221,6 +227,11 @@ export function CoachOverview() {
   );
 }
 
+/** A first version of the message; the coach reads it, changes it and sends it. */
+const dropWord = (r: Row) => (r.drop?.kind === 'stopped'
+  ? tr('Hi {n}, I have not seen you train for a while. Is everything all right? If it is about time or motivation, tell me, then we make your plan a bit lighter so it fits your week again.', { n: r.name.split(' ')[0] })
+  : tr('Hi {n}, I see you train a bit less lately. That happens! Shall we look together at what fits your week right now?', { n: r.name.split(' ')[0] }));
+
 /** Days since the last completed session, or null when there is none. */
 const idleDays = (r: Row) => (r.last ? Math.floor((Date.now() - new Date(r.last).getTime()) / 864e5) : null);
 
@@ -233,7 +244,8 @@ function flagsOf(r: Row): string[] {
   return [
     today != null && today < LOW && tr('Low readiness today'),
     r.program && r.program.behind > 0 && (r.program.behind === 1 ? tr('1 workout behind') : tr('{n} workouts behind', { n: r.program.behind })),
-    idle != null && idle >= 7 && tr('No training for {a} days', { a: idle }),
+    r.drop && (r.drop.kind === 'stopped' ? tr('Dropping out? Usually {a}× in two weeks, now none', { a: r.drop.usual }) : tr('Dropping out? Usually {a}× in two weeks, now {b}×', { a: r.drop.usual, b: r.drop.recent })),
+    !r.drop && idle != null && idle >= 7 && tr('No training for {a} days', { a: idle }),
     r.screenYes && tr('Health check: a yes, no doctor’s OK yet'),
     r.review === 'due' && tr('Follow-up review due: plan it'),
     r.review === 'none' && tr('No intake yet'),
@@ -252,7 +264,7 @@ function attention(r: Row): number {
   const today = r.days[r.days.length - 1].score, idle = idleDays(r) ?? 0;
   const pain = r.fb.pain ? (r.fb.pain.level >= 5 ? 5 : 3) : 0;
   const ending = r.program?.left != null && r.program.left >= 0 && r.program.left <= 7 ? 1 : 0;
-  return pain + (r.screenYes ? 3 : 0) + (r.videos ? 1.5 : 0) + (r.pass ? 1 : 0) + (today != null && today < LOW ? 4 : 0) + Math.min(3, r.program?.behind ?? 0) + (idle >= 7 ? 2 : 0) + (r.fb.lighterWeek ? 2 : 0)
+  return pain + (r.screenYes ? 3 : 0) + (r.videos ? 1.5 : 0) + (r.pass ? 1 : 0) + (today != null && today < LOW ? 4 : 0) + Math.min(3, r.program?.behind ?? 0) + (r.drop ? (r.drop.kind === 'stopped' ? 4.5 : 3) : idle >= 7 ? 2 : 0) + (r.fb.lighterWeek ? 2 : 0)
     + (r.fb.lowFeeling >= 2 ? 1 : 0) + ending + (r.checkIn ? 0 : 0.5) + (r.review === 'due' ? 1 : r.review === 'none' ? 0.5 : 0);
 }
 

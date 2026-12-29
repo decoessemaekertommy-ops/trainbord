@@ -7,6 +7,7 @@ DB=trainbord_test
 psql -q -d postgres -c "drop database if exists $DB" -c "create database $DB"
 P="psql -q -v ON_ERROR_STOP=1 -d $DB"
 $P -f tests/sql/00_supabase_stub.sql
+$P -c "create schema cron; create function cron.schedule(text, text, text) returns bigint language sql as 'select 1::bigint'"   # stand-in: pg_cron only exists on Supabase
 # legacy migrations, then an account that existed before v2, then everything from v2 on
 seeded=
 for f in supabase/migrations/*.sql; do
@@ -19,5 +20,6 @@ for f in supabase/migrations/*.sql; do
   [[ "$f" == *_storage.sql ]] && continue   # so does Storage
   $P -f "$f"
 done
+$P -c "alter default privileges grant execute on functions to public"   # the helpers of the tests, made after the app closed this
 $P -c "select count(*) as library_exercises from public.exercises where owner_id is null"
 for t in tests/sql/[1-9]*.sql; do $P -o /dev/null -f "$t" 2>&1 | sed "s/^psql:[^ ]* NOTICE:  //"; done

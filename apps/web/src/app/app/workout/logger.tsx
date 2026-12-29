@@ -31,9 +31,9 @@ export function More({ children }: { children: React.ReactNode }) {
 }
 export const moreBtn = 'btn btn-quiet min-h-10 px-3 text-sm';
 
-export function SetLogger({ workoutId, exId, name, target, sets, suggestion, last, onLogged, onRest, onNext, onOneRm, more }: {
+export function SetLogger({ workoutId, exId, name, target, sets, suggestion, last, onLogged, onRest, onNext, onOneRm, more, focus = false }: {
   workoutId: string; exId: string; name: string; target: Target; sets: LoggedSet[]; suggestion: Suggestion | null;
-  last?: string; more?: React.ReactNode;   // more: extra buttons for behind "More"
+  last?: string; focus?: boolean; more?: React.ReactNode;   // focus: one set at a time, in large figures; more: extra buttons for behind "More"
   onLogged: (allDone: boolean) => void; onRest?: (seconds: number) => void; onNext?: (set: number) => void;   // onNext: in a superset, on to the next exercise instead of resting
   onOneRm: (exercise: string, kg: number) => Promise<string | null>;
 }) {
@@ -110,6 +110,27 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
     if (err) setError(err);
   }
 
+  const now = rows.findIndex((r) => !r.completed);
+  if (focus && suggestion?.kind !== 'need1rm') return (
+    <div className="mt-6">
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-lg font-semibold" aria-live="polite">{now < 0 ? tx('All sets done') : tx('Set {a} of {b}', { a: now + 1, b: rows.length })}</p>
+        <span className="flex gap-2">{rows.map((r, i) => (
+          <button key={i} onClick={() => { if (r.completed) tick(i); }} disabled={!r.completed || r.saving} aria-label={tx(r.completed ? 'Set {n} done, tap to undo' : 'Set {n}', { n: i + 1 })}
+            className={`size-3.5 rounded-full border ${r.completed ? 'border-gold bg-gold' : i === now ? 'border-gold' : 'border-line'}`} />))}</span>
+      </div>
+      {now >= 0 && <>
+        <div className={`mt-5 grid gap-3 ${weight ? 'grid-cols-2' : ''}`}>
+          {weight && <Dial label={tx('kg')} name={tx('Set {n}, weight in kg', { n: now + 1 })} value={rows[now].kg} mode="decimal" step={isBarbell(name) ? 2.5 : 1} from={parse(rows[now].kg) ?? 0} onChange={(v) => typeKg(now, v)} />}
+          <Dial label={tx('reps')} name={tx('Set {n}, reps', { n: now + 1 })} value={rows[now].reps} hint={repsTarget ? String(repsTarget) : ''} mode="numeric" step={1} from={parse(rows[now].reps) ?? repsTarget ?? 0} onChange={(v) => patch(now, { reps: v })} />
+        </div>
+        <button onClick={() => tick(now)} disabled={rows[now].saving} className="btn btn-primary mt-4 min-h-16 w-full text-lg">{tx('Set done')}</button>
+      </>}
+      {last && <p className="mt-4 text-sm text-muted">{tx('Last time:')} <span className="text-ink">{last.replace(/ reps\b/g, ` ${tx('reps')}`)}</span></p>}
+      {error && <p role="alert" className="mt-2 text-danger">{tx(error)}</p>}
+    </div>
+  );
+
   return (
     <div className="mt-4">
       {last && <p className="text-sm text-muted">{tx('Last time:')}{' '}<span className="font-semibold text-ink">{last.replace(/ reps\b/g, ` ${tx('reps')}`)}</span></p>}
@@ -173,6 +194,23 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
       </More>
       {weight && isBarbell(name) && (() => { const now = parse((rows.find((r) => !r.completed) ?? rows.at(-1))?.kg ?? ''); return now ? <Plates key={now} kg={now} /> : null; })()}
       {error && <p role="alert" className="mt-2 text-sm text-danger">{tx(error)}</p>}
+    </div>
+  );
+}
+
+/** A large figure with a minus and a plus; tap the figure to type it. */
+function Dial({ label, name, value, hint = '', mode, step, from, onChange }: { label: string; name: string; value: string; hint?: string; mode: 'decimal' | 'numeric'; step: number; from: number; onChange: (v: string) => void }) {
+  const tx = useT(), to = (d: number) => onChange(comma(Math.max(0, Math.round((from + d) * 100) / 100)));
+  const btn = 'grid h-12 flex-1 place-items-center text-2xl hover:bg-raised';
+  return (
+    <div className="overflow-hidden rounded-lg border border-line bg-surface">
+      <input aria-label={name} inputMode={mode} value={value} placeholder={hint} onChange={(e) => onChange(e.target.value)} onFocus={(e) => e.target.select()}
+        className="figure block w-full bg-transparent pt-5 text-center outline-none placeholder:text-ink focus:bg-raised" style={{ fontSize: 'clamp(44px, 14vw, 68px)' }} />
+      <span className="block pb-3 text-center text-sm text-muted">{label}</span>
+      <span className="flex divide-x divide-line border-t border-line">
+        <button type="button" onClick={() => to(-step)} className={btn} aria-label={`${name}: ${tx('less')}`}>−</button>
+        <button type="button" onClick={() => to(step)} className={btn} aria-label={`${name}: ${tx('more')}`}>+</button>
+      </span>
     </div>
   );
 }

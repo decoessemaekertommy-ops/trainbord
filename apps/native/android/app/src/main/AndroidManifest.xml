@@ -37,6 +37,9 @@
     </application>
 
     <!-- Trainbord only reads these from Health Connect: READ_ACTIVE_CALORIES_BURNED, READ_DISTANCE, READ_EXERCISE, READ_HEART_RATE, READ_HEART_RATE_VARIABILITY, READ_RESTING_HEART_RATE, READ_SLEEP, READ_STEPS. The plugin asks for more; drop the rest. -->
+    <!-- a voice message: only asked for when somebody starts recording -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.health.WRITE_STEPS" tools:node="remove" />
     <uses-permission android:name="android.permission.health.WRITE_DISTANCE" tools:node="remove" />
     <uses-permission android:name="android.permission.health.WRITE_ACTIVE_CALORIES_BURNED" tools:node="remove" />

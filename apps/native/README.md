@@ -30,6 +30,8 @@ Dat gebeurt bij het openen van de app (hoogstens om de 15 minuten) en via **Sett
 5. Onder Signing moet **HealthKit** staan. Staat het er niet: **+ Capability** → **HealthKit**.
    - Zegt Xcode dat je *Personal Team* HealthKit niet ondersteunt, dan is een betaald Apple
      Developer-account nodig (€99/jaar). Alles in dit project is daar al op voorzien.
+   - De rusttimer op het vergrendelscherm is een tweede target, **RestWidget**: kies daar in Signing hetzelfde **Team**.
+     Veranderde je de Bundle Identifier van App, zet die van RestWidget dan op hetzelfde met `.RestWidget` erachter.
 6. iPhone met de kabel aansluiten, op de iPhone **Vertrouw** tikken.
 7. Bovenaan in Xcode je iPhone kiezen als doel en op ▶ (Run) klikken.
 8. De eerste keer:

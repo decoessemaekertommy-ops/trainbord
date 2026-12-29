@@ -11,7 +11,8 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { CompanySwitcher } from '@/components/company-switcher';
-import { Logo } from '@/components/logo';
+import { BrandLogo } from '@/components/brand-logo';
+import type { CompanyBrand } from '@/lib/brand';
 import { setView, useCompanies } from '@/lib/company';
 import type { Role } from '@/lib/role';
 import { useCoachCounts, useMyCoaching } from './nav';
@@ -22,7 +23,7 @@ type Group = { label: string; items: Item[] };
 const isActive = (path: string, href?: string) => !!href && (href === '/app' ? path === '/app'
   : href === '/app/library' ? path.startsWith('/app/library') || path.startsWith('/app/programs') : path.startsWith(href));
 
-export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: Role; accountRole: Role; name: string; email: string; onSignOut: () => void }) {
+export function Sidebar({ role, accountRole, name, email, brand, onSignOut }: { role: Role; accountRole: Role; name: string; email: string; brand: CompanyBrand | null; onSignOut: () => void }) {
   const tx = useT();
   const path = usePathname().replace(/\/$/, '');
   const router = useRouter();
@@ -62,8 +63,8 @@ export function Sidebar({ role, accountRole, name, email, onSignOut }: { role: R
   return (
     <div className="flex h-full flex-col">
       <Link href="/app" aria-label={tx('Trainbord, home')} className="flex h-11 items-center max-lg:justify-center lg:px-2">
-        <span className="lg:hidden"><Logo size={28} word={false} /></span>
-        <span className="max-lg:hidden"><Logo size={28} /></span>
+        <span className="lg:hidden"><BrandLogo brand={brand} word={false} /></span>
+        <span className="max-lg:hidden"><BrandLogo brand={brand} /></span>
       </Link>
 
       <nav {...reach} aria-label={tx('App')} className="reach-side mt-6 flex-1 lg:overflow-y-auto lg:overflow-x-hidden lg:[scrollbar-width:none]">

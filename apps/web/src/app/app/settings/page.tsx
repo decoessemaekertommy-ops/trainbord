@@ -1,4 +1,6 @@
 'use client';
+import { removeMyPhotos } from '@/components/progress-photos';
+import { removeMyVoices } from '@/components/voice';
 import { TextMorph } from '@/components/motion';
 import { exText } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
@@ -379,6 +381,8 @@ function DataSection({ coach }: { coach: boolean }) {
   }
   async function remove() {
     setBusy('delete'); setMsg('');
+    // the files first: once the account is gone, nobody may remove them any more
+    await Promise.all([removeMyPhotos(), removeMyVoices()]).catch(() => { /* the account goes either way */ });
     const { error } = await supabase.rpc('delete_my_account');
     if (error) { setBusy(''); return setMsg(/only (platform )?admin/.test(error.message) ? error.message : tx('Your account could not be deleted. Try again, or mail us.')); }
     await supabase.auth.signOut();

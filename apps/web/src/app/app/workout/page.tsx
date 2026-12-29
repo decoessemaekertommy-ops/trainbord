@@ -21,10 +21,11 @@ import { TestResultField } from '@/components/test-results';
 import { TechniqueVideos } from '@/components/technique-videos';
 import { CoachMessage } from '@/components/coach-message';
 import { ExerciseInfo } from '@/components/exercise-info';
+import { FinishScreen } from '@/components/finish-screen';
 import { WorkoutSummary } from '@/components/workout-summary';
 import { keepAwake, restAlarm } from '@/lib/rest-alarm';
-import { isOffline, savePatch, usePendingSets } from '@/lib/offline-sets';
-import { type Ex, type Help, type W, keepWorkout, loadWorkout, storedWorkout, suggestions } from '@/lib/workout-load';
+import { isOffline, loggedHere, savePatch, usePendingSets } from '@/lib/offline-sets';
+import { type Ex, type Help, type W, keepWorkout, loadWorkout, storedWorkout, suggestions, withSets } from '@/lib/workout-load';
 import { useOnline } from '@/lib/online';
 import { testFor } from '@trainbord/core/tests';
 import { isoDay } from '@/lib/data';
@@ -60,6 +61,7 @@ function Workout() {
   const [nextUp, setNextUp] = useState<{ name: string; set: number } | null>(null);   // superset: which exercise comes now
   const [opened] = useState(() => Date.now());
   const [finishing, setFinishing] = useState(false);
+  const [focus, setFocus] = useState(false);   // one exercise on a dark screen, in large figures
   const [justDone, setJustDone] = useState(false);
   const [loads, setLoads] = useState(0);
   const [info, setInfo] = useState<Ex | null>(null);   // the exercise whose explanation is open
@@ -117,10 +119,10 @@ function Workout() {
     const res = await savePatch('workouts', w.id, { status: 'completed', started_at: start, ended_at: now.toISOString() });
     setFinishing(false);
     if (res !== 'saved' && res !== 'waiting') return setError(tx('The workout could not be finished. Try again.'));
-    const next = { ...w, status: 'completed', started_at: start };
+    const next = { ...w, status: 'completed', started_at: start, workout_exercises: withSets(w.workout_exercises, loggedHere(w.id)) };   // with what was logged just now
     setW(next);
     setJustDone(true); setRest(null); setNextUp(null);
-    setTimeout(() => document.getElementById('after')?.scrollIntoView({ block: 'start' }), 50);   // how did it go: the first thing to answer
+    if (coach) setTimeout(() => document.getElementById('after')?.scrollIntoView({ block: 'start' }), 50);   // the client first gets the finish screen
     keepWorkout(next, sugg, people);
   }
   async function skip(e: Ex, on: boolean) {
@@ -173,11 +175,12 @@ function Workout() {
   const paged = !coach || !w.group_id;   // also for a coach with one client: together through the workout
   const one = paged && !list && w.status !== 'completed' && steps.length > 1;
   const firstOpen = steps.findIndex((b) => !b.every(allDone));
+  const dark = focus && one;
   const step = Math.min(at ?? (firstOpen < 0 ? steps.length : firstOpen), steps.length);
   const last = step === steps.length;
   const stepOf = new Map(steps.flatMap((b, i) => b.map((e) => [e.id, i] as const)));
   const off = (hidden: boolean) => (one && hidden ? 'not-print:hidden' : '');   // hidden, not removed: a weight you typed stays, and it all prints
-  const go = (n: number) => { setAt(n); setNextUp(null); requestAnimationFrame(() => top.current?.scrollIntoView({ block: 'start' })); };
+  const go = (n: number) => { if (n >= steps.length) setFocus(false); setAt(n); setNextUp(null); requestAnimationFrame(() => top.current?.scrollIntoView({ block: 'start' })); };
   const view = (asList: boolean) => { try { if (asList) localStorage.setItem(LIST, '1'); else localStorage.removeItem(LIST); } catch {} setList(asList); setAt(null); };
   const open = ex.filter((e) => !isDone(e));
   const note = noteParts(pw?.notes);
@@ -197,9 +200,9 @@ function Workout() {
       </>
     );
     return (
-      <Row key={e.id} mark={mark.get(e.id) ?? ''} e={e} rest={!onNext} plain={!coach} className={off(stepOf.get(e.id) !== step)} onInfo={() => setInfo(e)}>
+      <Row key={e.id} big={dark} mark={mark.get(e.id) ?? ''} e={e} rest={!onNext} plain={!coach} className={off(stepOf.get(e.id) !== step)} onInfo={() => setInfo(e)}>
         {e.skipped ? null : strength
-          ? <SetLogger workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets}
+          ? <SetLogger focus={dark} workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets}
               suggestion={sugg.get(e.id)?.sug ?? null} last={sugg.get(e.id)?.last} onLogged={(all) => logged(e, all)} more={options} onOneRm={saveOneRm}
               onNext={onNext} onRest={(sec) => { setNextUp(null); if (sec) setRest({ end: Date.now() + sec * 1000, total: sec }); }} />
           : <DoneToggle workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets} onLogged={(all) => logged(e, all)} more={options} />}
@@ -216,7 +219,8 @@ function Workout() {
   // the stretches that fit this training; a made workout that lists them in its cool-down already has them
   const stretches = !!w.plan_workout_id || (w.format === 'self' && !ex.some((e) => /^cool/i.test(e.exercise_name) && / · /.test(e.notes ?? '')));
   return (
-    <article className="max-w-[860px] pb-24">
+    <article data-theme={dark ? 'dark' : undefined} className={dark ? 'focus-mode fixed inset-0 z-[60] overflow-y-auto bg-ground px-5 pb-10 pt-[calc(env(safe-area-inset-top)+1rem)] text-ink' : 'max-w-[860px] pb-24'}>
+      {dark && <FocusBar step={step} steps={steps.length} onClose={() => setFocus(false)} />}
       <div className="flex items-center justify-between gap-4 print:hidden">
         <Link href={start ? `/app/calendar?w=${mondayKey(start)}` : '/app/calendar'} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Calendar')}</Link>
         <span className="flex flex-wrap items-center justify-end gap-2">
@@ -293,7 +297,10 @@ function Workout() {
         <div className="mt-6 print:hidden">
           <div className="flex items-baseline justify-between gap-4">
             <p className="font-semibold" aria-live="polite">{!one ? tx('All exercises') : last ? tx('Rounding off') : tx('Part {a} of {b}', { a: step + 1, b: steps.length })}</p>
-            <button onClick={() => view(one)} className="min-h-10 text-sm underline underline-offset-4">{one ? tx('Show everything') : tx('One at a time')}</button>
+            <span className="flex gap-5">
+              {one && !last && <button onClick={() => { setFocus(true); setAt(step); }} className="min-h-10 text-sm font-semibold underline underline-offset-4">{tx('Focus')}</button>}
+              <button onClick={() => view(one)} className="min-h-10 text-sm underline underline-offset-4">{one ? tx('Show everything') : tx('One at a time')}</button>
+            </span>
           </div>
           {one && (
             <ol className="flex gap-1">
@@ -317,7 +324,7 @@ function Workout() {
       ) : <>
       {stretches && <ProgramStretchPart part="before" fold={!coach} className={`mt-6 ${off(step > 0)}`} title={tx(w.title)} names={ex.map((e) => e.exercise_name)} />}
       {secs.map((s) => (
-        <section key={s.key} className={`break-inside-avoid ${one ? 'mt-2 print:mt-10' : 'mt-10'} ${off(!s.items.some((e) => stepOf.get(e.id) === step))}`}>
+        <section key={s.key} data-focus className={`break-inside-avoid ${one ? 'mt-2 print:mt-10' : 'mt-10'} ${off(!s.items.some((e) => stepOf.get(e.id) === step))}`}>
           <h2 className={`border-b border-line pb-2 text-xl text-muted ${one ? 'not-print:sr-only' : ''}`}>{tx(SECTION[s.key])}</h2>
           <ol>
             {blocks(s.items).map((b) => {
@@ -350,7 +357,11 @@ function Workout() {
       )}
       {w.status === 'completed' && online && !copy && pending === 0 && ex.some((e) => e.workout_sets.some((x) => x.completed)) && (
         <WorkoutSummary key={`sum-${w.id}-${loads}`} id={w.id} athleteId={w.athlete_id} title={tx(w.title)} planWorkoutId={w.plan_workout_id} startedAt={w.started_at}
-          exercises={ex} coach={coach} show={justDone} />
+          exercises={ex} coach={coach} />
+      )}
+      {justDone && !coach && (
+        <FinishScreen key={`fin-${loads}`} id={w.id} athleteId={w.athlete_id} title={exText(w.title)} planWorkoutId={w.plan_workout_id} startedAt={w.started_at} exercises={ex}
+          onClose={() => { setJustDone(false); setTimeout(() => document.getElementById('after')?.scrollIntoView({ block: 'start' }), 50); }} />
       )}
       <div id="after" className="scroll-mt-20" />
       {w.status === 'completed' && coach && w.format !== 'self' && !w.purpose && <CoachMessage key={`cm-${w.id}-${loads}`} id={w.id} athleteId={w.athlete_id} name={w.athletes?.first_name ?? ''} initial={w.coach_message ?? ''} />}
@@ -360,9 +371,9 @@ function Workout() {
       )}
 
       {one && !last && (
-        <div className="mt-6 flex gap-3 print:hidden">
+        <div data-focus className="mt-6 flex gap-3 print:hidden">
           {step > 0 && <button onClick={() => go(step - 1)} className="btn btn-quiet min-h-14 px-5">{tx('Back')}</button>}
-          <button onClick={() => go(step + 1)} className="btn btn-primary min-h-14 min-w-0 flex-1 justify-start px-5 text-left">
+          <button onClick={() => go(step + 1)} className={`btn ${dark && !steps[step].every(isDone) ? 'btn-quiet' : 'btn-primary'} min-h-14 min-w-0 flex-1 justify-start px-5 text-left`}>
             <span className="min-w-0"><span className="block">{coming ? tx('Next') : tx('Round off')}</span>{coming && <span className="block truncate text-sm font-normal opacity-80">{coming.map((e) => exName(e.exercise_name)).join(' + ')}</span>}</span>
           </button>
         </div>
@@ -384,7 +395,7 @@ function Workout() {
       </div>}
 
       {(pending > 0 || !online || copy) && (
-        <p role="status" className="sticky top-2 z-20 mt-6 rounded-md border border-line bg-surface px-4 py-3 text-sm shadow-sm print:hidden">
+        <p role="status" data-focus className="sticky top-2 z-20 mt-6 rounded-md border border-line bg-surface px-4 py-3 text-sm shadow-sm print:hidden">
           {!online || copy ? <><span className="font-semibold">{tx('No connection.')}</span> {tx('This workout is saved on your phone.')}{' '}</> : <span className="font-semibold">{tx('Sending…')}{' '}</span>}
           {pending > 0 ? <>{pending === 1 ? tx('1 change waits on this phone and is sent as soon as you are online.') : tx('{n} changes wait on this phone and are sent as soon as you are online.', { n: pending })}{' '}</> : null}
           {tx('Keep training: nothing is lost.')}
@@ -407,24 +418,33 @@ function Workout() {
         <ExerciseInfo name={swapping.exercise_name} swapOnly canSwap onClose={() => setSwapping(null)} onSwap={(to, id) => swapExercise(swapping, to, id)} />
       )}
       {nextUp && !rest && (
-        <div role="status" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur max-md:bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] print:hidden">
+        <div role="status" data-focus className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur max-md:bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] print:hidden">
           <div className="mx-auto flex max-w-[860px] items-center justify-between gap-4">
             <p className="min-w-0"><span className="block text-xs text-muted">{tx('Now, without rest')}</span><span className="block truncate font-semibold">{exName(nextUp.name)} · {tx('set {n}', { n: nextUp.set })}</span></p>
             <button onClick={() => setNextUp(null)} className="btn btn-quiet min-h-10 px-3 text-sm">{tx('Close')}</button>
           </div>
         </div>
       )}
-      {rest && <RestTimer key={rest.end} end={rest.end} total={rest.total} onDone={() => setRest(null)} onAdd={(s) => setRest({ end: rest.end + s * 1000, total: rest.total + s })} />}
+      {rest && <RestTimer key={rest.end} big={dark} name={w.title} end={rest.end} total={rest.total} onDone={() => setRest(null)} onAdd={(s) => setRest({ end: rest.end + s * 1000, total: rest.total + s })} />}
     </article>
   );
 }
 
-function Row({ mark, e, rest = true, plain = false, className = '', onInfo, children }: { mark: string; e: Ex; rest?: boolean; plain?: boolean; className?: string; onInfo: () => void; children?: React.ReactNode }) {
+function Row({ mark, e, big = false, rest = true, plain = false, className = '', onInfo, children }: { mark: string; e: Ex; big?: boolean; rest?: boolean; plain?: boolean; className?: string; onInfo: () => void; children?: React.ReactNode }) {
   const tx = useT();
   // for the client no RPE or tempo figures, but the same in words
   const figs = prescription(e.target).filter((f) => (rest || f.label !== 'rest') && !(plain && (f.label === 'effort' || f.label === 'tempo')));
   const words = (x: { k: string; v?: Record<string, string | number> }[]) => x.map((y) => tx(y.k, y.v)).join(', ');
   const { rpe, tempo } = e.target;
+  if (big) return (
+    <li id={`ex-${e.id}`} className={`py-6 ${className}`}>
+      <h3 className="font-display text-[clamp(38px,10vw,56px)] font-normal leading-[1.05]"><button onClick={onInfo} aria-haspopup="dialog" className="text-left">{exName(e.exercise_name)}<span className="sr-only">{tx(': how to, and similar exercises')}</span></button></h3>
+      {figs.length > 0 && <p className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1">{figs.map((f, i) => <span key={f.label}><span className={`figure ${i ? 'text-xl' : 'text-3xl text-gold'}`}>{f.value}</span> <span className="text-sm text-muted">{tx(f.label)}</span></span>)}</p>}
+      {e.notes && <p className="mt-3 text-muted">{exText(e.notes)}</p>}
+      {e.skipped ? <p className="mt-3 text-muted">{tx('Skipped')}</p> : children}
+      <button onClick={onInfo} aria-haspopup="dialog" className="mt-4 min-h-11 text-sm underline underline-offset-4">{tx('How do I do this?')}</button>
+    </li>
+  );
   return (
     <li id={`ex-${e.id}`} className={`grid grid-cols-[2.5rem_1fr] gap-x-3 border-b border-line py-5 break-inside-avoid sm:grid-cols-[3rem_1fr_auto] sm:gap-x-5 ${className}`}>
       <span className="figure pt-0.5 text-3xl text-muted" aria-hidden>{mark}</span>
@@ -499,8 +519,28 @@ function Notes({ id, initial }: { id: string; initial: string }) {
   );
 }
 
+/** The line at the top of the focus screen: how far you are, and the way out (also with Escape). */
+function FocusBar({ step, steps, onClose }: { step: number; steps: number; onClose: () => void }) {
+  const tx = useT();
+  useEffect(() => {
+    let release: (() => void) | null = null, dead = false;
+    keepAwake().then((r) => { if (dead) r(); else release = r; });
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) onClose(); };
+    window.addEventListener('keydown', key);
+    const was = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
+    return () => { dead = true; release?.(); window.removeEventListener('keydown', key); document.documentElement.style.overflow = was; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- for as long as the screen is open
+  }, []);
+  return (
+    <div data-focus className="flex items-center gap-4">
+      <span className="flex flex-1 gap-1" aria-hidden="true">{Array.from({ length: steps }, (_, i) => <span key={i} className={`h-1 flex-1 rounded-full ${i < step ? 'bg-gold/60' : i === step ? 'bg-gold' : 'bg-line'}`} />)}</span>
+      <button onClick={onClose} className="min-h-11 text-sm underline underline-offset-4">{tx('Close focus')}</button>
+    </div>
+  );
+}
+
 /** Counts the rest down after a set, at the bottom of the screen; vibrates at zero where the phone allows. */
-function RestTimer({ end, total, onDone, onAdd }: { end: number; total: number; onDone: () => void; onAdd: (s: number) => void }) {
+function RestTimer({ end, total, big = false, name, onDone, onAdd }: { end: number; total: number; big?: boolean; name: string; onDone: () => void; onAdd: (s: number) => void }) {
   const tx = useT();
   const [now, setNow] = useState(() => Date.now());
   const left = Math.max(0, Math.ceil((end - now) / 1000));
@@ -512,15 +552,29 @@ function RestTimer({ end, total, onDone, onAdd }: { end: number; total: number; 
   }, []);
   useEffect(() => {   // the phone app: a notification at the end of the rest, also with the screen off
     let cancel: (() => void) | null = null, dead = false;
-    restAlarm(end).then((c) => { if (dead) c(); else cancel = c; });
+    restAlarm(end, total, exText(name)).then((c) => { if (dead) c(); else cancel = c; });
     return () => { dead = true; cancel?.(); };
-  }, [end]);
+  }, [end, total, name]);
   useEffect(() => {
     if (left > 0) return;
     try { navigator.vibrate?.([200, 100, 200]); } catch {}
     const t = setTimeout(onDone, 1500);
     return () => clearTimeout(t);
   }, [left, onDone]);
+  const R = 130, round = 2 * Math.PI * R;
+  if (big) return (
+    <div role="timer" data-focus className="fixed inset-0 z-40 grid place-items-center bg-ground px-6 text-center">
+      <div className="w-full max-w-[420px]">
+        <p className="text-lg text-muted">{tx('Rest')}</p>
+        <div className="relative mx-auto mt-4 aspect-square w-[min(78vw,320px)]">
+          <svg viewBox="0 0 280 280" className="size-full -rotate-90" aria-hidden="true"><circle cx="140" cy="140" r={R} fill="none" stroke="var(--line)" strokeWidth="6" />
+            <circle cx="140" cy="140" r={R} fill="none" stroke="var(--gold)" strokeWidth="6" strokeLinecap="round" strokeDasharray={round} strokeDashoffset={round * (1 - left / Math.max(1, total))} className="transition-[stroke-dashoffset] duration-300 ease-linear" /></svg>
+          <p className="figure absolute inset-0 grid place-items-center text-[clamp(64px,20vw,88px)]"><Odometer still>{left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : tx('Go')}</Odometer></p>
+        </div>
+        <div className="mt-8 grid grid-cols-2 gap-3"><button onClick={() => onAdd(15)} className="btn btn-quiet min-h-14">+15 s</button><button onClick={onDone} className="btn btn-primary min-h-14">{tx('Skip rest')}</button></div>
+      </div>
+    </div>
+  );
   return (
     <div role="timer" aria-live="polite" className="fixed inset-x-0 bottom-0 z-30 border-t max-md:bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] border-line bg-surface/95 px-4 py-3 backdrop-blur print:hidden">
       <div className="mx-auto flex max-w-[860px] items-center gap-4">

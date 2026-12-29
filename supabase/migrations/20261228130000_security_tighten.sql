@@ -12,9 +12,9 @@ alter default privileges in schema public revoke execute on functions from anon;
 alter default privileges revoke execute on functions from public;
 alter default privileges in schema private grant execute on functions to authenticated, service_role;   -- the policies call these
 alter default privileges in schema public revoke truncate, references, trigger on tables from authenticated;
-alter table private.backup_catalog_60min enable row level security;
-alter table private.backup_sixty enable row level security;
-alter table private.backup_sixty2 enable row level security;
+alter table if exists private.backup_catalog_60min enable row level security;
+alter table if exists private.backup_sixty enable row level security;
+alter table if exists private.backup_sixty2 enable row level security;
 
 -- 2. Only what a screen needs. A client saw the whole profile row of the coach (birth date, consent dates) and the business
 -- details (phone, VAT) when asking the API directly. Now everybody reads only their own row, and names come from a function.

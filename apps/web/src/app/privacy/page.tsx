@@ -51,7 +51,9 @@ export default function PrivacyPage() {
           <li><b>Training:</b> geplande en gelogde sessies, oefeningen, gewichten, herhalingen, tijden en afstanden, RPE, notities, records, programma&apos;s en geboekte groepslessen.</li>
           <li><b>Gezondheidsgegevens</b> (bijzondere persoonsgegevens): je dagelijkse herstelcheck (slaap, energie, spierpijn, stress), je wekelijkse check-in, je voedingsdagboek en doelen, water, lichaamsgewicht en andere metingen, en klachten die je meldt.</li>
           <li><b>Horloge en telefoon</b> (alleen in de Trainbord-app, en alleen als je zelf koppelt): uit Apple Health of Health Connect lezen we je slaapduur, rusthartslag, hartslagvariabiliteit (HRV), stappen, actieve calorieën en trainingen (sport, tijdstip, duur, afstand, calorieën en hartslag). Trainbord leest alleen en schrijft niets terug naar je telefoon. Dit zijn ook gezondheidsgegevens; je coach ziet ze naast je check-ins. Ontkoppel je in Settings, dan verwijderen we ze.</li>
-          <li><b>Berichten</b> tussen jou en je coach.</li>
+          <li><b>Foto&apos;s voor en na</b> (alleen vanaf 18 jaar, en alleen als je ze zelf toevoegt): ze staan in een afgeschermde map. Je coach ziet een foto pas als je die ene foto deelt; dat zet je zelf weer uit. We verkleinen de foto op je toestel en halen de plaats en het toestel eruit.</li>
+          <li><b>Doelen:</b> wat je wil bereiken en tegen wanneer. Je coach ziet ze ook.</li>
+          <li><b>Berichten</b> tussen jou en je coach, ook spraakberichten. De microfoon staat alleen aan terwijl je opneemt.</li>
           <li><b>Vragen aan Bella</b> (de vraagbot): ze zoekt het antwoord op je eigen toestel en gebruikt geen AI. Alleen een vraag waarop ze geen goed antwoord had, bewaren we 90 dagen, zonder je naam of account, om haar te verbeteren. E-mailadressen en lange nummers halen we eruit, en vragen over pijn of gezondheid bewaren we niet.</li>
           <li><b>Meldingen:</b> als je herinneringen aanzet, het adres dat je browser daarvoor geeft (een pushabonnement), en je tijdzone.</li>
         </ul>

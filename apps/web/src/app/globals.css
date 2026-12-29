@@ -153,6 +153,11 @@
 /* a card: white, a hairline, the faintest lift */
 @utility card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: 0 1px 2px rgb(17 17 17 / 0.03); }
 
+/* the focus screen of a workout: only the parts marked data-focus */
+.focus-mode > :not([data-focus]):not(dialog) { display: none; }
+.focus-mode > [data-focus] { max-width: 560px; margin-left: auto; margin-right: auto; }
+.focus-mode > [data-focus].fixed { max-width: none; }
+
 /* edge glow: champagne light on the edge of a card, where the mouse or finger is (the spot comes from <UxHelpers>) */
 .glow { position: relative; }
 .glow::before {
@@ -207,3 +212,8 @@
   [data-theme] { display: block !important; min-height: 0 !important; }
   main { max-width: none !important; padding: 0 !important; }
 }
+
+/* the year in screens: the line at the top fills while a screen is shown */
+@keyframes year-bar { from { transform: translateX(-100%); } }
+.year-bar { animation: year-bar linear both; }
+@media (prefers-reduced-motion: reduce) { .year-bar { animation: none; } }

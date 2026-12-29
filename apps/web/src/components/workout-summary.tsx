@@ -6,10 +6,12 @@ import { BellaMoment } from '@/components/bella-growth';
 // After the last set: what you did, in numbers. Sets, total weight moved, time, new records, and how it compares
 // with the last time you did this workout.
 import { Explain } from '@/components/explain';
+import { ShareSheet } from '@/components/share-card';
+import type { ShareCard } from '@/lib/share-card';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
-type Set_ = { reps: number | null; load_kg: number | null; completed: boolean; kind?: string | null };
+type Set_ = { distance_m?: number | null; reps: number | null; load_kg: number | null; completed: boolean; kind?: string | null };
 type Ex = { exercise_name: string; skipped: boolean; workout_sets: Set_[] };
 type Rec = { exercise_name: string; metric: string; value: number; distance_m: number | null };
 
@@ -19,11 +21,9 @@ const kg = (n: number) => (n >= 1000 ? `${comma(Math.round(n / 100) / 10)} t` : 
 const METRIC: Record<string, string> = { e1rm: 'estimated 1RM', max_load: 'heaviest', max_reps: 'most reps', fastest_time: 'fastest' };
 const val = (r: Rec) => (r.metric === 'max_reps' ? `${r.value} ${tr('reps')}` : r.metric === 'fastest_time' ? `${Math.floor(r.value / 60)}:${String(Math.round(r.value % 60)).padStart(2, '0')}` : `${comma(Math.round(r.value * 10) / 10)} kg`);
 
-export function WorkoutSummary({ id, athleteId, title, planWorkoutId, startedAt, exercises, coach, show = false }: {
-  id: string; athleteId: string; title: string; planWorkoutId: string | null; startedAt: string | null; exercises: Ex[]; coach: boolean; show?: boolean;   // show: just finished, so bring it into view
-}) {
-  const tx = useT();
-  useEffect(() => { if (show) document.getElementById('h-sum')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [show]);
+type About = { id: string; athleteId: string; title: string; planWorkoutId: string | null; startedAt: string | null; exercises: Ex[] };
+/** The numbers of one finished workout; what needs the server (records, last time) comes a moment later, or not at all without signal. */
+export function useSummary({ id, athleteId, title, planWorkoutId, startedAt, exercises }: About) {
   const [extra, setExtra] = useState<{ ended: string | null; prs: Rec[]; last: number | null; lastAt: string | null } | null>(null);
   useEffect(() => {
     let live = true;
@@ -56,6 +56,28 @@ export function WorkoutSummary({ id, athleteId, title, planWorkoutId, startedAt,
   const prs = (extra?.prs ?? []).filter((r) => r.metric !== 'max_load' || !(extra?.prs ?? []).some((x) => x.exercise_name === r.exercise_name && x.metric === 'e1rm'))
     .filter((r) => { const k = `${r.exercise_name}|${r.metric}`; return !seen.has(k) && !!seen.add(k); });
 
+  const metres = exercises.flatMap((e) => e.workout_sets).filter((s) => s.completed && s.kind !== 'warmup').reduce((n, s) => n + Number(s.distance_m ?? 0), 0);
+  return { extra, sets, vol, done, mins: mins != null && mins > 0 && mins < 600 ? mins : null, diff, prs, metres };
+}
+export type Summary = ReturnType<typeof useSummary>;
+export const recordText = (r: Rec) => `${r.metric === 'fastest_time' ? `${comma(Math.round(Number(r.distance_m ?? 0) / 100) / 10)} km` : exName(r.exercise_name)}: ${val(r)}`;
+const kmText = (m: number) => `${comma(Math.round(m / 100) / 10)} km`;
+
+/** The picture to share of this workout. The largest number is what it was about: kilos, else kilometres, else minutes. */
+export function workoutCard(s: Summary, title: string, startedAt: string | null): ShareCard {
+  const big = s.vol >= 200 ? { value: `${Math.round(s.vol).toLocaleString(dateLocale())} kg`, label: tr('weight moved') } : s.metres >= 1000 ? { value: kmText(s.metres), label: tr('Distance') }
+    : s.mins ? { value: `${s.mins} min`, label: tr('Time') } : { value: String(s.sets), label: tr(s.sets === 1 ? 'set' : 'sets') };
+  const stats: [string, string][] = [[String(s.done), tr(s.done === 1 ? 'exercise' : 'exercises')]];
+  if (big.value !== String(s.sets)) stats.push([String(s.sets), tr(s.sets === 1 ? 'set' : 'sets')]);
+  if (s.mins && !big.value.endsWith('min')) stats.push([`${s.mins} min`, tr('time')]);
+  return { over: new Date(startedAt ?? Date.now()).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' }), title, big, stats,
+    lines: s.prs.length ? { head: s.prs.length === 1 ? tr('New record') : tr('{n} new records', { n: s.prs.length }), items: s.prs.map(recordText) } : null, foot: 'trainbord.github.io' };
+}
+
+export function WorkoutSummary({ coach, ...about }: About & { coach: boolean }) {
+  const tx = useT(), sum = useSummary(about), { extra, sets, vol, done, mins, diff, prs } = sum, id = about.id;
+  const [share, setShare] = useState(false);
+
   return (
     <section aria-labelledby="h-sum" className="mt-10 edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-7">
       <h2 id="h-sum" className="scroll-mt-24 text-[clamp(26px,3vw,34px)]">{coach ? tx('Session summary') : tx('Session done')}</h2>
@@ -64,7 +86,7 @@ export function WorkoutSummary({ id, athleteId, title, planWorkoutId, startedAt,
           [String(done), done === 1 ? 'exercise' : 'exercises'],
           [String(sets), sets === 1 ? 'set' : 'sets'],
           [vol ? kg(vol) : '–', tx('weight moved')],
-          [mins != null && mins > 0 && mins < 600 ? `${mins} min` : '–', 'time'],
+          [mins != null ? `${mins} min` : '–', 'time'],
         ].map(([v, l]) => <div key={l}><dd className="figure text-3xl">{v}</dd><dt className="text-sm text-ground/70">{tx(l)}</dt></div>)}
       </dl>
       {diff != null && extra?.lastAt && (
@@ -82,6 +104,8 @@ export function WorkoutSummary({ id, athleteId, title, planWorkoutId, startedAt,
         </div>
       )}
       {!coach && extra && <><BellaMoment workoutId={id} /><BadgeMoment workoutId={id} /></>}
+      {!coach && extra && <button onClick={() => setShare(true)} className="btn mt-5 border border-ground/30 text-ground hover:bg-ground/10">{tx('Share this training')}</button>}
+      {share && <ShareSheet card={workoutCard(sum, about.title, about.startedAt)} workoutId={id} onClose={() => setShare(false)} />}
     </section>
   );
 }

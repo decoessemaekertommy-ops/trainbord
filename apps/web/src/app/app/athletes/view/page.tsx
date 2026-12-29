@@ -1,4 +1,5 @@
 'use client';
+import { Goals } from '@/components/goals';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { type FeedbackValues, feedbackLine } from '@/components/session-feedback';
 import { byProgramOrder, programProgress, programWeek } from '@trainbord/core/progress';
@@ -178,7 +179,8 @@ function AthleteView() {
 
       <div role="tabpanel" id="p-progress" aria-labelledby="t-progress" hidden={tab !== 'progress'} className="mt-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="min-w-0 space-y-10">
+          <div className="min-w-0 space-y-10 [&>section:first-child]:mt-0">
+          <Goals athleteId={a.id} self={false} name={a.first_name} />
           <section aria-labelledby="h-rec">
             <h2 id="h-rec" className="text-[28px]">{tx('Strength records')}</h2>
             {!d.records.length ? <p className="mt-3 text-muted">{tx('Records appear once sets are logged.')}</p> : (

@@ -108,6 +108,14 @@ export function keepWorkout(w: W, sugg: Map<string, Help>, people: string[]) {
   writeAll({ ...readAll(), [w.id]: { w, sugg: [...sugg], people, at: Date.now() } });
 }
 
+type Logged = ReturnType<typeof pendingSetsOf>;
+/** The exercises with these logged sets in them: the newer version of a set replaces the older. */
+export const withSets = (list: Ex[], sets: Logged): Ex[] => list.map((e) => {
+  const mine = sets.filter((s) => s.workout_exercise_id === e.id);
+  return mine.length ? { ...e, workout_sets: [...e.workout_sets.filter((x) => !mine.some((m) => m.id === x.id)),
+    ...mine.map((m) => ({ id: m.id, position: m.position, kind: m.kind, reps: m.reps ?? null, load_kg: m.load_kg ?? null, duration_s: m.duration_s ?? null, distance_m: m.distance_m ?? null, completed: m.completed }))] } : e;
+});
+
 /** The copy on this phone, with what was logged or changed here since and is still waiting to be sent. */
 export function storedWorkout(id: string): { w: W; sugg: Map<string, Help>; people: string[] } | null {
   const c = readAll()[id];
@@ -116,12 +124,7 @@ export function storedWorkout(id: string): { w: W; sugg: Map<string, Help>; peop
   const own = pendingPatch('workouts', id) ?? {};
   const w: W = {
     ...c.w, ...(own as Partial<W>),
-    workout_exercises: c.w.workout_exercises.map((e) => {
-      const mine = sets.filter((s) => s.workout_exercise_id === e.id);
-      const merged = [...e.workout_sets.filter((x) => !mine.some((m) => m.id === x.id)),
-        ...mine.map((m) => ({ id: m.id, position: m.position, kind: m.kind, reps: m.reps ?? null, load_kg: m.load_kg ?? null, duration_s: m.duration_s ?? null, distance_m: m.distance_m ?? null, completed: m.completed }))];
-      return { ...e, ...((pendingPatch('workout_exercises', e.id) ?? {}) as Partial<Ex>), workout_sets: merged };
-    }),
+    workout_exercises: withSets(c.w.workout_exercises, sets).map((e) => ({ ...e, ...((pendingPatch('workout_exercises', e.id) ?? {}) as Partial<Ex>) })),
   };
   return { w, sugg: new Map(c.sugg), people: c.people };
 }

@@ -39,6 +39,7 @@ import { BadgeStrip } from '@/components/badges';
 import { BellaStrip } from '@/components/bella-growth';
 import { BellaRest } from '@/components/bella-rest';
 import { lastMonth, monthName } from '@/lib/month';
+import { Goals } from '@/components/goals';
 import { MyHomework } from '@/components/homework';
 import { daysUntil } from '@trainbord/core/homework';
 import { Fold } from '@/components/fold';
@@ -353,6 +354,8 @@ export function AthleteHome() {
 
       {/* what comes after today's training: one next step for someone new; after 5 sessions the home is about progress */}
       {newAlone || (d.withCoach && !coach) ? null : (d.history?.length ?? 0) >= 5 ? <IntakeCard athleteId={d.me} /> : <GettingStarted role="athlete" athleteId={d.me} fallback={<IntakeCard athleteId={d.me} />} />}
+
+      <Link href="/app/progress#h-goals" className="block"><Goals athleteId={d.me} self home /></Link>
 
       {athome.length > 0 && <HomeExercises list={athome} />}
 

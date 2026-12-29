@@ -59,8 +59,17 @@ export function isOffline(error: { message?: string; code?: string } | null): bo
   return !!error && !error.code && /fetch|network|load failed|timed? ?out/i.test(error.message ?? '');
 }
 
+/** The latest version of every set logged since the app was opened, so the numbers after a training need no signal. */
+const here = new Map<string, SetRow>();
+export const loggedHere = (workoutId: string): SetRow[] => [...here.values()].filter((r) => r.workout_id === workoutId);
+
 /** Save one set. Returns 'saved', 'waiting' (on the phone, sent later) or an error text. */
 export async function saveSet(row: SetRow): Promise<'saved' | 'waiting' | string> {
+  const res = await send(row);
+  if (res === 'saved' || res === 'waiting') here.set(row.id, row);
+  return res;
+}
+async function send(row: SetRow): Promise<'saved' | 'waiting' | string> {
   const pending = read();
   if (pending[row.id] || (typeof navigator !== 'undefined' && !navigator.onLine)) {   // keep the order: an older version is still waiting
     write({ ...pending, [row.id]: row });

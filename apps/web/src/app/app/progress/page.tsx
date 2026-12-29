@@ -19,6 +19,10 @@ import { isoDay } from '@/lib/data';
 import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
 import { BadgeWall } from '@/components/badges';
+import { Goals } from '@/components/goals';
+import { ProgressPhotos } from '@/components/progress-photos';
+import { ProgressReport } from '@/components/progress-report';
+import { useAlone } from '@/lib/my-coaches';
 import { BellaSteps } from '@/components/bella-growth';
 
 // Progress of one athlete: the athlete's own (no parameter) or, for a coach, ?c=<coach-athlete link>.
@@ -42,7 +46,7 @@ export default function Page() {
 function Progress() {
   const tx = useT();
   const link = useSearchParams().get('c');
-  const coach = useRole() === 'coach';
+  const coach = useRole() === 'coach', alone = useAlone(!link);
   const [d, setD] = useState<Data | null>(() => readCache<Data>(`progress:${link ?? 'me'}`));
   const [error, setError] = useState('');
   const [lift, setLift] = useState('');
@@ -141,6 +145,9 @@ function Progress() {
         <Stat value={best ? `${comma(Math.round(best * 10) / 10)} kg` : '–'} label={shown ? `${tx('Best estimated 1RM')}, ${exName(shown)}` : tx('Best estimated 1RM')} />
       </div>
 
+      {!link && <YearCard />}
+      <Goals athleteId={d.athlete} self={!link} name={d.name.split(' ')[0]} />
+
       {v.tiles.length > 0 && (
         <section aria-labelledby="h-lifts" className="mt-10">
           <h2 id="h-lifts" className="text-[26px]">{tx('Main lifts')}<Explain term="e1rm" className="text-base" /></h2>
@@ -212,9 +219,25 @@ function Progress() {
 
         <TestsCard athleteId={d.athlete} />
       </div>
+      <ProgressPhotos athleteId={d.athlete} self={!link} coached={!alone} name={d.name.split(' ')[0]} />
+      <span className="flex flex-wrap gap-x-3">
+      <ProgressReport d={d} coach={!!link} recText={(r) => recValue(r as Rec)} />
       <Link href={`/app/month${link ? `?c=${link}` : ''}`} className="btn btn-quiet mt-8">{tx('Monthly overview')}</Link>
+      </span>
       </>}
     </>
+  );
+}
+
+/** The year in numbers: in December and January it stands out, the rest of the year it is a line. */
+function YearCard() {
+  const tx = useT(), [now] = useState(() => new Date()), year = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear(), season = now.getMonth() === 11 || now.getMonth() === 0;
+  if (!season) return <Link href="/app/year" className="mt-4 inline-block text-sm font-semibold underline underline-offset-4">{tx('Your {y} so far', { y: year })}</Link>;
+  return (
+    <Link href={`/app/year?y=${year}`} className="edge-light glow mt-4 flex items-center justify-between gap-4 rounded-lg bg-ink p-5 text-ground sm:p-6">
+      <span><span className="block font-display text-[30px] leading-tight">{tx('Your {y} in Trainbord', { y: year })}</span><span className="mt-1 block text-sm text-ground/70">{tx('Everything you did this year, in a few screens')}</span></span>
+      <span aria-hidden="true" className="text-2xl text-gold">›</span>
+    </Link>
   );
 }
 

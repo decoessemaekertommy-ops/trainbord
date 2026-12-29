@@ -10,6 +10,7 @@ import { refreshCompanies, useCompanies } from '@/lib/company';
 import { supabase } from '@/lib/supabase';
 import { SubmitButton } from '@/components/submit-button';
 import { toast } from '@/lib/toast';
+import { BrandForm } from '@/components/brand-form';
 import { XIcon } from '@/components/icons';
 
 type Member = { user_id: string; name: string; email: string | null; is_admin: boolean; is_coach: boolean; status: string; coach_code: string | null; joined_at: string; clients: number };
@@ -117,6 +118,8 @@ export default function TeamPage() {
       ) : <h1 className="text-[clamp(36px,5vw,52px)]">{current.name}</h1>}
       <p className="mt-2 max-w-[65ch] text-muted">{admin ? tx('You are an admin here: you invite colleagues, choose who is admin and assign clients. ') : ''}{tx('Every coach of the team sees all clients of the company and what was planned for them.')}</p>
       {msg && <p role="status" className="mt-4 rounded-md border border-line bg-surface px-4 py-3 text-sm">{msg}</p>}
+
+      {admin && <BrandForm key={current.company_id} company={current.company_id} name={current.name} />}
 
       <section className="mt-10" aria-labelledby="h-team">
         <h2 id="h-team" className="text-[28px]">{tx('Team')}</h2>
