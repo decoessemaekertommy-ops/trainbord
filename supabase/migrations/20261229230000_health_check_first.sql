@@ -1,4 +1,3 @@
--- NOT YET APPLIED to the live database (29 Dec 2026): follows as soon as the migration tool is free again.
 -- Somebody without a coach starts a program only after the health check; after a yes, only with their doctor's OK.
 -- The app asks for it on the spot; this makes sure it cannot be skipped. A coach does the check at the intake, so nothing changes there.
 create or replace function private.health_check_first() returns trigger language plpgsql security definer set search_path = '' as $$

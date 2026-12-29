@@ -1,12 +1,11 @@
 -- Kracht 6x per week: squat, bench and deadlift came nearly every day. Now push, pull and legs twice, so every muscle gets at least 48 hours.
--- Nobody ever followed it; the old content is kept in supabase/seed/backup_kracht6_2026-12-29.json.
--- NOT YET APPLIED to the live database (29 Dec 2026): waits for the owner to confirm the delete.
-do $$ declare v uuid := (select id from public.plans where title = 'Kracht 6× per week (hoge frequentie)' and is_public); begin
-  if v is null then return; end if;
-  if exists (select 1 from public.plan_assignments where plan_id = v) then raise exception 'somebody follows this program'; end if;
-  delete from public.plan_items i using public.plan_workouts w where w.id = i.plan_workout_id and w.plan_id = v;
-  update public.plans set title = 'Kracht 6× per week (push, pull, benen)', description = 'Voor ervaren sporters: zes dagen per week, verdeeld over duwen (borst, schouders, triceps), trekken (rug, biceps) en benen. Elke spier traint twee keer per week en krijgt telkens minstens 48 uur rust. 12 weken, 6 trainingen van ongeveer 60 minuten (maandag tot zaterdag, zondag rust). Slaap en eten zijn hier even belangrijk als de training.' || substring(description from position(E'\n\n' in description)) where id = v;
-  update public.plan_workouts w set est_minutes = 60, title = (array['Push: borst, schouders, triceps', 'Pull: rug, biceps', 'Benen', 'Push: borst, schouders, triceps', 'Pull: rug, biceps', 'Benen'])[w.day] where w.plan_id = v;
+-- The new program stands next to the old one, which is archived: nothing is deleted.
+do $$ declare o uuid := (select id from public.plans where title = 'Kracht 6× per week (hoge frequentie)' and is_public and archived_at is null); v uuid; begin
+  if o is null then return; end if;
+  insert into public.plans (owner_id, title, description, kind, duration_weeks, goal, sessions_per_week, level, is_public)
+  select owner_id, 'Kracht 6× per week (push, pull, benen)', 'Voor ervaren sporters: zes dagen per week, verdeeld over duwen (borst, schouders, triceps), trekken (rug, biceps) en benen. Elke spier traint twee keer per week en krijgt telkens minstens 48 uur rust. 12 weken, 6 trainingen van ongeveer 60 minuten (maandag tot zaterdag, zondag rust). Slaap en eten zijn hier even belangrijk als de training.' || substring(description from position(E'\n\n' in description)), kind, duration_weeks, goal, sessions_per_week, level, true from public.plans where id = o returning id into v;
+  insert into public.plan_workouts (owner_id, plan_id, week, day, position, title, kind, est_minutes, phase, notes)
+  select owner_id, v, week, day, position, (array['Push: borst, schouders, triceps', 'Pull: rug, biceps', 'Benen', 'Push: borst, schouders, triceps', 'Pull: rug, biceps', 'Benen'])[day], kind, 60, phase, notes from public.plan_workouts where plan_id = o;
   insert into public.plan_items (plan_workout_id, position, exercise_name, group_label, sets, reps_min, reps_max, rest_s, duration_s, tempo, rpe, notes)
   select w.id, split_part(t, ':', 2)::int, r[2], nullif(r[3], ''), nullif(split_part(t, ':', 3), '')::int, nullif(r[4], '')::int, nullif(r[5], '')::int, nullif(r[6], '')::int, nullif(r[7], '')::int, nullif(r[8], ''), nullif(split_part(t, ':', 4), '')::numeric,
     (array['Rustig opwarmen, daarna dynamische mobiliteit voor de spieren van vandaag.', '', 'Te zwaar of te licht? Kies een makkelijkere of moeilijkere versie.', 'Per kant.', 'Praattempo: je kan nog volzinnen zeggen.', 'Rustig uitstappen en de spieren van vandaag rekken.', 'Per been. Te zwaar of te licht? Kies een makkelijkere of moeilijkere versie.', 'Per been.', 'Per arm.'])[r[9]::int + 1]
@@ -178,4 +177,5 @@ do $$ declare v uuid := (select id from public.plans where title = 'Kracht 6× p
 6|Ab wheel rollout||8|12|45||2/0/2|1|11:1:3:,12:1:3:', E'\n')) line) x, unnest(string_to_array(r[10], ',')) t
   join public.plan_workouts w on w.plan_id = v and w.week = split_part(t, ':', 1)::int
   where w.day = r[1]::int;
+  update public.plans set archived_at = now() where id = o;
 end $$;
