@@ -6,7 +6,7 @@ export const modes = [
   { k: 'hyroxplan', n: 'Hyrox generator', d: 'Weeks of running, strength and stations towards your race, with the right weights.' },
   { k: 'combo', n: 'Running + strength', d: 'Both in one plan, with rested legs for the runs that count.' },
   { k: 'bike', n: 'Cycling generator', d: 'A tour, more power, climbing or your health, outside or indoors.' },
-  { k: 'swim', n: 'Swimming generator', d: 'Further, faster or with better technique, from 25 metres on.' },
+  { k: 'swim', n: 'Swimming generator', d: 'Start to swim, further, faster or with better technique.' },
   { k: 'mobility', n: 'Mobility generator', d: 'Short sessions at home to become more supple.' },
   { k: 'pt', n: 'Personal training', d: 'One client: their goal, material and injuries decide.' },
   { k: 'duo', n: 'Duo training', d: 'Two people together, who take turns and push each other.' },

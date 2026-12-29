@@ -1,4 +1,5 @@
 'use client';
+import { Fold } from '@/components/fold';
 import { WeekReport } from '@/components/week-report';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { exName, exText } from '@/lib/i18n/exercises';
@@ -54,12 +55,13 @@ function ago(iso: string | null): string {
 
 const tone = (s: number | null) => (s == null ? 'bg-line' : s >= 70 ? 'bg-turf' : s >= LOW ? 'bg-lane' : 'bg-danger');
 
-export function CoachOverview() {
+/** `children`: the figures of the week, shown at the top of the folded week. */
+export function CoachOverview({ children }: { children?: React.ReactNode }) {
   const tx = useT();
   const [rows, setRows] = useState<Row[] | null>(() => readCache<Row[]>('coach-overview'));
 
   const [v, setV] = useState(0);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState(''), [more, setMore] = useState(false);
   useEffect(() => {
     let live = true;
     (async () => {
@@ -142,92 +144,57 @@ export function CoachOverview() {
 
   if (rows && !rows.length) return null;
 
-  const need = (rows ?? []).filter((r) => flagsOf(r).length > 0);
-  const shown = need.slice(0, 5);
-  const lowToday = (rows ?? []).filter((r) => { const t = r.days[r.days.length - 1].score; return t != null && t < LOW; }).length;
+  // one list: who needs the coach now, with the reason and the one thing to do. No intake yet is no alarm, so it is one line below.
+  const need = (rows ?? []).filter((r) => flagsOf(r).length > 0), shown = more ? need : need.slice(0, 5), noIntake = (rows ?? []).filter((r) => r.review === 'none');
+  const link = 'text-sm underline underline-offset-4', done = (m: string) => { setMsg(m); setV((x) => x + 1); };
+  const actions = (r: Row) => [
+    (r.fb.pain || r.fb.lighterWeek || r.fb.lowFeeling >= 2) && ((c: string) => <LightenNext key="l" athleteId={r.athlete} name={r.name.split(' ')[0]} className={c} onDone={done} />),
+    r.drop && !r.away && ((c: string) => <Link key="d" href={`/app/messages?c=${r.link}`} onClick={() => leaveDraft(dropWord(r))} className={c}>{tx('Write to {n}', { n: r.name.split(' ')[0] })}</Link>),
+    !r.drop && !r.away && (idleDays(r) ?? 0) >= 7 && ((c: string) => <Link key="q" href={`/app/messages?c=${r.link}`} onClick={() => leaveDraft(tr('Hi {n}, I did not see you train this week. Everything all right? Tell me what fits, then we make a start together.', { n: r.name.split(' ')[0] }))} className={c}>{tx('Write to {n}', { n: r.name.split(' ')[0] })}</Link>),
+    r.review === 'due' && ((c: string) => <Link key="r" href={`/app/athletes/assess?id=${r.link}&kind=review`} className={c}>{tx('Start the review')}</Link>),
+    r.food && ((c: string) => <Link key="f" href={`/app/athletes/assess?id=${r.link}&kind=nutrition`} className={c}>{tx('Start the nutrition talk')}</Link>),
+    (r.program?.behind ?? 0) > 0 && r.assign && !r.away && (() => <ShiftProgram key="s" assignmentId={r.assign!.id} startDate={r.assign!.start_date} onDone={() => setV((x) => x + 1)} />),
+    r.review === 'none' && ((c: string) => <Link key="i" href={`/app/athletes/assess?id=${r.link}&kind=intake`} className={c}>{tx('Fill in the intake')}</Link>),
+  ].filter(Boolean) as ((c: string) => React.ReactNode)[];
   return (
-    <section className="mt-12" aria-labelledby="h-attention">
+    <section className="mt-10" aria-labelledby="h-attention">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="h-attention" className="text-[28px]">{tx('Needs attention')}</h2>
+        <h2 id="h-attention" className="text-[28px]">{tx('Who needs you?')}</h2>
         <Link href="/app/athletes" className="text-sm font-semibold underline underline-offset-4">{tx('All athletes')}</Link>
       </div>
-      {rows && (
-        <dl className="mt-3 grid grid-cols-3 gap-3">
-          {[[rows.length, tr(rows.length === 1 ? 'athlete' : 'athletes')], [`${rows.filter((r) => r.checkIn).length}/${rows.length}`, tr('check-ins in this week')], [lowToday, tr('low readiness today')]].map(([n, l]) => (
-            <div key={l as string} className="rounded-lg border border-line bg-surface p-3"><dt className="sr-only">{l}</dt><dd><span className="figure block text-2xl">{n}</span><span className="text-xs text-muted">{l}</span></dd></div>
-          ))}
-        </dl>
-      )}
       {msg && <p role="status" className="mt-3 text-sm text-turf">{msg}</p>}
       {!rows ? <p className="mt-4 text-muted">{tx('Loading athletes…')}</p> : !shown.length ? (
         <p className="mt-4 rounded-lg border border-line bg-surface p-4">{tx('Everyone is on track: no pain reported, nobody with low readiness, behind on their program or without training this week.')}</p>
       ) : (
-        <>
         <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
           {shown.map((r) => {
-            const flags = flagsOf(r);
-            const today = r.days[r.days.length - 1].score;
+            const [why, ...also] = flagsOf(r), [first, ...rest] = actions(r);
             return (
-              <li key={r.link} className="grid gap-3 p-4 sm:grid-cols-[minmax(140px,1.2fr)_auto_1.4fr_auto_auto] sm:items-center sm:gap-6">
-                <div>
-                  <Link href={`/app/athletes/view?id=${r.link}`} className="font-semibold underline-offset-4 hover:underline">{r.name}</Link>
-                  {flags.length > 0 && <p className="text-sm font-semibold text-danger">{flags.join(', ')}</p>}
-                  {r.food && !r.review && (
-                    <Link href={`/app/athletes/assess?id=${r.link}&kind=nutrition`} className="mt-1 inline-block text-sm underline underline-offset-4">{tx('Start the nutrition talk')}</Link>
-                  )}
-                  {r.review && (
-                    <Link href={`/app/athletes/assess?id=${r.link}&kind=${r.review === 'none' ? 'intake' : 'review'}`} className="mt-1 inline-block text-sm underline underline-offset-4">
-                      {r.review === 'none' ? tx('Fill in the intake') : tx('Start the review')}
-                    </Link>
-                  )}
-                  {r.drop && (
-                    <Link href={`/app/messages?c=${r.link}`} onClick={() => leaveDraft(dropWord(r))} className="mt-1 inline-block text-sm underline underline-offset-4">{tx('Write to {n}', { n: r.name.split(' ')[0] })}</Link>
-                  )}
-                  {(r.fb.pain || r.fb.lighterWeek || r.fb.lowFeeling >= 2 || (r.program?.behind ?? 0) > 0) && (
-                    <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
-                      {(r.fb.pain || r.fb.lighterWeek || r.fb.lowFeeling >= 2) && (
-                        <LightenNext athleteId={r.athlete} name={r.name.split(' ')[0]} className="text-sm underline underline-offset-4" onDone={(m) => { setMsg(m); setV((x) => x + 1); }} />
-                      )}
-                      {(r.program?.behind ?? 0) > 0 && r.assign && <ShiftProgram assignmentId={r.assign.id} startDate={r.assign.start_date} onDone={() => setV((x) => x + 1)} />}
-                    </div>
-                  )}
-                  {r.watch && (
-                    <p className="text-xs text-muted" title={tx('From the athlete\'s watch')}>
-                      {[r.watch.sleep_minutes && tx('Sleep {a}', { a: hm(r.watch.sleep_minutes) }), r.watch.resting_hr && `RHR ${r.watch.resting_hr}`, r.watch.hrv_ms && `HRV ${r.watch.hrv_ms} ms`].filter(Boolean).join(' · ')}
-                    </p>
-                  )}
+              <li key={r.link} className="p-4">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                  <div className="min-w-0 flex-1 basis-48">
+                    <Link href={`/app/athletes/view?id=${r.link}`} className="font-semibold underline-offset-4 hover:underline">{r.name}</Link>
+                    <p className={`text-sm font-semibold ${r.fb.pain || r.screenYes || r.drop ? 'text-danger' : ''}`}>{why}</p>
+                    {also.length > 0 && <p className="text-sm text-muted">{also.join(' · ')}</p>}
+                  </div>
+                  {first ? first('btn btn-quiet min-h-11 shrink-0 px-4 text-sm') : <Link href={`/app/athletes/view?id=${r.link}`} className="btn btn-quiet min-h-11 shrink-0 px-4 text-sm">{tx('Open')}</Link>}
                 </div>
-                <div className="flex items-center gap-1" aria-label={tr('Readiness last 7 days: {a}', { a: r.days.map((d) => d.score ?? '–').join(', ') })}>
-                  {r.days.map((d, i) => (
-                    <span key={d.day} title={`${new Date(`${d.day}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric' })}: ${d.score ?? tx('no check')}`}
-                      className={`block rounded-full ${tone(d.score)} ${i === r.days.length - 1 ? 'size-4' : 'size-3'}`} />
-                  ))}
-                  <span className="figure ml-2 w-8 text-sm">{today ?? '–'}</span>
-                </div>
-                <div className="min-w-0 text-sm">
-                  {r.program ? (
-                    <>
-                      <p className="truncate">{tx(r.program.title)}</p>
-                      <div className="mt-1 flex items-center gap-2">
-                        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
-                          <span className="block h-full rounded-full bg-ember" style={{ width: `${r.program.total ? (r.program.done / r.program.total) * 100 : 0}%` }} />
-                        </span>
-                        <span className="text-muted">{r.program.done}/{r.program.total}</span>
-                      </div>
-                    </>
-                  ) : <p className="text-muted">{tx('No program')}</p>}
-                </div>
-                <p className="text-sm">{r.checkIn ? <span className="text-turf">{tx('Check-in in')}</span> : <span className="text-muted">{tx('No check-in yet')}</span>}</p>
-                <p className="text-sm text-muted">{ago(r.last)}</p>
+                {rest.length > 0 && <details className="mt-1"><summary className="inline-flex min-h-10 cursor-pointer items-center text-sm text-muted underline underline-offset-4">{tx('More actions')}</summary><div className="flex flex-wrap items-center gap-x-5 gap-y-2">{rest.map((f) => f(link))}</div></details>}
               </li>
             );
           })}
         </ul>
-        {need.length > shown.length && <p className="mt-2 text-sm text-muted">{tx('And')}{' '}{need.length - shown.length} {tx('more: see')}{' '}<Link href="/app/athletes" className="underline underline-offset-4">{tx('all athletes')}</Link>.</p>}
-        </>
       )}
-      {rows && <WeekReport rows={rows.map((r) => ({ link: r.link, name: r.name, done: r.week.done, prs: r.week.prs.map(exName), pain: r.week.pain && r.fb.pain ? { area: r.fb.pain.area, level: r.fb.pain.level } : null, quiet: r.week.done === 0 && !!r.last, away: r.away ? new Date(`${r.away}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long' }) : null }))} />}
-      {rows && <WeekTable rows={rows} />}
+      {need.length > 5 && <button type="button" onClick={() => setMore(!more)} className="mt-2 min-h-11 text-sm font-semibold underline underline-offset-4">{more ? tx('Show less') : tx('{n} more clients', { n: need.length - 5 })}</button>}
+      {noIntake.length > 0 && <p className="mt-2 text-sm text-muted">{noIntake.length === 1 ? tx('{a} has no intake yet.', { a: noIntake[0].name }) : tx('{n} clients have no intake yet.', { n: noIntake.length })}{' '}<Link href={noIntake.length === 1 ? `/app/athletes/assess?id=${noIntake[0].link}&kind=intake` : '/app/athletes'} className="underline underline-offset-4">{noIntake.length === 1 ? tx('Fill in the intake') : tx('All athletes')}</Link></p>}
+
+      <div className="mt-10">
+        {rows && <Fold id="client-week" inside={['week']} label={tx('The week of your clients')} sub={tx('Figures, compliments to send and the last 7 days per client')}>
+          {children}
+          <WeekReport rows={rows.map((r) => ({ link: r.link, name: r.name, done: r.week.done, prs: r.week.prs.map(exName), pain: r.week.pain && r.fb.pain ? { area: r.fb.pain.area, level: r.fb.pain.level } : null, quiet: r.week.done === 0 && !!r.last, away: r.away ? new Date(`${r.away}T12:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long' }) : null }))} />
+          <WeekTable rows={rows} />
+        </Fold>}
+      </div>
     </section>
   );
 }
@@ -247,17 +214,16 @@ const endsSoon = (left: number | null) => (left == null || left < 0 || left > 7 
 function flagsOf(r: Row): string[] {
   const today = r.days[r.days.length - 1].score, idle = idleDays(r);
   return [
+    r.fb.pain && tr('Pain: {a} {b}/10', { a: r.fb.pain.area.toLowerCase(), b: r.fb.pain.level }),
+    r.screenYes && tr('Health check: a yes, no doctor’s OK yet'),
     today != null && today < LOW && tr('Low readiness today'),
     !r.away && r.program && r.program.behind > 0 && (r.program.behind === 1 ? tr('1 workout behind') : tr('{n} workouts behind', { n: r.program.behind })),
     !r.away && r.drop && (r.drop.kind === 'stopped' ? tr('Dropping out? Usually {a}× in two weeks, now none', { a: r.drop.usual }) : tr('Dropping out? Usually {a}× in two weeks, now {b}×', { a: r.drop.usual, b: r.drop.recent })),
     !r.away && !r.drop && idle != null && idle >= 7 && tr('No training for {a} days', { a: idle }),
-    r.screenYes && tr('Health check: a yes, no doctor’s OK yet'),
     r.review === 'due' && tr('Follow-up review due: plan it'),
-    r.review === 'none' && tr('No intake yet'),
     r.food && tr('Nutrition check due'),
     r.videos > 0 && tr(r.videos === 1 ? '{n} technique video to watch' : '{n} technique videos to watch', { n: r.videos }),
     r.pass,
-    r.fb.pain && tr('Pain: {a} {b}/10', { a: r.fb.pain.area.toLowerCase(), b: r.fb.pain.level }),
     r.fb.lighterWeek && tr('Very hard {n}× in a row: plan a lighter week?', { n: r.fb.hardStreak }),
     r.fb.lowFeeling >= 2 && tr('Felt bad {n}× this week', { n: r.fb.lowFeeling }),
     r.program && endsSoon(r.program.left),
@@ -308,6 +274,10 @@ function WeekTable({ rows }: { rows: Row[] }) {
               <th className="px-3 py-2 text-right font-normal">{tx('Pain')}</th>
               <th className="px-3 py-2 font-normal">{tx('New records')}</th>
               <th className="px-3 py-2 text-right font-normal">{tx('Behind')}</th>
+              <th className="px-3 py-2 font-normal">{tx('Program')}</th>
+              <th className="px-3 py-2 font-normal">{tx('Check-in')}</th>
+              <th className="px-3 py-2 font-normal">{tx('Readiness')}</th>
+              <th className="px-3 py-2 font-normal">{tx('Last training')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -320,6 +290,10 @@ function WeekTable({ rows }: { rows: Row[] }) {
                 <td className={`px-3 py-2.5 text-right tabular-nums ${r.week.pain ? 'font-semibold text-danger' : 'text-muted'}`}>{r.week.pain ? `${r.week.pain}×` : '–'}</td>
                 <td className="max-w-[220px] truncate px-3 py-2.5" title={r.week.prs.join(', ')}>{r.week.prs.length ? r.week.prs.join(', ') : <span className="text-muted">–</span>}</td>
                 <td className={`px-3 py-2.5 text-right tabular-nums ${r.program?.behind ? 'font-semibold' : 'text-muted'}`}>{r.program ? r.program.behind : '–'}</td>
+                <td className="whitespace-nowrap px-3 py-2.5">{r.program ? `${exText(r.program.title)} · ${r.program.done}/${r.program.total}` : <span className="text-muted">–</span>}</td>
+                <td className="whitespace-nowrap px-3 py-2.5">{r.checkIn ? <span className="text-turf">{tx('Check-in in')}</span> : <span className="text-muted">–</span>}</td>
+                <td className="whitespace-nowrap px-3 py-2.5"><span className="flex items-center gap-1" aria-label={tr('Readiness last 7 days: {a}', { a: r.days.map((d) => d.score ?? '–').join(', ') })} title={r.watch ? [r.watch.sleep_minutes && tx('Sleep {a}', { a: hm(r.watch.sleep_minutes) }), r.watch.resting_hr && `RHR ${r.watch.resting_hr}`, r.watch.hrv_ms && `HRV ${r.watch.hrv_ms} ms`].filter(Boolean).join(' · ') : undefined}>{r.days.map((d) => <span key={d.day} className={`block size-3 rounded-full ${tone(d.score)}`} />)}<span className="ml-1 tabular-nums">{r.days[r.days.length - 1].score ?? '–'}</span></span></td>
+                <td className="whitespace-nowrap px-3 py-2.5 text-muted">{ago(r.last)}</td>
               </tr>
             ))}
           </tbody>

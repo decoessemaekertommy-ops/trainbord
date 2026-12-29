@@ -30,7 +30,7 @@ test('the core has a lot of variation, and every job of the core comes back', ()
   for (const [gear, n] of [[['gym'], 15], [['dumbbells'], 13], [[], 11]] as [Gear[], number][]) for (const goal of ['fit', 'muscle', 'strength', 'runner'] as const) for (const level of [1, 2, 3] as const) {
     const p = gymPlan({ ...base, goal, level, gear, weeks: 12, days: [1, 3, 5] }), first = p.weeks.flatMap((w) => w.sessions.map((s) => s.items.filter((i) => i.sets && CORE.test(i.exercise_name)).map((i) => i.exercise_name)));
     const all = new Set(first.flat()); assert.ok(all.size >= n, `${goal} ${level} ${gear}: ${all.size}`);
-    for (const w of p.weeks) { const c = w.sessions.map((s) => s.items.filter((i) => i.sets)[0].exercise_name); assert.equal(new Set(c).size, c.length, `week ${w.week}: ${c}`); }
+    for (const w of p.weeks.filter((x) => x.phase < 4)) { const c = w.sessions.map((s) => s.items.filter((i) => i.sets)[0].exercise_name); assert.equal(new Set(c).size, c.length, `week ${w.week}: ${c}`); }
   }
 });
 test('the lifts stay the same within a phase; the core changes halfway', () => {
@@ -83,4 +83,29 @@ test('at most three hard conditioning blocks a week, no stations when a body par
 test('what makes a goal special is really in it, in every phase', () => {
   const has: [GymInput['goal'], RegExp][] = [['athletic', /farmers|bear crawl/i], ['glutes', /abduct|kickback/i], ['posture', /face pull|pull-apart|externe rotatie/i], ['runner', /calf/i], ['cyclist', /calf/i], ['team_sport', /nordic|copenhagen|adduct/i], ['hyrox', /farmers/i], ['senior', /balans/i]];
   for (const [goal, x] of has) for (const w of gymPlan({ ...base, goal, days: [1, 3, 5] }).weeks) assert.ok(w.sessions.some((s) => s.items.some((i) => x.test(i.exercise_name))), `${goal} week ${w.week}`);
+});
+
+const PRESS = /bench press|chest press|push-?up|overhead press|shoulder press|arnold|floor press|push press|^dips/i, DRAW = /\brow\b|pull-?up|pulldown|pull-apart|^superman/i;
+test('as an experienced trainer would want it: a pull in every week with a press, pull-ups only for who can, no bird dog after a press', () => {
+  for (const goal of GYM_GOALS) for (const level of [1, 2, 3] as const) for (const minutes of [30, 45, 60]) for (const gear of [['gym'], ['dumbbells'], []] as Gear[][]) for (const days of [[1, 4], [1, 3, 5], [1, 2, 4, 5]]) for (const w of gymPlan({ ...base, goal, level, weeks: 12, minutes, gear, days }).weeks) {
+    const all = w.sessions.flatMap((s) => s.items).filter((i) => i.sets), at = `${goal} ${level} ${minutes} ${gear} ${days} week ${w.week}`;
+    if (all.some((i) => PRESS.test(i.exercise_name))) assert.ok(all.some((i) => DRAW.test(i.exercise_name)), at);
+    if (level === 1) assert.ok(!all.some((i) => i.exercise_name === 'Pull-ups'), at);
+    if (level === 2) for (const i of all) if (i.exercise_name === 'Pull-ups') assert.ok(i.reps_max! <= 10, at);
+    assert.ok(!all.some((i) => i.group_label && /bird dog/i.test(i.exercise_name)), at);
+    if (level === 1) assert.ok(!all.some((i) => i.exercise_name === 'Single-leg deadlift' && i.group_label), at);
+  }
+});
+test('strength: the third day is squat, bench and deadlift family too; heavy lifts come before the core', () => {
+  for (const level of [2, 3] as const) for (const w of gymPlan({ ...base, goal: 'strength', level, gear: ['gym'], weeks: 12, days: [1, 3, 5] }).weeks.filter((x) => x.phase === 4)) {
+    const c = w.sessions[2].items.filter((i) => i.sets).map((i) => i.exercise_name);
+    assert.match(c[0], /front squat|box squat/i); assert.match(c[1], /bench press/i); assert.ok(!c.some((n) => /goblet|machine/i.test(n)));
+    for (const s of w.sessions) assert.match(s.items.filter((i) => i.sets)[0].exercise_name, /squat|deadlift/i);
+  }
+});
+test('building muscle: arms and calves get their own sets', () => {
+  for (const [days, n] of [[[1, 3, 5], 6], [[1, 2, 4, 5], 6]] as [number[], number][]) for (const w of gymPlan({ ...base, goal: 'muscle', level: 2, gear: ['gym'], weeks: 12, days }).weeks.filter((x) => x.phase === 3 && !x.light)) {
+    const sets = (r: RegExp) => w.sessions.flatMap((s) => s.items).filter((i) => i.sets && r.test(i.exercise_name)).reduce((a, i) => a + i.sets!, 0);
+    for (const r of [/^(barbell|cable|preacher|hammer) curl/i, /triceps|skull|close-grip bench|^dips/i, /calf|kuit/i]) assert.ok(sets(r) >= n, `${days} week ${w.week} ${r}: ${sets(r)}`);
+  }
 });

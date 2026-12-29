@@ -19,7 +19,10 @@ const WARM = /^(opwarming|dynamische opwarming|inlopen|warm[- ]?up)\b/i, COOL = 
 const EASY = /^rustig fietsen of wandelen/i, OWN_STRETCH = /stretch|rekken|cool[- ]?down|mobility|mobiliteit/i;
 const LIGHT = /deload|lichte|lichter|herstel|\btest|recovery|taper/i;
 const BIG = /^(back |front |pause |speed |box |hack )?squats?\b(?! met (lichaam|overhead|band))|^(sumo |trap bar )?deadlift|^(speed |incline |close-grip )?bench press|^overhead press|^push press|power clean|jumps?\b(?!ing)|^bounds|sprong|^barbell row|^pull-ups|^trap bar/i;
-const SMALL = /plank|pallof|dead bug|bird dog|raise|curl|face pull|clamshell|copenhagen|extension|pushdown|abduct|fly/i;
+const SMALL = /crunch|hollow|hielen tikken|elleboog naar knie|houthakker|lift aan de kabel|zijbrug|knieën intrekken|rollout|fallout|russian twist|zijwaarts buigen|schaarbeweging|knee raises|leg raises|rugstrekking|carry|marcheren|plank|pallof|dead bug|bird dog|raise|curl|face pull|clamshell|copenhagen|extension|pushdown|abduct|fly/i;
+
+// A workout with a pull keeps it, also when it becomes shorter: otherwise only presses are left. Without material the back work on the floor is the pull.
+const DRAW = /\brow\b|pull-?ups?\b|pulldown|chin-?up/i, FLOOR = /^superman|pull-apart/i, CARE = /^(balans op|open boek|kat-koe|wall slides)/i;
 
 const tempoSeconds = (t?: string | null) => (t ? t.split('/').reduce((a, x) => a + (x === 'X' ? 1 : Number(x) || 0), 0) : 4);
 
@@ -63,8 +66,11 @@ export function fitTime<T extends TimedRow>(rows: T[], w: { title: string; kind:
   let out = rows.map((r) => ({ ...r })).sort((a, b) => a.position - b.position);
   const total = () => workoutMinutes(out, w.title), lifts = () => out.filter(isLift);
   const first = lifts(), wrote = new Map(rows.map((r) => [r.position, r.sets ?? 0]));
-  const lead = first.filter((r) => !SMALL.test(r.exercise_name)).slice(0, 2);   // core work can come first; it is not the main lift
-  const main = new Set(first.filter((r) => lead.includes(r) || BIG.test(r.exercise_name)).map((r) => r.position));
+  const second = (r: T) => /2$/.test(r.group_label ?? '');   // the partner in a superset: extra work, so it is missed first
+  const lead = first.filter((r) => !SMALL.test(r.exercise_name) && !CARE.test(r.exercise_name) && !second(r)).slice(0, 2);   // core work can come first; it is not the main lift
+  const draws = first.some((r) => DRAW.test(r.exercise_name)) ? DRAW : FLOOR, draw = first.find((r) => draws.test(r.exercise_name)), pull = draw ? 1 : 0;
+  const balanced = (l: T[], without: T) => !draws.test(without.exercise_name) || l.some((x) => x !== without && draws.test(x.exercise_name));
+  const main = new Set(first.filter((r) => lead.includes(r) || r === draw || BIG.test(r.exercise_name) && !second(r)).map((r) => r.position));
   const rename = (r: T, min: number) => { r.duration_s = min * 60; r.exercise_name = r.exercise_name.replace(/\d+(?= ?min\b)/, String(min)); };
   const partners = (r: T) => (r.group_label ? out.filter((x) => x.group_label?.[0] === r.group_label![0]) : [r]);
   const leads = (r: T) => !r.group_label || /1$/.test(r.group_label);
@@ -90,17 +96,21 @@ export function fitTime<T extends TimedRow>(rows: T[], w: { title: string; kind:
     // 2. one set less of the small exercises
     for (const r of small().reverse()) if (over() && leads(r) && partners(r).every((x) => x.sets! >= 3 && !main.has(x.position))) for (const x of partners(r)) x.sets!--;
     // 3. small exercises out, the last one first; at least three (or two in half an hour) exercises stay
-    const keep = target <= 30 ? 2 : 3;
+    const keep = (target <= 30 ? 2 + pull : 3) + first.filter((r) => CARE.test(r.exercise_name)).length;
+    // the last one that can be missed; a second press goes before the only pull
+    const spare = (l: T[]) => [...l].reverse().find((r) => balanced(lifts(), r)) ?? l.at(-1)!;
     while (over() && small().length && lifts().length > keep) {
-      const r = small().at(-1)!, pair = partners(r);
+      const r = spare(small()), pair = partners(r);
       if (pair.length > 1) for (const x of pair) if (x !== r) { x.group_label = null; x.rest_s = Math.max(x.rest_s ?? 0, r.rest_s ?? 45); }
       out = out.filter((x) => x !== r);
     }
     // 4. only then the main lifts: a set less, and in half an hour the last one goes
     for (const least of target <= 30 ? [3, 2] : [3]) for (let k = 0; k < 3; k++) for (const r of lifts().reverse()) if (over() && r.sets! > least) r.sets!--;
     const JUMP = /jump|bound|sprong/i;
-    while (over() && lifts().length > keep) { const l = lifts(), j = l.filter((x) => JUMP.test(x.exercise_name)), r = j.length > 1 ? j.at(-1)! : l.at(-1)!; out = out.filter((x) => x !== r); }
+    while (over() && lifts().length > keep) { const l = lifts(), j = l.filter((x) => JUMP.test(x.exercise_name)), r = j.length > 1 ? j.at(-1)! : spare(l); out = out.filter((x) => x !== r); }
     if (over()) for (const r of lifts().reverse()) if (over() && r.sets! > 2) r.sets!--;
+    if (total() - target > 4) out = out.filter((r) => !CARE.test(r.exercise_name));   // half an hour: three lifts matter more
+    while (total() - target > 4 && lifts().length > 3) { const r = spare(lifts()); out = out.filter((x) => x !== r); }
     if (over()) { const long = out.filter((r) => !isLift(r) && !WARM.test(r.exercise_name) && !COOL.test(r.exercise_name)).at(-1); if (long) out = out.filter((r) => r !== long); }
     // 5. minutes left over: sets that went come back, then the warm-up, then a little easy cardio
     for (let k = 0; k < 2; k++) for (const r of lifts()) {

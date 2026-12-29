@@ -8,6 +8,7 @@ import { readCache, writeCache } from '@/lib/cache';
 import { workingCompany } from '@/lib/company';
 import { supabase, userId } from '@/lib/supabase';
 import { AthleteHome } from './athlete-home';
+import { Fold } from '@/components/fold';
 import { CoachOverview } from './coach-overview';
 import { GettingStarted } from '@/components/getting-started';
 import { ActivityFeed } from '@/components/activity-feed';
@@ -25,12 +26,12 @@ export default function Home() {
   return useRole() === 'athlete' ? <AthleteHome /> : <CoachHome />;
 }
 
+/** Opened from the notification of a badge: straight to the activity, where the button to congratulate is. */
+const fromBadge = async () => { const yes = window.location.search.includes('badge='); if (yes) setTimeout(() => document.getElementById('h-activity')?.scrollIntoView(), 300); return yes; };
+
 function CoachHome() {
   const [c, setC] = useState<Counts | null>(() => readCache<Counts>('home-coach'));
   const [act, setAct] = useState<{ figures: CoachFigures; feed: Activity[] } | null>(() => readCache('home-activity'));
-  // opened from the notification of a badge: straight to the activity, where the button to congratulate is
-  const ready = !!act;
-  useEffect(() => { if (ready && window.location.search.includes('badge=')) document.getElementById('h-activity')?.scrollIntoView(); }, [ready]);
   const [actError, setActError] = useState(false);
   const [av, setAv] = useState(0);
   const tx = useT();
@@ -103,24 +104,29 @@ function CoachHome() {
         {c && <Link href={c.athletes ? '/app/calendar' : '/app/athletes'} className="btn btn-volt">{c.athletes ? tx('Open calendar') : tx('Add an athlete')}</Link>}
       </div>}
 
-      {/* the week in four numbers */}
+      {!!c && (c.unread > 0 || c.checkIns > 0) && <p className="mt-4 flex flex-wrap gap-2">
+        {c.unread > 0 && <Link href="/app/messages" className="btn btn-quiet min-h-11 px-4 text-sm">{c.unread === 1 ? tx('1 new message') : tx('{n} new messages', { n: c.unread })}</Link>}
+        {c.checkIns > 0 && <Link href="/app/check-ins" className="btn btn-quiet min-h-11 px-4 text-sm">{c.checkIns === 1 ? tx('1 check-in to review') : tx('{n} check-ins to review', { n: c.checkIns })}</Link>}
+      </p>}
+
+      <CoachOverview>
       <StatRow label={tx('This week')}>
         <Stat label={tx('Active clients')} value={act ? act.figures.active : null} href="/app/athletes" />
         <Stat label={tx('New clients')} value={act ? act.figures.added : null} sub={tx('last 30 days')} href="/app/athletes" />
         <Stat label={tx('Planned this week')} value={act ? act.figures.planned : null} sub={tx('your sessions')} href="/app/calendar" />
         <Stat label={tx('Done this week')} value={act ? act.figures.done : null} sub={tx('by your clients')} />
       </StatRow>
+      </CoachOverview>
 
-      <CoachOverview />
-
-      <section aria-labelledby="h-activity" className="mt-12">
+      <div className="mt-3"><Fold id="activity" inside={['h-activity']} open={fromBadge} label={tx('Recent activity')} sub={tx('What your clients did in the last two weeks.')}>
+      <section aria-labelledby="h-activity" className="mt-4">
         <h2 id="h-activity" className="text-[28px]">{tx('Recent activity')}</h2>
-        <p className="mt-1 text-muted">{tx('What your clients did in the last two weeks.')}</p>
         {actError ? <ErrorNote message={tx('The activity could not be loaded. Check your connection.')} retry={() => setAv((x) => x + 1)} />
           : !act ? <Loading rows={3} /> : <ActivityFeed items={act.feed} />}
       </section>
-
-      <h2 className="mt-12 text-[28px]">{tx('Coaching')}</h2>
+      </Fold></div>
+      <div className="mt-3 lg:hidden">{/* on a large screen the menu beside it has all of this */}<Fold id="shortcuts" label={tx('Shortcuts')} sub={tx('Calendar, programs, nutrition and all generators')}>
+      <h2 className="mt-4 text-lg font-semibold">{tx('Coaching')}</h2>
       <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         {tiles.map((t) => (
           <li key={t.href}>
@@ -136,7 +142,7 @@ function CoachHome() {
         ))}
       </ul>
 
-      <h2 className="mt-12 text-[28px]">{tx('Training generator')}</h2>
+      <h2 className="mt-8 text-lg font-semibold">{tx('Training generator')}</h2>
       <p className="mt-1 text-muted">{tx('Pick what you\'re giving, set space, material and time, and run it with the timer.')}</p>
       {MODE_GROUPS.map((g) => (
         <div key={g.t} className="mt-6">
@@ -156,6 +162,7 @@ function CoachHome() {
           </ul>
         </div>
       ))}
+      </Fold></div>
     </>
   );
 }

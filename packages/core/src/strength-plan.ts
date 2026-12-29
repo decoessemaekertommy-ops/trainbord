@@ -31,7 +31,7 @@ const POOL: Record<string, Ex[]> = {
   hpush2: [['Incline dumbbell press', 'gd', 's', 1], ['Push-ups', '', 'p', 1], ['Incline push-ups', '', '', 1]],
   row: [['Barbell row', 'g', 'r', 2], ['Seated cable row', 'c', '', 1], ['One-arm dumbbell row', 'd', '', 1, PA], ['Inverted row', 'p', 'p', 1], ['Band pull-apart', 'b', '', 1], ['Superman', '', 'r', 1]],
   row2: [['Chest-supported row', 'g', '', 1], ['One-arm dumbbell row', 'gd', '', 1, PA], ['Inverted row', 'p', 'p', 1], ['Band pull-apart', 'b', '', 1], ['Superman', '', 'r', 1]],
-  pull: [['Pull-ups', 'gp', 's', 2], ['Lat pulldown', 'c', '', 1], ['One-arm dumbbell row', 'd', '', 1, PA], ['Inverted row', 'p', 'p', 1], ['Band pull-apart', 'b', '', 1], ['Superman', '', 'r', 1]],
+  pull: [['Pull-ups', 'gp', 's', 2], ['Lat pulldown', 'c', '', 1], ['Pull-up met hulp', 'g', 's', 1], ['Pull-up met hulpband', 'p', 's', 1], ['One-arm dumbbell row', 'd', '', 1, PA], ['Inverted row', 'p', 'p', 1], ['Band pull-apart', 'b', '', 1], ['Superman', '', 'r', 1]],
   vpush: [['Overhead press', 'g', 'srp', 2], ['Dumbbell shoulder press', 'gd', 's', 1], ['Shoulder press met weerstandsbanden', 'b', 's', 1], ['Pike push-up', '', 'sp', 1], ['Incline push-ups', '', '', 1]],
   vpush2: [['Dumbbell shoulder press', 'gd', 's', 1], ['Arnold press', 'gd', 's', 2], ['Shoulder press met weerstandsbanden', 'b', 's', 1], ['Pike push-up', '', 'sp', 1]],
   lunge: [['Bulgarian split squat', 'gdk', 'k', 2, PB], ['Reverse lunges', '', 'k', 1, PB], ['Step-ups', '', 'k', 1, PB], ['Glute bridge op één been', '', '', 1, PB]],
@@ -86,9 +86,10 @@ const MOVE: Record<Job, Ex[]> = {
 };
 // phase 2: straight after the strength exercise, the same movement in a less stable position
 const STABLE: Record<string, Ex[]> = {
-  squat: [['Step-ups', '', 'k', 1, PB], ['Reverse lunges', '', 'k', 1, PB], ['Lateral lunges', '', 'k', 1, PB], ['Glute bridge op één been', '', '', 1, PB]], hinge: [['Single-leg deadlift', '', 'r', 1, PB], ['Glute bridge op één been', '', '', 1, PB]],
-  hpush: [['Push-ups', '', 'p', 1], ['Push-up op een fitbal', 'c', 'ps', 2], ['Bird dog', '', 'p', 1, PK]], row: [['TRX row', 'c', '', 1], ['Bird dog', '', 'p', 1, PK]], pull: [['TRX row', 'c', '', 1], ['Bird dog', '', 'p', 1, PK]],
-  vpush: [['Bird dog', '', 'p', 1, PK]],
+  squat: [['Step-ups', '', 'k', 1, PB], ['Reverse lunges', '', 'k', 1, PB], ['Lateral lunges', '', 'k', 1, PB], ['Glute bridge op één been', '', '', 1, PB]], hinge: [['Single-leg deadlift', '', 'r', 3, PB], ['Glute bridge op één been', '', '', 1, PB]],
+  // no partner that fits (material, injury)? Then the lift stands on its own: bird dogs belong to the core work, not after a press
+  hpush: [['Push-ups', '', 'p', 1], ['Push-up op een fitbal', 'c', 'ps', 2]], row: [['TRX row', 'c', '', 1], ['Face pull', 'c', '', 1]], pull: [['TRX row', 'c', '', 1], ['Face pull', 'c', '', 1]],
+  vpush: [['Shoulder press met één dumbbell', 'gd', 's', 1, PA]],
 };
 // phase 5: straight after the heavy exercise, an explosive one
 const FAST: Record<string, Ex[]> = {
@@ -122,13 +123,18 @@ const AL: Day = { t: 'Onderlichaam A', main: ['squat', 'hinge2', 'lunge'], more:
 const BL: Day = { t: 'Onderlichaam B', main: ['hinge', 'squat2', 'lunge2'], more: ['carry', 'glute', 'calf'] }, BU: Day = { t: 'Bovenlichaam B', main: ['vpush', 'row', 'hpush2'], more: ['pull', 'crawl', 'lateral', 'triceps'] };
 const ATHLETE = full([['squat', 'hpush', 'pull'], ['lunge2', 'carry', 'rear', 'biceps']], [['hinge', 'vpush', 'row'], ['lunge', 'crawl', 'hpush2', 'lateral']], [['squat2', 'hpush2', 'row2'], ['carry', 'hinge2', 'crawl', 'lateral']]);
 const NO_MACHINE = /machine|^(hack squat|kuitpress op de beenpers|close-grip lat pulldown|leg press|seated leg curl|lying leg curl|seated calf raise|seated cable row|lat pulldown|chest-supported row)$/i;
+// Building muscle: arms and calves get their own sets every week. Biceps and triceps on one day take turns (a superset), so it costs little time.
+const MU = (d: Day, ...more: string[]): Day => ({ ...d, more });
+const MUA = MU(UA, 'biceps', 'triceps', 'lateral', 'pull'), MUB = MU(UB, 'triceps', 'biceps', 'rear', 'row2'), MLA = MU(LA, 'calf', 'ham', 'glute'), MLB = MU(LB, 'calf', 'glute', 'ham');
+const MPUSH = MU(PUSH, 'triceps', 'lateral', 'vpush2'), MPULL = MU(PULL, 'biceps', 'rear', 'lateral'), MLEGS = MU(LEGS, 'calf', 'ham', 'glute'), MFULL = [MU(FULL[0], 'biceps', 'triceps', 'calf', 'hinge2'), MU(FULL[1], 'triceps', 'biceps', 'calf', 'lunge'), MU(FULL[2], 'biceps', 'triceps', 'calf', 'lateral')];
 const OWN_WEEK: Partial<Record<GymGoal, Record<number, Day[]>>> = {
   glutes: { 2: [GA, GB], 3: [GA, UA, GB], 4: [GA, UA, GB, UB], 5: [GA, UA, GB, UB, GC], 6: [GA, UA, GB, UB, GC, UA] },
-  upper: { 2: [{ ...UA, more: ['squat', 'biceps', 'triceps', 'lateral'] }, { ...UB, more: ['hinge2', 'triceps', 'biceps', 'rear'] }], 3: [UA, LA, UB], 4: [UA, LA, UB, ARMS], 5: [PUSH, PULL, LEGS, UA, ARMS], 6: [PUSH, PULL, LEGS, PUSH, PULL, ARMS] },
+  muscle: { 2: MFULL.slice(0, 2), 3: MFULL, 4: [MUA, MLA, MUB, MLB], 5: [MUA, MLA, MPUSH, MPULL, MLEGS], 6: [MPUSH, MPULL, MLEGS, MPUSH, MPULL, { ...MLB, t: 'Benen' }] },
+  upper: { 2: [{ ...UA, more: ['squat', 'biceps', 'triceps', 'lateral'] }, { ...UB, more: ['hinge2', 'triceps', 'biceps', 'rear'] }], 3: [MUA, LA, MUB], 4: [MUA, LA, MUB, ARMS], 5: [MPUSH, MPULL, LEGS, MUA, ARMS], 6: [MPUSH, MPULL, LEGS, MPUSH, MPULL, ARMS] },
   posture: { 2: full([['row', 'hinge2', 'hpush'], ['rear', 'cuff', 'lunge', 'back']], [['pull', 'squat', 'row2'], ['cuff', 'rear', 'glute', 'vpush2']]), 3: full([['row', 'hinge2', 'hpush'], ['rear', 'cuff', 'lunge', 'back']], [['pull', 'squat', 'row2'], ['cuff', 'rear', 'glute', 'vpush2']], [['row2', 'hinge', 'hpush2'], ['back', 'rear', 'lunge2']]),
     4: [HA, LA, HB, LB], 5: [HA, LA, HB, LB, HA], 6: [HA, LA, HB, LB, HA, LA] },
   runner: { 2: ENDURE.slice(0, 2), 3: ENDURE }, cyclist: { 2: ENDURE.slice(0, 2), 3: ENDURE },
-  team_sport: { 2: full([['squat', 'hinge2', 'hpush'], ['nordic', 'row', 'adduct', 'calf']], [['hinge', 'lunge', 'pull'], ['adduct', 'vpush', 'nordic']]), 3: full([['squat', 'hinge2', 'hpush'], ['nordic', 'row', 'adduct', 'calf']], [['hinge', 'lunge', 'pull'], ['adduct', 'vpush', 'nordic']], [['squat2', 'hpush2', 'row2'], ['nordic', 'lunge2', 'adduct']]) },
+  team_sport: { 2: full([['squat', 'hinge2', 'row'], ['nordic', 'hpush', 'adduct', 'calf']], [['hinge', 'lunge', 'pull'], ['adduct', 'vpush', 'nordic']]), 3: full([['squat', 'hinge2', 'row'], ['nordic', 'hpush', 'adduct', 'calf']], [['hinge', 'lunge', 'pull'], ['adduct', 'vpush', 'nordic']], [['squat2', 'hpush2', 'row2'], ['nordic', 'lunge2', 'adduct']]) },
   athletic: { 2: ATHLETE.slice(0, 2), 3: ATHLETE, 4: [AL, AU, BL, BU], 5: [AL, AU, BL, BU, ATHLETE[2]], 6: [AL, AU, ATHLETE[2], BL, BU, ATHLETE[0]] },
   hyrox: { 2: full([['squat', 'hinge2', 'row'], ['carry', 'lunge2', 'hpush']], [['hinge', 'lunge2', 'pull'], ['carry', 'vpush', 'calf']]), 3: full([['squat', 'hinge2', 'row'], ['carry', 'lunge2', 'hpush']], [['hinge', 'lunge2', 'pull'], ['carry', 'vpush', 'calf']], [['squat2', 'hpush2', 'row2'], ['carry', 'lunge', 'glute']]) },
 };
@@ -216,24 +222,29 @@ function turns(slot: string, can: (e: Ex) => boolean): Ex[] {
 // From 55 and after a break: nothing with the head down or all the body weight on the wrists; the wall or a bench does the same.
 const STEEP = /^(Pike push-up|Push-ups|Mountain climbers|Bear crawl)$/;
 const LATER: Record<string, 2 | 3> = { 'Pull-ups': 3, Dips: 3, 'Push-ups': 2, 'Push-up op een fitbal': 3, 'Pike push-up': 2, 'Overhead press': 3, 'Hanging knee raises': 3 };
+const KIN: Record<string, Ex[]> = {
+  squat2: [['Front squat', 'g', 'krp', 3], ['Box squat', 'g', 'kr', 2]], hpush2: [['Close-grip bench press', 'g', 'sp', 2], ['Incline bench press', 'g', 'sp', 2]], hinge2: [['Roemeense deadlift', 'g', 'r', 2]],
+};
 
 export function gymPlan(o: GymInput): GymPlan {
   const weeks = (GYM_WEEKS as readonly number[]).includes(o.weeks) ? o.weeks : 8, len = LENGTHS[weeks], phases = phasesFor(o.goal, o.level, len.length);
   const days = [...new Set(o.days)].filter((d) => d >= 1 && d <= 7).sort((a, b) => a - b).slice(0, 6), light = !o.gear.includes('gym') && !o.gear.includes('dumbbells');
   // without weights there are too few pulling exercises for a day of its own: upper and lower body take turns
-  const few = !o.gear.includes('gym') && !OWN_WEEK[o.goal]?.[days.length];   // with only dumbbells too
+  const few = !o.gear.includes('gym') && (!OWN_WEEK[o.goal]?.[days.length] || o.goal === 'muscle');   // with only dumbbells too
   const plain = (light || few) && days.length > 4 && o.goal !== 'glutes' && o.goal !== 'posture' ? [UA, LA, UB, LB, UA, LB].slice(0, days.length) : OWN_WEEK[o.goal]?.[days.length] ?? SPLIT[days.length] ?? FULL.slice(0, 2);
   const { week: split, changed } = weekFor(o.goal, plain, days);
   const gear = new Set(o.gear.flatMap((g) => [...GEAR_OF[g]])), seed = o.seed ?? 0, out: GymWeek[] = [];
 
-  const special = !!OWN_WEEK[o.goal] && o.goal !== 'upper';   // one superset less, so there is room for what makes this goal special
+  const arms = o.goal === 'muscle' || o.goal === 'upper', special = !!OWN_WEEK[o.goal] && !arms;   // one superset less, so there is room for what makes this goal special
   // how often an exercise came already, so the one that waited longest goes next: over the days of a week and over the blocks
   const seen = new Map<string, number>(), times = (e: Ex) => seen.get(e[0]) ?? 0;
   let week = 0, job = seed, close = false;
   phases.forEach((phase, b) => {
     const easy = o.goal === 'senior' || o.goal === 'restart';
     const level = easy ? (o.goal === 'restart' && b === 0 ? 1 : Math.min(2, o.level)) : Math.min(3, o.level + (o.level === 1 && b >= 1 ? 1 : 0)), n = len[b], follows = b < phases.length - 1;
-    const can = (e: Ex) => !(easy && STEEP.test(e[0])) && !(o.goal === 'athletic' && NO_MACHINE.test(e[0])) && (!e[1] || [...e[1]].some((g) => gear.has(g))) && ![...e[2]].some((x) => o.injuries.includes(x)) && Math.max(e[3], o.sex === 'female' ? LATER[e[0]] ?? 1 : 1) <= level;
+    // full pull-ups only for who can do them for these reps: not in a first year, and at the middle level not for sets of 12 or 15
+    const pullUp = (x: string) => (x === 'Pull-ups' ? (o.level === 3 ? phase > 1 : o.level === 2 && phase > 2) : x !== 'Pull-up met hulpband' || gear.has('b'));
+    const can = (e: Ex) => !(easy && STEEP.test(e[0])) && !(o.goal === 'athletic' && NO_MACHINE.test(e[0])) && (!e[1] || [...e[1]].some((g) => gear.has(g))) && ![...e[2]].some((x) => o.injuries.includes(x)) && Math.max(e[3], o.sex === 'female' ? LATER[e[0]] ?? 1 : 1) <= level && pullUp(e[0]);
     // the exercises of this block: the big lifts stay the same through the program, the small ones change per block
     const kinds = (d: Day) => new Set([...d.main, ...d.more].flatMap((x) => POOL[x].filter(can).slice(0, 1).map((e) => e[0]))).size;
     // next to another training day a short upper body day is better than the whole body twice in a row
@@ -246,9 +257,11 @@ export function gymPlan(o: GymInput): GymPlan {
       const next = (list: Ex[], from = 0): Ex | null => { const l = list.filter((e) => can(e) && !used.has(e[0])); return take(l.map((e, i) => ({ e, n: times(e), i: (i - (from % l.length) + l.length) % l.length })).sort((x, y) => x.n - y.n || x.i - y.i)[0]?.e ?? null); };
       const get = (slot: string, list: Ex[], turn: number): Ex | null => { const l = list.filter((e) => can(e) && !used.has(e[0])); return take(l.length ? l[turn % l.length] : null); };
       const again = split.slice(0, di).filter((x) => x.t === d.t).length;             // the second push or pull day gets other exercises
-      const mains = d.main.map((slot) => ({ slot, e: TWO.test(slot) && b > 0 ? next(turns(slot, can)) ?? get(slot, POOL[slot], 0) : get(slot, POOL[slot], TWO.test(slot) ? again : phase === 1 && slot !== 'row' && slot !== 'pull' ? 0 : again) })).filter((x): x is { slot: string; e: Ex } => !!x.e);
+      // for strength the third day keeps to the squat, bench and deadlift family, lighter and for more reps
+      const kin = o.goal === 'strength' && o.level > 1 && phase >= 3 ? KIN : null;
+      const mains = d.main.map((slot) => ({ slot, e: kin?.[slot]?.some((e) => can(e) && !used.has(e[0])) ? get(slot, kin[slot], 0) : TWO.test(slot) && b > 0 ? next(turns(slot, can)) ?? get(slot, POOL[slot], 0) : get(slot, POOL[slot], TWO.test(slot) ? again : phase === 1 && slot !== 'row' && slot !== 'pull' ? 0 : again) })).filter((x): x is { slot: string; e: Ex } => !!x.e);
       const extra = d.more.map((slot) => ({ slot, e: next(turns(slot, can), seed) ?? get(slot, POOL[slot], 0) })).filter((x): x is { slot: string; e: Ex } => !!x.e);
-      const pairs = phase === 2 || phase === 5 ? mains.slice(0, special ? 1 : 2).map((m) => { const map = phase === 2 ? STABLE : FAST; return next(map[m.slot.replace(TWO, '')] ?? []); }) : [];
+      const pairs = phase === 2 || phase === 5 ? mains.slice(0, special || arms || o.level === 1 && phase === 5 ? 1 : 2).map((m) => { const map = phase === 2 ? STABLE : FAST; return next(map[m.slot.replace(TWO, '')] ?? []); }) : [];
       // the core changes halfway through a block too: with so many good exercises there is no need to do the same four weeks long
       const calm = phase === 1 || GENTLE.includes(o.goal);
       const from = (j: Job) => (calm ? STILL[j] : [...MOVE[j], ...STILL[j]]), jobs = JOBS.filter((j) => from(j).some(can));
@@ -277,11 +290,13 @@ export function gymPlan(o: GymInput): GymPlan {
       };
       rows.push(timed('Opwarming 10 min', 10, 'Rustig opwarmen, daarna dynamische mobiliteit voor de spieren van vandaag.'));
       if (s.pre) add(s.pre, 'core');
-      if (o.goal === 'core') core.slice(0, 3).forEach((e) => add(e, 'core')); else if (core[0]) add(core[0], 'core');
+      if (o.goal === 'core') core.slice(0, 3).forEach((e) => add(e, 'core')); else if (core[0] && phase < 4) add(core[0], 'core');   // heavy or explosive work first, with a fresh trunk; the core comes after it
       if (s.jump) add(s.jump, 'fast');
       let made = 0;
-      s.mains.forEach((m, i) => { const p = s.pairs[i], l = p ? 'ABC'[made++] : ''; if (p) { add(m.e, 'big', `${l}1`, true); add(p, phase === 2 ? 'stable' : 'fast', `${l}2`); } else add(m.e, special && i === 2 && phase >= 4 ? 'mid' : 'big'); });
-      s.extra.slice(0, few).forEach((m) => add(m.e, ['biceps', 'triceps', 'lateral', 'rear', 'calf', 'ham', 'abduct', 'kick', 'cuff', 'back', 'adduct', 'nordic', 'carry', 'crawl'].includes(m.slot) ? 'small' : 'mid'));
+      s.mains.forEach((m, i) => { const p = s.pairs[i], l = p ? 'ABC'[made++] : ''; if (p) { add(m.e, 'big', `${l}1`, true); add(p, phase === 2 ? 'stable' : 'fast', `${l}2`); } else add(m.e, (special && i === 2 || o.goal === 'strength' && TWO.test(m.slot)) && phase >= 4 ? 'mid' : 'big'); });
+      const extras = s.extra.slice(0, few), duo = arms && extras.some((m) => m.slot === 'biceps') && extras.some((m) => m.slot === 'triceps') ? 'ABC'[made] : '';
+      extras.forEach((m) => add(m.e, ['biceps', 'triceps', 'lateral', 'rear', 'calf', 'ham', 'abduct', 'kick', 'cuff', 'back', 'adduct', 'nordic', 'carry', 'crawl'].includes(m.slot) ? 'small' : 'mid', duo && /ceps/.test(m.slot) ? `${duo}${extras.findIndex((x) => /ceps/.test(x.slot)) === extras.indexOf(m) ? 1 : 2}` : null, !!duo && extras.findIndex((x) => /ceps/.test(x.slot)) === extras.indexOf(m)));
+      if (o.goal !== 'core' && phase >= 4 && core[0]) add(core[0], 'core');
       if (few >= s.extra.length && core[o.goal === 'core' ? 3 : 1]) add(core[o.goal === 'core' ? 3 : 1], 'core');
       const end = finish(o, phase, light, s.hard, sessions.indexOf(s)); if (end) rows.push(end);
       rows.push(timed('Cooldown 5 min', 5, 'Rustig uitstappen en de spieren van vandaag rekken.'));
