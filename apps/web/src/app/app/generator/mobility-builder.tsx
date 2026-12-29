@@ -7,7 +7,7 @@ import { knownGym } from '@/lib/gym';
 import { useT } from '@/lib/i18n';
 import { type Made, MadeShell, Pills } from './made-shell';
 
-const GOALS: [MobilityGoal, string, string][] = [['all', 'Whole body', 'A bit of everything, to stay supple.'], ['hips', 'Hips', 'Deeper squats and looser hips.'], ['shoulders', 'Shoulders and upper back', 'Raise your arms more easily and stand up straighter.'], ['hamstrings', 'Back of the legs', 'Towards touching your toes.'], ['split', 'Towards the split', 'Hips, groin and hamstrings, step by step.'], ['desk', 'Loose after sitting', 'Neck, chest and hips, for people who sit a lot.']];
+const GOALS: [MobilityGoal, string, string][] = [['all', 'Whole body', 'A bit of everything, to stay supple.'], ['hips', 'Hips', 'Deeper squats and looser hips.'], ['ankles', 'Ankles and calves', 'Bend deeper in your ankle, for squatting, running and jumping.'], ['shoulders', 'Shoulders and upper back', 'Raise your arms more easily and stand up straighter.'], ['hamstrings', 'Back of the legs', 'Towards touching your toes.'], ['split', 'Towards the split', 'Hips, groin and hamstrings, step by step.'], ['desk', 'Loose after sitting', 'Neck, chest and hips, for people who sit a lot.']];
 
 export function MobilityBuilder() {
   const tx = useT();

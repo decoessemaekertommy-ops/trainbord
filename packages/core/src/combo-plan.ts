@@ -32,7 +32,10 @@ export function comboPlan(o: ComboInput): MadePlan & { runDays: number[]; gymDay
     for (const g of gym) for (const r of w.sessions) { const after = (r.day - g + 7) % 7; if (after === 1) c += r.kind === 'lsd' ? 8 : hard(r) ? 6 : 0; if (after === 6 && r.kind === 'lsd') c += 3; }
     gym.forEach((a, i) => gym.slice(i + 1).forEach((b) => { if (apart(a, b) === 1) c += 5; }));
     on.forEach((a, i) => on.slice(i + 1).forEach((b) => { if (apart(a, b) === 1) c += 2; }));
-    const long = w.sessions.find((s) => s.kind === 'lsd')?.day; if (weekend && long && long < 6) c += 5;
+    // running and strength in turns through the week, also from Sunday to Monday: two of the same after each other costs more
+    days.forEach((a, i) => { const b = days[(i + 1) % days.length]; if (on.includes(a) === on.includes(b)) c += (b - a + 7) % 7 > 2 ? 3 : 4; });
+    const long = w.sessions.find((s) => s.kind === 'lsd')?.day; if (weekend && long && long < 6) c += 9;
+    if (long) c += (7 - long) * 0.1;   // otherwise as late in the week as possible
     if (o.raceDay && !on.includes(o.raceDay) && gym.includes(o.raceDay)) c += 1;
     return { on, gym, p, c };
   }).sort((a, b) => a.c - b.c)[0];

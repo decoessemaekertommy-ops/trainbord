@@ -223,7 +223,9 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
   const tx = useT();
   const [info, setInfo] = useState<string | null>(null);   // the exercise whose full explanation is open
   // intensity profile of timed parts (spinning): one bar per part, as wide as it lasts, as high as its RPE
-  const parts = s.blocks.flatMap((b) => b.items.filter((i) => i.rpe && i.est).map((i) => ({ rpe: i.rpe!, sec: i.est!, n: exName(i.name) })));
+  const parts = s.blocks.flatMap((b) => b.items.filter((i) => i.rpe && i.est).flatMap((i) => (i.times
+    ? Array.from({ length: i.times.n }, (_, k) => [{ rpe: i.rpe!, sec: i.times!.work, n: exText(i.name) }, ...(k < i.times!.n - 1 ? [{ rpe: 3, sec: i.times!.rest, n: exText(i.times!.easy ?? 'Rust') }] : [])]).flat()
+    : [{ rpe: i.rpe!, sec: i.est!, n: exText(i.name) }])));
   const total = parts.reduce((a, p) => a + p.sec, 0);
   return (
     <>
@@ -290,7 +292,7 @@ export function SessionView({ s, o, onSwap, onAgain, onTimer, onSave, onPlan, no
                 <span className={`${b.form === 'segments' ? 'w-12' : 'w-6'} shrink-0 pt-0.5 text-sm tabular-nums text-muted`}>{b.form === 'segments' ? mmss(it.est ?? 0) : ri?.perRound ? '' : b.form === 'circuit' ? ii + 1 : String.fromCharCode(65 + ii)}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    {it.slot === 'hx:run' || b.form === 'segments' ? <span className="font-semibold">{exText(it.name)}</span> : (
+                    {it.slot === 'hx:run' || it.slot === 'swim' || (b.form === 'segments' && !it.link) ? <span className="font-semibold">{exText(it.name)}</span> : (
                       <button type="button" onClick={() => setInfo(it.name)} title={tx('How to')} className="text-left font-semibold underline decoration-line underline-offset-4 hover:decoration-ink">{exName(it.name)}</button>
                     )}
                     <span className="text-sm tabular-nums">{exText(it.dose)}{it.est && b.form !== 'segments' ? <span className="text-muted"> · ± {mmss(it.est)}</span> : null}{it.restAfter ? <span className="text-muted"> · {it.restAfter} {tx('s rest')}</span> : null}</span>

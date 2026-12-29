@@ -110,8 +110,9 @@ export function sessionRows(s: Session): Record<string, unknown>[] {
   if (s.warmup.length) step(`Opwarming ${Math.round(s.warmup.reduce((a, w) => a + w.seconds, 0) / 60)} min`, s.warmup.reduce((a, w) => a + w.seconds, 0), s.warmup.map((w) => `${w.name} (${w.muscle ? `${w.muscle}, ` : ''}${mmss(w.seconds)})`).join(' · '));
   s.blocks.forEach((b, bi) => b.items.forEach((it, ii) => rows.push({
     position: rows.length, exercise_name: it.name.slice(0, 120), group_label: String.fromCharCode(65 + bi),
-    sets: b.form === 'amrap' || b.form === 'piramide' || b.form === 'tabata' || b.form === 'fortime' ? null : Math.min(30, b.rounds),
-    reps_min: it.reps, reps_max: it.reps, duration_s: it.reps == null && b.work ? b.work : b.form === 'segments' ? it.est ?? null : null, rest_s: b.rest || null,
+    sets: it.times ? Math.min(30, it.times.sides ? it.times.n / 2 : it.times.n) : b.form === 'segments' || b.form === 'amrap' || b.form === 'piramide' || b.form === 'tabata' || b.form === 'fortime' ? null : Math.min(30, b.rounds),
+    reps_min: it.reps, reps_max: it.reps, duration_s: it.open || it.meters ? null : it.times ? it.times.work : it.reps == null && b.work ? b.work : b.form === 'segments' || it.slot === 'hx:run' ? it.est ?? null : null, rest_s: it.times?.rest || b.rest || null,
+    ...(it.meters && !b.hyrox ? { distance_m: it.meters, pace_s_per_km: it.pace ?? null } : {}),
     notes: [ii === 0 ? (b.finisher ? `Finisher: ${b.how}` : b.how) : '', it.reps == null && !b.work ? it.dose : '', it.cue].filter(Boolean).join(' · ').slice(0, 1000),
   })));
   if (s.cooldown.length) step(`Cooldown ${Math.round(s.cooldown.reduce((a, w) => a + w.seconds, 0) / 60)} min`, s.cooldown.reduce((a, w) => a + w.seconds, 0), s.cooldown.map((w) => (w.muscle ? `${w.name} (${w.muscle}${w.dose ? `: ${w.dose.toLowerCase()}` : ''})` : w.name)).join(' · '));
@@ -123,7 +124,7 @@ export async function saveWorkout(s: Session, title: string, opts: { saved?: boo
   const me = await userId();
   const { data: pw, error } = await supabase.from('plan_workouts').insert({
     owner_id: me, plan_id: null, saved: opts.saved ?? true, company_id: opts.company ?? null, title: title.slice(0, 120), kind: s.kind ?? kindOf(s), est_minutes: Math.max(1, Math.min(600, Math.round(s.seconds / 60))),
-    notes: s.blocks.map((b, i) => `${b.title ?? `Blok ${i + 1}`}: ${b.how}`).join('\n').slice(0, 2000),
+    notes: s.blocks.map((b, i) => `${b.title ?? `Blok ${i + 1}`}${b.how ? `: ${b.how}` : ''}`).join('\n').slice(0, 2000),
   }).select('id').single();
   if (error || !pw) throw new Error(t('The workout could not be saved. Try again.'));
   const rows = sessionRows(s).map((x) => ({ plan_workout_id: pw.id, ...x }));
@@ -146,7 +147,7 @@ export async function planSession(s: Session, format: string, title: string, ath
   if (items?.length) {
     const { error: e2 } = await supabase.from('workout_exercises').insert(wos.flatMap((wo) => items.map((it) => ({
       workout_id: wo.id, position: it.position, exercise_id: it.exercise_id, exercise_name: it.exercise_name, group_label: it.group_label, notes: it.notes,
-      target: Object.fromEntries(Object.entries({ sets: it.sets, reps_min: it.reps_min, reps_max: it.reps_max, rest_s: it.rest_s, duration_s: it.duration_s }).filter(([, x]) => x != null)),
+      target: Object.fromEntries(Object.entries({ sets: it.sets, reps_min: it.reps_min, reps_max: it.reps_max, rest_s: it.rest_s, duration_s: it.duration_s, distance_m: it.distance_m, pace_s_per_km: it.pace_s_per_km }).filter(([, x]) => x != null)),
     }))));
     if (e2) throw new Error(t('The session was planned, but its exercises could not be added. Open it in the calendar to check.'));
   }

@@ -14,7 +14,8 @@ const DRILLS: [note: string, stroke: '' | 'crawl' | 'breast', board: boolean][] 
 ];
 const pace = (o: SwimInput) => { const css = swimSpeed(o.test); return { css, s: css ? css * 1.1 : (o.longest < 100 ? 175 : o.longest < 400 ? 150 : o.longest < 1000 ? 130 : 115) * (o.stroke === 'breast' ? 1.12 : 1) }; };
 
-export function swimPlan(o: SwimInput): MadePlan {
+/** Everything to make one swim: the length of it comes from the minutes and the pace. */
+function swimmer(o: SwimInput, from = 0) {
   const { css, s: per } = pace(o), days = [...new Set(o.days)].sort((a, b) => a - b).slice(0, 5), n = days.length, T = o.minutes, lap = o.pool;
   const round = (m: number, by = o.longest < 100 && lap === 25 ? 25 : 50) => Math.max(by, Math.round(m / by) * by), goal = o.goal === 'distance' ? o.target ?? 500 : Math.max(400, o.longest * 1.5);
   const ends = o.goal !== 'health', build = ends ? o.weeks - 1 : o.weeks, word = o.stroke === 'crawl' ? 'borstcrawl' : 'schoolslag';
@@ -24,7 +25,7 @@ export function swimPlan(o: SwimInput): MadePlan {
 
   /** One swim; made a bit longer until it fills the time there is. */
   const most = Math.max(lap, (total(1) - 200) * (o.goal === 'distance' ? 1.1 : 0.55));   // what fits in one workout
-  let D = clamp(round(o.longest), 25, Math.max(lap, round(most))), reached = D, turn = 0;
+  const D = clamp(round(o.longest), 25, Math.max(lap, round(most))); let turn = from;
   const swim = (day: number, kind: 'long' | 'fast' | 'drill', f: number, d: number, test = 0): MadeSession => {
     const at = turn; let k = f, s = one(day, kind, k, d, test);
     for (let i = 0; i < 4 && (s.minutes < T * f - 4 || s.minutes > T * f + 3); i++) { turn = at; k *= clamp((T * f) / s.minutes, 0.7, 1.5); s = one(day, kind, k, d, test); }
@@ -46,6 +47,17 @@ export function swimPlan(o: SwimInput): MadePlan {
     items.push(item(`Uitzwemmen ${cool} m`, { distance_m: cool, notes: 'Rustig.' }));
     return { day, kind: 'conditioning', title: kind === 'long' ? `Zwemmen: uithouding ${d} m` : kind === 'fast' ? 'Zwemmen: techniek en snelheid' : 'Zwemmen: techniek', minutes: clamp(Math.round(((m * per) / 100 + sec) / 60) + 5, 15, 180), amount: m, items };
   };
+  return { css, per, days, n, lap, round, goal, ends, build, most, start: D, swim };
+}
+/** One workout in the pool, without a program around it. turn: which drill. */
+export function swimOnce(o: SwimInput, kind: 'long' | 'fast' | 'drill', turn: number): { s: MadeSession; per: number } {
+  const w = swimmer(o, turn);
+  return { per: w.per, s: w.swim(o.days[0], kind, 1, w.start) };
+}
+
+export function swimPlan(o: SwimInput): MadePlan {
+  const { css, per, days, n, lap, round, goal, ends, build, most, start, swim } = swimmer(o);
+  let D = start, reached = D;
   const roles = (['long', 'fast', 'drill', 'fast2', 'drill2'] as const).slice(0, n).map((r) => (r === 'fast' && n === 2 ? 'mix' : r)) as ('long' | 'fast' | 'drill' | 'fast2' | 'drill2' | 'mix')[], at = spread(roles, days, 'long', ['fast', 'fast2', 'mix']);
   const weeks: MadeWeek[] = [];
   for (let w = 1; w <= o.weeks; w++) {

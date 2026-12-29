@@ -723,13 +723,24 @@ f programme de natation; plan natation; nager plus loin; nager 1 km; nager plus 
 @mobilityplan s /app/generator?m=mobility Mobility generator
 N Hoe word ik leniger?
 n mobiliteitsschema; leniger worden; soepeler worden; spagaat leren; stretchschema; tenen aanraken; stijve heupen programma
-= Open de Mobiliteitsgenerator. Kies heel het lichaam, je heupen, schouders, benen, richting spagaat of los na het zitten. Je krijgt korte sessies van 10 tot 30 minuten, zonder materiaal. In de eerste en de laatste week meet je je vooruitgang.
+= Open de Mobiliteitsgenerator. Kies heel het lichaam, je heupen, enkels, schouders, benen, richting spagaat of los na het zitten. Je krijgt korte sessies van 10 tot 30 minuten, zonder materiaal. In de eerste en de laatste week meet je je vooruitgang.
 E How do I become more flexible?
 e mobility plan; become more flexible; more supple; learn the splits; stretching plan; touch my toes; tight hips program
-= Open the Mobility generator. Choose the whole body, your hips, shoulders, legs, towards the split or loose after sitting. You get short sessions of 10 to 30 minutes, without material. In the first and last week you measure your progress.
+= Open the Mobility generator. Choose the whole body, your hips, ankles, shoulders, legs, towards the split or loose after sitting. You get short sessions of 10 to 30 minutes, without material. In the first and last week you measure your progress.
 F Comment devenir plus souple ?
 f programme de mobilité; devenir plus souple; souplesse programme; apprendre le grand écart; programme d'étirements; toucher mes orteils
-= Ouvre le Générateur de mobilité. Choisis tout le corps, tes hanches, tes épaules, tes jambes, vers le grand écart ou te délier après la position assise. Tu reçois de courtes séances de 10 à 30 minutes, sans matériel. La première et la dernière semaine, tu mesures tes progrès.
+= Ouvre le Générateur de mobilité. Choisis tout le corps, tes hanches, tes chevilles, tes épaules, tes jambes, vers le grand écart ou te délier après la position assise. Tu reçois de courtes séances de 10 à 30 minutes, sans matériel. La première et la dernière semaine, tu mesures tes progrès.
+
+@oneworkout s /app/generator Generator
+N Kan ik één losse training per sport maken?
+n losse looptraining; losse fietstraining; losse zwemtraining; koppeltraining triatlon; losse mobiliteitssessie; één training lopen; training voor vandaag lopen
+= Ja. Open de Generator en kijk onder Losse trainingen: lopen, lopen en kracht, fietsen, zwemmen, een koppeltraining of mobiliteit. Kies de tijd en het soort training, start de timer, bewaar ze of plan ze in.
+E Can I make a single workout per sport?
+e single running workout; single cycling workout; single swimming workout; brick workout triathlon; single mobility session; one running workout; running workout for today
+= Yes. Open the Generator and look under Single workouts: running, running and strength, cycling, swimming, a brick workout or mobility. Choose the time and the kind of workout, start the timer, save it or plan it.
+F Puis-je faire une séance unique par sport ?
+f séance de course unique; séance de vélo unique; séance de natation unique; enchaînement triathlon; séance de mobilité unique; une séance de course; séance de course pour aujourd'hui
+= Oui. Ouvre le Générateur et regarde sous Séances uniques : course, course et force, vélo, natation, un enchaînement ou mobilité. Choisis la durée et le type de séance, lance le minuteur, enregistre-la ou planifie-la.
 
 @ownplan s /app/generator?m=ownplan Build your own program
 N Kan ik zelf een programma maken?

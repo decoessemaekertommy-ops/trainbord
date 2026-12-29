@@ -12,6 +12,12 @@ export const modes = [
   { k: 'duo', n: 'Duo training', d: 'Two people together, in forms where they push or alternate.' },
   { k: 'groep', n: 'Group training', d: 'Circuits, tabata, EMOM and more for a whole group.' },
   { k: 'hyrox', n: 'Hyrox workout', d: 'Running and the 8 race stations, with substitutes for any material.' },
+  { k: 'run1', n: 'Running workout', d: 'Easy, threshold, intervals, hills, fartlek or run-walk.' },
+  { k: 'combo1', n: 'Running and strength', d: 'In turns, or one after the other, in one workout.' },
+  { k: 'bike1', n: 'Cycling workout', d: 'Endurance, threshold, climbing or recovery, outside or indoors.' },
+  { k: 'swim1', n: 'Swimming workout', d: 'Technique, endurance or speed, for your pool and your distance.' },
+  { k: 'brick', n: 'Brick workout', d: 'For triathlon: two sports straight after each other.' },
+  { k: 'mob1', n: 'Mobility session', d: 'From 10 minutes: whole body, hips, ankles, shoulders and more.' },
   { k: 'spinning', n: 'Spinning', d: 'Indoor cycling with tracks, RPM, resistance and RPE.' },
   { k: 'swissjump', n: 'Swissjump', d: 'Mini-trampoline combinations on music.' },
   { k: 'boxing', n: 'Boxing', d: 'Boxfit rounds on pads, a bag or shadow, with the bell. No sparring.' },
@@ -22,7 +28,7 @@ const only = (...k: Mode['k'][]) => k.map((x) => modes.find((m) => m.k === x)!);
 /** The generator in groups: programs of several weeks, single workouts and group classes. */
 export const MODE_GROUPS = [
   { t: 'Programs', d: 'Several weeks, with a build-up.', list: only('program', 'run', 'combo', 'hyroxplan', 'bike', 'swim', 'tri', 'mobility'), own: { k: 'ownplan', n: 'Build your own program', d: 'Choose the weeks and the days, put your own workouts on them and copy a week in one tap.' } },
-  { t: 'Single workouts', d: 'One workout to give now or to plan.', list: only('pt', 'duo', 'groep', 'hyrox'), own: { k: 'own', n: 'Build your own workout', d: 'Choose personal, duo or group, add your own exercises in blocks and run it with the timer.' } },
+  { t: 'Single workouts', d: 'One workout to give now or to plan, for every sport.', list: only('pt', 'duo', 'groep', 'hyrox', 'run1', 'combo1', 'bike1', 'swim1', 'brick', 'mob1'), own: { k: 'own', n: 'Build your own workout', d: 'Choose personal, duo or group, add your own exercises in blocks and run it with the timer.' } },
   { t: 'Group classes', d: 'On music or with the bell.', list: only('spinning', 'swissjump', 'boxing'), own: { k: 'ownclass', n: 'Build your own class', d: 'Your own tracks, combinations or rounds, or another class such as yoga or pilates, with the timer.' } },
 ];
 
@@ -53,7 +59,7 @@ export function ModeIcon({ k, size = 40 }: { k: string; size?: number }) {
   return (
     <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true"
       className="shrink-0 fill-none stroke-ink [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]">
-      {paths[({ hyroxplan: 'hyrox', ownplan: 'own', ownclass: 'own', combo: 'run', bike: 'spinning' } as Record<string, string>)[k] ?? k]}
+      {paths[({ hyroxplan: 'hyrox', ownplan: 'own', ownclass: 'own', combo: 'run', bike: 'spinning', run1: 'run', combo1: 'run', bike1: 'spinning', swim1: 'swim', brick: 'tri', mob1: 'mobility' } as Record<string, string>)[k] ?? k]}
     </svg>
   );
 }

@@ -18,6 +18,8 @@ import { OwnClassBuilder } from './own-class-builder';
 import { OwnPlanBuilder } from './own-plan-builder';
 import { GymBuilder } from './gym-builder';
 import { RunBuilder } from './run-builder';
+import { SoloBuilder } from './solo-builder';
+import { type SoloKind, SOLO_TYPES } from '@trainbord/core/single';
 import { TriBuilder } from './tri-builder';
 import { SavedWorkouts } from '@/components/saved-workouts';
 
@@ -43,6 +45,7 @@ function Generator() {
   if (mode === 'swim') return <SwimBuilder />;
   if (mode === 'mobility') return <MobilityBuilder />;
   if (mode === 'hyroxplan') return <HyroxPlanBuilder />;
+  if (mode in SOLO_TYPES) return <SoloBuilder key={mode} kind={mode as SoloKind} />;
   if (mode === 'own') return <OwnBuilder />;
   if (mode === 'ownplan') return <OwnPlanBuilder />;
   if (mode === 'ownclass') return <OwnClassBuilder />;

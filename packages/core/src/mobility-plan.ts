@@ -4,31 +4,33 @@
 import { type MadeItem, type MadePhase, type MadePlan, type MadeSession, clamp, item, text, week } from './plan-kit.ts';
 import { gradeOf, type Level, type Say, worstOf } from './running.ts';
 
-export type MobilityGoal = 'all' | 'hips' | 'shoulders' | 'hamstrings' | 'split' | 'desk';
+export type MobilityGoal = 'all' | 'hips' | 'ankles' | 'shoulders' | 'hamstrings' | 'split' | 'desk';
 export type MobilityInput = { goal: MobilityGoal; level: 1 | 2 | 3; weeks: number; days: number[]; minutes: number };
 export const MOBILITY_WEEKS = [4, 6, 8, 10, 12] as const, MOBILITY_MINUTES = [10, 15, 20, 30] as const;
-type Part = 'hip' | 'flexor' | 'ham' | 'calf' | 'quad' | 'adduct' | 'glute' | 'chest' | 'shoulder' | 'upper' | 'back' | 'neck' | 'wrist';
-type Move = [name: string, part: Part, side: boolean, level?: 2];
+type Part = 'ankle' | 'shin' | 'hip' | 'flexor' | 'ham' | 'calf' | 'quad' | 'adduct' | 'glute' | 'chest' | 'shoulder' | 'upper' | 'back' | 'neck' | 'wrist';
+type Move = [name: string, part: Part, side: boolean, level?: 2 | null, note?: string];
 const MOVE: Move[] = [
   ['Kat-koe', 'back', false], ['Heupcirkels', 'hip', true], ['Open boek', 'upper', true], ['Beenzwaaien voor-achter', 'ham', true], ['Beenzwaaien zijwaarts', 'adduct', true], ['90/90 heupwissel', 'hip', false], ['Wall slides', 'shoulder', false],
   ['Armcirkels', 'shoulder', false], ['Armen kruisen en openen', 'chest', false], ['Inchworms', 'ham', false, 2], ['Spiderman lunge', 'flexor', true], ['Cossack shift', 'adduct', false, 2], ['Squat to stand', 'ham', false], ['Halsrotaties', 'neck', false],
-  ['Schouderblad-squeezes', 'upper', false], ['Polscirkels', 'wrist', false], ['Enkelcirkels', 'calf', true], ['Thoracale rotatie op handen en knieën', 'upper', true], ['Schouderrollen', 'neck', false],
+  ['Schouderblad-squeezes', 'upper', false], ['Polscirkels', 'wrist', false], ['Enkelcirkels', 'ankle', true], ['Knie naar de muur', 'ankle', true, null, 'Zet je voet een handbreedte van de muur en duw je knie tot tegen de muur. Je hiel blijft op de grond.'], ['Thoracale rotatie op handen en knieën', 'upper', true], ['Schouderrollen', 'neck', false],
 ];
 const HOLD: Move[] = [
   ['Hamstringstretch', 'ham', true], ['Kuitstretch', 'calf', true], ['Quadricepsstretch', 'quad', true], ['Heupbuigerstretch', 'flexor', true], ['Bilstretch (figuur 4)', 'glute', true], ['Kindhouding', 'back', false], ['Borststretch', 'chest', false], ['Schouderstretch', 'shoulder', true],
   ['Spreidzit (stretch)', 'adduct', false], ['Liggende hamstringstretch', 'ham', true], ['Knie over het lichaam (rugstretch)', 'back', true], ['Enkel op de knie (heupstretch)', 'glute', true], ['Lopersstretch', 'flexor', true], ['Latstretch op de knieën', 'shoulder', false], ['Zijwaartse nekstretch', 'neck', true],
   ['Onderarmstretch op de knieën', 'wrist', false], ['Bovenrugstretch', 'upper', false], ['Zittende hamstringstretch op de grond', 'ham', false], ['Quadricepsstretch in zijlig', 'quad', true], ['Borststretch met één arm tegen de muur', 'chest', true], ['Deep squat hold', 'hip', false], ['Zittende piriformisstretch', 'glute', true], ['Tricepsstretch', 'shoulder', true],
+  ['Staande stretch voor soleus en achillespees', 'ankle', true], ['Kuitbeenspierstretch', 'shin', true], ['Stretch achterste scheenbeenspier', 'shin', true], ['Staande kuitstretch (gastrocnemius)', 'calf', true],
 ];
-const STRONG: Move[] = [['Glute bridges', 'glute', false], ['Bird dog', 'back', true], ['Been voorwaarts heffen', 'ham', true], ['Been zijwaarts heffen', 'adduct', true], ['Y-T-W heffen', 'upper', false], ['Dead bug', 'hip', true], ['Scapula push-ups', 'shoulder', false]];
+const STRONG: Move[] = [['Glute bridges', 'glute', false], ['Bird dog', 'back', true], ['Been voorwaarts heffen', 'ham', true], ['Been zijwaarts heffen', 'adduct', true], ['Y-T-W heffen', 'upper', false], ['Dead bug', 'hip', true], ['Scapula push-ups', 'shoulder', false], ['Kuitheffen', 'ankle', false], ['Kuitheffen op één been op de grond', 'calf', true, 2]];
 // the first ones matter most; with little time the last ones drop out
 const PARTS: Record<MobilityGoal, Part[]> = {
-  all: ['ham', 'flexor', 'chest', 'glute', 'back', 'shoulder', 'calf', 'adduct', 'upper', 'quad', 'hip'], hips: ['flexor', 'glute', 'adduct', 'hip', 'quad', 'back', 'ham'], shoulders: ['chest', 'shoulder', 'upper', 'neck', 'back'],
+  all: ['ham', 'flexor', 'chest', 'glute', 'back', 'shoulder', 'calf', 'adduct', 'upper', 'quad', 'hip'], hips: ['flexor', 'glute', 'adduct', 'hip', 'quad', 'back', 'ham'], ankles: ['ankle', 'calf', 'shin', 'hip', 'quad', 'ham'], shoulders: ['chest', 'shoulder', 'upper', 'neck', 'back'],
   hamstrings: ['ham', 'calf', 'glute', 'back', 'adduct'], split: ['ham', 'flexor', 'adduct', 'quad', 'glute', 'hip'], desk: ['neck', 'chest', 'flexor', 'upper', 'wrist', 'shoulder', 'back', 'glute'],
 };
-const NAME: Record<MobilityGoal, string> = { all: 'Heel het lichaam', hips: 'Heupen', shoulders: 'Schouders en bovenrug', hamstrings: 'Achterkant van de benen', split: 'Richting spagaat', desk: 'Los na het zitten' };
+const NAME: Record<MobilityGoal, string> = { all: 'Heel het lichaam', hips: 'Heupen', ankles: 'Enkels en kuiten', shoulders: 'Schouders en bovenrug', hamstrings: 'Achterkant van de benen', split: 'Richting spagaat', desk: 'Los na het zitten' };
 const TEST: Record<MobilityGoal, [name: string, note: string]> = {
   all: ['Meetmoment: tenen raken', 'Sta met gestrekte benen en buig rustig voorover. Noteer hoeveel centimeter je van de grond bent.'], hamstrings: ['Meetmoment: tenen raken', 'Sta met gestrekte benen en buig rustig voorover. Noteer hoeveel centimeter je van de grond bent.'],
   hips: ['Meetmoment: diepe squat', 'Zak zo diep als je kan met je hielen op de grond. Neem een foto van opzij.'], split: ['Meetmoment: spagaat', 'Zak rustig zo ver als het zonder pijn gaat, met steun van je handen. Noteer de hoogte tot de grond.'],
+  ankles: ['Meetmoment: knie naar de muur', 'Zet je voet voor de muur en duw je knie ertegen, met je hiel op de grond. Noteer hoe ver je tenen van de muur kunnen staan, aan elke kant.'],
   shoulders: ['Meetmoment: handen achter de rug', 'Eén hand over je schouder, de andere van onder naar boven. Noteer de afstand tussen je vingers, aan elke kant.'], desk: ['Meetmoment: armen omhoog tegen de muur', 'Sta met je rug tegen de muur en breng je armen gestrekt omhoog. Noteer hoe ver je handen van de muur blijven.'],
 };
 
@@ -52,8 +54,8 @@ export function mobilityPlan(o: MobilityInput): MadePlan {
       const test = di === 0 && (w === 1 || w === o.weeks);
       if (test) { rows.push(item(TEST[o.goal][0], { duration_s: 60, notes: TEST[o.goal][1] })); left -= 60; }
       const sec = (m: Move, s: number) => s * (m[2] ? 2 : 1);
-      for (const m of pick(MOVE, o.minutes <= 10 ? 2 : o.minutes <= 20 ? 3 : 5, turn, di)) { const s = sec(m, 30); if (s > left * 0.6) continue; left -= s + 10; rows.push(item(m[0], { sets: 1, reps_min: 8, reps_max: 10, notes: text(m[2] && 'Per kant.', 'Rustig, elke keer iets verder.') })); }
-      const strong = b > 0 && o.minutes >= 15 ? pick(STRONG, o.minutes >= 20 ? 2 : 1, turn, di) : [], after = strong.reduce((a, m) => a + 2 * sec(m, 30) + 60, 0);
+      for (const m of pick(MOVE, o.minutes <= 10 ? 2 : o.minutes <= 20 ? 3 : 5, turn, di)) { const s = sec(m, 30); if (s > left * 0.6) continue; left -= s + 10; rows.push(item(m[0], { sets: 1, reps_min: 8, reps_max: 10, notes: text(m[2] && 'Per kant.', m[4] ?? 'Rustig, elke keer iets verder.') })); }
+      const strong = b > 0 && o.minutes >= 15 ? pick(o.goal === 'ankles' ? STRONG.filter(([, p]) => p !== 'hip' && p !== 'ham') : STRONG, o.minutes >= 20 ? 2 : 1, turn, o.goal === 'ankles' ? 0 : di) : [], after = strong.reduce((a, m) => a + 2 * sec(m, 30) + 60, 0);
       let first = true, count = 0;
       for (const m of pick(HOLD, 14, turn, o.goal === 'all' ? di * 3 : di)) {
         const s = sets * sec(m, hold) + 20;

@@ -48,20 +48,27 @@ const ZONE = (rpe: number) => (rpe <= 3 ? 'herstel' : rpe <= 5 ? 'duur' : rpe <=
 const TRACKS: Record<string, (R: (r: number) => number) => { n: string; s: Seg[] }> = {
   flat: (R) => ({ n: 'Vlakke weg', s: [seg(120, 'Vlakke weg', 'zittend', '90–100', R(4), 6, 'Ronde, soepele trap, schouders los'), seg(60, 'Weerstand erbij', 'zittend', '90–100', R(5), 7, 'Één tandje zwaarder, tempo vasthouden'), seg(60, 'Eindsprint', 'zittend', '100–110', R(5), 8, 'Alles eruit tot de finish')] }),
   climb: (R) => ({ n: 'Beklimming', s: [seg(60, 'Voet van de heuvel', 'zittend', '70–80', R(6), 6, 'Zwaarder, rustig ritme'), seg(60, 'Uit het zadel', 'staand', '60–70', R(7), 7, 'Heupen boven de trappers, handen licht'), seg(60, 'Weer zitten', 'zittend', '60–70', R(8), 8, 'Zwaar, rug lang, ademen'), seg(60, 'Steilste stuk', 'staand', '60–65', R(8), 8, 'Recht omhoog, niet wiebelen'), seg(60, 'Naar de top', 'staand', '60–70', R(9), 9, 'Laatste stuk, alles geven')] }),
-  interval: (R) => ({ n: 'Intervallen 30/30', s: Array.from({ length: 6 }, (_, i) => [seg(30, `Sprint ${i + 1}/6`, 'zittend', '110–120', R(5), 9, 'Maximaal tempo, romp stil'), seg(30, 'Herstel', 'zittend', '80', R(3), 4, 'Rustig doortrappen', true)]).flat() }),
-  tabata: (R) => ({ n: 'Tabata op de fiets', s: Array.from({ length: 8 }, (_, i) => [seg(20, `Tabata ${i + 1}/8`, i % 2 ? 'staand' : 'zittend', '100–120', R(i % 2 ? 6 : 5), 9, 'Alles geven'), seg(10, 'Rust', 'zittend', '70', R(2), 3, 'Los trappen', true)]).flat() }),
+  interval: (R) => ({ n: 'Intervallen 30/30', s: Array.from({ length: 6 }, (_, i) => [seg(30, `Sprint ${i + 1}/6`, 'zittend', '100–110', R(6), 9, 'Zo snel als je kan met een stille romp'), seg(30, 'Herstel', 'zittend', '80', R(3), 4, 'Rustig doortrappen', true)]).flat() }),
+  tabata: (R) => ({ n: 'Tabata op de fiets', s: Array.from({ length: 8 }, (_, i) => [seg(20, `Tabata ${i + 1}/8`, i % 2 ? 'staand' : 'zittend', i % 2 ? '70–80' : '100–110', R(i % 2 ? 8 : 6), 9, i % 2 ? 'Zwaarder en trager uit het zadel, alles geven' : 'Alles geven'), seg(10, 'Rust', 'zittend', '70', R(2), 3, 'Los trappen', true)]).flat() }),
   jumps: (R) => ({ n: 'Jumps (zit-sta)', s: Array.from({ length: 6 }, (_, i) => seg(30, i % 2 ? 'Staan' : 'Zitten', i % 2 ? 'staand' : 'zittend', '80–90', R(5), 7, 'Om de 8 tellen wisselen tussen zitten en staan, vloeiend')) }),
-  pyramid: (R) => ({ n: 'Piramide', s: [15, 30, 45, 60, 45, 30, 15].map((t) => [seg(t, `Versnelling ${t} s`, 'zittend', '105–115', R(5), 8 + (t >= 45 ? 1 : 0), 'Snel en krachtig'), seg(30, 'Herstel', 'zittend', '80', R(3), 4, 'Rustig doortrappen', true)]).flat() }),
+  pyramid: (R) => ({ n: 'Piramide', s: [15, 30, 45, 60, 45, 30, 15].map((t) => [seg(t, `Versnelling ${t} s`, 'zittend', '100–110', R(6), 8 + (t >= 45 ? 1 : 0), 'Snel en krachtig'), seg(30, 'Herstel', 'zittend', '80', R(3), 4, 'Rustig doortrappen', true)]).flat() }),
   endurance: (R) => ({ n: 'Duurblok', s: [seg(240, 'Steady tempo', 'zittend', '85–95', R(5), 6, 'Gelijkmatig, je kan nog net praten'), seg(240, 'Steady tempo, iets zwaarder', 'zittend', '85–95', R(6), 7, 'Tempo vasthouden, ademhaling regelmatig')] }),
-  racetop: (R) => ({ n: 'Race op de top', s: Array.from({ length: 3 }, (_, i) => [seg(40, `Staand snel ${i + 1}/3`, 'staand', '85–95', R(5), 8, 'Snel uit het zadel, heupen stil'), seg(20, 'Zitten', 'zittend', '85', R(4), 6, 'Even zitten, tempo houden')]).flat() }),
+  hills: (R) => ({ n: 'Heuvels op en af', s: Array.from({ length: 3 }, (_, i) => [seg(60, `Heuvel ${i + 1}/3, zittend`, 'zittend', '65–75', R(7), 7, 'Zwaar en rond trappen'), seg(30, `Heuvel ${i + 1}/3, staand`, 'staand', '60–70', R(8), 8, 'Over de top, heupen boven de trappers'), seg(30, 'Bergaf', 'zittend', '85–95', R(3), 4, 'Los trappen, schouders laag', true)]).flat() }),
+  cadence: (R) => ({ n: 'Trapritme', s: [seg(60, 'Trapritme 80', 'zittend', '80', R(6), 6, 'Zelfde kracht, tel je ritme op de muziek'), seg(60, 'Trapritme 90', 'zittend', '90', R(5), 6, 'Iets lichter, romp stil'), seg(60, 'Trapritme 100', 'zittend', '100', R(4), 6, 'Licht en rond, niet wippen op het zadel'), seg(60, 'Trapritme 90', 'zittend', '90', R(5), 6, 'Terug naar je ritme')] }),
+  racetop: (R) => ({ n: 'Race op de top', s: Array.from({ length: 3 }, (_, i) => [seg(40, `Staand snel ${i + 1}/3`, 'staand', '80–90', R(6), 8, 'Vlot uit het zadel, heupen stil'), seg(20, 'Zitten', 'zittend', '85', R(4), 6, 'Even zitten, tempo houden')]).flat() }),
 };
 /** The ready-made tracks, for a class of your own. */
 export const SPIN_TRACKS = Object.keys(TRACKS);
 export const spinTrack = (k: string, level: Level) => TRACKS[k]((r) => Math.max(1, Math.min(10, r + lv(level) - 1)));
-const ORDER: Record<SpinType, string[]> = {
-  mix: ['flat', 'climb', 'interval', 'jumps', 'pyramid', 'racetop', 'tabata'], interval: ['interval', 'tabata', 'pyramid', 'racetop'],
-  klim: ['climb', 'jumps', 'climb', 'flat'], duur: ['endurance', 'flat', 'endurance', 'climb'], piramide: ['pyramid', 'flat', 'pyramid', 'racetop'],
-};
+/** A class starts calmly, and after a track to the limit comes an easier one. */
+const EASY = ['flat', 'cadence'], MIDDLE = ['climb', 'jumps', 'racetop', 'hills'], LIMIT = ['interval', 'pyramid', 'tabata'];
+function route(t: SpinType, rand: () => number): string[] {
+  const e = shuffle(EASY, rand), m = shuffle(MIDDLE, rand), l = shuffle(LIMIT, rand), up = shuffle(['climb', 'hills'], rand);
+  return {
+    mix: [e[0], m[0], l[0], m[1], e[1], l[1], m[2], e[0], m[3]], interval: [e[0], l[0], e[1], l[1], 'racetop', e[0], l[2], e[1]],
+    klim: [e[0], up[0], 'jumps', up[1], e[1], up[0], 'jumps', up[1]], duur: ['endurance', e[0], 'endurance', e[1], 'climb'], piramide: [e[0], 'pyramid', e[1], 'pyramid', 'racetop', e[0]],
+  }[t];
+}
 const segItem = (s: Seg): Item => ({
   ...blank(), name: s.n, cue: s.q, est: s.sec, rpe: s.rpe, slot: s.rest ? 'rest' : 'seg',
   dose: `${s.pos} · ${s.rpm} rpm · weerstand ${s.res}/10 · RPE ${s.rpe} (${ZONE(s.rpe)})`,
@@ -82,14 +89,16 @@ export function spinning(o: ClassOptions & { type: SpinType }, seed: number): Se
   // the main part: tracks in the order of the type, a recovery minute between them, free riding for what is left
   let K = o.core * 60;
   const blocks: Block[] = [];
-  const order = o.type === 'mix' ? shuffle(ORDER.mix, rand) : ORDER[o.type];
-  let i = Math.floor(rand() * order.length), guard = 0;
+  const order = route(o.type, rand);
+  let i = 0, guard = 0;
   while (guard++ < 40) {
     const tr = TRACKS[order[i++ % order.length]](R), d = tr.s.reduce((a, x) => a + x.sec, 0);
     const gap = blocks.length ? 60 : 0;
     if (d + gap > K) break;
     // endurance is a pace you can hold: no climbing to the limit and no final sprint
     const items = tr.s.map((x) => segItem(o.type === 'duur' && x.rpe > 7 ? { ...x, n: x.n === 'Eindsprint' ? 'Tempo vasthouden' : x.n, rpe: 7, res: Math.min(x.res, 7), rpm: x.n === 'Eindsprint' ? '90–100' : x.rpm, q: x.n === 'Eindsprint' ? 'Gelijkmatig, tot het einde' : x.q } : x));
+    // beginners stay just under their limit
+    if (o.level === 'beginner') for (const x of items) if ((x.rpe ?? 0) > 8) { x.rpe = 8; x.dose = x.dose.replace(/RPE \d+ \(.+\)/, `RPE 8 (${ZONE(8)})`); x.cue = 'Stevig, maar je houdt nog iets over'; }
     if (gap) blocks[blocks.length - 1].items.push(segItem(seg(60, 'Herstel', 'zittend', '80', 2, 3, 'Drinken, schouders los', true)));
     blocks.push({ form: 'segments', goal: 'cardio', focus: 'full', rounds: 1, count: items.length, work: 0, rest: 0, items, seconds: 0, how: '', loose: false, title: tr.n, gap: 0 });
     K -= d + gap;
@@ -121,19 +130,21 @@ export function spinning(o: ClassOptions & { type: SpinType }, seed: number): Se
 type Move = { n: string; q: string; x: string; alt: string; int: number; tramp: boolean };
 const JUMPS: Move[] = ([
   ['Basis-bounce', 'Licht veren in het midden van het doek, voeten blijven bijna op het doek', '', '', 1],
-  ['Joggen op de tramp', 'Ontspannen joggen, armen mee', 'j', 'Basis-bounce: voeten op het doek', 2],
-  ['Jumping jacks', 'Benen open en dicht, armen mee omhoog', 'j', 'Step jacks: één voet opzij tikken', 2],
-  ['Knieheffen', 'Knieën om beurten tot heuphoogte', 'j', 'Marcheren met hoge knieën', 2],
-  ['Twist', 'Heupen draaien links-rechts, schouders blijven naar voren', 'jr', 'Bounce met kleine heupdraai, voeten op het doek', 2],
-  ['Kicks vooruit', 'Om beurten een lage kick naar voren', 'jk', 'Voet vooruit tikken op het doek', 2],
-  ['Hielen naar de billen', 'Snel om beurten de hiel naar de bil', 'j', 'Marcheren met de hiel naar de bil', 2],
+  ['Joggen op de tramp', 'Ontspannen joggen, armen mee', 'j', 'Basis-bounce: Je voeten blijven op het doek', 2],
+  ['Jumping jacks', 'Benen open en dicht, armen mee omhoog', 'j', 'Step jacks: Tik om beurten met één voet opzij', 2],
+  ['Knieheffen', 'Knieën om beurten tot heuphoogte', 'j', 'Marcheren met hoge knieën: Eén voet blijft altijd op het doek', 2],
+  ['Twist', 'Heupen draaien links-rechts, schouders blijven naar voren', 'jr', 'Bounce met kleine heupdraai: Je voeten blijven op het doek', 2],
+  ['Kicks vooruit', 'Om beurten een lage kick naar voren', 'jk', 'Voet vooruit tikken: Tik om beurten met je hiel ver vooraan op het doek', 2],
+  ['Hielen naar de billen', 'Snel om beurten de hiel naar de bil', 'j', 'Marcheren met de hiel naar de bil: Rustig ritme, knieën wijzen naar beneden', 2],
   ['Boksen op de tramp', 'Licht bouncen en stoten afwisselen', '', '', 1],
   ['Squat-bounce', 'Drie kleine bounces, dan een squat op het doek', 'k', 'Halve squat', 2],
-  ['Wisselsprong', 'Lunge-houding, in de sprong van been wisselen', 'jk', 'Split-bounce zonder wissel', 3],
-  ['Tuck jump', 'Hoog springen en knieën naar de borst', 'jk', 'Hoge basis-bounce', 3],
-  ['Sprint op de tramp', 'Zo snel mogelijk lopen, kleine passen', 'j', 'Snel marcheren', 3],
-  ['Skiër', 'Voeten samen zijwaarts links en rechts springen', 'jk', 'Zijwaarts tikken met één voet', 2],
+  ['Wisselsprong', 'Lunge-houding, in de sprong van been wisselen', 'jk', 'Split-bounce zonder wissel: Eén voet voor, licht veren, na 20 s van been wisselen', 3],
+  ['Tuck jump', 'Hoog springen en knieën naar de borst', 'jk', 'Diepe basis-bounce: Duw het doek ver naar beneden, voeten blijven op het doek', 3],
+  ['Sprint op de tramp', 'Zo snel mogelijk lopen, kleine passen', 'j', 'Snel marcheren: Kleine, snelle stappen, armen werken mee', 3],
+  ['Skiër', 'Voeten samen zijwaarts links en rechts springen', 'jk', 'Zijwaarts tikken met één voet: Tik om beurten ver opzij, standbeen licht gebogen', 2],
   ['Hielen tikken vooraan', 'Om beurten de hiel vooraan op het doek tikken', '', '', 1],
+  ['Bounce met armen omhoog', 'Licht veren, duw om beurten een arm hoog', '', '', 1],
+  ['Bounce met gewicht links en rechts', 'Verplaats je gewicht van je ene voet naar je andere', '', '', 1],
 ] as [string, string, string, string, number][]).map(([n, q, x, alt, int]) => ({ n, q, x, alt, int, tramp: true }));
 const STRENGTH: Move[] = ([
   ['Squats naast de tramp', 'Voeten op schouderbreedte, borst omhoog', 'k', 'Halve squat'],
@@ -166,7 +177,8 @@ export function swissjump(o: ClassOptions & { type: JumpType }, seed: number): S
   const blocks: Block[] = [], strength = shuffle(STRENGTH, rand);   // one order for the whole class, so they come back as late as possible
   for (let c = 0; c < 8 && K >= comboSec + (blocks.length ? 60 : 0); c++) {
     if (blocks.length) K -= 60;
-    const jumps = shuffle(pool.filter((m) => !used.has(m.n)), rand).concat(shuffle(pool, rand));
+    // the first combination has no jumps to the limit
+    const calm = (m: Move) => c > 0 || m.int < 3, jumps = shuffle(pool.filter((m) => !used.has(m.n) && calm(m)), rand).concat(shuffle(pool.filter(calm), rand));
     const moves: Move[] = [];
     for (let k = 0; k < 4; k++) {
       if (o.type === 'mix' && k % 2) { moves.push(strength[(c * 2 + (k - 1) / 2) % strength.length]); continue; }
@@ -241,7 +253,8 @@ export function boxing(o: ClassOptions & { type: BoxType }, seed: number): Sessi
   // the rounds: blocks of 3 rounds, conditioning between the blocks (not for pads with the coach: they rest)
   const pool = DRILLS.filter((d) => d.lv <= L);
   const drills = o.type === 'shadow' ? SHADOW.filter((d) => d.lv <= L).concat(pool) : pool;
-  const order = shuffle(drills, rand);
+  // the first rounds are the basic punches and footwork, then it gets more complex
+  const mixed = shuffle(drills, rand), basic = mixed.filter((d) => d.lv === 0).slice(0, 3), order = [...basic, ...mixed.filter((d) => !basic.includes(d))];
   const condSec = o.type === 'pads' ? 0 : 4 * 30 + 3 * 15;
   let K = o.core * 60, r = 0;
   const blocks: Block[] = [], cond = shuffle(COND, rand);

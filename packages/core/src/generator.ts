@@ -136,6 +136,10 @@ export type Item = {
   est?: number; restAfter?: number;   // fortime: estimated seconds, and a timed rest after it
   round?: number;   // which round it belongs to, when rounds differ (Hyrox)
   meters?: number;   // a run: its distance (Hyrox)
+  times?: { n: number; work: number; rest: number; sides?: boolean; easy?: string };   // a timed part that is repeated, with the rest in between; sides: left and right in turn
+  open?: boolean;   // a part by distance: the timer counts up until Done
+  pace?: number;   // seconds per km
+  link?: boolean;   // a part that is an exercise, with its explanation
   rpe?: number;   // intensity of a timed part, for the profile (spinning)
   tried?: string[];   // what this place had before, so swapping keeps offering new ones
 };
@@ -152,7 +156,7 @@ export type Block = {
 /** phase: when in the session and what for (Raise, Dynamic mobility, Static stretch…); muscle and dose: shown like an exercise. */
 export type Step = { name: string; cue: string; seconds: number; game?: boolean; phase?: string; muscle?: string; dose?: string; aim?: Aim };
 export type Session = {
-  title: string; kind?: 'strength' | 'conditioning' | 'hybrid' | 'mobility'; warmup: Step[]; blocks: Block[]; cooldown: Step[];
+  title: string; kind?: 'strength' | 'conditioning' | 'hybrid' | 'mobility' | 'run'; warmup: Step[]; blocks: Block[]; cooldown: Step[];
   seconds: number; coreSeconds: number; materials: { key: string; count: number }[]; warnings: string[];
   prep?: string[];   // what to prepare before the session
 };
@@ -533,7 +537,9 @@ export function cooldown(T: number, o: Options, data: GenData, rand: () => numbe
   rest -= steps[0].seconds;
   // stretches for the muscles that worked, from the hand-picked list first
   const worked = new Set([...o.blocks.flatMap((b) => focusesOf(b)).flatMap((f) => FOCUS[f].muscles ?? ['quads', 'hamstrings', 'glutes', 'chest', 'back', 'shoulders']), ...(AIM_STRETCH[o.aim ?? ''] ?? [])]);
-  const extra = data.stretch.filter((s) => s.m.every((a) => (o.mats[a] ?? 0) >= o.people) && !hits(s.x, o.injuries))
+  // the name says it needs somebody else, a ball or a strap: only when that is there
+  const needs = (n: string) => (/met hulp/.test(n) && o.mode !== 'duo') || (/fitbal/.test(n) && (o.mats.fitbal ?? 0) < o.people) || /met (touw|riem)/.test(n);
+  const extra = data.stretch.filter((s) => s.m.every((a) => (o.mats[a] ?? 0) >= o.people) && !needs(s.n) && !hits(s.x, o.injuries))
     .map((s) => ({ s, k: rand() + (worked.has(main(s)) ? 1 : 0) + (s.m.some((a) => o.must?.includes(a)) ? 0.8 : 0) })).sort((a, b) => b.k - a.k).map((x) => x.s);
   const cnt = Math.max(0, Math.floor(rest / 45)), own = Math.min(data.cooldown.length, Math.ceil(cnt * 0.6));
   // the coach's own cool-down list: the stretches for the muscles that worked first
@@ -910,7 +916,14 @@ export function timeline(s: Session, o: Options): TimerStep[] {
         }
       });
     } else if (b.form === 'segments') {
-      for (const it of b.items) out.push({ part: b.title ?? part, name: it.name, detail: [it.dose, it.cue].filter(Boolean).join(' · '), seconds: it.est ?? 60, rest: it.slot === 'rest' });
+      for (const it of b.items) {
+        const t = it.times, one = it.name.replace(/^\d+× /, '').replace(/, [^,]+$/, '');   // "4× 5 min hard, 2 min rustig" is one repetition of "5 min hard"
+        if (!t) { out.push({ part, name: it.name, detail: [it.dose, it.cue].filter(Boolean).join(' · '), seconds: it.open ? null : it.est ?? 60, est: it.est, rest: it.slot === 'rest' }); continue; }
+        for (let k = 1; k <= t.n; k++) {
+          out.push({ part, name: t.easy ? one : it.name, detail: [`${k} van ${t.n}`, t.sides ? (k % 2 ? 'Links' : 'Rechts') : '', it.cue].filter(Boolean).join(' · '), seconds: it.open ? null : t.work, est: t.work });
+          if (k < t.n && t.rest) out.push({ part, name: t.easy ?? (t.sides ? 'Wissel van kant' : 'Rust'), detail: `Volgende: ${k + 1} van ${t.n}`, seconds: t.rest, rest: true });
+        }
+      }
     } else if (b.form === 'fortime') {
       // against the clock: each part ends when it is done (the timer counts up), timed rests in between
       // items with their own round number are each done once; otherwise the whole list per round

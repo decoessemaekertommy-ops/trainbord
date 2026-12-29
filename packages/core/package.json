@@ -20,6 +20,7 @@
     "./swimming-plan": "./src/swimming-plan.ts",
     "./mobility-plan": "./src/mobility-plan.ts",
     "./combo-plan": "./src/combo-plan.ts",
+    "./single": "./src/single.ts",
     "./gym-check": "./src/gym-check.ts",
     "./photo-for": "./src/photo-for.ts",
     "./start-load": "./src/start-load.ts",
