@@ -71,7 +71,8 @@ export function workoutCard(s: Summary, title: string, startedAt: string | null)
   if (big.value !== String(s.sets)) stats.push([String(s.sets), tr(s.sets === 1 ? 'set' : 'sets')]);
   if (s.mins && !big.value.endsWith('min')) stats.push([`${s.mins} min`, tr('time')]);
   return { over: new Date(startedAt ?? Date.now()).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' }), title, big, stats,
-    lines: s.prs.length ? { head: s.prs.length === 1 ? tr('New record') : tr('{n} new records', { n: s.prs.length }), items: s.prs.map(recordText) } : null, foot: 'trainbord.github.io' };
+    lines: s.prs.length ? { head: s.prs.length === 1 ? tr('New record') : tr('{n} new records', { n: s.prs.length }), items: s.prs.map(recordText) } : null,
+    records: s.prs.length ? [String(s.prs.length), tr(s.prs.length === 1 ? 'record' : 'records')] : undefined, foot: 'trainbord.github.io' };
 }
 
 export function WorkoutSummary({ coach, ...about }: About & { coach: boolean }) {

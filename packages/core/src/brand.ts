@@ -14,10 +14,14 @@ function until(c: RGB, on: string, min: number, to: RGB): string {
   return hex(to);
 }
 export type Brand = { gold: string; goldInk: string; goldSoft: string };
-export function brandColours(accent: string): { light: Brand; dark: Brand } | null {
+/** The whole look: on light, on dark, and Bella (her handle and headband, and its darker edge). */
+export type Look = { light: Brand; dark: Brand; bella: { main: string; edge: string } };
+export function brandColours(accent: string): Look | null {
   if (!isColour(accent)) return null;
   const c = rgb(accent), black: RGB = [0, 0, 0], white: RGB = [255, 255, 255];
+  const main = until(c, '#111111', 5, white);
   return {
+    bella: { main, edge: hex(mix(rgb(main), black, 0.2)) },
     light: { gold: until(c, '#FAF9F6', 1.9, black), goldInk: until(c, '#F3F1EC', 4.5, black), goldSoft: hex(mix(c, white, 0.86)) },
     dark: { gold: until(c, '#111111', 3, white), goldInk: until(c, '#1C1C1B', 4.5, white), goldSoft: hex(mix(c, [17, 17, 17], 0.8)) },
   };

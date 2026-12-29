@@ -93,7 +93,7 @@ export function SoloBuilder({ kind, who: forWho }: { kind: SoloKind; who: Who })
 
   return (
     <>
-      <title>{`${tx(info.n)} · Trainbord`}</title>
+      <title>{`${tx(info.n)} · ${tx('Trainbord')}`}</title>
       <WhoWhat who={forWho} what={kind} />
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">
         <form onSubmit={(e) => { e.preventDefault(); run(); }} aria-label={tx('Settings')} className="min-w-0 space-y-6 rounded-lg border border-line bg-surface p-5">

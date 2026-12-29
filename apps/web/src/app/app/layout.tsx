@@ -20,7 +20,7 @@ import { acceptInvite, pendingCode, pendingInvite, redeemCode } from '@/lib/invi
 import { type Role, RoleContext } from '@/lib/role';
 import { readCache, readLasting, writeCache, writeLasting } from '@/lib/cache';
 import { keepUpcoming } from '@/lib/workout-load';
-import { adoptProfileLang } from '@/lib/i18n';
+import { adoptProfileLang, setAppName } from '@/lib/i18n';
 import { myAthleteId } from '@/lib/nutrition';
 import { OfflineNote, registerOffline } from '@/components/offline-note';
 import { supabase } from '@/lib/supabase';
@@ -38,6 +38,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const view = useView();
   const brand = useBrand();
   useBrandColours(brand);
+  const own = brand?.only ? brand.name : null;
+  useEffect(() => { setAppName(own); return () => setAppName(null); }, [own]);
   // a coach who picked "My training" sees the app as an athlete, with their own profile
   const role: Role = accountRole === 'coach' && view === 'athlete' ? 'athlete' : accountRole;
   const [joinError, setJoinError] = useState('');

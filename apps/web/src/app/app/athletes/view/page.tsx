@@ -93,7 +93,7 @@ function AthleteView() {
 
   return (
     <>
-      <title>{`${name} · Trainbord`}</title>
+      <title>{`${name} · ${tx('Trainbord')}`}</title>
       <Link href="/app/athletes" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Athletes')}</Link>
       <header className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div>

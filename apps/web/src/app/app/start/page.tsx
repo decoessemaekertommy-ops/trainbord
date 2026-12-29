@@ -1,6 +1,7 @@
 'use client';
 // "How Trainbord works": a short guide for athletes and for coaches, step by step. Opening it ticks the
 // matching step on the home screen. Kept short on purpose: one idea per step, the button that does it named.
+import { useBrand } from '@/lib/brand';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -102,7 +103,7 @@ export default function Page() {
 
 function Guide() {
   const tx = useT();
-  const role = useRole();
+  const role = useRole(), own = useBrand()?.only;   // the video says Trainbord, so not for a company with only its own name
   const asked = useSearchParams().get('for');
   const [who, setWho] = useState<'athlete' | 'coach'>(asked === 'coach' || (asked !== 'athlete' && role === 'coach') ? 'coach' : 'athlete');
   const alone = useAlone(role !== 'coach');   // decides which of the two videos
@@ -113,7 +114,7 @@ function Guide() {
       <title>{tx('How Trainbord works')}</title>
       <h1 className="text-[clamp(40px,5vw,56px)]">{tx('How Trainbord works')}</h1>
       <p className="mt-3 text-lg text-muted">{who === 'coach' ? tx('From your first client to a full week of training, in seven steps.') : tx('From your first login to your first finished workout, step by step.')}</p>
-      <div className="mt-6"><HowVideo who={who === 'coach' ? 'coach' : alone ? 'alone' : 'coached'} /></div>
+      {!own && <div className="mt-6"><HowVideo who={who === 'coach' ? 'coach' : alone ? 'alone' : 'coached'} /></div>}
       {role === 'coach' && (
         <div role="tablist" aria-label={tx('Guide for')} className="mt-6 inline-flex rounded-md border border-line p-1">
           {(['coach', 'athlete'] as const).map((w) => (

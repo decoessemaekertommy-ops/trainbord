@@ -97,7 +97,7 @@ function Month() {
 
   return (
     <article className="max-w-[860px]">
-      <title>{`${tx('Monthly overview')} · Trainbord`}</title>
+      <title>{`${tx('Monthly overview')} · ${tx('Trainbord')}`}</title>
       <div className="flex items-center justify-between gap-4 print:hidden">
         <Link href={link ? `/app/athletes/view?id=${link}` : '/app/progress'} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← {link ? data?.name || tx('Client') : tx('Progress')}</Link>
         <button onClick={() => window.print()} className="btn btn-quiet min-h-9 px-3 text-sm">{tx('Print')}</button>

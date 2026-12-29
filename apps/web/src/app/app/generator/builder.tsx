@@ -101,7 +101,7 @@ export function Builder({ mode }: { mode: Mode }) {
 
   return (
     <>
-      <title>{`${tx(info.n)} · Trainbord`}</title>
+      <title>{`${tx(info.n)} · ${tx('Trainbord')}`}</title>
       <WhoWhat who={mode === 'group' ? 'groep' : mode} what="gym" />
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)]">

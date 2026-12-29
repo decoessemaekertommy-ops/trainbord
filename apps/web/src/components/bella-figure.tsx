@@ -3,7 +3,9 @@
 // their device for less motion (see globals.css).
 export type Mood = 'hello' | 'calm' | 'happy' | 'think' | 'unsure' | 'sleep';
 
-const GOLD = '#C9A66B', GOLD_DARK = '#A88549', BLACK = '#1B1A18', CREAM = '#F6F0E4';
+// the champagne follows the colour of the company, or the one somebody picked
+export const BELLA_MAIN = 'var(--bella,#C9A66B)', BELLA_EDGE = 'var(--bella-edge,#A88549)';
+const GOLD = BELLA_MAIN, GOLD_DARK = BELLA_EDGE, BLACK = '#1B1A18', CREAM = '#F6F0E4';
 const BODY = 'M60 45c23 0 41 17 41 39 0 14-6 26-15 34-1.5 1.3-3 2-5 2H39c-2 0-3.5-.7-5-2-9-8-15-20-15-34 0-22 18-39 41-39Z';
 const EYES: Record<Mood, React.ReactNode> = {
   hello: <Eyes />, calm: <Eyes />, think: <Eyes dx={5} />, unsure: <Eyes dy={1} />,

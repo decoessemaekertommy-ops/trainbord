@@ -3,6 +3,7 @@
 // timer sits at the bottom, it is in the bar at the top. She answers questions about the app and training, knows every exercise,
 // makes a workout and does the sums (bella-coach.ts). All of it is loaded the first time she is opened and
 // the search runs on the device: nothing somebody types leaves it, except a question without an answer (see report()).
+import { useBrand } from '@/lib/brand';
 import { useGenie } from '@/components/motion';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -70,9 +71,9 @@ function useDrag(skin: React.RefObject<HTMLSpanElement | null>) {
 
 export function BellaButton({ place }: { place: 'page' | 'bar' }) {
   const tx = useT(), path = usePathname();
-  const inWorkout = path.startsWith('/app/workout');
+  const inWorkout = path.startsWith('/app/workout'), hidden = useBrand()?.bella === false;   // then she is under Settings
   const skin = useRef<HTMLSpanElement>(null), drag = useDrag(skin);
-  if (place === 'bar' && !inWorkout) return null;
+  if (hidden || (place === 'bar' && !inWorkout)) return null;
   if (place === 'bar') return (
     <button type="button" data-bella onClick={askBella} aria-label={tx('Ask Bella')} className="squish flex size-11 items-center justify-center rounded-full"><BellaFigure head size={36} /></button>
   );

@@ -127,7 +127,7 @@ function Progress() {
 
   return (
     <>
-      <title>{`${tx('Progress')}${d.name ? ` · ${d.name}` : ''} · Trainbord`}</title>
+      <title>{`${tx('Progress')}${d.name ? ` · ${d.name}` : ''} · ${tx('Trainbord')}`}</title>
       {link && coach && <Link href={`/app/athletes/view?id=${link}`} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← {d.name}</Link>}
       <h1 className="mt-2 text-[clamp(40px,5vw,56px)]">{d.name ? tx('Progress of {n}', { n: d.name.split(' ')[0] }) : tx('Progress')}</h1>
 

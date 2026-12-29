@@ -113,7 +113,7 @@ function Editor() {
 
   return (
     <>
-      <title>{`${exText(plan.title)} · Trainbord`}</title>
+      <title>{`${exText(plan.title)} · ${tx('Trainbord')}`}</title>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href={all} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('All programs')}</Link>
         <span className="flex flex-wrap gap-2"><DownloadProgram key={`pdf-${id}`} planId={id} /><DuplicateProgram key={id} planId={id} className="btn btn-quiet min-h-9 px-3 text-sm" />{me && plan.owner_id === me && !plan.is_public && <DeleteProgram planId={id} title={exText(plan.title)} solo={solo} onDone={() => router.push(all)} />}</span>

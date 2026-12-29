@@ -117,7 +117,7 @@ export function MadeShell({ mode, title, intro, flow, make, who, setWho, onWho, 
   const amount = (n: number) => (made?.p.unit === 'm' ? `${n.toLocaleString(dateLocale())} m` : tx('about {k} km', { k: n }));
   return (
     <>
-      <title>{`${tx(title)} · Trainbord`}</title>
+      <title>{`${tx(title)} · ${tx('Trainbord')}`}</title>
       <Link href={coach ? '/app/generator' : '/app/programs'} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{coach ? tx('← Generator') : tx('← All programs')}</Link>
       <div className="mt-3 flex items-center gap-3"><ModeIcon k={mode} /><h1 className="text-[clamp(32px,4vw,44px)]">{tx(title)}</h1></div>
       <p className="mt-2 max-w-[60ch] text-muted">{tx(intro)}</p>

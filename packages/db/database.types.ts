@@ -1028,6 +1028,8 @@ export type Database = {
       companies: {
         Row: {
           accent: string | null
+          bella_on: boolean
+          only_own: boolean
           created_at: string
           created_by: string | null
           deactivated_at: string | null
@@ -1040,6 +1042,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           accent?: string | null
+          bella_on?: boolean
+          only_own?: boolean
           created_at?: string
           created_by?: string | null
           deactivated_at?: string | null
@@ -1051,6 +1055,8 @@ export type Database = {
         }
         Update: {
           accent?: string | null
+          bella_on?: boolean
+          only_own?: boolean
           created_at?: string
           created_by?: string | null
           deactivated_at?: string | null

@@ -106,7 +106,7 @@ function Assess() {
 
   return (
     <article className="max-w-[820px] pb-24">
-      <title>{`${tx(KIND_LABEL[d.kind])} · ${d.name} · Trainbord`}</title>
+      <title>{`${tx(KIND_LABEL[d.kind])} · ${d.name} · ${tx('Trainbord')}`}</title>
       <Link href={`/app/athletes/view?id=${link}`} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">← {d.name}</Link>
       <h1 className="mt-4 text-[clamp(36px,5vw,52px)]">{tx(KIND_LABEL[d.kind])}</h1>
       <p className="mt-1 text-muted">{d.name} {tx('· only you see this ·')}{' '}{prog.done} {tx('of')}{' '}{prog.total} {tx('answered ·')}{' '}

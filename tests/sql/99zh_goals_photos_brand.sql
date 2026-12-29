@@ -39,6 +39,7 @@ insert into messages (coach_athlete_id, sender_id, body, attachments) values (:'
 select pg_temp.fails(format($q$insert into messages (coach_athlete_id, sender_id, body, attachments) values ('%1$s', '5d500000-0000-0000-0000-0000000000a2', 'v', '[{"type":"voice","path":"%1$s/5d500000-0000-0000-0000-0000000000a1/a.webm","seconds":12}]')$q$, :'lk'), 'a recording from another person''s folder is refused');
 select pg_temp.fails(format($q$insert into messages (coach_athlete_id, sender_id, body, attachments) values ('%1$s', '5d500000-0000-0000-0000-0000000000a2', 'v', '[{"type":"link","url":"https://x.example"}]')$q$, :'lk'), 'another kind of attachment is refused');
 select pg_temp.ok(pg_temp.touched(format($q$update companies set accent = '#112233' where id = '%s'$q$, :'co')) = 0, 'a client does not change the company colour');
+select pg_temp.ok(pg_temp.touched(format($q$update companies set only_own = true, bella_on = false where id = '%s'$q$, :'co')) = 0, 'nor the name on top of the app');
 select pg_temp.ok((my_year(2026) ->> 'sessions')::int = 0 and jsonb_array_length(my_year(2026) -> 'months') = 12, 'an empty year is an empty year');
 
 select pg_temp.act('5d500000-0000-0000-0000-0000000000a3');
@@ -52,6 +53,8 @@ select pg_temp.ok(pg_temp.touched('update progress_photos set shared = true') = 
 select pg_temp.ok(pg_temp.touched('delete from progress_photos') = 0, 'the coach cannot delete a photo');
 select pg_temp.ok((select count(*) from client_goals) = 2, 'the coach sees the goals');
 select pg_temp.ok(pg_temp.touched(format($q$update companies set accent = '#112233', logo = 'data:image/png;base64,AAAA' where id = '%s'$q$, :'co')) = 1, 'the admin sets logo and colour');
+select pg_temp.ok(pg_temp.touched(format($q$update companies set only_own = true, bella_on = false where id = '%s'$q$, :'co')) = 1, 'the admin shows only their own name');
+select pg_temp.fails(format($q$update companies set status = 'active' where id = '%s'$q$, :'co'), 'but not the status of the company');
 select pg_temp.fails(format($q$update companies set logo = 'data:image/svg+xml;base64,AAAA' where id = '%s'$q$, :'co'), 'a logo with code in it (svg) is refused');
 select pg_temp.fails(format($q$update companies set accent = 'red;}' where id = '%s'$q$, :'co'), 'a colour is only a colour');
 

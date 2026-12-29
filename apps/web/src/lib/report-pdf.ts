@@ -1,5 +1,6 @@
 // The progress report of one person over some weeks, as a PDF (A4) to hand over. Only what was really logged; what is
 // missing is left out. The library is loaded when somebody makes one.
+import { getAppName } from '@/lib/i18n';
 import type { PDFFont } from 'pdf-lib';
 
 export type Report = {
@@ -81,6 +82,6 @@ export async function reportPdf(r: Report): Promise<Uint8Array> {
     }
   }
   const pages = doc.getPages();
-  pages.forEach((pg, i) => { page = pg; put(`${r.brand ? `${r.brand.name} · ` : ''}Trainbord`, M, FOOT - 18, text, 8, muted); right(r.page.replace('{a}', String(i + 1)).replace('{b}', String(pages.length)), W - M, FOOT - 18, text, 8, muted); });
+  pages.forEach((pg, i) => { page = pg; put(r.brand && r.brand.name !== getAppName() ? `${r.brand.name} · ${getAppName()}` : getAppName(), M, FOOT - 18, text, 8, muted); right(r.page.replace('{a}', String(i + 1)).replace('{b}', String(pages.length)), W - M, FOOT - 18, text, 8, muted); });
   return doc.save();
 }

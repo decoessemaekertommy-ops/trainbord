@@ -1,5 +1,6 @@
 // Draws a program as a PDF (A4). Only drawing: the texts come in translated (lib/program-download.ts).
 // The library is loaded when somebody downloads, not with the app.
+import { getAppName } from '@/lib/i18n';
 import type { PDFFont, PDFPage } from 'pdf-lib';
 
 export type PdfRow = { mark: string; name: string; amount: string; rest: string; extra: string; note: string; write: boolean };
@@ -49,9 +50,10 @@ export async function programPdf(p: PdfProgram): Promise<Uint8Array> {
   // ── the head of the first page ──
   const titles = wrap(p.title, serif, 30, W - 2 * M), head = 92 + titles.length * 34 + (p.meta ? 18 : 0) + (p.who ? 16 : 0);
   page.drawRectangle({ x: 0, y: H - head, width: W, height: head, color: ink });
-  page.drawRectangle({ x: M, y: H - 58, width: 24, height: 24, borderColor: gold, borderWidth: 0.8 });
-  page.drawSvgPath('M6 7h12M6 4.5v5M18 4.5v5M3.5 5.75v2.5M20.5 5.75v2.5M12 7v13', { x: M + 4, y: H - 38, scale: 0.67, borderColor: gold, borderWidth: 1.5 });
-  put('Trainbord', M + 33, H - 51.5, serif, 17, white);
+  const name = getAppName(), plainName = name !== 'Trainbord';   // a company that shows only its own name
+  if (!plainName) page.drawRectangle({ x: M, y: H - 58, width: 24, height: 24, borderColor: gold, borderWidth: 0.8 });
+  if (!plainName) page.drawSvgPath('M6 7h12M6 4.5v5M18 4.5v5M3.5 5.75v2.5M20.5 5.75v2.5M12 7v13', { x: M + 4, y: H - 38, scale: 0.67, borderColor: gold, borderWidth: 1.5 });
+  put(name, plainName ? M : M + 33, H - 51.5, serif, 17, white);
   let ty = H - 100;
   for (const l of titles) { put(l, M, ty, serif, 30, white); ty -= 34; }
   if (p.meta) { put(p.meta, M, ty + 8, text, 11, rgb(0.8, 0.78, 0.74)); ty -= 16; }
@@ -123,7 +125,7 @@ export async function programPdf(p: PdfProgram): Promise<Uint8Array> {
   pages.forEach((pg, i) => {
     page = pg; rule(FOOT - 6);
     const n = p.words.page.replace('{a}', String(i + 1)).replace('{b}', String(pages.length));
-    put(`Trainbord · ${p.title}`.slice(0, 90), M, FOOT - 19, text, 8, muted); put(n, W - M - text.widthOfTextAtSize(safe(n), 8), FOOT - 19, text, 8, muted);
+    put(`${getAppName()} · ${p.title}`.slice(0, 90), M, FOOT - 19, text, 8, muted); put(n, W - M - text.widthOfTextAtSize(safe(n), 8), FOOT - 19, text, 8, muted);
   });
   return doc.save();
 }

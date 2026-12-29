@@ -60,7 +60,7 @@ export function ClassBuilder({ kind }: { kind: Kind }) {
 
   return (
     <>
-      <title>{`${tx(info.n)} · Trainbord`}</title>
+      <title>{`${tx(info.n)} · ${tx('Trainbord')}`}</title>
       <Link href="/app/generator" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Generator')}</Link>
       <div className="mt-3 flex items-center gap-3"><ModeIcon k={kind} /><h1 className="text-[clamp(32px,4vw,44px)]">{tx(info.n)}</h1></div>
 

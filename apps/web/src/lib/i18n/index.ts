@@ -35,6 +35,11 @@ export function setLang(l: Lang, remember = true) {
   for (const f of listeners) f();
 }
 export function getLang(): Lang { return current; }
+let appName: string | null = null;
+/** A company that shows only its own name: the app is called after it. Texts about privacy, accounts and the phone app keep saying Trainbord, because that is who keeps the data and what the phone app is called. */
+export function setAppName(n: string | null) { if (n === appName) return; appName = n; texts++; for (const f of listeners) f(); }
+export const getAppName = () => appName ?? 'Trainbord';
+const NAMED = /^Trainbord$|· Trainbord$|^Trainbord, home$|^How Trainbord looks/;
 let texts = 0;
 /** The exercise texts of this language have arrived (see exercises.ts): show them everywhere. */
 export function textsLoaded() { texts++; for (const f of listeners) f(); }
@@ -51,7 +56,9 @@ export function useLang(): Lang { return useSyncExternalStore(subscribe, getLang
 
 /** Translate one text, filling in {name} placeholders. */
 export function translate(lang: Lang, s: string, vars?: Record<string, string | number>): string {
+  if (appName) s = s === 'How Trainbord works' ? 'How the app works' : s === 'Your {y} in Trainbord' ? 'Your {y}' : s;
   let out = DICT[lang][s] ?? s;
+  if (appName && NAMED.test(s)) out = out.replace('Trainbord', () => appName!);
   if (vars) for (const [k, v] of Object.entries(vars)) out = out.split(`{${k}}`).join(String(v));
   return out;
 }

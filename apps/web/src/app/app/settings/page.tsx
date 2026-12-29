@@ -1,4 +1,8 @@
 'use client';
+import { BRAND_COLOURS } from '@trainbord/core/brand';
+import { askBella } from '@/components/bella';
+import { BellaFigure } from '@/components/bella-figure';
+import { myColour, setMyColour, useBrand } from '@/lib/brand';
 import { removeMyPhotos } from '@/components/progress-photos';
 import { removeMyVoices } from '@/components/voice';
 import { TextMorph } from '@/components/motion';
@@ -31,7 +35,7 @@ type Business = { business: string; city: string; vat: string; onboarded_at: str
 
 export default function SettingsPage() {
   const tx = useT();
-  const coach = useRole() === 'coach';
+  const coach = useRole() === 'coach', brand = useBrand();
   return (
     <>
       <title>{tx('Settings · Trainbord')}</title>
@@ -47,6 +51,7 @@ export default function SettingsPage() {
               <Reminders />
             </Section>
           )}
+          {brand?.bella === false && <button type="button" data-bella onClick={askBella} className={ROW}><span className="text-lg font-semibold">{tx('Help and questions')}</span><span aria-hidden="true" className="text-xl text-muted">›</span></button>}
           <Link href={coach ? '/app/start?for=coach' : '/app/start'} className={ROW}><span className="text-lg font-semibold">{tx('How Trainbord works')}</span><span aria-hidden="true" className="text-xl text-muted">›</span></Link>
         </Group>
         <Group label={tx('You and your training')}>
@@ -79,6 +84,7 @@ export default function SettingsPage() {
 function AppearanceSection() {
   const tx = useT();
   // the app pages render only in the browser (after sign-in), so reading the choice here is safe
+  const brand = useBrand(), [mine, setMine] = useState<string | null>(() => (typeof window === 'undefined' ? null : myColour()));
   const [t, setT] = useState<ThemeChoice>(() => (typeof window === 'undefined' ? 'light' : readTheme()));
   return (
     <Section id="appearance" title={tx('Appearance')} intro={tx("How Trainbord looks on this device.")}>
@@ -89,6 +95,13 @@ function AppearanceSection() {
           </label>
         ))}
       </div>
+      {brand?.accent ? <p className="mt-5 text-sm text-muted">{tx('The colour of the app is that of {c}.', { c: brand.name })}</p> : <>
+        <p className="mt-6 font-semibold">{tx('Colour of the app and Bella')}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label={tx('Colour of the app and Bella')}>
+          {BRAND_COLOURS.map((c, i) => <button key={c.hex} type="button" aria-pressed={i ? mine === c.hex : !mine} aria-label={tx(c.name)} title={tx(c.name)} onClick={() => { const v = i ? c.hex : null; setMine(v); setMyColour(v); }}
+            className="size-10 rounded-full border-4 border-surface outline outline-1 outline-line aria-pressed:outline-2 aria-pressed:outline-ink" style={{ background: c.hex }} />)}
+          <BellaFigure mood="happy" size={64} className="ml-2" />
+        </div></>}
     </Section>
   );
 }
