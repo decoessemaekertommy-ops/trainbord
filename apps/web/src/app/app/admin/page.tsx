@@ -18,6 +18,8 @@ type Fault = { message: string; page: string; place: string; device: string; tim
 
 export default function PlatformPage() {
   const tx = useT();
+  const [wanted, setWanted] = useState<number | null>(null);
+  useEffect(() => { supabase.rpc('admin_premium_interest').then(({ data, error }) => { if (!error) setWanted(data); }); }, []);
   const [faults, setFaults] = useState<Fault[] | 'failed' | null>(null);
   const [missed, setMissed] = useState<Missed[] | 'failed' | null>(null);
   const { platformAdmin, loading } = useCompanies();
@@ -75,6 +77,7 @@ export default function PlatformPage() {
       <h1 className="text-[clamp(36px,5vw,52px)]">{tx('Platform')}</h1>
       <p className="mt-2 max-w-[65ch] text-muted">{tx('Every company on Trainbord. You see counts and admins, never the clients or what their coaches wrote.')}</p>
       {cos && <p className="mt-4 text-lg">{tx('Active companies: {a}. Coaches: {b}. Clients: {c}.', { a: total.length, b: total.reduce((s, c) => s + c.coaches, 0), c: total.reduce((s, c) => s + c.clients, 0) })}</p>}
+      {wanted != null && <p className="mt-1 text-lg">{tx('Want to hear when Premium is here: {n}.', { n: wanted })}</p>}
       {msg && <p role="status" className="mt-4 rounded-md border border-line bg-surface px-4 py-3 text-sm">{msg}</p>}
 
       <section className="mt-10" aria-labelledby="h-new">

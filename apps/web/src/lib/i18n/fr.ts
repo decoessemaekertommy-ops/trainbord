@@ -4832,4 +4832,9 @@ export const FR: Record<string, string> = {
   "Colour of the app and Bella": "Couleur de l'app et de Bella",
   "Your {y}": "Votre {y}",
   "record": "record",
+  "Let me know": "Prévenez-moi",
+  "We will let you know in the app once Premium is here.": "Vous recevrez une notification dans l'app dès que Premium sera là.",
+  "Week 1 is free, so you can try the program first. Weeks 2 to {n} are part of Premium, which is coming soon.": "La semaine 1 est gratuite, pour essayer le programme. Les semaines 2 à {n} font partie de Premium, bientôt disponible.",
+  "Week 1 is free, so you can try the program first. Week 2 is part of Premium, which is coming soon.": "La semaine 1 est gratuite, pour essayer le programme. La semaine 2 fait partie de Premium, bientôt disponible.",
+  "Want to hear when Premium is here: {n}.": "Veulent savoir quand Premium sera là : {n}.",
 };

@@ -2714,6 +2714,13 @@ export type Database = {
         }
         Relationships: []
       }
+      premium_interest: {
+        Row: { created_at: string; user_id: string }
+        ComputedFields: never
+        Insert: { created_at?: string; user_id?: string }
+        Update: { created_at?: string; user_id?: string }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_path: string | null
@@ -4040,6 +4047,7 @@ export type Database = {
           who: string
         }[]
       }
+      admin_premium_interest: { Args: Record<PropertyKey, never>; Returns: number }
       admin_companies: {
         Args: Record<PropertyKey, never>
         Returns: {
