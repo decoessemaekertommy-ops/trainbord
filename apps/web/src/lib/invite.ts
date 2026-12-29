@@ -1,4 +1,5 @@
 'use client';
+import { forgetRecent } from '@/lib/cache';
 import { t as tr } from '@/lib/i18n';
 import { basePath, supabase } from './supabase';
 import { friendly } from '@/lib/errors';
@@ -20,6 +21,7 @@ export function pendingInvite(): string | null {
 /** Accept an invite for the signed-in user. Returns an error message, or '' on success. */
 export async function acceptInvite(token: string): Promise<string> {
   const { error } = await supabase.rpc('accept_coach_invite', { p_token: token });
+  if (!error) for (const k of ['alone', 'my-links', 'my-coaching']) forgetRecent(k);
   // a used or unknown token will never work: forget it either way, except on network trouble
   if (!error || !/fetch|network/i.test(error.message)) {
     try { localStorage.removeItem(KEY); } catch {}

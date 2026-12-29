@@ -40,6 +40,7 @@ alter table plans enable trigger user;
 select pg_temp.act('7f000000-0000-0000-0000-0000000000d1');
 select private.my_athlete_id() as dee \gset
 select :'plan' as dplan \gset
+insert into health_screenings (athlete_id, answers) values (:'dee', '{"heart":false}');
 insert into plan_assignments (plan_id, athlete_id, start_date, assigned_by) values (:'dplan', :'dee', current_date, auth.uid()) returning id as pd \gset
 update plan_assignments set block_adjust = '{"source":"auto","from":"2026-12-14","until":"2026-12-21","weeks":["lighter"],"conditioning":"less","swaps":[],"note":""}' where id = :'pd';
 select pg_temp.ok((select block_adjust->>'source' from plan_assignments where id = :'pd') = 'auto', 'without a coach the app adjusts automatically');

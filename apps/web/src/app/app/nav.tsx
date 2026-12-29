@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useCompanies } from '@/lib/company';
 import { myAthletes } from '@/lib/data';
-import { readLasting, writeLasting } from '@/lib/cache';
+import { readLasting, writeLasting, recent } from '@/lib/cache';
 import { myCoaches } from '@/lib/my-coaches';
 import type { Role } from '@/lib/role';
 import { supabase, userId } from '@/lib/supabase';
@@ -91,22 +91,26 @@ export function useCoachCounts(on: boolean, path: string) {
   useEffect(() => {
     if (!on) return;
     let live = true;
-    const load = async () => {
+    const load = () => recent('coach-counts', 8_000, async () => {
       const me = await userId();
-      const links = (await myAthletes()).map((a) => a.link);
+      const links = (await recent('badge-athletes', LINKS, myAthletes)).map((a) => a.link);
       const [m, k] = await Promise.all([
         links.length ? supabase.from('messages').select('id', { count: 'exact', head: true }).in('coach_athlete_id', links).neq('sender_id', me).is('read_at', null) : Promise.resolve({ count: 0 }),
         supabase.from('check_ins').select('id, coach_athletes!inner(coach_id)', { count: 'exact', head: true })
           .eq('coach_athletes.coach_id', me).not('submitted_at', 'is', null).is('reviewed_at', null),
       ]);
-      if (live) setC({ unread: m.count ?? 0, checkIns: k.count ?? 0 });
-    };
-    load().catch(() => { /* badges are a bonus */ });
-    const t = setInterval(() => load().catch(() => {}), 60_000);
-    return () => { live = false; clearInterval(t); };
+      return { unread: m.count ?? 0, checkIns: k.count ?? 0 };
+    });
+    const run = () => { if (!document.hidden) load().then((x) => { if (live) setC(x); }).catch(() => { /* badges are a bonus */ }); };
+    run();
+    const t = setInterval(run, 60_000);
+    document.addEventListener('visibilitychange', run);
+    return () => { live = false; clearInterval(t); document.removeEventListener('visibilitychange', run); };
   }, [on, path]);
   return c;
 }
+/** The sidebar and the tab bar both show badges and ask at the same moment: one request for both. Who your coaches or clients are hardly changes. */
+const LINKS = 5 * 60_000;
 
 /** With a coach or on their own, and the unread messages: it decides the last tab (Messages or Programs). */
 export function useMyCoaching(on: boolean, path: string) {
@@ -114,17 +118,18 @@ export function useMyCoaching(on: boolean, path: string) {
   useEffect(() => {
     if (!on) return;
     let live = true;
-    const load = async () => {
-      const links = await myCoaches();
+    const load = (ms = 8_000) => recent('my-coaching', ms, async () => {
+      const links = await recent('my-links', LINKS, myCoaches);
       const { count } = links.length ? await supabase.from('messages').select('id', { count: 'exact', head: true }).in('coach_athlete_id', links.map((l) => l.link)).neq('sender_id', await userId()).is('read_at', null) : { count: 0 };
       writeLasting('coached', links.length > 0);
-      if (live) setC({ unread: count ?? 0, coached: links.length > 0 });
-    };
-    const run = () => { load().catch(() => { /* a badge is a bonus */ }); };
+      return { unread: count ?? 0, coached: links.length > 0 };
+    });
+    const show = (p: ReturnType<typeof load>) => { p.then((x) => { if (live) setC(x); }).catch(() => { /* a badge is a bonus */ }); };
+    const run = () => { if (!document.hidden) show(load()); }, now = () => show(load(300));   // messages were just read
     run();
     const t = setInterval(run, 60_000);
-    window.addEventListener('tb-messages-read', run);
-    return () => { live = false; clearInterval(t); window.removeEventListener('tb-messages-read', run); };
+    window.addEventListener('tb-messages-read', now); document.addEventListener('visibilitychange', run);
+    return () => { live = false; clearInterval(t); window.removeEventListener('tb-messages-read', now); document.removeEventListener('visibilitychange', run); };
   }, [on, path]);
   return c;
 }

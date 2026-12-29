@@ -1,6 +1,7 @@
 'use client';
 // Hyrox generator: weeks towards a race. A coach gets it as a program to check, change and assign; someone who trains on their own
 // starts it straight away or keeps it for later.
+import { healthFirst } from '@/lib/health-first';
 import { TextMorph } from '@/components/motion';
 import { HYROX_WEEKS, type HyroxBefore, type HyroxClass, hms, type HyroxGear, type HyroxPlan, type HyroxPlanInput, hyroxPlan, insteadHyrox } from '@trainbord/core/hyrox-plan';
 import { parseRaceTime } from '@trainbord/core/running';
@@ -159,6 +160,7 @@ export function HyroxPlanBuilder() {
     if (!plan || (no && !risk)) return;
     setBusy(true); setFailed('');
     try {
+      if (!coach && now && !(await healthFirst())) return setBusy(false);
       const name = clients.find((c) => c.athlete === who)?.name.split(' ')[0] ?? '';
       const id = await saveHyroxPlan(plan.o, plan.p, hyroxTitle(plan.o, name), plan.race, !!no);
       if (coach) return router.push(`/app/programs/edit?id=${id}${plan.race ? `&start=${plan.race.start}` : ''}`);

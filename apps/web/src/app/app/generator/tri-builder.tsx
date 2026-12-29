@@ -2,6 +2,7 @@
 // Triathlon program: the distance, the days and hours, and what somebody can do now in each sport. Every week is written out:
 // swimming, cycling, running, a ride with a run straight after it, and strength. A coach gets it as a program to check, change
 // and assign; someone who trains on their own starts it straight away.
+import { healthFirst } from '@/lib/health-first';
 import { TextMorph } from '@/components/motion';
 import { ZONE_NAME as ZONE, parseRaceTime, raceTime } from '@trainbord/core/running';
 import { programStart } from '@trainbord/core/schedule';
@@ -271,6 +272,7 @@ export function TriBuilder() {
     if (!plan || (no && !risk)) return;
     setBusy(true); setFailed('');
     try {
+      if (!coach && now && !(await healthFirst())) return setBusy(false);
       const first = clients.find((c) => c.athlete === who)?.name.split(' ')[0] ?? '';
       const id = await saveTriPlan(plan.o, plan.p, triTitle(plan.o, first), plan.race, no);
       if (coach) return router.push(`/app/programs/edit?id=${id}${plan.race ? `&start=${plan.race.start}` : ''}`);

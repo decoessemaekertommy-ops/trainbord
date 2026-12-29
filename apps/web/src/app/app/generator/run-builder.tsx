@@ -1,6 +1,7 @@
 'use client';
 // Running program: answer a few questions, see every week with its heart rates and paces, and save it. A coach gets it
 // as a program to check, change and assign; someone who trains on their own starts it straight away.
+import { healthFirst } from '@/lib/health-first';
 import { TextMorph } from '@/components/motion';
 import { type Ground, type RunGoal, type RunInput, type RunLevel, type RunPlan, EASY, GOAL_M, GROWTH, HARD, WEEKS, easyPace, instead, parseRaceTime, raceTime, runPlan } from '@trainbord/core/running';
 import { programStart } from '@trainbord/core/schedule';
@@ -194,6 +195,7 @@ export function RunBuilder() {
     if (!plan || (no && !risk)) return;
     setBusy(true); setFailed('');
     try {
+      if (!coach && now && !(await healthFirst())) return setBusy(false);
       const name = clients.find((c) => c.athlete === who)?.name.split(' ')[0] ?? '';
       const id = await saveRunPlan(plan.o, plan.p, planTitle(plan.o, plan.p, name), plan.race, no);
       if (coach) return router.push(`/app/programs/edit?id=${id}${plan.race ? `&start=${plan.race.start}` : ''}`);

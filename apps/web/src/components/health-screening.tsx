@@ -39,7 +39,7 @@ export function ScreeningSummary({ s }: { s: Screening }) {
 }
 
 /** `coach`: the coach fills it in with the client at the intake, and confirms the client agreed it is kept. */
-export function HealthScreening({ athleteId, initial, onSaved, coach = false, next = false }: { athleteId: string; initial: Screening; onSaved?: (s: Screening) => void; coach?: boolean; next?: boolean }) {
+export function HealthScreening({ athleteId, initial, onSaved, coach = false, next = false, alone = false }: { athleteId: string; initial: Screening; onSaved?: (s: Screening) => void; coach?: boolean; next?: boolean; /** somebody without a coach */ alone?: boolean }) {
   const tx = useT();
   const [a, setA] = useState<Answers>(initial?.answers ?? {});
   const [doctorOk, setDoctorOk] = useState(initial?.doctor_ok ?? false);
@@ -83,12 +83,13 @@ export function HealthScreening({ athleteId, initial, onSaved, coach = false, ne
             <span>{coach ? tx('The client talked to their doctor about this and may train.') : tx('I talked to my doctor about this and they said I may train.')}</span>
           </label>
           <label className="block">
-            <span className="mb-1 block text-sm font-semibold">{coach ? tx('Note') : tx('Anything your coach should know?')}{' '}<span className="font-normal text-muted">{tx('Optional')}</span></span>
+            <span className="mb-1 block text-sm font-semibold">{coach || alone ? tx('Note') : tx('Anything your coach should know?')}{' '}<span className="font-normal text-muted">{tx('Optional')}</span></span>
             <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} className="field min-h-20 py-2" placeholder={tx('For example: what your doctor advised')} />
           </label>
         </div>
       )}
-      {screeningDone(a) && <p className={`mt-4 ${yes && !doctorOk ? 'font-semibold' : ''}`}>{coach ? tx(coachAdvice(yes, doctorOk)) : tx(screeningAdvice(a, yes && doctorOk))}</p>}
+      {alone && screeningDone(a) && yes && !doctorOk && <p role="alert" className="mt-4 font-semibold">{tx('You answered yes to a question. Talk to your doctor first. Did they say you may train? Tick that above and save, and your program starts.')}</p>}
+      {!alone && screeningDone(a) && <p className={`mt-4 ${yes && !doctorOk ? 'font-semibold' : ''}`}>{coach ? tx(coachAdvice(yes, doctorOk)) : tx(screeningAdvice(a, yes && doctorOk))}</p>}
       {coach && (
         <label className="mt-4 flex items-start gap-3 rounded-md border border-line p-3">
           <input type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); setState(''); }} className="mt-1 size-4" />
@@ -99,7 +100,7 @@ export function HealthScreening({ athleteId, initial, onSaved, coach = false, ne
         <button onClick={save} className="btn btn-primary">{next ? tx('Save and continue') : saved ? tx('Save changes') : tx('Save')}</button>
         <span className="text-sm text-muted" aria-live="polite">{state}</span>
       </div>
-      {!coach && <p className="mt-3 text-xs text-muted">{tx('Only you and your coach see your answers. This is a screening, not a medical check: when in doubt, ask your doctor.')}</p>}
+      {!coach && <p className="mt-3 text-xs text-muted">{alone ? tx('Only you see your answers. This is a screening, not a medical check: when in doubt, ask your doctor.') : tx('Only you and your coach see your answers. This is a screening, not a medical check: when in doubt, ask your doctor.')}</p>}
     </div>
   );
 }

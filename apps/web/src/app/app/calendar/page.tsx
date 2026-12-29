@@ -21,7 +21,7 @@ import { toast } from '@/lib/toast';
 import { Session, Cls, Unit, Todo, Mine, Template, PlanRow, Assign, Programs, Ev, PX, HOURS, SEL, monday, addDays, hhmm, status, lanes, units, who, DoneLink } from './shared';
 import { PlanDialog } from './plan-dialog';
 import { SessionDialog } from './session-dialog';
-import { type Busy, type Load, clash, loadOf } from '@trainbord/core/rest';
+import { type Busy, type Load, clash, loadOf, nextDay, tooClose } from '@trainbord/core/rest';
 import { OwnPlanDialog } from './own-plan-dialog';
 
 // Same agenda as the original Trainbord app: 24-hour week grid that opens around the current hour,
@@ -48,6 +48,7 @@ function Calendar() {
   const days = Array.from({ length: 7 }, (_, i) => addDays(mon, i));
   const [sessions, setSessions] = useState<Session[] | null>(null);
   const [classes, setClasses] = useState<Cls[]>([]);
+  const [askRest, setAskRest] = useState<{ title: string; close: string; day: string; better: string | null; go: (d: string) => void } | null>(null);
   const [mine, setMine] = useState<Mine | null>(null);           // athlete: their programs
   const [showOwn, setShowOwn] = useState(false);                // coach: also show the athletes' own training
   const [planOwn, setPlanOwn] = useState<{ at: string; todo?: Todo } | null>(null);   // athlete plans a program workout
@@ -380,6 +381,12 @@ function Calendar() {
     if (touch) g.timer = window.setTimeout(() => { g.active = true; try { navigator.vibrate?.(30); } catch {} aim(g.x, g.y); }, 350);
     drag.current = g;
   }
+  // dragged next to a training of the same muscles: ask first. A coach judges this for their clients themselves.
+  function tight(day: string, was: string, title: string, load: Load[], but: string | null, go: (d: string) => void) {
+    const busy = busyBut(but ?? undefined), close = coach || day === was ? [] : tooClose(busy, day, load);
+    if (!close.length) return go(day);
+    setAskRest({ title, close: [...new Set(close.map((c) => exText(c.title ?? '')))].join(', '), day, better: nextDay(busy, load, day > today ? day : today), go });
+  }
   async function planTodo(t: Todo, day: string, mins: number) {
     const at = new Date(`${day}T00:00`); at.setMinutes(mins);
     if (at.getTime() < now) return toast(tx('A workout cannot be planned in the past.'), 'error');
@@ -419,7 +426,9 @@ function Calendar() {
       ghostRef.current = null;
       setGhost(null);
       if (g.active) { dragged.current = true; setTimeout(() => { dragged.current = false; }, 50); }
-      if (g.active && t) void (g.u ? moveTo(g.u, t.day, t.mins) : g.t && planTodo(g.t, t.day, t.mins));
+      if (!g.active || !t) return;
+      if (g.u) { const u = g.u; tight(t.day, isoDay(new Date(u.s.scheduled_at)), u.s.title, loadOf({ title: u.s.title, kind: u.s.kind, names: (u.s.workout_exercises ?? []).map((e) => e.exercise_name) }), u.s.plan_workout_id, (d) => void moveTo(u, d, t.mins)); }
+      else if (g.t) { const p = g.t; tight(t.day, '', p.pw.title, loadOf(p.pw), p.pw.id, (d) => void planTodo(p, d, t.mins)); }
     };
     const block = (ev: TouchEvent) => { if (drag.current?.active) ev.preventDefault(); };   // no scrolling while dragging
     window.addEventListener('pointermove', move);
@@ -587,6 +596,17 @@ function Calendar() {
         onManage={(id) => { setOpen(null); setFocusClass(id); setShowClasses(true); }} />}
       {showClasses && <Modal title={tx('Classes')} onClose={() => { setShowClasses(false); setFocusClass(''); reload(); }}><ClassesView embedded focus={focusClass} onChange={reload} /></Modal>}
       {classAt && <ClassForm c={null} at={classAt} onClose={() => setClassAt(null)} onDone={() => { setClassAt(null); reload(); }} />}
+      {askRest && (
+        <Modal title="Not enough rest" onClose={() => setAskRest(null)}>
+          <p>{tx('On the same day, or the day before or after, you do {a}. That asks the same of your body, so you would not be rested enough.', { a: askRest.close })}</p>
+          <p className="mt-2 text-muted">{tx('The same muscles need about 48 hours of rest.')}</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            {askRest.better && <button type="button" onClick={() => { const a = askRest; setAskRest(null); a.go(a.better!); }} className="btn btn-primary">{tx('Take {d}', { d: longDay(new Date(`${askRest.better}T12:00`)) })}</button>}
+            <button type="button" onClick={() => setAskRest(null)} className={`btn ${askRest.better ? 'btn-quiet' : 'btn-primary'}`}>{tx('Leave it where it was')}</button>
+            <button type="button" onClick={() => { const a = askRest; setAskRest(null); a.go(a.day); }} className="btn btn-quiet">{tx('Still take {d}', { d: longDay(new Date(`${askRest.day}T12:00`)) })}</button>
+          </div>
+        </Modal>
+      )}
       {planOwn && <OwnPlanDialog at={planOwn.at} todo={planOwn.todo} todos={todos} busyBut={busyBut} onClose={() => setPlanOwn(null)} onDone={() => { setPlanOwn(null); reload(); }} />}
     </>
   );

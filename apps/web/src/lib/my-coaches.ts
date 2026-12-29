@@ -1,5 +1,6 @@
 // The coaches of the signed-in client, with the conversation they share.
 import { useEffect, useState } from 'react';
+import { recent } from '@/lib/cache';
 import { t as tr } from '@/lib/i18n';
 import { myAthleteId } from '@/lib/nutrition';
 import { supabase } from '@/lib/supabase';
@@ -25,8 +26,12 @@ export function useAlone(ask = true): boolean {
     (async () => {
       const { data: auth } = await supabase.auth.getSession();
       if (auth.session?.user.user_metadata?.with_coach) return;
-      const { count, error } = await supabase.from('coach_athletes').select('id', { count: 'exact', head: true }).eq('athlete_id', await myAthleteId()).neq('status', 'ended');
-      if (live && !error) setAlone(count === 0);
+      const count = await recent('alone', 60_000, async () => {
+        const { count, error } = await supabase.from('coach_athletes').select('id', { count: 'exact', head: true }).eq('athlete_id', await myAthleteId()).neq('status', 'ended');
+        if (error) throw error;
+        return count;
+      });
+      if (live) setAlone(count === 0);
     })().catch(() => {});
     return () => { live = false; };
   }, [ask]);

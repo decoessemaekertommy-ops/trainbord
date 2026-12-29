@@ -1,4 +1,5 @@
 'use client';
+import { healthFirst } from '@/lib/health-first';
 import { useRole } from '@/lib/role';
 import { InviteBuddy } from '@/components/buddies';
 import { ExerciseInfo } from '@/components/exercise-info';
@@ -107,6 +108,7 @@ function View() {
 
   async function begin() {
     setBusy(true); setError('');
+    try { if (!(await healthFirst())) return setBusy(false); } catch { setBusy(false); return setError(tx('The program could not be started. Check your connection and try again.')); }
     // the first time the days are chosen here, they become the training days of the profile
     if (!d!.training.length && chosen.length) await supabase.from('athletes').update({ training_days: chosen }).eq('id', d!.athlete);
     for (const a of replaces) await supabase.from('plan_assignments').update({ status: 'cancelled' }).eq('id', a.id);

@@ -1,4 +1,5 @@
 'use client';
+import { forgetRecent } from '@/lib/cache';
 import { useT } from '@/lib/i18n';
 import { useState } from 'react';
 import { workingCompany } from '@/lib/company';
@@ -18,6 +19,7 @@ export function AddAthlete({ onAdded, bare = false }: { onAdded: () => void; bar
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setMsg({ error: tx('That e-mail address does not look right.') });
     setPending(true);
     const co = await workingCompany();   // in more than one company: the one you work in now
+    forgetRecent('badge-athletes');
     const { error } = await supabase.rpc('create_coached_athlete', { p_first_name: first, p_last_name: last, p_email: email, ...(co ? { p_company: co } : {}) });
     setPending(false);
     if (error) return setMsg({ error: tx('The athlete could not be saved. Try again.') });

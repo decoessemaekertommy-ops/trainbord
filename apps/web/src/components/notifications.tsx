@@ -3,7 +3,7 @@
 // (a message, homework, a badge, a class). A dot shows what came in since the bell was last opened on this device.
 import { BellIcon } from '@/components/icons';
 import { Modal } from '@/components/modal';
-import { readLasting, writeLasting } from '@/lib/cache';
+import { readLasting, recent, writeLasting } from '@/lib/cache';
 import { friendly } from '@/lib/errors';
 import { inApp } from '@/lib/health';
 import { dateLocale, useT } from '@/lib/i18n';
@@ -21,16 +21,17 @@ const fresh = (n: Notice, seen: string) => !n.read_at && n.created_at > seen;
 /** The newest notices, and how many are new; asked again on every page and each minute. */
 function useNotices(path: string) {
   const [list, setList] = useState<Notice[] | null>(null), [seen, setSeen] = useState(''), [failed, setFailed] = useState(false);
-  const load = useCallback(async () => {
-    const { data, error } = await supabase.from('notifications').select('id, kind, title, body, url, created_at, read_at').order('created_at', { ascending: false }).limit(50);
+  const load = useCallback(async (ms = 8_000) => {
+    const { data, error } = await recent('notices', ms, async () => await supabase.from('notifications').select('id, kind, title, body, url, created_at, read_at').order('created_at', { ascending: false }).limit(50));   // the bell stands in the bar and in the sidebar: one request for both
     setSeen(readLasting<string>(SEEN) ?? ''); setFailed(!!error);
     if (!error) setList(data as Notice[]);
   }, []);
   useEffect(() => {
     const run = () => { if (!document.hidden) load().catch(() => setFailed(true)); };
     const first = setTimeout(run, 0), t = setInterval(run, 60_000);
-    window.addEventListener(EVENT, run); document.addEventListener('visibilitychange', run);
-    return () => { clearTimeout(first); clearInterval(t); window.removeEventListener(EVENT, run); document.removeEventListener('visibilitychange', run); };
+    const now = () => { load(300).catch(() => setFailed(true)); };   // something was just read
+    window.addEventListener(EVENT, now); document.addEventListener('visibilitychange', run);
+    return () => { clearTimeout(first); clearInterval(t); window.removeEventListener(EVENT, now); document.removeEventListener('visibilitychange', run); };
   }, [load, path]);
   return { list, seen, failed, count: (list ?? []).filter((n) => fresh(n, seen)).length };
 }

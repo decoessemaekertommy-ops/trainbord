@@ -5000,4 +5000,12 @@ export const FR: Record<string, string> = {
   "A program made for you": "Un programme fait pour toi",
   "Answer a few questions. The program fits your goal, your level, your days and your injuries, with enough rest in between. It also says honestly whether your goal is within reach.": "Réponds à quelques questions. Le programme s’adapte à ton objectif, ton niveau, tes jours et tes blessures, avec assez de repos. Il dit aussi honnêtement si ton objectif est réaliste.",
   "Only one workout for today": "Une seule séance pour aujourd’hui",
+  "First the health check": "D’abord le contrôle de santé",
+  "You train without a coach, so we ask this once before your first program. It takes a minute. Answer honestly.": "Tu t’entraînes sans coach, donc nous te demandons ceci une fois avant ton premier programme. Cela prend une minute. Réponds honnêtement.",
+  "You answered yes to a question. Talk to your doctor first. Did they say you may train? Tick that above and save, and your program starts.": "Tu as répondu oui à une question. Parles-en d’abord à ton médecin. Il a dit que tu peux t’entraîner ? Coche-le ci-dessus et enregistre, et ton programme commence.",
+  "Only you see your answers. This is a screening, not a medical check: when in doubt, ask your doctor.": "Toi seul vois tes réponses. Ceci est un dépistage, pas un examen médical : en cas de doute, demande à ton médecin.",
+  "Not enough rest": "Pas assez de repos",
+  "The same muscles need about 48 hours of rest.": "Les mêmes muscles ont besoin d’environ 48 heures de repos.",
+  "Still take {d}": "Garder {d}",
+  "Leave it where it was": "Laisser à sa place",
 };

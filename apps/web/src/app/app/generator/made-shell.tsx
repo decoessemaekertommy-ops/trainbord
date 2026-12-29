@@ -1,6 +1,7 @@
 'use client';
 // What the generators for cycling, swimming, mobility and running with strength share: for whom, the result week by week, and
 // saving, starting or keeping it. Each of them brings its own form and makes its own program.
+import { healthFirst } from '@/lib/health-first';
 import { TextMorph } from '@/components/motion';
 import type { MadePlan } from '@trainbord/core/plan-kit';
 import { programStart } from '@trainbord/core/schedule';
@@ -97,6 +98,7 @@ export function MadeShell({ mode, title, intro, flow, make, who, setWho, onWho, 
     if (!made || (no && !risk)) return;
     setBusy(true); setFailed('');
     try {
+      if (!coach && now && !(await healthFirst())) return setBusy(false);
       const id = await saveMadePlan(made.p, made.info, clients.find((c) => c.athlete === who)?.name.split(' ')[0] ?? '', made.race, !!no);
       if (coach) return router.push(`/app/programs/edit?id=${id}${made.race ? `&start=${made.race.start}` : ''}`);
       if (!now) return router.push(`/app/programs/view?id=${id}&saved=1`);

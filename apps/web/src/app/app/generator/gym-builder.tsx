@@ -1,6 +1,7 @@
 'use client';
 // Program generator: choose a goal and a number of weeks, see every workout of every week, and save it. A coach gets it
 // as a program to check, change and assign; someone who trains on their own starts it straight away.
+import { healthFirst } from '@/lib/health-first';
 import { TextMorph } from '@/components/motion';
 import { type Gear, type GymGoal, type GymInput, type GymPlan, GYM_WEEKS, gymPlan } from '@trainbord/core/strength-plan';
 import { gymCheck, insteadGym } from '@trainbord/core/gym-check';
@@ -181,6 +182,7 @@ export function GymBuilder() {
     if (!plan || (no && !risk)) return;
     setBusy(true); setFailed('');
     try {
+      if (!coach && now && !(await healthFirst())) return setBusy(false);
       const name = clients.find((c) => c.athlete === who)?.name.split(' ')[0] ?? '';
       const id = await saveGymPlan(plan.o, gymTitle(plan.o, name), !coach, no, plan.race);
       if (coach) return router.push(`/app/programs/edit?id=${id}`);

@@ -34,6 +34,9 @@ select a.id as coached from athletes a where a.user_id = '5e1f0000-0000-0000-000
 select a.id as prem from athletes a where a.user_id = '5e1f0000-0000-0000-0000-000000000004' \gset
 insert into coach_athletes (coach_id, athlete_id, status) values ('5e1f0000-0000-0000-0000-000000000005', :'coached', 'active');
 
+-- both did the health check: without a coach a program starts only after it
+insert into health_screenings (athlete_id, answers) values (:'solo', '{"heart":false}'), (:'prem', '{"heart":false}');
+
 -- the solo athlete: sees the catalogue, week 1 only, never private plans
 select pg_temp.act('5e1f0000-0000-0000-0000-000000000002');
 select pg_temp.ok((select count(*) from plans where id::text like '5e1f0001%') = 1, 'catalogue: public plan visible, private not');

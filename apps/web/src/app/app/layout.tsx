@@ -1,4 +1,5 @@
 'use client';
+import { HealthFirst } from '@/components/health-first';
 import { pendingBuddy } from '@/lib/buddies';
 import { forgetBellaLook, loadBellaLook } from '@/lib/bella-look';
 import { useT } from '@/lib/i18n';
@@ -150,7 +151,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {session && consent === 'ok' && <HealthSync />}
       </main>
       {role && <TabBar role={role} />}
-      {session && role && consent === 'ok' && <RoleContext value={role}><BellaButton place="page" /><Bella /></RoleContext>}
+      {session && role && consent === 'ok' && <RoleContext value={role}><BellaButton place="page" /><Bella /><HealthFirst /></RoleContext>}
     </div>
   );
 }

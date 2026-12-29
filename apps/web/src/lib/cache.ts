@@ -71,4 +71,14 @@ export function shared<T>(key: string, fn: () => Promise<T>): Promise<T> {
   return once.get(k) as Promise<T>;
 }
 export function forgetShared(key: string) { once.delete(`${uid ?? '?'}:${key}`); }
-if (typeof window !== 'undefined') supabase.auth.onAuthStateChange((e) => { if (e === 'SIGNED_OUT') once.clear(); });
+/** Like `shared`, but asked again once the answer is older than `ms`. For what several parts of a screen want at the same time, and for the badges. */
+const lately = new Map<string, { at: number; p: Promise<unknown> }>();
+export function recent<T>(key: string, ms: number, fn: () => Promise<T>): Promise<T> {
+  const k = `${uid ?? '?'}:${key}`, had = lately.get(k);
+  if (had && Date.now() - had.at < ms) return had.p as Promise<T>;
+  const p = fn().catch((e) => { if (lately.get(k)?.p === p) lately.delete(k); throw e; });
+  lately.set(k, { at: Date.now(), p });
+  return p;
+}
+export function forgetRecent(key: string) { lately.delete(`${uid ?? '?'}:${key}`); }
+if (typeof window !== 'undefined') supabase.auth.onAuthStateChange((e) => { if (e === 'SIGNED_OUT') { once.clear(); lately.clear(); } });

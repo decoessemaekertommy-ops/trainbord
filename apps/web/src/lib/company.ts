@@ -3,7 +3,7 @@
 // per account; every screen that works per company (athletes, invites, team, intake questions) follows it.
 // What a coach may see is decided by the database, not by this pick: switching only chooses which company a screen shows.
 import { useEffect, useState } from 'react';
-import { clearCache, shared, forgetShared } from '@/lib/cache';
+import { forgetRecent, clearCache, shared, forgetShared } from '@/lib/cache';
 import { supabase, userId } from '@/lib/supabase';
 
 export type Membership = { company_id: string; name: string; is_admin: boolean; is_coach: boolean; active: boolean };
@@ -35,6 +35,7 @@ export function pickCompany(id: string) {
   shared('companies', load).then((s) => {
     try { localStorage.setItem(key(s.me), id); } catch { /* private mode: this page only */ }
     clearCache();   // screens cached for the other company
+    for (const k of ['badge-athletes', 'coach-counts']) forgetRecent(k);
     forgetShared('companies');
     window.dispatchEvent(new Event(EVENT));
   });

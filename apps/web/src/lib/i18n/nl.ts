@@ -4999,4 +4999,12 @@ export const NL: Record<string, string> = {
   "A program made for you": "Een programma op jouw maat",
   "Answer a few questions. The program fits your goal, your level, your days and your injuries, with enough rest in between. It also says honestly whether your goal is within reach.": "Beantwoord een paar vragen. Het programma past bij je doel, je niveau, je dagen en je blessures, met genoeg rust ertussen. Het zegt ook eerlijk of je doel haalbaar is.",
   "Only one workout for today": "Enkel één training voor vandaag",
+  "First the health check": "Eerst de gezondheidscheck",
+  "You train without a coach, so we ask this once before your first program. It takes a minute. Answer honestly.": "Je traint zonder coach, dus we vragen dit één keer vóór je eerste programma. Het duurt een minuutje. Antwoord eerlijk.",
+  "You answered yes to a question. Talk to your doctor first. Did they say you may train? Tick that above and save, and your program starts.": "Je antwoordde ja op een vraag. Praat eerst met je dokter. Zei die dat je mag trainen? Vink dat hierboven aan en bewaar, dan start je programma.",
+  "Only you see your answers. This is a screening, not a medical check: when in doubt, ask your doctor.": "Alleen jij ziet je antwoorden. Dit is een korte controle, geen medisch onderzoek: vraag bij twijfel je dokter.",
+  "Not enough rest": "Niet genoeg rust",
+  "The same muscles need about 48 hours of rest.": "Dezelfde spieren hebben ongeveer 48 uur rust nodig.",
+  "Still take {d}": "Toch {d}",
+  "Leave it where it was": "Laat het staan waar het stond",
 };
