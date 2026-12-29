@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageBack } from '@/components/back-button';
 import { Logo } from '@/components/logo';
 import { PRIVACY_UPDATED } from '@/lib/privacy';
 import { pageMeta } from '@/lib/seo';
@@ -13,7 +14,7 @@ export default function PrivacyPage() {
     <>
       <header className="sticky top-0 z-40 border-b border-line bg-ground/85 backdrop-blur">
         <nav className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-6 px-5 sm:px-8" aria-label="Main">
-          <Link href="/" aria-label="Trainbord home"><Logo size={30} /></Link>
+          <span className="flex items-center gap-1"><PageBack /><Link href="/" className="max-[359px]:hidden" aria-label="Trainbord home"><Logo size={30} /></Link></span>
           <Link href="/app" className="btn btn-quiet">Naar de app</Link>
         </nav>
       </header>

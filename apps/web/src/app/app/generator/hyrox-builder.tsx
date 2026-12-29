@@ -1,4 +1,6 @@
 'use client';
+import { cameBack } from '@/lib/back';
+import { readCache, writeCache } from '@/lib/cache';
 import { exText } from '@/lib/i18n/exercises';
 import { t as tr, useT } from '@/lib/i18n';
 import { type Level, type Mode, type Session, type Space } from '@trainbord/core/generator';
@@ -33,9 +35,11 @@ export function HyroxBuilder({ who }: { who: Who }) {
 
   useEffect(() => {
     let live = true;
+    const was = cameBack() ? readCache<{ o: HyroxOptions; s: Session }>(`made:hyrox:${mode}`) : null;   // back from another screen: the same session
     (async () => {
       try {
         const [data, mats] = await Promise.all([loadData(), myMaterial()]);
+        if (was) { if (live) { setO(was.o); setS(was.s); } return; }
         let last: Partial<HyroxOptions> = {};
         try { last = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* private mode */ }
         const start: HyroxOptions = { people: 1, warmup: 10, core: 45, cooldown: 8, space: 'turnzaal', level: 'gemengd', mats, injuries: '', type: 'compromised', ...last, mode };
@@ -46,6 +50,7 @@ export function HyroxBuilder({ who }: { who: Who }) {
     })();
     return () => { live = false; };
   }, [mode]);
+  useEffect(() => { if (o && s) writeCache(`made:hyrox:${mode}`, { o, s }); }, [mode, o, s]);
 
   async function run(next = o) {
     if (!next) return;

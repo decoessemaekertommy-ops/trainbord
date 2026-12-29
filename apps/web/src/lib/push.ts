@@ -26,7 +26,7 @@ async function registration() {
 export async function pushState(): Promise<PushState> {
   if (typeof window === 'undefined') return 'unsupported';
   if (isIos() && !standalone()) return 'install-first';
-  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !(tr('Notification') in window)) return 'unsupported';
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
   if (Notification.permission === 'denied') return 'blocked';
   const reg = await navigator.serviceWorker.getRegistration(`${BASE}/`);
   const sub = await reg?.pushManager.getSubscription();

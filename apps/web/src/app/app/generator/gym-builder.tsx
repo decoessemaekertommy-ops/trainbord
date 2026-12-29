@@ -27,7 +27,7 @@ import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
 import { long } from '@/lib/race-date';
 import { supabase, userId } from '@/lib/supabase';
-import { type Ask, ForWhom, Stepped, dayNames, hold, sum, useFlow } from './steps';
+import { type Ask, ForWhom, Stepped, dayNames, hold, sum, useFlow, keptAnswers } from './steps';
 
 type Goal = [GymGoal, string, string];
 const GOALS: [string, Goal[]][] = [
@@ -85,15 +85,16 @@ export function GymBuilder() {
   useEffect(() => {
     if (!role) return;
     let live = true;
+    const back = !!keptAnswers();   // the answers of before stay as they are
     (async () => {
       try {
-        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (l.some((c) => c.athlete === forWho)) { setWho(forWho); fill(await knownGym(forWho)); } }
+        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (!back && l.some((c) => c.athlete === forWho)) { setWho(forWho); fill(await knownGym(forWho)); } }
         else {
           const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
           const [k, m] = await Promise.all([knownGym(athlete), supabase.from('plan_assignments').select('id, plans(title, goal)').eq('athlete_id', athlete).eq('status', 'active').eq('assigned_by', me)]);
           if (!live) return;
           setOld((m.data ?? []).filter((a) => a.plans).map((a) => ({ id: a.id, ...(a.plans as { title: string; goal: string }) })));
-          fill(k);
+          if (!back) fill(k);
         }
       } catch { /* the form also works empty */ }
     })();

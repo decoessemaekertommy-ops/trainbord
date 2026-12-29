@@ -1,5 +1,7 @@
 'use client';
 // One workout for a sport: running, cycling, swimming, running with strength, a brick or mobility.
+import { cameBack } from '@/lib/back';
+import { readCache, writeCache } from '@/lib/cache';
 import type { Level, Mode, Options, Session, Space } from '@trainbord/core/generator';
 import { MATERIALS } from '@trainbord/core/materials';
 import { parseRaceTime, tenKFrom } from '@trainbord/core/running';
@@ -46,9 +48,11 @@ export function SoloBuilder({ kind, who: forWho }: { kind: SoloKind; who: Who })
 
   useEffect(() => {
     let live = true;
+    const was = cameBack() ? readCache<{ f: Form; o: SoloOptions; s: Session }>(`made:${kind}:${mode}`) : null;   // back from another screen: the same session
     (async () => {
       try {
         const [data, mine] = await Promise.all([loadData(), myMaterial()]);
+        if (was) { if (live) { setF(was.f); setO(was.o); setS(was.s); } return; }
         let last: Partial<Form> = {};
         try { last = JSON.parse(localStorage.getItem(key) ?? '{}'); } catch { /* private mode */ }
         const start: Form = { type: Object.keys(types)[0], minutes: kind === 'mob1' ? 20 : 60, level: 'gemengd', people: 8, inside: 'out', far: '200', stroke: 'crawl', pool: 25, board: 'yes', space: 'fitness', injuries: '', focus: 'full', must: [], ...last, mode, ten: '', ftp: '', t4: '', t2: '', mats: last.mats ?? mine };
@@ -61,6 +65,7 @@ export function SoloBuilder({ kind, who: forWho }: { kind: SoloKind; who: Who })
     if (runs) myAthletes().then((l) => { if (live) setClients(l); }).catch(() => {});   // without the list the form works too
     return () => { live = false; };
   }, [kind, key, types, runs, mode]);
+  useEffect(() => { if (f && o && s) writeCache(`made:${kind}:${mode}`, { f, o, s }); }, [kind, mode, f, o, s]);
 
   const set = (p: Partial<Form>) => setF((x) => (x ? { ...x, ...p } : x));
   async function run() {

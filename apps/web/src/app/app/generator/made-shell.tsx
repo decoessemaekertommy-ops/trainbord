@@ -24,7 +24,7 @@ import { myAthleteId } from '@/lib/nutrition';
 import { long } from '@/lib/race-date';
 import { useRole } from '@/lib/role';
 import { supabase, userId } from '@/lib/supabase';
-import { type Flow, ForWhom, Stepped } from './steps';
+import { type Flow, ForWhom, Stepped, keptAnswers } from './steps';
 
 export type Made = { key: number; p: MadePlan; info: MadeInfo; days: number[]; race: { date: string; start: string } | null };
 const PHASE = { base: 'Base', build: 'Build-up', special: 'Last phase', taper: 'Tapering', race: 'Last week' } as const;
@@ -76,14 +76,15 @@ export function MadeShell({ mode, title, intro, flow, make, who, setWho, onWho, 
   useEffect(() => {
     if (!role) return;
     let live = true;
+    const back = !!keptAnswers();   // the answers of before stay as they are
     (async () => {
       try {
-        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (l.some((c) => c.athlete === forWho)) { setWho(forWho); await onWho(forWho); } return; }
+        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (!back && l.some((c) => c.athlete === forWho)) { setWho(forWho); await onWho(forWho); } return; }
         const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
         const { data } = await supabase.from('plan_assignments').select('id, plans(title, goal)').eq('athlete_id', athlete).eq('status', 'active').eq('assigned_by', me);
         if (!live) return;
         setMine((data ?? []).filter((a) => a.plans).map((a) => ({ id: a.id, ...(a.plans as { title: string; goal: string }) })));
-        await onWho(athlete);
+        if (!back) await onWho(athlete);
       } catch { /* the form also works empty */ }
     })();
     return () => { live = false; };

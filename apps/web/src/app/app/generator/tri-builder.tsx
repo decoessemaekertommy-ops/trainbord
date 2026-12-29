@@ -26,7 +26,7 @@ import { useRole } from '@/lib/role';
 import { type Known, clock, knownRunner } from '@/lib/running';
 import { supabase, userId } from '@/lib/supabase';
 import { saveTriPlan, triTitle } from '@/lib/triathlon';
-import { type Ask, ForWhom, Stepped, dayNames, hold, sum, useFlow } from './steps';
+import { type Ask, ForWhom, Stepped, dayNames, hold, sum, useFlow, keptAnswers } from './steps';
 
 const GOALS: [TriGoal, string][] = [['sprint', 'Sprint'], ['quarter', 'Quarter'], ['olympic', 'Olympic'], ['half', 'Half'], ['full', 'Full']];
 const LEVELS: [1 | 2 | 3, string][] = [[1, 'Recreational'], [2, 'Experienced'], [3, 'Competitive']];
@@ -99,15 +99,16 @@ export function TriBuilder() {
   useEffect(() => {
     if (!role) return;
     let live = true;
+    const back = !!keptAnswers();   // the answers of before stay as they are
     (async () => {
       try {
-        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (l.some((c) => c.athlete === forWho)) { setWho(forWho); fill(await knownRunner(forWho)); } }
+        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (!back && l.some((c) => c.athlete === forWho)) { setWho(forWho); fill(await knownRunner(forWho)); } }
         else {
           const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
           const [k, m] = await Promise.all([knownRunner(athlete), supabase.from('plan_assignments').select('id, plans(title, goal)').eq('athlete_id', athlete).eq('status', 'active').eq('assigned_by', me)]);
           if (!live) return;
           setOld((m.data ?? []).filter((a) => ['running', 'triathlon'].includes((a.plans as { goal: string } | null)?.goal ?? '')).map((a) => ({ id: a.id, title: (a.plans as { title: string }).title })));
-          fill(k);
+          if (!back) fill(k);
         }
       } catch { /* the form also works empty */ }
     })();

@@ -6,6 +6,14 @@ import { useSearchParams } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useT } from '@/lib/i18n';
 
+// The answers are kept for this visit, per generator: coming back from another screen (or a reload) brings back the program.
+const keptKey = () => `tb-gen:${new URLSearchParams(window.location.search).get('m')}`;
+export function keepAnswers(v: unknown) { try { sessionStorage.setItem(keptKey(), JSON.stringify(v)); } catch { /* private mode: from the start then */ } }
+/** The answers of before, when the address says somebody was further than the first step; else null. */
+export function keptAnswers<T>(): T | null {
+  try { const q = new URLSearchParams(window.location.search); return q.get('s') ? (JSON.parse(sessionStorage.getItem(keptKey()) ?? 'null') as T | null) : null; } catch { return null; }
+}
+
 export type Step = { title: string; hint?: string; body: ReactNode; said: string };   // said: the answers on one line
 export function useSteps(count: number, ready: boolean) {
   // after a reload the answers are gone, so a step only opens once the ones before it were answered
@@ -16,7 +24,7 @@ export function useSteps(count: number, ready: boolean) {
     const n = new URLSearchParams(window.location.search); n.set('s', to === 'plan' ? 'plan' : String(to + 1)); if (change) n.set('change', '1'); else n.delete('change');
     window.history.pushState(null, '', `?${n}`); window.scrollTo({ top: 0 });
   };
-  return { at, done, changing: q.get('change') === '1' && ready, go };
+  return { at, done, changing: q.get('change') === '1' && ready, go, reach: () => setReached(count), wantsPlan: s === 'plan' };
 }
 
 export function StepForm({ steps, at, changing, error, onNext, onBack, onLeave }: { steps: Step[]; at: number; changing: boolean; error: string; onNext: () => void; onBack: () => void; onLeave: () => void }) {
@@ -57,22 +65,35 @@ export function Answers({ steps, onChange }: { steps: Step[]; onChange: (i: numb
 /** A step that also knows what is not right yet; null when it is fine. */
 export type Ask = Step & { check: () => string | null };
 /** An answer, and how to put it back. */
-export type Held = readonly [unknown, () => void];
-export const hold = <T,>(v: T, set: (v: T) => void): Held => [v, () => set(v)];
+export type Held = readonly [unknown, () => void, (v: unknown) => void];
+export const hold = <T,>(v: T, set: (v: T) => void): Held => [v, () => set(v), (x) => set(x as T)];
 export type Flow = ReturnType<typeof useFlow>;
 
 /** The questions one by one, then the program. `held` is everything that was answered: leaving a step without updating brings back what the program was made with. */
 export function useFlow(asks: Ask[], held: readonly Held[]) {
   const [kept, setKept] = useState<readonly Held[] | null>(null), [fresh, setFresh] = useState(false), [error, setError] = useState(''), [jumped, setJumped] = useState(false);
-  const { at, done, changing, go } = useSteps(asks.length, !!kept || fresh), [errorAt, setErrorAt] = useState(at);
+  const { at, done, changing, go, reach, wantsPlan } = useSteps(asks.length, !!kept || fresh), [errorAt, setErrorAt] = useState(at);
   const same = (a: readonly Held[], b: readonly Held[]) => JSON.stringify(a.map((x) => x[0])) === JSON.stringify(b.map((x) => x[0]));
   if (fresh) { setFresh(false); setKept(held); } else if (done && kept && !same(kept, held)) kept.forEach(([, back]) => back());
   // the phone's own back button changes the step too: an error belongs to the step it was made on
   if (errorAt !== at) { setErrorAt(at); if (error && !jumped) setError(''); setJumped(false); }
+  const [back, setBack] = useState<'look' | 'make' | 'no'>('look'), now = JSON.stringify(held.map((x) => x[0]));
+  useEffect(() => {   // once: put back the answers of before
+    const old = keptAnswers<unknown[]>();
+    const t = setTimeout(() => {
+      if (!old || old.length !== held.length) return setBack('no');
+      held.forEach(([, , put], i) => put(old[i])); reach(); setBack(wantsPlan ? 'make' : 'no');
+    }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the generator opens
+  }, []);
+  useEffect(() => { if (back === 'no') keepAnswers(JSON.parse(now)); }, [back, now]);
   return {
+    /** The answers are back and the program still has to be made with them. */
+    again: back === 'make', madeAgain: () => setBack('no'),
     asks, at, done, changing, error, setError,
     /** The program was just made with these answers: remember them and show it. */
-    keep: () => { setFresh(true); setError(''); if (!done) go('plan'); },
+    keep: () => { setFresh(true); setError(''); if (!done && !wantsPlan) go('plan'); },
     next: (make: () => void) => {
       const wrong = asks[at].check(); setError(wrong ?? ''); if (wrong) return;
       if (!changing && at < asks.length - 1) return go(at + 1);
@@ -86,6 +107,13 @@ export function useFlow(asks: Ask[], held: readonly Held[]) {
 
 /** The form step by step; when there is a program, the answers next to it. */
 export function Stepped({ flow, steps, make, under, children }: { flow: Flow; steps: Step[]; make: () => void; under?: ReactNode; children: ReactNode }) {
+  const { again, madeAgain } = flow;
+  useEffect(() => {
+    if (!again) return;
+    const t = setTimeout(() => { madeAgain(); make(); }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, with the answers that were just put back
+  }, [again]);
   if (!flow.done) return <StepForm steps={steps} at={flow.at} changing={flow.changing} error={flow.error} onNext={() => flow.next(make)} onBack={flow.back} onLeave={flow.leave} />;
   return (
     <div className="mt-6 grid items-start gap-8 lg:grid-cols-[340px_minmax(0,1fr)]">

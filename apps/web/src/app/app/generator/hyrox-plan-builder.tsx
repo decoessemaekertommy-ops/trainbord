@@ -27,7 +27,7 @@ import { long, toRace, weekdayOf } from '@/lib/race-date';
 import { useRole } from '@/lib/role';
 import { clock, knownRunner } from '@/lib/running';
 import { supabase, userId } from '@/lib/supabase';
-import { type Ask, ForWhom, Stepped, dayNames, hold, sum, useFlow } from './steps';
+import { type Ask, ForWhom, Stepped, dayNames, hold, sum, useFlow, keptAnswers } from './steps';
 
 const LEVELS: [1 | 2 | 3, string, string][] = [[1, 'First Hyrox', 'You have never done one, or you are new to this kind of training.'], [2, 'Experienced', 'You have done one, or you have been running and lifting for a while.'], [3, 'Competitive', 'You train 4 times a week or more and want a fast time.']];
 const CLASSES: [HyroxClass, string][] = [['women', 'Women Open'], ['men', 'Men Open'], ['women_pro', 'Women Pro'], ['men_pro', 'Men Pro'], ['women_duo', 'Women doubles'], ['men_duo', 'Men doubles'], ['mixed', 'Mixed doubles']];
@@ -79,15 +79,16 @@ export function HyroxPlanBuilder() {
   useEffect(() => {
     if (!role) return;
     let live = true;
+    const back = !!keptAnswers();   // the answers of before stay as they are
     (async () => {
       try {
-        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (l.some((c) => c.athlete === forWho)) { setWho(forWho); await fill(forWho); } }
+        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (!back && l.some((c) => c.athlete === forWho)) { setWho(forWho); await fill(forWho); } }
         else {
           const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
           const { data } = await supabase.from('plan_assignments').select('id, plans(title, goal)').eq('athlete_id', athlete).eq('status', 'active').eq('assigned_by', me);
           if (!live) return;
           setOld((data ?? []).filter((a) => (a.plans as { goal: string } | null)?.goal === 'hyrox').map((a) => ({ id: a.id, title: (a.plans as { title: string }).title })));
-          await fill(athlete);
+          if (!back) await fill(athlete);
         }
       } catch { /* the form also works empty */ }
     })();

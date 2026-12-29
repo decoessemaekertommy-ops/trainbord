@@ -1,4 +1,6 @@
 'use client';
+import { cameBack } from '@/lib/back';
+import { readCache, writeCache } from '@/lib/cache';
 import { useT } from '@/lib/i18n';
 import { BOX_TYPES, type BoxType, type ClassOptions, JUMP_TYPES, type JumpType, SPIN_TYPES, type SpinType, boxing, spinning, swissjump } from '@trainbord/core/classes';
 import { type Level, type Options, type Session } from '@trainbord/core/generator';
@@ -33,15 +35,18 @@ export function ClassBuilder({ kind }: { kind: Kind }) {
   const [note, setNote] = useState('');
 
   useEffect(() => {
+    const was = cameBack() ? readCache<{ o: State; s: Session }>(`made:${kind}`) : null;   // back from another screen: the same session
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this device's storage
+    if (was) { setO(was.o); return setS(was.s); }
     let last: Partial<State> = {};
     try { last = JSON.parse(localStorage.getItem(key) ?? '{}'); } catch { /* private mode */ }
     const start: State = kind === 'boxing'
       ? { level: 'gemengd', warmup: 10, core: 42, cooldown: 8, people: 8, type: info.def, ...last }   // an hour, like the gym sessions
       : { level: 'gemengd', warmup: 8, core: 35, cooldown: 7, people: 12, type: info.def, ...last };
     if (!info.types[start.type]) start.type = info.def;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this device's storage
     setO(start); setS(make(kind, start, newSeed()));
   }, [kind, key, info]);
+  useEffect(() => { if (o && s) writeCache(`made:${kind}`, { o, s }); }, [kind, o, s]);
 
   function run() {
     if (!o) return;

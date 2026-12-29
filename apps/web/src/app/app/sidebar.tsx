@@ -11,6 +11,8 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { CompanySwitcher } from '@/components/company-switcher';
+import { BackButton } from '@/components/back-button';
+import { NotificationBell } from '@/components/notifications';
 import { BrandLogo } from '@/components/brand-logo';
 import type { CompanyBrand } from '@/lib/brand';
 import { setView, useCompanies } from '@/lib/company';
@@ -67,7 +69,8 @@ export function Sidebar({ role, accountRole, name, email, brand, onSignOut }: { 
         <span className="max-lg:hidden"><BrandLogo brand={brand} /></span>
       </Link>
 
-      <nav {...reach} aria-label={tx('App')} className="reach-side mt-6 flex-1 lg:overflow-y-auto lg:overflow-x-hidden lg:[scrollbar-width:none]">
+      <div className="mt-3"><NotificationBell coach={coach} place="side" /><BackButton coach={coach} place="side" /></div>
+      <nav {...reach} aria-label={tx('App')} className="reach-side mt-3 flex-1 lg:overflow-y-auto lg:overflow-x-hidden lg:[scrollbar-width:none]">
         {groups.map((g, gi) => (
           <div key={tx(g.label)} className={gi ? 'mt-5' : ''}>
             <p className="mb-1.5 px-3 text-[11px] font-medium uppercase tracking-[0.08em] text-muted/70 max-lg:sr-only">{tx(g.label)}</p>

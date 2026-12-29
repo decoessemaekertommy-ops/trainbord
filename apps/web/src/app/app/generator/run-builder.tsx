@@ -21,7 +21,7 @@ import { exName, exText } from '@/lib/i18n/exercises';
 import { myAthleteId } from '@/lib/nutrition';
 import { useRole } from '@/lib/role';
 import { type Known, ZONE_NAME, clock, knownRunner, planTitle, saveRunPlan } from '@/lib/running';
-import { Answers, type Step, StepForm, useSteps } from './steps';
+import { Answers, type Step, StepForm, useSteps, keepAnswers, keptAnswers } from './steps';
 import { long, toRace, weekdayOf } from '@/lib/race-date';
 import { supabase, userId } from '@/lib/supabase';
 
@@ -86,15 +86,16 @@ export function RunBuilder() {
   useEffect(() => {
     if (!role) return;
     let live = true;
+    const back = !!keptAnswers();   // the answers of before stay as they are
     (async () => {
       try {
-        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (l.some((c) => c.athlete === forWho)) await pick(forWho); }
+        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (!back && l.some((c) => c.athlete === forWho)) await pick(forWho); }
         else {
           const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
           const [k, m] = await Promise.all([knownRunner(athlete), supabase.from('plan_assignments').select('id, plans(title, goal)').eq('athlete_id', athlete).eq('status', 'active').eq('assigned_by', me)]);
           if (!live) return;
           setOld((m.data ?? []).filter((a) => (a.plans as { goal: string } | null)?.goal === 'running').map((a) => ({ id: a.id, title: (a.plans as { title: string }).title })));
-          fill(k);
+          if (!back) fill(k);
         }
       } catch { /* the form also works empty */ }
     })();
@@ -144,15 +145,30 @@ export function RunBuilder() {
     return null;
   }
   const keys = (begin ? ['goal', 'when'] : ['goal', 'when', 'now', 'how']) as ('goal' | 'when' | 'now' | 'how')[];
-  const { at, done, changing, go } = useSteps(keys.length, !!plan);
+  const { at, done, changing, go, reach, wantsPlan } = useSteps(keys.length, !!plan);
+  const [again, setAgain] = useState<'look' | 'make' | 'no'>('look'), now = JSON.stringify(form);
+  useEffect(() => {   // once: put back the answers of before
+    const old = keptAnswers<Form>();
+    const t = setTimeout(() => { if (!old?.goal) return setAgain('no'); put(old); reach(); setAgain(wantsPlan ? 'make' : 'no'); }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the generator opens
+  }, []);
+  useEffect(() => { if (again === 'no') keepAnswers(JSON.parse(now)); }, [again, now]);
+  useEffect(() => {
+    if (again !== 'make') return;
+    const t = setTimeout(() => { setAgain('no'); next(true); }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, with the answers that were just put back
+  }, [again]);
   // the phone's own back button changes the step too: an error belongs to the step it was made on
   const [errorAt, setErrorAt] = useState(at);
   if (errorAt !== at) { setErrorAt(at); if (error && !jumped) setError(''); setJumped(false); }
   if (done && plan && JSON.stringify(form) !== JSON.stringify(plan.form)) put(plan.form);
-  function next() {
+  /** `all`: straight to the program, with every answer already there. */
+  function next(all = false) {
     setFailed('');
     const wrong = problem(keys[at]); setError(wrong ?? ''); if (wrong) return;
-    if (!changing && at < keys.length - 1) return go(at + 1);
+    if (!all && !changing && at < keys.length - 1) return go(at + 1);
     // everything has to fit together, also after changing one step
     const other = keys.findIndex((k) => problem(k)); if (other >= 0) { setError(problem(keys[other])!); setJumped(other !== at); return go(other, changing); }
     const [lo, hi] = WEEKS[goal], one = longestNow;
@@ -160,7 +176,7 @@ export function RunBuilder() {
   }
   function show(o: RunInput, on: { date: string; start: string } | null, now: Partial<Form> = {}) {
     setPlan({ o, p: runPlan(o), race: on, form: { ...form, ...now } }); setWeek(1); setRisk(false); setFailed('');
-if (!done) go('plan');
+    if (!done && !wantsPlan) go('plan');
   }
 
   // not achievable: what does work, one tap away. The form follows, so it keeps showing what the program was made with.

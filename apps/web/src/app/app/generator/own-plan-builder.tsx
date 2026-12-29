@@ -1,6 +1,8 @@
 'use client';
 // Build your own program: a name, the weeks and the days, and for every day an empty workout or one of your saved workouts.
 // After that everything is filled in and changed in the program itself. For coaches and for people who train on their own.
+import { cameBack } from '@/lib/back';
+import { readCache, writeCache } from '@/lib/cache';
 import type { Own } from '@trainbord/core/own';
 import { ownSession } from '@trainbord/core/own';
 import { classSession, readClass } from '@trainbord/core/own-class';
@@ -43,6 +45,12 @@ export function OwnPlanBuilder() {
   const [saved, setSaved] = useState<Saved[]>([]);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   useEffect(() => { supabase.rpc('saved_workouts').then(({ data }) => setSaved((data ?? []) as Saved[])); }, []);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {   // back from another screen: what was filled in is still there
+    const was = cameBack() ? readCache<{ title: string; goal: string; weeks: number; days: number[]; on: Record<number, Day>; every: boolean }>('made:ownplan') : null;
+    queueMicrotask(() => { if (was) { setTitle(was.title); setGoal(was.goal); setWeeks(was.weeks); setDays(was.days); setOn(was.on); setEvery(was.every); } setReady(true); });
+  }, []);
+  useEffect(() => { if (ready) writeCache('made:ownplan', { title, goal, weeks, days, on, every }); }, [ready, title, goal, weeks, days, on, every]);
   const of = (d: number) => on[d] ?? blank(), set = (d: number, p: Partial<Day>) => setOn((x) => ({ ...x, [d]: { ...(x[d] ?? blank()), ...p } }));
 
   async function make(e: React.FormEvent) {

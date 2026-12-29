@@ -11,6 +11,8 @@ import { GuardianGate, GuardianNote } from '@/components/guardian';
 import { type GuardianStatus, guardianStatus } from '@/lib/guardian';
 import { HealthSync } from '@/components/health-sync';
 import { Bella, BellaButton } from '@/components/bella';
+import { BackButton } from '@/components/back-button';
+import { NotificationBell } from '@/components/notifications';
 import { BrandLogo } from '@/components/brand-logo';
 import { useBrand, useBrandColours } from '@/lib/brand';
 import { PRIVACY_VERSION } from '@/lib/privacy';
@@ -112,9 +114,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-[#111111] print:hidden" />
       {/* phones: a slim top bar; the tab bar at the bottom carries the navigation */}
       <header data-theme="dark" className="print:hidden sticky top-0 z-40 flex items-center justify-between bg-surface px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] text-ink md:hidden">
-        <Link href="/app" aria-label={tx('Trainbord, home')}><BrandLogo brand={brand} /></Link>
-        <div className="flex items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-1">{role && <BackButton coach={role === 'coach'} place="bar" />}
+        <Link href="/app" aria-label={tx('Trainbord, home')} className="min-w-0"><BrandLogo brand={brand} /></Link></div>
+        <div className="flex shrink-0 items-center">
         {role && consent === 'ok' && <BellaButton place="bar" />}
+        {role && consent === 'ok' && <NotificationBell coach={role === 'coach'} place="bar" />}
         {role && (
           <Link href="/app/settings" aria-label={tx('Settings')} className="flex size-11 items-center justify-center rounded-full text-muted transition-colors hover:text-ink aria-[current=page]:text-gold"
             aria-current={pathname.startsWith('/app/settings') ? 'page' : undefined}><SettingsIcon /></Link>

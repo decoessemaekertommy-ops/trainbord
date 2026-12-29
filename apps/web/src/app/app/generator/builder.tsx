@@ -1,4 +1,6 @@
 'use client';
+import { cameBack } from '@/lib/back';
+import { readCache, writeCache } from '@/lib/cache';
 import { TextMorph } from '@/components/motion';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
@@ -45,10 +47,12 @@ export function Builder({ mode }: { mode: Mode }) {
   // start from the last settings for this kind of training, or from the coach's material in Settings
   useEffect(() => {
     let live = true;
+    const was = cameBack() ? readCache<{ o: Options; s: Session }>(`made:${mode}`) : null;   // back from another screen: the same session
     (async () => {
       try {
         const [data, mats] = await Promise.all([loadData(), myMaterial()]);
         if (!live) return;
+        if (was) { setO(was.o); return setS(was.s); }
         const last = lastOptions(mode), start = withGoal({ ...defaults(mode, mats), ...(last ?? {}), ...(last && !last.want && last.blocks && !last.free ? { want: defaults(mode, mats).want } : {}), mode });
         setO(start);
         const first = generate({ ...start, recent: recent(), seen: seen() }, data, newSeed());
@@ -57,6 +61,7 @@ export function Builder({ mode }: { mode: Mode }) {
     })();
     return () => { live = false; };
   }, [mode]);
+  useEffect(() => { if (o && s) writeCache(`made:${mode}`, { o, s }); }, [mode, o, s]);
 
   async function run(next = o) {
     if (!next) return;

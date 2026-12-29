@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useT } from '@/lib/i18n';
 import { Logo } from '@/components/logo';
+import { PageBack } from '@/components/back-button';
 import { NewsFeed } from '@/components/news-feed';
 
 export function NewsView() {
@@ -10,7 +11,7 @@ export function NewsView() {
     <>
       <header className="sticky top-0 z-40 border-b border-line bg-ground/85 backdrop-blur">
         <nav className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-8" aria-label="Trainbord">
-          <Link href="/" aria-label="Trainbord"><Logo size={30} /></Link>
+          <span className="flex items-center gap-1"><PageBack /><Link href="/" className="max-[359px]:hidden" aria-label="Trainbord"><Logo size={30} /></Link></span>
           <div className="flex items-center gap-2">
             <Link href="/login" className="whitespace-nowrap px-1 text-[15px] text-muted transition-colors hover:text-ink sm:px-3">{tx('Sign in')}</Link>
             <Link href="/login?mode=signup" className="btn btn-primary whitespace-nowrap max-sm:hidden">{tx('Create account')}</Link>

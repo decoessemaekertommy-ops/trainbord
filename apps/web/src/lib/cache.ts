@@ -16,7 +16,7 @@ export function clearCache() {
   try { for (const k of Object.keys(window.localStorage)) if (/^tb-(offline-|profile:|brand:)/.test(k)) window.localStorage.removeItem(k); } catch {}
   const s = storage();
   if (!s) return;
-  for (const k of Object.keys(s)) if (k.startsWith(PREFIX)) s.removeItem(k);
+  for (const k of Object.keys(s)) if (k.startsWith(PREFIX) || /^tb-(gen:|way$)/.test(k)) s.removeItem(k);   // also the answers in the generators and the way back
 }
 
 // who is signed in, read at once from the stored session so the first screen can use the cache before auth answers

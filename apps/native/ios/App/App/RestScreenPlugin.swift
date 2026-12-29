@@ -52,5 +52,6 @@ class RestScreenPlugin: CAPPlugin, CAPBridgedPlugin {
 class TrainbordViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(RestScreenPlugin())
+        webView?.allowsBackForwardNavigationGestures = true   // swipe from the edge to go back
     }
 }
