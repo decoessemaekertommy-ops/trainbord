@@ -8,7 +8,7 @@ import { ProgramStretch } from '@/components/program-stretch';
 import { byProgramOrder, programWeek } from '@trainbord/core/progress';
 import { fitDays } from '@trainbord/core/schedule';
 import { fitTime, followsTime, timeOption } from '@trainbord/core/session-time';
-import { DayChips, TimeChips, daysNeeded } from '@/components/program-days';
+import { DayChips, RestNote, TimeChips, daysNeeded } from '@/components/program-days';
 import { setMinutes } from '@/lib/adapt';
 import { myCoached } from '@/lib/coached';
 import Link from 'next/link';
@@ -23,6 +23,7 @@ import { LockIcon, LockedWeek, type LockedWorkout } from '@/components/locked-we
 import { readCache, writeCache } from '@/lib/cache';
 import { supabase, userId } from '@/lib/supabase';
 import { ExerciseInfo } from '@/components/exercise-info';
+import { type Busy, loadOf } from '@trainbord/core/rest';
 import { CatchUp } from '@/components/catch-up';
 import { Explain, mentionsZones } from '@/components/explain';
 import { friendly } from '@/lib/errors';
@@ -107,7 +108,10 @@ function Program() {
     if (s) return !!s.scheduled_at && isoDay(new Date(s.scheduled_at)) < d.today;
     return isoDay(suggestedDay(d.a.start_date, w)) < d.today;
   }).map((w) => ({ a: d.a, w, existing: by.get(w.id), program: exText(d.plan.title) }));
-  const busyDays = new Set(d.linked.filter((l) => l.status === 'planned' && l.scheduled_at).map((l) => isoDay(new Date(l.scheduled_at!))));
+  // the other workouts of the program, done or coming, with what they ask of the body
+  const since = isoDay(new Date(new Date(`${d.today}T12:00`).getTime() - 3 * 864e5));
+  const busyBut = (but?: string): Busy[] => d.workouts.filter((w) => w.id !== but && by.get(w.id)?.status !== 'skipped').map((w) => ({ w, day: dayOf(w) }))
+    .filter(({ w, day }) => day >= d.today || (day >= since && by.get(w.id)?.status === 'completed')).map(({ w, day }) => ({ day, title: w.title, load: loadOf(w) }));
 
   async function stop() {
     if (!confirm(tx('Stop "{a}"? Its workouts leave your calendar. What you already did stays in your progress.', { a: tx(d!.plan.title) }))) return;
@@ -159,7 +163,7 @@ function Program() {
         <div className="mt-6 rounded-lg border border-line bg-surface px-5 py-4"><p><span className="font-semibold">{tx('Week 1 done.')}</span> {tx('The next weeks are part of Trainbord Premium, which is coming soon.')}</p><PremiumInterest className="mt-3" /></div>
       ) : <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4 font-semibold">{tx('Program finished. Every week of it is in your history.')}</p>}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
-      {missed.length > 0 && <CatchUp missed={missed} busyDays={busyDays} onDone={() => setV((x) => x + 1)} />}
+      {missed.length > 0 && <CatchUp missed={missed} busy={busyBut()} onDone={() => setV((x) => x + 1)} />}
 
       {d.plan.description && <About text={exProgram(d.plan.description)} />}
 
@@ -215,7 +219,7 @@ function Program() {
         const s = by.get(planning.id);
         const sug = suggestedDay(d.a.start_date, planning); sug.setHours(18, 0, 0, 0);
         const initial = s?.status === 'planned' && s.scheduled_at ? new Date(s.scheduled_at) : sug < new Date() ? new Date(new Date().setHours(18, 0, 0, 0)) : sug;
-        return <PlanTimeDialog title={tx(planning.title)} sub={planning.est_minutes ? tx('Week {a} · about {b} min', { a: planning.week, b: planning.est_minutes }) : tx('Week {a}', { a: planning.week })} initial={initial}
+        return <PlanTimeDialog title={tx(planning.title)} sub={planning.est_minutes ? tx('Week {a} · about {b} min', { a: planning.week, b: planning.est_minutes }) : tx('Week {a}', { a: planning.week })} initial={initial} load={loadOf(planning)} busy={busyBut(planning.id)}
           onClose={() => setPlanning(null)} onSave={async (when) => { await planProgramWorkout(d.a, planning, when, s); setPlanning(null); setV((x) => x + 1); }} />;
       })()}
     </div>
@@ -243,6 +247,7 @@ function MyDays({ a, own, slots, onDone }: { a: Assignment; own: boolean; slots:
   return (
     <div className="mt-3">
       <p className="text-sm">{tx('Training days:')} <span className="font-semibold">{names}</span>{timed ? ` · ${timeOption(a.minutes)} min` : ''} · <button onClick={() => { setPick(pick ? null : now); setMin(timeOption(a.minutes)); }} aria-expanded={!!pick} className="min-h-10 underline underline-offset-4">{pick ? tx('Cancel') : tx('Change')}</button></p>
+      <RestNote slots={slots} days={pick ?? now} className="text-sm text-muted" />
       {pick && (
         <div className="mt-2 rounded-lg border border-line bg-surface p-4">
           <DayChips value={pick} onChange={setPick} />

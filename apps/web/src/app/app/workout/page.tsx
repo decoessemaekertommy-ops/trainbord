@@ -358,11 +358,11 @@ function Workout() {
         </div>
       )}
       {w.status === 'completed' && online && !copy && pending === 0 && ex.some((e) => e.workout_sets.some((x) => x.completed)) && (
-        <WorkoutSummary key={`sum-${w.id}-${loads}`} id={w.id} athleteId={w.athlete_id} title={tx(w.title)} planWorkoutId={w.plan_workout_id} startedAt={w.started_at}
+        <WorkoutSummary key={`sum-${w.id}-${loads}`} name={w.title} kind={w.kind} id={w.id} athleteId={w.athlete_id} title={tx(w.title)} planWorkoutId={w.plan_workout_id} startedAt={w.started_at}
           exercises={ex} coach={coach} />
       )}
       {justDone && !coach && (
-        <FinishScreen key={`fin-${loads}`} id={w.id} athleteId={w.athlete_id} title={exText(w.title)} planWorkoutId={w.plan_workout_id} startedAt={w.started_at} exercises={ex}
+        <FinishScreen key={`fin-${loads}`} name={w.title} kind={w.kind} id={w.id} athleteId={w.athlete_id} title={exText(w.title)} planWorkoutId={w.plan_workout_id} startedAt={w.started_at} exercises={ex}
           onClose={() => { setJustDone(false); setTimeout(() => document.getElementById('after')?.scrollIntoView({ block: 'start' }), 50); }} />
       )}
       <div id="after" className="scroll-mt-20" />

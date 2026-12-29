@@ -32,9 +32,25 @@ const mss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).p
 const BELLS = [8, 12, 16, 20, 24, 28, 32];
 const step = (kg: number, by: number) => Math.max(by, Math.round(kg / by) * by);
 
-type Role = 'run' | 'strength' | 'strength2' | 'easy' | 'engine' | 'race';
+type Role = 'run' | 'strength' | 'strength2' | 'easy' | 'engine' | 'race' | 'easy2';
+/** Which training on which day: strength, stations and simulations ask the whole body, so they do not follow each other when the days allow it. */
+const BODY: Partial<Record<Role, number>> = { strength: 1, strength2: 1, engine: 1, race: 1 };
+export function hyroxWeek(roles: Role[], days: number[]): Role[] {
+  let best = roles, low = Infinity;
+  const cost = (l: Role[]) => {
+    let c = l.reduce((a, r, i) => a + Math.abs(i - roles.indexOf(r)) * 0.1, 0) + (l.length - 1 - l.indexOf('race')) * 1.5;
+    l.forEach((a, i) => l.forEach((b, j) => {
+      if ((days[j] - days[i] + 7) % 7 !== 1) return;
+      if (BODY[a] && BODY[b]) c += 12; else if ((a === 'run' && b === 'race') || (a === 'race' && b === 'run')) c += 7; else if (BODY[a] && b === 'run') c += 2;
+    }));
+    return c;
+  };
+  const walk = (got: Role[], left: Role[]) => { if (!left.length) { const c = cost(got); if (c < low - 1e-9) { low = c; best = got; } return; } left.forEach((x, i) => walk([...got, x], left.filter((_, j) => j !== i))); };
+  walk([], roles);
+  return best;
+}
 const ROLES: Record<number, Role[]> = {
-  3: ['run', 'strength', 'race'], 4: ['run', 'strength', 'easy', 'race'], 5: ['strength', 'run', 'easy', 'strength2', 'race'], 6: ['strength', 'run', 'easy', 'engine', 'strength2', 'race'],
+  3: ['run', 'strength', 'race'], 4: ['run', 'strength', 'easy', 'race'], 5: ['strength', 'run', 'easy', 'strength2', 'race'], 6: ['strength', 'run', 'strength2', 'easy', 'easy2', 'race'],
 };
 type Lift = [name: string, how?: 'body' | 'm' | 's'];
 const LIFTS: Record<HyroxGear, [Lift[], Lift[]]> = {
@@ -165,6 +181,7 @@ export function hyroxPlan(o: HyroxPlanInput): HyroxPlan {
       items: [warm(10 + spare), ...st.flatMap((s, k) => [{ ...run(meters), notes: k ? '' : sim ? 'Zoals in de wedstrijd: geen rust. Noteer je tijden.' : 'Van het lopen meteen naar het station, zonder rust.' }, s.it]), cool(5)] };
   };
 
+  const order = hyroxWeek(ROLES[n], days);
   // the simulations: the last full week, and one about four weeks before it
   const isLight = (w: number) => w % 4 === 0 && w < build, last = build, sims = [last, ...(last - 4 > last * 0.5 ? [isLight(last - 4) ? last - 3 : last - 4] : [])];
   const weeks: HyroxWeek[] = [];
@@ -182,9 +199,11 @@ export function hyroxPlan(o: HyroxPlanInput): HyroxPlan {
       const full = STATIONS.map((_, k) => station(k, 1, 1)), secs = time ? time.aim : full.reduce((a, x) => a + x.sec + race, 0) + 360;
       sessions.push({ day: on, kind: 'race', title: 'Hyrox: wedstrijd of test', minutes: Math.round(secs / 60), km: 8, items: full.flatMap((s, k) => [{ ...run(1000), notes: k ? '' : `${time ? `Doel: ${hms(time.aim)}. Loop ongeveer ${mss(time.run)} per km. Alle stations samen: ongeveer ${Math.round(time.work / 60)} min. Wissels samen: ongeveer ${Math.round(time.walk / 60)} min. ` : ''}Vertrek rustiger dan je denkt: de eerste kilometer mag niet de snelste zijn.` }, s.it]) });
     } else sessions = days.map((day, i) => {
-      const role = ROLES[n][i];
+      const role = order[i];
+      if (n === 6 && role === 'strength2' && w % 2 === 0) return engine(day, phase, less);   // six days: the second strength day takes turns with the engine
       if (role === 'strength' || role === 'strength2') return strength(day, phase === 'taper' ? 'build' : phase, role === 'strength2' || (n < 5 && w % 2 === 0), less);
       if (role === 'engine') return engine(day, phase, less);
+      if (role === 'easy2') return easyRun(day, longest * 0.5 * grown * f, Math.min(T, 45));
       if (role === 'run') return intervals(day, phase, f, w);
       if (role === 'easy') return easyRun(day, longest * 0.8 * grown * f, Math.min(T, 75));
       if (n === 3 && phase === 'base' && w % 2 === 0) return easyRun(day, longest * grown * f, Math.min(T, 75));   // three days: easy running takes turns with the stations at first
@@ -194,6 +213,7 @@ export function hyroxPlan(o: HyroxPlanInput): HyroxPlan {
   }
   const warnings: Say[] = [];
   if (o.gear !== 'race') warnings.push({ k: 'Not every race station can be done with this material: those have a substitute. Try to practise in a gym with a sled and a SkiErg a few times before the race.' });
+  if (order.some((a, i) => order.some((b, j) => (days[j] - days[i] + 7) % 7 === 1 && ((BODY[a] && BODY[b]) || (a === 'run' && b === 'race') || (a === 'race' && b === 'run'))))) warnings.push({ k: 'With these days two hard workouts follow each other. Is there a rest day possible in between? Then you recover better.' });
   if (o.minutes < 75) warnings.push({ k: 'In {n} minutes a full race does not fit. The simulation is scaled to your time.', v: { n: o.minutes } });
   if (o.prev?.cls === 'relay') warnings.push({ k: 'In a relay you do only a part of the race, so that time says little about a whole Hyrox. Fill in a 5 km time for your own paces.' });
   else if (o.prev && !time) warnings.push({ k: 'You did another division before. We use your running pace from it, but the finish times cannot be compared.' });

@@ -99,7 +99,7 @@ function View() {
   const following = d.mine.find((a) => a.plan_id === d.plan.id);
   const replaces = d.mine.filter((a) => a.plan_id !== d.plan.id && a.assigned_by === d.me);   // programs they started themselves
 
-  const slots = [...d.open, ...d.locked].map((w, i) => ({ id: 'id' in w ? String(w.id) : `l${i}`, week: w.week, day: w.day, position: w.position }));
+  const slots = [...d.open, ...d.locked].map((w, i) => ({ id: 'id' in w ? String(w.id) : `l${i}`, week: w.week, day: w.day, position: w.position, title: w.title, kind: 'kind' in w ? String(w.kind) : null }));
   const chosen = days ?? (d.training.length ? d.training : [...fitDays(slots.filter((s) => s.week === (weeks[0] ?? 1)).map((s) => s.day ?? 1)).values()]);
 
   const mins = time ?? d.minutes, timed = d.open.some(followsTime);

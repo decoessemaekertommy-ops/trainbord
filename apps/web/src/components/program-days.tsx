@@ -1,6 +1,6 @@
 'use client';
 // The weekdays someone trains a program on: chips to choose, and what that means for the first week.
-import { programDates, programStart, type Slot } from '@trainbord/core/schedule';
+import { movedForRest, programDates, programStart, type Slot } from '@trainbord/core/schedule';
 import { SESSION_TIMES, timeOption } from '@trainbord/core/session-time';
 import { dateLocale, useT } from '@/lib/i18n';
 
@@ -45,6 +45,14 @@ export function daysNeeded(slots: Slot[]): number {
   return Math.max(0, ...[...w.values()].map((x) => x.size));
 }
 
+/** Which chosen day the program does not use, because the same muscles would come two days in a row. */
+export function RestNote({ slots, days, className = 'mt-1 text-sm' }: { slots: Slot[]; days: number[]; className?: string }) {
+  const tx = useT(), m = movedForRest(slots, days);
+  if (!m) return null;
+  const list = (l: number[]) => l.map((d) => tx(DAYS[d - 1])).join(', ');
+  return <p className={className}>{tx('We train on {b} instead of {a}. Otherwise the same muscles come two days in a row, and they need about 48 hours of rest.', { a: list(m.from), b: list(m.to) })}</p>;
+}
+
 /** "First week: Mon 28 Dec, Wed 30 Dec, Sat 2 Jan", and a hint when too few days are chosen. */
 export function FirstWeek({ start, slots, days, className = '' }: { start: string; slots: Slot[]; days: number[]; className?: string }) {
   const tx = useT();
@@ -55,6 +63,7 @@ export function FirstWeek({ start, slots, days, className = '' }: { start: strin
   return (
     <div className={className} aria-live="polite">
       <p><span className="font-semibold">{tx('First week:')}</span> {dates.map(show).join(', ')}</p>
+      <RestNote slots={slots} days={days} />
       {days.length > 0 && days.length < n && <p className="mt-1 text-sm">{tx('This program needs {n} days a week. You chose {m}, so we add the days that fit best.', { n, m: days.length })}</p>}
     </div>
   );

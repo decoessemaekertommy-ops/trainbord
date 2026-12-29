@@ -31,7 +31,8 @@ import { IntakeCard } from '@/components/intake-card';
 import { FirstWorkout } from '@/components/first-workout';
 import { GettingStarted } from '@/components/getting-started';
 import { MyPasses } from '@/components/session-passes';
-import { CatchUp, type Missed, catchUpDays } from '@/components/catch-up';
+import { type Busy, type Load, loadOf } from '@trainbord/core/rest';
+import { CatchUp, type Missed, restDay } from '@/components/catch-up';
 import { load } from '@trainbord/core/recovery';
 import { QuickWorkout } from '@/components/quick-workout';
 import { SubmitButton } from '@/components/submit-button';
@@ -56,6 +57,7 @@ type Data = { me: string; first: string; noProfile: boolean; coaches: Coach[]; s
   coached?: Coached;   // with a coach who keeps the program closed: where they are in it
   last?: { id: string; title: string; at: string; rated: boolean }[];   // the last trainings, to look back at
   withCoach?: boolean;   // said at sign-up that they train with a coach
+  lately?: { day: string; title: string; kind: string }[];   // the trainings of the last days, for the rest in between
   history?: string[];   // days with a completed session, last 12 weeks (for the streak and the count)
 };
 
@@ -94,7 +96,7 @@ export function AthleteHome() {
   const [home, setHome] = useState(false);
   const [quick, setQuick] = useState(false);
   const [checkin, setCheckin] = useState(false);
-  const [timing, setTiming] = useState<{ title: string; sub: string; initial: Date; save: (d: Date) => Promise<void> } | null>(null);
+  const [timing, setTiming] = useState<{ title: string; sub: string; load: Load[]; busy: Busy[]; initial: Date; save: (d: Date) => Promise<void> } | null>(null);
   const [skipped, setSkipped] = useState<{ title: string; undo: () => Promise<void> } | null>(null);   // the last thing marked as not done
   const [v, setV] = useState(0);   // the weekly check-in form, opened from Today or its own card
   const { unread } = useMyCoaching(true, 'home');
@@ -116,7 +118,7 @@ export function AthleteHome() {
           supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, minutes, plans(title, description, duration_weeks, goal)').eq('athlete_id', me).eq('status', 'active').order('start_date', { ascending: false }),
           supabase.from('personal_records').select('exercise_name, metric, distance_m, value, achieved_at').eq('athlete_id', me).order('achieved_at', { ascending: false }).limit(300),
           // 12 weeks: the last two for the load, all of them for the streak of weeks
-          supabase.from('workouts').select('id, title, format, rpe, purpose, coach_id, coach_message, started_at, ended_at, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'completed').gte('scheduled_at', twelveWeeks.toISOString()).limit(500),
+          supabase.from('workouts').select('id, title, kind, format, rpe, purpose, coach_id, coach_message, started_at, ended_at, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'completed').gte('scheduled_at', twelveWeeks.toISOString()).limit(500),
           loadRecipes().catch(() => [] as Recipe[]),   // the meal of the day is a bonus: no error if it fails
           myCoached(),
         ]);
@@ -152,6 +154,7 @@ export function AthleteHome() {
             linked: ((linked.data ?? []) as (Linked & { assignment_id: string })[]).filter((l) => l.assignment_id === a.id) })) as Program[],
           checkinSent: sent, meal: recipeOfDay(recipes),
           done: doneRows.filter((w) => w.at >= twoWeeks).map(({ day: dd, minutes }) => ({ day: dd, minutes })),
+          lately: (done.data ?? []).map((w) => ({ day: isoDay(new Date(w.started_at ?? w.scheduled_at ?? 0)), title: w.title, kind: w.kind })).filter((w) => w.day >= isoDay(new Date(today.getTime() - 3 * 864e5))),
           history: doneRows.map((w) => w.day),
         }));
       } catch (e) {
@@ -191,7 +194,12 @@ export function AthleteHome() {
     return isoDay(suggestedDay(p.start_date, w)) < todayKey;
   }).map((w) => ({ a: p, w, existing: by.get(w.id), program: exText(p.plans?.title ?? 'your program') })));
   const showCatchUp = missed.length >= 2 || missed.some((m) => m.existing);
-  const busyDays = new Set(d.sessions.map((s) => isoDay(new Date(s.scheduled_at))));
+  // everything that is done, planned or coming up, with what it asks of the body; `but`: the training that looks for a day
+  const busyBut = (but?: string | null): Busy[] => [
+    ...(d.lately ?? []).map((s) => ({ day: s.day, title: s.title, load: loadOf(s) })),
+    ...d.sessions.filter((s) => s.id !== but).map((s) => ({ day: isoDay(new Date(s.scheduled_at)), title: s.title, load: loadOf(s) })),
+    ...prog.flatMap(({ p, by }) => p.workouts.filter((w) => w.id !== but && !by.get(w.id)).map((w) => ({ day: isoDay(suggestedDay(p.start_date, w)), title: w.title, load: loadOf(w) })).filter((x) => x.day >= todayKey)),
+  ];
 
   // Coming up: planned sessions after today, plus program workouts without a time yet on their suggested day
   // (the same day the calendar shows them on), for the next 7 days
@@ -229,7 +237,7 @@ export function AthleteHome() {
 
   // resting today: the own training goes to the first free day, at the same time
   const ownToday = today.find((s) => s.format === 'self' && s.status === 'planned') ?? (today.length ? null : firstProg?.next ?? null);
-  const [restTo] = catchUpDays(1, busyDays);
+  const restTo = restDay(ownToday, busyBut(ownToday?.id));
   async function moveOwn() {
     const s = today.find((x) => x.format === 'self' && x.status === 'planned');
     if (s) {
@@ -248,7 +256,7 @@ export function AthleteHome() {
       action: <span className="flex flex-wrap items-center gap-x-5 gap-y-1 max-sm:w-full">
         {!s.hidden_content && <Link href={`/app/workout?id=${s.id}`} className="btn btn-volt max-sm:w-full">{s.status === 'in_progress' ? tx('Continue') : tx('Open')}</Link>}
         {s.format === 'self' && s.status === 'planned' && (
-          <button onClick={() => setTiming({ title: s.title, sub: tx('Your own training'), initial: new Date(s.scheduled_at), save: async (when) => {
+          <button onClick={() => setTiming({ title: s.title, load: loadOf(s), busy: busyBut(s.id), sub: tx('Your own training'), initial: new Date(s.scheduled_at), save: async (when) => {
             const { error } = await supabase.from('workouts').update({ scheduled_at: when.toISOString() }).eq('id', s.id);
             if (error) throw new Error(tr('The time could not be changed. Try again.'));
           } })} className="min-h-11 text-sm text-ground/80 underline underline-offset-4 hover:text-ground">{tx('Change time')}</button>
@@ -263,7 +271,7 @@ export function AthleteHome() {
         <button onClick={() => start(firstProg.p, firstProg.next!, firstProg.by)} disabled={!!busy} className="btn btn-volt max-sm:w-full">{busy ? tx('Starting…') : tx('Start')}</button>
         <button onClick={() => {
           const fp = firstProg, w = fp.next!, at = new Date(); at.setHours(Math.max(at.getHours() + 1, 18), 0, 0, 0);
-          setTiming({ title: w.title, sub: `${fp.p.plans?.title ? exText(fp.p.plans.title) : tx('Program')} · ${tx('week {n}', { n: w.week })}`, initial: at,
+          setTiming({ title: w.title, load: loadOf(w), busy: busyBut(w.id), sub: `${fp.p.plans?.title ? exText(fp.p.plans.title) : tx('Program')} · ${tx('week {n}', { n: w.week })}`, initial: at,
             save: async (when) => { await planProgramWorkout(fp.p, w, when, fp.by.get(w.id)); } });
         }} className="min-h-11 text-sm text-ground/80 underline underline-offset-4 hover:text-ground">{tx('Another day')}</button>
         {skipBtn(() => { const fp = firstProg, w = fp.next!; skip(w.title, () => skipProgramWorkout(fp.p, w, fp.by.get(w.id))); })}
@@ -328,7 +336,7 @@ export function AthleteHome() {
             ))}
           </ul>
         ) : (coach || prog.length || d.history?.length) ? <p className="mt-3 text-lg">{tx('Nothing left for today. Rest well: recovery is part of training.')}</p> : <p className="mt-3 text-lg">{d.withCoach ? tx('Your training appears here once your coach plans it.') : tx('No training yet. Choose a program and your first training appears here.')}</p>}
-        {showCatchUp && <CatchUp missed={missed} busyDays={busyDays} dark onDone={(m) => { setCaught(m); setV((x) => x + 1); }} />}
+        {showCatchUp && <CatchUp missed={missed} busy={busyBut()} dark onDone={(m) => { setCaught(m); setV((x) => x + 1); }} />}
         {caught && <p role="status" className="mt-2 text-sm text-ground/80">{caught}</p>}
         {startErr && <p role="alert" className="mt-2 text-sm text-volt">{startErr}</p>}
         {skipped && (
@@ -374,7 +382,7 @@ export function AthleteHome() {
       {!fresh && <YourProgress d={d} prog={prog} today={todayKey} />}
       <div className="grid gap-x-3 lg:grid-cols-2"><BellaStrip />{!fresh && <BadgeStrip />}</div>
       {!d.coaches.length && <AutoAdapt athleteId={d.me} />}
-      {timing && <PlanTimeDialog title={tx(timing.title)} sub={timing.sub} initial={timing.initial} onClose={() => setTiming(null)}
+      {timing && <PlanTimeDialog title={tx(timing.title)} sub={timing.sub} load={timing.load} busy={timing.busy} initial={timing.initial} onClose={() => setTiming(null)}
         onSave={async (when) => { await timing.save(when); setTiming(null); setV((x) => x + 1); }} />}
 
       {d.coaches.length > 1 && (
@@ -444,7 +452,7 @@ export function AthleteHome() {
                       {u.session ? <Link href={`/app/workout?id=${u.session.id}`} className={cls}>{inner}</Link> : (
                         <button type="button" className={cls} onClick={() => {
                           const { p, w, by } = u.todo!;
-                          setTiming({ title: w.title, sub: `${exText(p.plans?.title ?? 'Program')} · ${tx('week {n}', { n: w.week })}`, initial: new Date(`${u.day}T18:00`),
+                          setTiming({ title: w.title, load: loadOf(w), busy: busyBut(w.id), sub: `${exText(p.plans?.title ?? 'Program')} · ${tx('week {n}', { n: w.week })}`, initial: new Date(`${u.day}T18:00`),
                             save: async (when) => { await planProgramWorkout(p, w, when, by.get(w.id)); } });
                         }}>{inner}</button>
                       )}

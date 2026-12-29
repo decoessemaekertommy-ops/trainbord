@@ -21,6 +21,7 @@ import { toast } from '@/lib/toast';
 import { Session, Cls, Unit, Todo, Mine, Template, PlanRow, Assign, Programs, Ev, PX, HOURS, SEL, monday, addDays, hhmm, status, lanes, units, who, DoneLink } from './shared';
 import { PlanDialog } from './plan-dialog';
 import { SessionDialog } from './session-dialog';
+import { type Busy, type Load, clash, loadOf } from '@trainbord/core/rest';
 import { OwnPlanDialog } from './own-plan-dialog';
 
 // Same agenda as the original Trainbord app: 24-hour week grid that opens around the current hour,
@@ -187,19 +188,26 @@ function Calendar() {
     // a workout to plan never sits on or before the day an earlier workout of the program is planned or done:
     // planning last week's strength session for today pushes this week's one to tomorrow, so the same title
     // does not show up twice on one day
-    let floor = '';
+    let floor = '', last: Load[] = [];
     for (const pw of ws) {
       const s = by.get(pw.id);
       if (s) {
-        if (s.status !== 'skipped' && s.scheduled_at) { const d = isoDay(new Date(s.scheduled_at)); if (d > floor) floor = d; }
+        if (s.status !== 'skipped' && s.scheduled_at) { const d = isoDay(new Date(s.scheduled_at)); if (d > floor) { floor = d; last = loadOf(pw); } }
         continue;
       }
       let day = isoDay(suggestedDay(a.start_date, pw));
-      if (floor && day <= floor) day = isoDay(addDays(new Date(`${floor}T12:00`), 1));
+      if (floor && day <= floor) day = isoDay(addDays(new Date(`${floor}T12:00`), clash(last, loadOf(pw)) ? 2 : 1));   // moved along: with a rest day when it trains the same muscles
       todos.push({ a, pw, plan: exText(a.plans?.title ?? 'Program'), day });
-      floor = day;
+      floor = day; last = loadOf(pw);
     }
   }
+  // what is planned, done lately or still to plan, with what it asks of the body; `but`: the workout that looks for a day
+  const since = isoDay(addDays(new Date(`${today}T12:00`), -3)), byId = new Map((mine?.workouts ?? []).map((w) => [w.id, w]));
+  const busyBut = (but?: string): Busy[] => [
+    ...(mine?.linked ?? []).filter((l) => l.scheduled_at && l.plan_workout_id !== but && l.status !== 'skipped' && isoDay(new Date(l.scheduled_at)) >= (l.status === 'completed' ? since : today))
+      .map((l) => { const w = byId.get(l.plan_workout_id ?? ''); return { day: isoDay(new Date(l.scheduled_at!)), title: w?.title, load: w ? loadOf(w) : [] }; }),
+    ...todos.filter((t) => t.pw.id !== but && t.day >= today).map((t) => ({ day: t.day, title: t.pw.title, load: loadOf(t.pw) })),
+  ];
   const behind = todos.filter((t) => t.day < monKey);
   const todoOn = (key: string) => todos.filter((t) => t.day === key);
   const progressOf = (a: Mine['assigns'][number]) => {
@@ -502,7 +510,7 @@ function Calendar() {
                       </div>
                       {late.length >= 2 && (
                         <CatchUp missed={late.map((t) => ({ a: t.a, w: t.pw, program: t.plan }))}
-                          busyDays={new Set((mine?.linked ?? []).filter((l) => l.status === 'planned' && l.scheduled_at).map((l) => isoDay(new Date(l.scheduled_at!))))}
+                          busy={busyBut()}
                           onDone={() => reload()} />
                       )}
                     </div>
@@ -579,7 +587,7 @@ function Calendar() {
         onManage={(id) => { setOpen(null); setFocusClass(id); setShowClasses(true); }} />}
       {showClasses && <Modal title={tx('Classes')} onClose={() => { setShowClasses(false); setFocusClass(''); reload(); }}><ClassesView embedded focus={focusClass} onChange={reload} /></Modal>}
       {classAt && <ClassForm c={null} at={classAt} onClose={() => setClassAt(null)} onDone={() => { setClassAt(null); reload(); }} />}
-      {planOwn && <OwnPlanDialog at={planOwn.at} todo={planOwn.todo} todos={todos} onClose={() => setPlanOwn(null)} onDone={() => { setPlanOwn(null); reload(); }} />}
+      {planOwn && <OwnPlanDialog at={planOwn.at} todo={planOwn.todo} todos={todos} busyBut={busyBut} onClose={() => setPlanOwn(null)} onDone={() => { setPlanOwn(null); reload(); }} />}
     </>
   );
 }

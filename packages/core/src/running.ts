@@ -277,6 +277,9 @@ export function runPlan(o: RunInput): RunPlan {
   if (o.goal === 'start') return { weeks: startToRun(o).map((w) => withKm(w, EASY, false)), zones: [], tenK, warnings, target: null, check: null, split: null };
 
   const days = roles(o.days), n = days.length, share = SHARE[n];
+  // on some days the hard run can only come right before the long one: then it stays easy
+  const Qd = days.find((d) => d.role === 'Q')?.day, Ld = days.find((d) => d.role === 'L')?.day, inRow = !!Qd && !!Ld && (Ld - Qd + 7) % 7 === 1;
+  if (inRow) warnings.push({ k: 'On these days your other run comes right before the long run. So it stays easy. With a rest day in between you can also train faster.' });
   const easy = Z.lsd.pace || o.easy ? easyPace(o) : null;                                    // s/km
   const longest = Math.min(LONG[o.goal], easy ? (30000 / 1000) * easy / 60 : 999);           // never over 30 km
   const plan = volume(o.minutes, o.weeks, o.goal, o.level, MOST[o.goal] * [1, 1.15, 1.5][o.level - 1]);
@@ -389,7 +392,7 @@ export function runPlan(o: RunInput): RunPlan {
       // a second hard run only two days or more from the first one, and never the day before the long run
       const second = spot('I') ?? ((n === 4 || (n === 3 && o.level === 2 && total * 0.2 > 35)) && dist(spot('E')!, spot('Q')!) >= 2 && (spot('L')! - spot('E')! + 7) % 7 !== 1 ? spot('E') : undefined);
       const due = HARD[o.level - 1] * (runsSoFar + n) - hardSoFar;                       // hard trainings to go to be on the share this week
-      const count = o.level > 1 ? (second && !light && n >= (o.level === 2 ? 3 : 5) ? 2 : 1) : Math.max(0, Math.min(second && !light ? 2 : 1, Math.round(due - (light ? 0.4 : 0))));
+      const count = inRow ? 0 : o.level > 1 ? (second && !light && n >= (o.level === 2 ? 3 : 5) ? 2 : 1) : Math.max(0, Math.min(second && !light ? 2 : 1, Math.round(due - (light ? 0.4 : 0))));
       // minutes: a beginner at most the share of the week; the others what brings the whole program to it
       const H = HARD[o.level - 1], budget = (o.level > 1 ? Math.max(0, Math.min(H * (minSoFar + total) - hardMin, total * H * 1.25)) : total * H) * (light ? 0.6 : 1);
       // a beginner builds the hard minutes up: 6, 9 and then at most 5 more each time, up to half an hour

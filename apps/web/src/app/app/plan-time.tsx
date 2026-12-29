@@ -2,6 +2,8 @@
 import { TextMorph } from '@/components/motion';
 import { useT } from '@/lib/i18n';
 import { DateField } from '@/components/date-field';
+import type { Busy, Load } from '@trainbord/core/rest';
+import { RestCheck } from '@/components/rest-check';
 import { useState } from 'react';
 import { Modal } from '@/components/modal';
 import { isoDay } from '@/lib/data';
@@ -13,8 +15,8 @@ import { friendly } from '@/lib/errors';
 const SLOTS: [string, string][] = [['07:00', 'Morning'], ['12:00', 'Noon'], ['18:00', 'Evening'], ['20:00', 'Late evening']];
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
-export function PlanTimeDialog({ title, sub, initial, onSave, onClose, client }:
-  { /** a coach picks the day for this client */ client?: string; title: string; sub?: string; initial: Date; onSave: (when: Date) => Promise<void>; onClose: () => void }) {
+export function PlanTimeDialog({ title, sub, initial, onSave, onClose, client, load = [], busy: planned = [] }:
+  { /** a coach picks the day for this client */ client?: string; /** what this workout asks of the body, and the other trainings around it */ load?: Load[]; busy?: Busy[]; title: string; sub?: string; initial: Date; onSave: (when: Date) => Promise<void>; onClose: () => void }) {
   const tx = useT();
   const [day, setDay] = useState(isoDay(initial));
   const [time, setTime] = useState(hhmm(initial));
@@ -36,6 +38,7 @@ export function PlanTimeDialog({ title, sub, initial, onSave, onClose, client }:
       <p className="font-semibold">{tx(title)}</p>
       {sub && <p className="text-sm text-muted">{sub}</p>}
       <div className="mt-4"><DateField label={tx('Day')} value={day} min={today} onChange={setDay} /></div>
+      <RestCheck day={day} load={load} busy={planned} setDay={setDay} />
       <fieldset className="mt-4">
         <legend className="mb-1.5 text-sm font-semibold">{tx('Time')}</legend>
         <div className="flex flex-wrap gap-2">

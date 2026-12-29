@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from 'react';
 import { BellaMoment } from '@/components/bella-growth';
 import { Odometer } from '@/components/motion';
 import { ShareSheet } from '@/components/share-card';
-import { recordText, useSummary, workoutCard } from '@/components/workout-summary';
+import { NextTraining, recordText, useSummary, workoutCard } from '@/components/workout-summary';
 import { useT } from '@/lib/i18n';
 
-export function FinishScreen({ onClose, ...about }: Parameters<typeof useSummary>[0] & { onClose: () => void }) {
+export function FinishScreen({ onClose, name, kind, ...about }: Parameters<typeof useSummary>[0] & { name: string; kind: string; onClose: () => void }) {
   const tx = useT(), s = useSummary(about), card = workoutCard(s, about.title, about.startedAt), ref = useRef<HTMLDialogElement>(null);
   const [share, setShare] = useState(false);
   useEffect(() => { ref.current?.showModal(); }, []);
@@ -28,6 +28,7 @@ export function FinishScreen({ onClose, ...about }: Parameters<typeof useSummary
             <div className="mt-8"><p className="font-display text-[26px] text-gold">{card.lines!.head}</p>
               <ul className="mt-1 space-y-1">{s.prs.slice(0, 4).map((r) => <li key={`${r.exercise_name}${r.metric}`}>{recordText(r)}</li>)}</ul></div>
           )}
+          <NextTraining name={name} kind={kind} startedAt={about.startedAt} exercises={about.exercises} className="mt-8 border-t border-line pt-6" />
           {/* her panel is made for a dark block on a light page: here ground and ink are the other way round */}
           <div style={{ '--ground': '#F5F4F0' } as React.CSSProperties}><BellaMoment workoutId={about.id} /></div>
         </div>

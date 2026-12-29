@@ -11,6 +11,7 @@
     "./brand": "./src/brand.ts",
     "./bella-look": "./src/bella-look.ts",
     "./short": "./src/short.ts",
+    "./rest": "./src/rest.ts",
     "./materials": "./src/materials.ts",
     "./progress": "./src/progress.ts",
     "./workout": "./src/workout.ts",

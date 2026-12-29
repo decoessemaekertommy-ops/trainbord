@@ -89,7 +89,7 @@ export function CoachOverview() {
       const todayKey = isoDay(new Date());
       const as = assigns.data ?? [];
       const [pws, linked] = as.length ? await Promise.all([
-        supabase.from('plan_workouts').select('id, plan_id, week, day, position').in('plan_id', as.map((a) => a.plan_id)).then((r) => r.data ?? []),
+        supabase.from('plan_workouts').select('id, plan_id, week, day, position, title, kind').in('plan_id', as.map((a) => a.plan_id)).then((r) => r.data ?? []),
         supabase.from('workouts').select('id, plan_workout_id, status, scheduled_at, assignment_id').in('assignment_id', as.map((a) => a.id)).then((r) => r.data ?? []),
       ]) : [[], []];
 
@@ -99,7 +99,7 @@ export function CoachOverview() {
         const current = as.find((x) => x.athlete_id === a.athlete);   // newest active program
         let program: Row['program'] = null;
         if (current) {
-          const st = programStatus(current.start_date, withDates(current, pws.filter((p) => p.plan_id === current.plan_id).map((p) => ({ id: p.id, week: p.week ?? 1, day: p.day, position: p.position }))),
+          const st = programStatus(current.start_date, withDates(current, pws.filter((p) => p.plan_id === current.plan_id).map((p) => ({ id: p.id, week: p.week ?? 1, day: p.day, position: p.position, title: p.title, kind: p.kind }))),
             linked.filter((l) => l.assignment_id === current.id) as Linked[], new Date());
           const weeks = current.plans?.duration_weeks;
           program = { title: exText(current.plans?.title ?? 'Program'), ...st, left: weeks ? daysLeft(current.start_date, weeks) : null };

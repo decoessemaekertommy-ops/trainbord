@@ -4,6 +4,7 @@
 // small ones, about an hour with warm-up and cool-down. The exercises are well-known ones, chosen per movement, by the
 // material, the level and the body parts to spare; within a block they stay the same so you can progress on them.
 import type { Phase } from './phases.ts';
+import { type Load, clash } from './rest.ts';
 import { type TimedRow, fitTime, timeOption, workoutMinutes } from './session-time.ts';
 import type { Say } from './running.ts';
 
@@ -131,6 +132,40 @@ const OWN_WEEK: Partial<Record<GymGoal, Record<number, Day[]>>> = {
   athletic: { 2: ATHLETE.slice(0, 2), 3: ATHLETE, 4: [AL, AU, BL, BU], 5: [AL, AU, BL, BU, ATHLETE[2]], 6: [AL, AU, ATHLETE[2], BL, BU, ATHLETE[0]] },
   hyrox: { 2: full([['squat', 'hinge2', 'row'], ['carry', 'lunge2', 'hpush']], [['hinge', 'lunge2', 'pull'], ['carry', 'vpush', 'calf']]), 3: full([['squat', 'hinge2', 'row'], ['carry', 'lunge2', 'hpush']], [['hinge', 'lunge2', 'pull'], ['carry', 'vpush', 'calf']], [['squat2', 'hpush2', 'row2'], ['carry', 'lunge', 'glute']]) },
 };
+// ── rest: never the same muscles two days in a row ──
+const PART: Record<string, Load> = { squat: 'legs', hinge: 'legs', lunge: 'legs', glute: 'legs', ham: 'legs', hpush: 'push', vpush: 'push', row: 'pull', pull: 'pull' };
+const partsOf = (d: Day): Load[] => [...new Set(d.main.map((s) => PART[s.replace(/[23]$/, '')]).filter(Boolean))];
+const apart = (a: number, b: number) => { const x = Math.abs(a - b); return Math.min(x, 7 - x); };
+/** How many pairs of days in a row (also from Sunday to Monday) ask the same of the body. */
+export const backToBack = (week: Day[], days: number[]): number => { let n = 0; week.forEach((a, i) => week.forEach((b, j) => { if (j > i && apart(days[i], days[j]) === 1 && clash(partsOf(a), partsOf(b))) n++; })); return n; };
+/** The best order of these days: as they were made when that gives enough rest, otherwise the order closest to it. */
+function inOrder(week: Day[], days: number[]): { week: Day[]; n: number } {
+  let best = week, low = backToBack(week, days);
+  const walk = (got: Day[], left: Day[], moved: number) => {
+    if (low === 0) return;
+    if (!left.length) { const c = backToBack(got, days); if (c < low) { low = c; best = got; } return; }
+    left.forEach((x, i) => walk([...got, x], left.filter((_, j) => j !== i), moved + i));
+  };
+  if (low) walk([], week, 0);
+  return { week: best, n: low };
+}
+/** The days of the week for somebody who trains on these weekdays. Days in a row take turns between upper and lower body; a day on its own is for the whole body. */
+function weekFor(goal: GymGoal, plain: Day[], days: number[]): { week: Day[]; changed: boolean } {
+  const first = inOrder(plain, days);
+  if (!first.n) return { week: first.week, changed: first.week !== plain };
+  const four = OWN_WEEK[goal]?.[4] ?? SPLIT[4], ups = four.filter((d) => !partsOf(d).includes('legs')).slice(0, 2), lows = four.filter((d) => partsOf(d).length === 1 && partsOf(d)[0] === 'legs'), whole = OWN_WEEK[goal]?.[3]?.filter((d) => partsOf(d).length === 3) ?? [];
+  const up = ups.length ? ups : [UA, UB], low = lows.length ? lows : [LA, LB], full = whole.length ? whole : FULL, n = { u: 0, l: 0, f: 0 };
+  const out: (Day | null)[] = days.map(() => null), next = (i: number) => days.findIndex((d) => d === (days[i] % 7) + 1), start = days.map((_, i) => i).filter((i) => !days.includes(((days[i] + 5) % 7) + 1));
+  const take = (k: 'u' | 'l' | 'f') => { const l = k === 'u' ? up : k === 'l' ? low : full; return l[n[k]++ % l.length]; };
+  for (const s of start) {
+    const run = [s]; for (let i = next(s); i >= 0 && i !== s; i = next(i)) run.push(i);
+    if (run.length === 1) { out[s] = take('f'); continue; }
+    let k: 'u' | 'l' = goal === 'glutes' || goal === 'runner' || goal === 'cyclist' || (goal !== 'upper' && n.l < n.u) ? 'l' : 'u';
+    for (const i of run) { out[i] = take(k); k = k === 'u' ? 'l' : 'u'; }
+  }
+  const week = out.map((d, i) => d ?? plain[i]);
+  return backToBack(week, days) < first.n ? { week, changed: true } : { week: first.week, changed: first.week !== plain };
+}
 const OWN_SLOT = ['abduct', 'kick', 'rear', 'cuff', 'calf', 'nordic', 'adduct', 'carry', 'crawl'];
 const GENTLE: GymGoal[] = ['restart', 'senior', 'posture'], GROW: GymGoal[] = ['muscle', 'glutes', 'upper'], FASTER: GymGoal[] = ['power', 'team_sport'], LIFT: GymGoal[] = ['strength', 'runner', 'cyclist'], JUMPS: GymGoal[] = ['power', 'team_sport', 'runner', 'athletic'];
 
@@ -186,20 +221,26 @@ export function gymPlan(o: GymInput): GymPlan {
   const weeks = (GYM_WEEKS as readonly number[]).includes(o.weeks) ? o.weeks : 8, len = LENGTHS[weeks], phases = phasesFor(o.goal, o.level, len.length);
   const days = [...new Set(o.days)].filter((d) => d >= 1 && d <= 7).sort((a, b) => a - b).slice(0, 6), light = !o.gear.includes('gym') && !o.gear.includes('dumbbells');
   // without weights there are too few pulling exercises for a day of its own: upper and lower body take turns
-  const split = light && days.length > 4 && o.goal !== 'glutes' && o.goal !== 'posture' ? [UA, LA, UB, LB, UA, LB].slice(0, days.length) : OWN_WEEK[o.goal]?.[days.length] ?? SPLIT[days.length] ?? FULL.slice(0, 2);
+  const few = !o.gear.includes('gym') && !OWN_WEEK[o.goal]?.[days.length];   // with only dumbbells too
+  const plain = (light || few) && days.length > 4 && o.goal !== 'glutes' && o.goal !== 'posture' ? [UA, LA, UB, LB, UA, LB].slice(0, days.length) : OWN_WEEK[o.goal]?.[days.length] ?? SPLIT[days.length] ?? FULL.slice(0, 2);
+  const { week: split, changed } = weekFor(o.goal, plain, days);
   const gear = new Set(o.gear.flatMap((g) => [...GEAR_OF[g]])), seed = o.seed ?? 0, out: GymWeek[] = [];
 
   const special = !!OWN_WEEK[o.goal] && o.goal !== 'upper';   // one superset less, so there is room for what makes this goal special
   // how often an exercise came already, so the one that waited longest goes next: over the days of a week and over the blocks
   const seen = new Map<string, number>(), times = (e: Ex) => seen.get(e[0]) ?? 0;
-  let week = 0, job = seed;
+  let week = 0, job = seed, close = false;
   phases.forEach((phase, b) => {
     const easy = o.goal === 'senior' || o.goal === 'restart';
     const level = easy ? (o.goal === 'restart' && b === 0 ? 1 : Math.min(2, o.level)) : Math.min(3, o.level + (o.level === 1 && b >= 1 ? 1 : 0)), n = len[b], follows = b < phases.length - 1;
     const can = (e: Ex) => !(easy && STEEP.test(e[0])) && !(o.goal === 'athletic' && NO_MACHINE.test(e[0])) && (!e[1] || [...e[1]].some((g) => gear.has(g))) && ![...e[2]].some((x) => o.injuries.includes(x)) && Math.max(e[3], o.sex === 'female' ? LATER[e[0]] ?? 1 : 1) <= level;
     // the exercises of this block: the big lifts stay the same through the program, the small ones change per block
-    const enough = (d: Day) => new Set([...d.main, ...d.more].flatMap((x) => POOL[x].filter(can).slice(0, 1).map((e) => e[0]))).size >= 4;
-    const sessions = split.map((x, di) => (enough(x) ? x : FULL[di % 3])).map((d, di) => {   // too little possible (material, injuries): the whole body instead
+    const kinds = (d: Day) => new Set([...d.main, ...d.more].flatMap((x) => POOL[x].filter(can).slice(0, 1).map((e) => e[0]))).size;
+    // next to another training day a short upper body day is better than the whole body twice in a row
+    const next2 = (di: number) => days.some((d) => apart(d, days[di]) === 1);
+    const chosen = split.map((x, di) => (kinds(x) >= (next2(di) ? 2 : 4) ? x : FULL[di % 3]));
+    if (backToBack(chosen, days)) close = true;
+    const sessions = chosen.map((d, di) => {   // too little possible (material, injuries): the whole body instead
       const used = new Set<string>();
       const take = (e: Ex | null) => { if (e) { used.add(e[0]); seen.set(e[0], times(e) + 1); } return e; };
       const next = (list: Ex[], from = 0): Ex | null => { const l = list.filter((e) => can(e) && !used.has(e[0])); return take(l.map((e, i) => ({ e, n: times(e), i: (i - (from % l.length) + l.length) % l.length })).sort((x, y) => x.n - y.n || x.i - y.i)[0]?.e ?? null); };
@@ -266,12 +307,13 @@ export function gymPlan(o: GymInput): GymPlan {
   });
 
   const warnings: Say[] = [];
-  if (days.length <= 3 && days.some((d, i) => i > 0 && d - days[i - 1] === 1)) warnings.push({ k: 'Full body workouts need a day of rest in between. Choose days that do not follow each other.' });
+  if (close) warnings.push({ k: 'Full body workouts need a day of rest in between. Choose days that do not follow each other.' });
   if (!o.gear.includes('gym') && !o.gear.includes('dumbbells') && (GROW.includes(o.goal) || o.goal === 'strength' || o.goal === 'athletic')) warnings.push({ k: 'Without weights you get stronger more slowly. With dumbbells this program works much better.' });
   if (o.level === 1 && len.length < 3 && (o.goal === 'strength' || FASTER.includes(o.goal) || GROW.includes(o.goal) || o.goal === 'athletic')) warnings.push({ k: 'In this short time a beginner builds the base first. The specific work for this goal comes from 12 weeks on.' });
   if ((o.goal === 'runner' || o.goal === 'cyclist' || o.goal === 'team_sport') && days.length > 3) warnings.push({ k: 'Two or three strength workouts a week are enough next to your sport.' });
   if (o.goal === 'hyrox' && !o.gear.includes('gym')) warnings.push({ k: 'In a gym you can also practise the race stations. At home we use exercises that come close.' });
   if (o.sex === 'female' && o.level < 3 && ['gym', 'pull_up_bar'].some((g) => o.gear.includes(g as Gear)) || o.sex === 'female' && o.level === 1) warnings.push({ k: 'Push-ups, pull-ups and dips start as an easier version at this level. Already able to do them? Choose a higher level or swap the exercise.' });
+  if (changed && !close && days.some((d) => days.includes((d % 7) + 1))) warnings.unshift({ k: 'Some of your days follow each other. On those days upper and lower body take turns, so every muscle gets about 48 hours of rest.' });
   return { weeks: out, warnings };
 }
 const timed = (exercise_name: string, min: number, notes: string): GymRow => ({ position: 0, exercise_name, group_label: null, sets: null, reps_min: null, reps_max: null, rest_s: null, duration_s: min * 60, tempo: null, rpe: null, notes });

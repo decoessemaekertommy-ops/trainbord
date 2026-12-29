@@ -8,6 +8,8 @@ import { BellaMoment } from '@/components/bella-growth';
 import { Explain } from '@/components/explain';
 import { ShareSheet } from '@/components/share-card';
 import type { ShareCard } from '@/lib/share-card';
+import { loadOf, readyAgain } from '@trainbord/core/rest';
+import { isoDay } from '@/lib/data';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
@@ -75,9 +77,20 @@ export function workoutCard(s: Summary, title: string, startedAt: string | null)
     records: s.prs.length ? [String(s.prs.length), tr(s.prs.length === 1 ? 'record' : 'records')] : undefined, foot: 'trainbord.github.io' };
 }
 
-export function WorkoutSummary({ coach, ...about }: About & { coach: boolean }) {
+/** From when the same muscles can be trained again. Not shown any more once that day has come. */
+export function NextTraining({ name, kind, startedAt, exercises, className = '' }: { name: string; kind: string; startedAt: string | null; exercises: Ex[]; className?: string }) {
+  const tx = useT(), did = exercises.filter((e) => !e.skipped && e.workout_sets.some((x) => x.completed));
+  if (!startedAt || !did.length) return null;
+  const load = loadOf({ title: name, kind, names: did.map((e) => e.exercise_name) }), again = readyAgain(isoDay(new Date(startedAt)), load);
+  if (!load.length || again <= isoDay(new Date())) return null;
+  const on = new Date(`${again}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
+  return <p className={className}><span className="font-semibold">{tx('Next training:')}</span> {tx(load.includes('hard') ? 'your legs are ready for hard endurance work again from {d}. Something easy can be tomorrow.' : load.length === 3 ? 'your muscles are ready for strength again from {d}. Something easy, like walking or a calm run, can be tomorrow.' : load.length === 1 && load[0] === 'legs' ? 'your legs are ready for strength again from {d}. Your upper body can be tomorrow.' : 'these muscles are ready again from {d}. Your legs can be tomorrow.', { d: on })}</p>;
+}
+
+export function WorkoutSummary({ coach, name, kind, ...about }: About & { coach: boolean; name: string; kind: string }) {
   const tx = useT(), sum = useSummary(about), { extra, sets, vol, done, mins, diff, prs } = sum, id = about.id;
   const [share, setShare] = useState(false);
+
 
   return (
     <section aria-labelledby="h-sum" className="mt-10 edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-7">
@@ -104,6 +117,7 @@ export function WorkoutSummary({ coach, ...about }: About & { coach: boolean }) 
           </ul>
         </div>
       )}
+      <NextTraining name={name} kind={kind} startedAt={about.startedAt} exercises={about.exercises} className="mt-4 text-sm" />
       {!coach && extra && <><BellaMoment workoutId={id} /><BadgeMoment workoutId={id} /></>}
       {!coach && extra && <button onClick={() => setShare(true)} className="btn mt-5 border border-ground/30 text-ground hover:bg-ground/10">{tx('Share this training')}</button>}
       {share && <ShareSheet card={workoutCard(sum, about.title, about.startedAt)} workoutId={id} onClose={() => setShare(false)} />}

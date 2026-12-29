@@ -2,7 +2,8 @@
 import { useT } from '@/lib/i18n';
 import { exText } from '@/lib/i18n/exercises';
 // Behind on a program: one clear choice instead of a growing list. Plan the missed workouts for me (one a day from
-// tomorrow, on days without other training), skip them and go on, or move the whole program a week later.
+// tomorrow, on days without other training and with enough rest for the same muscles), skip them and go on, or move the whole program a week later.
+import { type Busy, loadOf, nextDay, placeAll } from '@trainbord/core/rest';
 import { useState } from 'react';
 import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, skipProgramWorkout } from '@/lib/program';
 import { shiftProgram } from '@/components/coach-actions';
@@ -11,18 +12,14 @@ import { friendly } from '@/lib/errors';
 
 export type Missed = { a: Assignment; w: PlanWorkout; existing?: Linked; program: string };
 
-/** The days to plan on: from tomorrow, one workout a day, never on a day that already has training. */
-export function catchUpDays(n: number, busy: Set<string>, from = new Date()): Date[] {
-  const out: Date[] = [];
-  const d = new Date(from); d.setHours(18, 0, 0, 0);
-  for (let i = 0; out.length < n && i < 60; i++) {
-    d.setDate(d.getDate() + 1);
-    if (!busy.has(isoDay(d))) out.push(new Date(d));
-  }
-  return out;
+/** The first day after today without training and with enough rest for these muscles; otherwise the first day without training. */
+export function restDay(w: { title: string; kind?: string } | null, busy: Busy[], from = new Date()): Date {
+  const d = new Date(from); d.setDate(d.getDate() + 1);
+  const first = isoDay(d), day = (w && nextDay(busy, loadOf(w), first)) ?? nextDay(busy, [], first, 60) ?? first;
+  return new Date(`${day}T18:00`);
 }
 
-export function CatchUp({ missed, busyDays, dark = false, onDone }: { missed: Missed[]; busyDays: Set<string>; dark?: boolean; onDone: (msg: string) => void }) {
+export function CatchUp({ missed, busy: planned, dark = false, onDone }: { missed: Missed[]; busy: Busy[]; dark?: boolean; onDone: (msg: string) => void }) {
   const tx = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -34,9 +31,11 @@ export function CatchUp({ missed, busyDays, dark = false, onDone }: { missed: Mi
     setBusy(true); setError('');
     try {
       if (what === 'plan') {
-        const days = catchUpDays(n, busyDays);
-        for (let i = 0; i < n; i++) await planProgramWorkout(missed[i].a, missed[i].w, days[i], missed[i].existing);
-        onDone(tx(n === 1 ? '1 workout planned, tomorrow or the first free day at 18:00. Change the time in your calendar.' : '{n} workouts planned, one a day from tomorrow at 18:00. Change a time in your calendar.', { n }));
+        const from = new Date(); from.setDate(from.getDate() + 1);
+        const days = placeAll(planned, missed.map((m) => loadOf(m.w)), isoDay(from)), fit = days.filter(Boolean).length;
+        if (!fit) { setError('There is no day in the next two weeks with enough rest for these workouts. Skip them, or move your program a week later.'); setBusy(false); return; }
+        for (let i = 0; i < n; i++) if (days[i]) await planProgramWorkout(missed[i].a, missed[i].w, new Date(`${days[i]}T18:00`), missed[i].existing);
+        onDone(`${tx(fit === 1 ? '1 workout planned at 18:00, on the first day with enough rest. Change the time in your calendar.' : '{n} workouts planned at 18:00, on days with enough rest in between. Change a time in your calendar.', { n: fit })}${fit < n ? ` ${tx('{n} did not fit in the next two weeks. Skip those, or move your program a week later.', { n: n - fit })}` : ''}`);
       } else if (what === 'skip') {
         if (!confirm(tx('Mark the missed workouts as not done and go on with the program? Your coach sees they were skipped.'))) { setBusy(false); return; }
         for (const m of missed) await skipProgramWorkout(m.a, m.w, m.existing);

@@ -1,4 +1,6 @@
 'use client';
+import { type Busy, loadOf } from '@trainbord/core/rest';
+import { RestCheck } from '@/components/rest-check';
 import { TextMorph } from '@/components/motion';
 import { useT, dateLocale } from '@/lib/i18n';
 import { DateField } from '@/components/date-field';
@@ -12,7 +14,7 @@ import { friendly } from '@/lib/errors';
 import { Todo } from './shared';
 
 
-export function OwnPlanDialog({ at, todo, todos, onClose, onDone }: { at: string; todo?: Todo; todos: Todo[]; onClose: () => void; onDone: () => void }) {
+export function OwnPlanDialog({ at, todo, todos, busyBut, onClose, onDone }: { at: string; /** the other trainings, without this one */ busyBut: (id: string) => Busy[]; todo?: Todo; todos: Todo[]; onClose: () => void; onDone: () => void }) {
   const tx = useT();
   const router = useRouter();
   const [date, time0] = at.split('T');
@@ -47,8 +49,8 @@ export function OwnPlanDialog({ at, todo, todos, onClose, onDone }: { at: string
               {todos.map((x) => <option key={x.pw.id} value={x.pw.id}>{x.plan} · {workoutLabel(x.pw)}</option>)}
             </select>
           </label>
-          {t && <p className="text-sm text-muted sm:col-span-2">{tx('Suggested for')}{' '}{new Date(`${t.day}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}{t.pw.est_minutes ? ` · about ${t.pw.est_minutes} min` : ''}{tx('. Any day that suits you is fine.')}</p>}
-          <div className="sm:col-span-2"><DateField value={day} onChange={setDay} required /></div>
+          {t && <p className="text-sm text-muted sm:col-span-2">{tx('Suggested for')}{' '}{new Date(`${t.day}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}{t.pw.est_minutes ? ` · ± ${t.pw.est_minutes} min` : ''}.</p>}
+          <div className="sm:col-span-2"><DateField value={day} onChange={setDay} required />{t && <RestCheck day={day} load={loadOf(t.pw)} busy={busyBut(t.pw.id)} setDay={setDay} />}</div>
           <label><span className="mb-1.5 block text-sm">{tx('Time')}</span><input type="time" required step={60} value={time} onChange={(e) => setTime(e.target.value)} className="field" /></label>
           {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
           <button onClick={plan} disabled={busy || !t || !day || !time} className="btn btn-primary"><TextMorph>{busy ? tx('Saving…') : tx('Put in my calendar')}</TextMorph></button>

@@ -4,8 +4,9 @@ import { type MadePhase, type MadePlan, type MadeSession, type MadeWeek, clamp, 
 import { gradeOf, type Level, type Say } from './running.ts';
 import { swimSpeed } from './triathlon.ts';
 
-export type SwimGoal = 'distance' | 'faster' | 'health';
+export type SwimGoal = 'start' | 'distance' | 'faster' | 'health';
 export type SwimInput = { goal: SwimGoal; weeks: number; days: number[]; minutes: number; longest: number; target?: number | null; stroke: 'crawl' | 'breast'; pool: 25 | 50; board: boolean; test?: { t400: number; t200: number } | null; raceDay?: number | null };   // longest, target: metres
+export const START_TARGETS = [100, 200, 400] as const;
 export const SWIM_WEEKS = [4, 16] as const, SWIM_TARGETS = [100, 250, 500, 1000, 1500, 2000, 3000] as const;
 const EASY = ['Hou je vast aan de kant en blaas rustig uit onder water.', 'Stoot je af van de muur en glij zo ver als je kan.', 'Zwem met lange, rustige slagen en ontspan je schouders.'];   // for somebody who can swim less than 100 m
 const DRILLS: [note: string, stroke: '' | 'crawl' | 'breast', board: boolean][] = [
@@ -55,7 +56,62 @@ export function swimOnce(o: SwimInput, kind: 'long' | 'fast' | 'drill', turn: nu
   return { per: w.per, s: w.swim(o.days[0], kind, 1, w.start) };
 }
 
+// ── start to swim ──
+// Like start to run: short stretches with rest that slowly become longer (choice of the trainer), up to 100, 200 or 400 m in one go.
+// Who cannot swim 25 m yet begins with four weeks in shallow water, next to lessons with a teacher.
+const LADDER: [times: number, metres: number, rest: number][][] = [[[6, 25, 45]], [[8, 25, 40]], [[10, 25, 30]], [[4, 50, 45], [4, 25, 30]], [[6, 50, 45]], [[8, 50, 30]], [[2, 100, 60], [4, 50, 30]], [[4, 100, 45]], [[2, 150, 60], [2, 100, 45]], [[2, 200, 60], [2, 100, 45]], [[1, 300, 90], [2, 100, 45]]];
+const WATER: [string, string][][] = [
+  [['Uitblazen onder water', 'Hou je vast aan de kant, adem in boven water en blaas rustig uit met je gezicht in het water.'], ['Drijven op je buik en je rug', 'Hou je eerst vast aan de kant of aan iemand. Ga daarna rustig weer staan.'], ['Stappen en opstaan in het water', 'Oefen hoe je vanuit drijven weer op je voeten komt.']],
+  [['Uitblazen onder water', 'Hou je vast aan de kant, adem in boven water en blaas rustig uit met je gezicht in het water.'], ['Afstoten en glijden', 'Stoot je af van de muur met gestrekte armen en glij tot je stilvalt.'], ['Glijden met beenslag', 'Glij en doe er 6 tot 10 rustige beenslagen bij.']],
+  [['Afstoten en glijden', 'Stoot je af van de muur met gestrekte armen en glij tot je stilvalt.'], ['Beenslag 10 m', 'Met een plankje, of met je handen aan de kant.'], ['Armslag oefenen', 'Eerst staand in ondiep water, daarna vanuit het glijden.']],
+  [['Glijden met beenslag', 'Glij en doe er 6 tot 10 rustige beenslagen bij.'], ['Volledige slag 10 m', 'Armen, benen en ademen samen. Rust zo lang je wil.'], ['Volledige slag 15 m', 'Blijf langs de kant, waar je kan staan. Rust zo lang je wil.']],
+];
+const START_DRILLS = ['Blaas rustig en lang uit onder water.', 'Stoot je af van de muur en glij zo ver als je kan.', 'Alleen benen: met een plankje, of met je armen gestrekt voor je.', 'Zwem met lange, rustige slagen en ontspan je schouders.'];
+function startToSwim(o: SwimInput): MadePlan {
+  const all = [...new Set(o.days)].sort((a, b) => a - b), days = all.length > 3 ? [all[0], all[Math.floor(all.length / 2)], all.at(-1)!] : all, n = days.length, goal = o.target ?? 200, lap = o.pool, T = o.minutes, per = o.stroke === 'breast' ? 215 : 195;
+  const water = o.longest < 25 ? 4 : 0, from = o.longest < 50 ? 0 : o.longest < 100 ? 3 : o.longest < 150 ? 6 : 8, to = Math.max(from, LADDER.findIndex((l) => l[0][1] >= goal * 0.7));
+  const weeks: MadeWeek[] = [], build = o.weeks - 1, easyWeek = (w: number) => w % 4 === 0 && w > water && w < build, real = Array.from({ length: Math.max(0, build - water) }, (_, i) => water + i + 1).filter((w) => !easyWeek(w)), step = real.length > 1 ? (to - from) / (real.length - 1) : to - from;
+  let turn = 0, at = from, best = Math.max(25, LADDER[from][0][1]);
+  const swim = (day: number, title: string, sets: [number, number, number][], drills: number): MadeSession => {
+    const pool = (x: number) => Math.max(lap, x), note = START_DRILLS[turn++ % START_DRILLS.length], rows = sets.map(([k, m, r]) => (m < lap ? [Math.max(1, Math.round((k * m) / lap)), lap, r + 15] : [k, m, r]) as [number, number, number]);
+    const items = [item(`Inzwemmen ${pool(50)} m`, { distance_m: pool(50), notes: 'Rustig. Rust aan de kant zo vaak je wil.' })];
+    const cost = (k: number, m: number, r: number) => ((k * m * per) / 100 + k * r) / 60, main = rows.reduce((a, [k, m, r]) => a + cost(k, m, r), 0) + cost(1, 100, 60);
+    const room = Math.floor((T - 6 - main) / cost(1, lap, 30)), k = clamp(room, drills, drills + Math.min(8, 1 + at));   // at the start a short swim is enough
+    items.push(item(`Techniek ${k}× ${lap} m`, { sets: k, distance_m: k * lap, rest_s: 30, notes: note }));
+    for (const [k2, m, r] of rows) items.push(k2 === 1 ? item(`${m} m aan één stuk`, { distance_m: m, rest_s: r, notes: 'Rustig tempo: zo rustig dat je op het einde nog verder zou kunnen.' }) : item(`${k2}× ${m} m rustig zwemmen`, { sets: k2, distance_m: k2 * m, rest_s: r, notes: 'Rustig: na elke herhaling moet je nog kunnen praten. Lukt het niet? Rust langer.' }));
+    items.push(item(`Uitzwemmen ${pool(50)} m`, { distance_m: pool(50), notes: 'Rustig, op je rug mag ook.' }));
+    const m = items.reduce((a, x) => a + (x.distance_m ?? 0), 0);
+    return { day, kind: 'conditioning', title, minutes: clamp(Math.round(main + cost(k, lap, 30)) + 5, 20, 90), amount: m, items };
+  };
+  const name = (s: [number, number, number][]) => `Zwemmen: ${s[0][0] === 1 ? `${s[0][1]} m aan één stuk` : `${s[0][0]}× ${Math.max(lap, s[0][1])} m`}`;
+  for (let w = 1; w <= o.weeks; w++) {
+    if (w === o.weeks) {
+      const on = days.at(-1)!, before = days.slice(0, -1), e = LADDER[Math.max(0, to - 2)];
+      weeks.push(week(w, 'race', false, [...before.map((d) => swim(d, 'Zwemmen: rustig en techniek', [[4, e[0][1] > 50 ? 50 : 25, 40]], 4)), { day: on, kind: 'conditioning', race: true, title: `Jouw doel: ${goal} m zwemmen`, minutes: Math.round((goal * per) / 6000) + 15, amount: goal + 100, items: [
+        item('Inzwemmen 50 m', { distance_m: 50, notes: 'Rustig.' }), item(`${goal} m aan één stuk`, { distance_m: goal, notes: 'Vertrek rustig: de eerste banen mogen te traag voelen.' }), item('Uitzwemmen 50 m', { distance_m: 50, notes: 'Rustig.' })] }]));
+      continue;
+    }
+    if (w <= water) {
+      weeks.push(week(w, 'base', false, days.map((day): MadeSession => ({ day, kind: 'conditioning', title: 'Zwemmen: wennen aan het water', minutes: Math.min(T, 35), amount: 0, items: [
+        item('Rustig bewegen in ondiep water 5 min', { duration_s: 300, notes: 'Blijf waar je kan staan.' }), ...WATER[w - 1].map(([x, q]) => item(x, { sets: 6, rest_s: 30, notes: q })), item('Rustig drijven en uitblazen 5 min', { duration_s: 300, notes: 'Ontspan je schouders en je nek.' })] }))));
+      continue;
+    }
+    const light = easyWeek(w); if (!light) at = clamp(Math.round(from + step * real.indexOf(w)), from, to);
+    const s = LADDER[at], less = s.map(([k, m, r]): [number, number, number] => [Math.max(1, Math.round(k * 0.65)), m, r]), short = LADDER[Math.max(0, at - 2)].map(([k, m, r]): [number, number, number] => [Math.max(2, Math.round(k * 0.7)), m, r]);
+    if (!light) best = Math.max(best, s[0][1]);
+    weeks.push(week(w, w - water <= build * 0.4 ? 'base' : 'build', light, days.map((d, i) => (n > 1 && i === n - 2 ? swim(d, 'Zwemmen: rustig en techniek', short, 6) : swim(d, name(light ? less : s), light ? less : s, 4)))));
+  }
+  const level: Level = real.length < 2 || step > 1.3 ? 'no' : step > 1.05 ? 'tight' : step > 0.7 ? 'ok' : 'ample', v = { n: o.weeks, b: goal, a: best };
+  const reasons: Say[] = [{ k: level === 'no' ? '{n} weeks is too short to build up safely to {b} m. Take more weeks or a shorter distance.' : level === 'tight' ? 'You swim up to {a} m at a time in training. The steps to {b} m are rather big, but possible.' : 'You swim up to {a} m at a time in training. {b} m in one go is then within reach.', v }];
+  const warnings: Say[] = [];
+  if (water) warnings.push({ k: 'You cannot swim 25 m yet. Take lessons with a swimming teacher; this program is practice next to the lessons. Stay where you can stand.' });
+  warnings.push({ k: 'Swim where there is a lifeguard, and never alone.' });
+  if (days.some((d) => days.includes((d % 7) + 1))) warnings.push({ k: 'Some of your swimming days follow each other. A day in between is better when you start.' });
+  return { weeks, check: { level, reasons }, warnings, unit: 'm' };
+}
+
 export function swimPlan(o: SwimInput): MadePlan {
+  if (o.goal === 'start') return startToSwim(o);
   const { css, per, days, n, lap, round, goal, ends, build, most, start, swim } = swimmer(o);
   let D = start, reached = D;
   const roles = (['long', 'fast', 'drill', 'fast2', 'drill2'] as const).slice(0, n).map((r) => (r === 'fast' && n === 2 ? 'mix' : r)) as ('long' | 'fast' | 'drill' | 'fast2' | 'drill2' | 'mix')[], at = spread(roles, days, 'long', ['fast', 'fast2', 'mix']);
