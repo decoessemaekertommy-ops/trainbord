@@ -4997,4 +4997,7 @@ export const FR: Record<string, string> = {
   "Some of your days follow each other. On those days upper and lower body take turns, so every muscle gets about 48 hours of rest.": "Certains de tes jours se suivent. Ces jours-là, haut et bas du corps alternent, pour que chaque muscle ait environ 48 heures de repos.",
   "On these days your other run comes right before or after the long run. So it stays easy. With a rest day in between you can also train faster.": "Ces jours-là, ton autre course vient juste avant ou après la sortie longue. Elle reste donc facile. Avec un jour de repos entre les deux, tu peux aussi t’entraîner plus vite.",
   "With these days two hard workouts follow each other. Is there a rest day possible in between? Then you recover better.": "Avec ces jours, deux séances dures se suivent. Un jour de repos entre les deux est-il possible ? Tu récupères alors mieux.",
+  "A program made for you": "Un programme fait pour toi",
+  "Answer a few questions. The program fits your goal, your level, your days and your injuries, with enough rest in between. It also says honestly whether your goal is within reach.": "Réponds à quelques questions. Le programme s’adapte à ton objectif, ton niveau, tes jours et tes blessures, avec assez de repos. Il dit aussi honnêtement si ton objectif est réaliste.",
+  "Only one workout for today": "Une seule séance pour aujourd’hui",
 };

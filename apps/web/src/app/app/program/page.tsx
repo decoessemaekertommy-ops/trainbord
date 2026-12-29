@@ -129,7 +129,7 @@ function Program() {
   return (
     <div className="max-w-4xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/app" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← Home')}</Link>
+        <Link href={self ? '/app/programs' : '/app'} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{self ? tx('← All programs') : tx('← Home')}</Link>
         <span className="flex flex-wrap items-center gap-x-5">{next && <TakeBreak key={`t${v}`} onChange={() => setV((x) => x + 1)} />}
         {self && <button onClick={stop} className="text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Stop this program')}</button>}</span>
       </div>

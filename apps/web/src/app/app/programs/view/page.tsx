@@ -119,7 +119,7 @@ function View() {
   return (
     <div className="max-w-4xl">
       <title>{`${exText(d.plan.title)} · ${tx('Trainbord')}`}</title>
-      <Link href={`/app/programs${categoryOf(d.plan.goal) ? `?c=${categoryOf(d.plan.goal)!.key}` : ''}`} className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← All programs')}</Link>
+      <Link href="/app/programs" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">{tx('← All programs')}</Link>
       {ph && (
         <div className="mt-4 aspect-[2/1] max-h-80 w-full overflow-hidden rounded-lg bg-raised sm:aspect-[3/1]">
           <Photo name={ph.name} alt={tx(ph.alt)} position={ph.position} sizes="(min-width: 1024px) 900px, 100vw" eager />

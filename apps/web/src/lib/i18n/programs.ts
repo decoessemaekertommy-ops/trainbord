@@ -57,6 +57,7 @@ const NAMES: [nl: string, en: string, fr: string][] = [
   ["Kettlebell kracht en conditie", "Kettlebell strength and conditioning", "Kettlebell force et condition physique"],
   ["Kracht 5× per week (squat, bench, deadlift)", "Strength 5× per week (squat, bench, deadlift)", "Force 5× par semaine (squat, bench, deadlift)"],
   ["Kracht 6× per week (hoge frequentie)", "Strength 6× per week (high frequency)", "Force 6× par semaine (haute fréquence)"],
+  ["Kracht 6× per week (push, pull, benen)", "Strength 6× per week (push, pull, legs)", "Force 6× par semaine (push, pull, jambes)"],
   ["Kracht en balans voor 50-plussers", "Strength and balance for over-50s", "Force et équilibre pour les plus de 50 ans"],
   ["Kracht thuis met dumbbells", "Strength at home with dumbbells", "Force à la maison avec haltères"],
   ["Kracht voor beginners", "Strength for beginners", "Force pour débutants"],

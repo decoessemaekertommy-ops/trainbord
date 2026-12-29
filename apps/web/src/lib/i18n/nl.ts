@@ -4996,4 +4996,7 @@ export const NL: Record<string, string> = {
   "Some of your days follow each other. On those days upper and lower body take turns, so every muscle gets about 48 hours of rest.": "Sommige van je dagen volgen op elkaar. Op die dagen wisselen boven- en onderlichaam af, zodat elke spier ongeveer 48 uur rust krijgt.",
   "On these days your other run comes right before or after the long run. So it stays easy. With a rest day in between you can also train faster.": "Op deze dagen komt je andere loop vlak voor of na de lange duurloop. Daarom blijft die rustig. Met een rustdag ertussen kan je ook sneller trainen.",
   "With these days two hard workouts follow each other. Is there a rest day possible in between? Then you recover better.": "Met deze dagen volgen twee zware trainingen op elkaar. Kan er een rustdag tussen? Dan herstel je beter.",
+  "A program made for you": "Een programma op jouw maat",
+  "Answer a few questions. The program fits your goal, your level, your days and your injuries, with enough rest in between. It also says honestly whether your goal is within reach.": "Beantwoord een paar vragen. Het programma past bij je doel, je niveau, je dagen en je blessures, met genoeg rust ertussen. Het zegt ook eerlijk of je doel haalbaar is.",
+  "Only one workout for today": "Enkel één training voor vandaag",
 };
