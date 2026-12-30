@@ -30,11 +30,11 @@ export async function knownBegin(athlete: string, today: string) {
 
 const NAME: Record<GymGoal, string> = {
   fit: 'Fitter worden', cardio: 'Betere conditie', restart: 'Terug opstarten', senior: 'Fit en sterk vanaf 55', fat_loss: 'Afvallen', athletic: 'Athletic build', muscle: 'Spieropbouw', glutes: 'Billen en benen', upper: 'Bovenlichaam', core: 'Sterke core',
-  posture: 'Betere houding', strength: 'Sterker worden', power: 'Explosiever worden', runner: 'Kracht voor lopers', cyclist: 'Kracht voor fietsers', team_sport: 'Kracht voor ploegsport', hyrox: 'Kracht voor Hyrox',
+  posture: 'Betere houding', strength: 'Sterker worden', power: 'Explosiever worden', jump: 'Hoger springen', runner: 'Kracht voor lopers', cyclist: 'Kracht voor fietsers', team_sport: 'Kracht voor ploegsport', hyrox: 'Kracht voor Hyrox',
 };
 const DB_GOAL: Record<GymGoal, string> = {
   fit: 'fat_loss', cardio: 'fat_loss', restart: 'fat_loss', senior: 'strength', fat_loss: 'fat_loss', athletic: 'athletic', muscle: 'muscle', glutes: 'muscle', upper: 'muscle', core: 'core_mobility', posture: 'posture',
-  strength: 'strength', power: 'speed', runner: 'strength', cyclist: 'strength', team_sport: 'team_sport', hyrox: 'hyrox',
+  strength: 'strength', power: 'speed', jump: 'speed', runner: 'strength', cyclist: 'strength', team_sport: 'team_sport', hyrox: 'hyrox',
 };
 /** Whether a new program takes the place of one with this goal: full gym programs do; a short core or posture program can stay next to it. */
 export const replaces = (goal: GymGoal, old: string) => ['fat_loss', 'muscle', 'athletic', 'strength', 'speed', 'team_sport', 'hyrox'].includes(old) || old === DB_GOAL[goal];

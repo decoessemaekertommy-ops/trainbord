@@ -1,5 +1,13 @@
 // What the programs for cycling, swimming, mobility and Hyrox say, in English and French.
 export const PLAN_SAYS: Record<string, [string, string]> = {
+  "Land zacht en blijf 2 seconden stil staan, met je knieën boven je tenen": ["Land softly and stand still for 2 seconds, with your knees over your toes", "Atterris en douceur et reste immobile 2 secondes, les genoux au-dessus des orteils"],
+  "Spring telkens zo hoog of zo ver als je kan en neem je tijd tussen de sprongen": ["Jump as high or as far as you can every time and take your time between jumps", "Saute chaque fois aussi haut ou aussi loin que possible et prends ton temps entre les sauts"],
+  "Stop de reeks als de sprong of de landing minder wordt": ["Stop the set when the jump or the landing gets worse", "Arrête la série quand le saut ou la réception se dégrade"],
+  "Zo kort mogelijk op de grond, met stevige enkels": ["As short on the floor as possible, with stiff ankles", "Le moins longtemps possible au sol, chevilles fermes"],
+  "Stap van de box af": ["Step down from the box", "Descends de la box en marchant"],
+  "Stap van een lage box van 30 cm, en spring meteen zo hoog mogelijk": ["Step off a low box of 30 cm and jump straight up as high as you can", "Descends d’une box basse de 30 cm et saute aussitôt le plus haut possible"],
+  "Zo kort mogelijk op de grond": ["As short on the floor as possible", "Le moins longtemps possible au sol"],
+  "Zak je diep door je knieën, neem dan een lagere box": ["If your knees bend deeply, take a lower box", "Si tes genoux plient beaucoup, prends une box plus basse"],
   "20 min zo hard als je kan volhouden": ["20 min as hard as you can keep up", "20 min aussi fort que tu peux tenir"],
   "95% van dat vermogen is je FTP": ["95% of that power is your FTP", "95 % de cette puissance est ta FTP"],
   "Adem om de 3 slagen, blaas uit onder water": ["Breathe every 3 strokes, blow out under water", "Respire tous les 3 mouvements, souffle sous l’eau"],

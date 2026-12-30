@@ -37,7 +37,7 @@ const GOALS: [string, Goal[]][] = [
   ['Body', [['fat_loss', 'Lose weight', 'Strength training with a short piece of intervals at the end. What you eat counts most.'], ['athletic', 'Athletic build', 'Muscular, explosive and fit, like an athlete. Heavy lifts, jumps, throws, carries and short conditioning. No machines.'], ['muscle', 'Build muscle', 'More sets per muscle, with weights that become heavier.'],
     ['glutes', 'Glutes and legs', 'Two or three days for glutes and legs, the upper body stays in it.'], ['upper', 'Chest, back and arms', 'More work for the upper body, the legs stay in it.'],
     ['core', 'Strong core', 'The whole body, with three core exercises in every workout.'], ['posture', 'Better posture', 'More work for the upper back and shoulders, and a supple spine.']]],
-  ['Strength and sport', [['strength', 'Get stronger', 'Works towards heavy sets of 3 to 5 reps on the big lifts.'], ['power', 'Become more explosive', 'First strength, then heavy lifts together with jumps and throws.'],
+  ['Strength and sport', [['strength', 'Get stronger', 'Works towards heavy sets of 3 to 5 reps on the big lifts.'], ['power', 'Become more explosive', 'First strength, then heavy lifts together with jumps and throws.'], ['jump', 'Jump higher', 'First learn to land, then strong legs and jumps that get harder step by step.'],
     ['runner', 'Strength for runners', 'Legs, calves and core, with small jumps. Next to your running.'], ['cyclist', 'Strength for cyclists', 'Strong legs and a stable core. Next to your cycling.'],
     ['team_sport', 'Strength for team sports', 'Legs, hamstrings and groin, with jumps. For football, basketball, volleyball and more.'], ['hyrox', 'Strength for Hyrox', 'Strength with running and race stations at the end.']]],
 ];

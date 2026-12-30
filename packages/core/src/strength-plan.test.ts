@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { isJump } from './plyo.ts';
 import { workoutMinutes } from './session-time.ts';
 import { GYM_GOALS, GYM_WEEKS, type Gear, type GymInput, gymPlan, phasesFor } from './strength-plan.ts';
 
@@ -30,7 +31,7 @@ test('the core has a lot of variation, and every job of the core comes back', ()
   for (const [gear, n] of [[['gym'], 15], [['dumbbells'], 13], [[], 11]] as [Gear[], number][]) for (const goal of ['fit', 'muscle', 'strength', 'runner'] as const) for (const level of [1, 2, 3] as const) {
     const p = gymPlan({ ...base, goal, level, gear, weeks: 12, days: [1, 3, 5] }), first = p.weeks.flatMap((w) => w.sessions.map((s) => s.items.filter((i) => i.sets && CORE.test(i.exercise_name)).map((i) => i.exercise_name)));
     const all = new Set(first.flat()); assert.ok(all.size >= n, `${goal} ${level} ${gear}: ${all.size}`);
-    for (const w of p.weeks.filter((x) => x.phase < 4)) { const c = w.sessions.map((s) => s.items.filter((i) => i.sets)[0].exercise_name); assert.equal(new Set(c).size, c.length, `week ${w.week}: ${c}`); }
+    for (const w of p.weeks.filter((x) => x.phase < 4)) { const c = w.sessions.map((s) => s.items.filter((i) => i.sets && !isJump(i.exercise_name))[0].exercise_name); assert.equal(new Set(c).size, c.length, `week ${w.week}: ${c}`); }
   }
 });
 test('the lifts stay the same within a phase; the core changes halfway', () => {
@@ -82,7 +83,7 @@ test('athletic build: no machines, a jump or throw once the base is there, condi
   for (const level of [1, 2, 3] as const) for (const days of [[1, 4], [1, 3, 5], [1, 2, 4, 5], [1, 2, 3, 5, 6], [1, 2, 3, 4, 5, 6]]) for (const w of gymPlan({ ...base, goal: 'athletic', level, days }).weeks) {
     const l = w.sessions.map((s) => s.items.map((i) => i.exercise_name));
     for (const n of l.flat()) assert.doesNotMatch(n, /leg press|leg curl|toestel|pulldown|cable row/i);
-    if (w.phase >= 2) for (const s of l) assert.ok(s.some((n) => /jump|slam|swing|power clean|push press/i.test(n)), `level ${level} week ${w.week}: ${s}`);
+    if (w.phase >= 2) for (const s of l) assert.ok(s.some((n) => /jump|bounds|sprong|slam|swing|power clean|push press/i.test(n)), `level ${level} week ${w.week}: ${s}`);
     if (w.phase >= 2 && !w.light) assert.ok(l.some((s) => s.some((n) => /^AMRAP/.test(n))));
   }
   assert.deepEqual(phasesFor('athletic', 2, 3), [2, 3, 5]);

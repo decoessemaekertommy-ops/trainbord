@@ -5148,4 +5148,6 @@ export const NL: Record<string, string> = {
   "Choose a ready-made program that fits you. All weeks are free until 28 February 2027.": "Kies een kant-en-klaar programma dat bij je past. Alle weken zijn gratis tot en met 28 februari 2027.",
   "Ready-made programs for running, strength, muscle, cycling, swimming, triathlon, Hyrox and more, from 2 to 6 times a week. All weeks are free until 28 February 2027.": "Kant-en-klare programma's voor lopen, kracht, spiermassa, fietsen, zwemmen, triatlon, Hyrox en meer, van 2 tot 6 keer per week. Alle weken zijn gratis tot en met 28 februari 2027.",
   "You train on your own: after signing up you choose a program. All weeks are free until 28 February 2027. You can always add a coach later.": "Je traint zelfstandig: na het aanmelden kies je een programma. Alle weken zijn gratis tot en met 28 februari 2027. Je kan later altijd een coach toevoegen.",
+  "Jump higher": "Hoger springen",
+  "First learn to land, then strong legs and jumps that get harder step by step.": "Eerst leren landen, dan sterke benen en sprongen die stap voor stap moeilijker worden.",
 };

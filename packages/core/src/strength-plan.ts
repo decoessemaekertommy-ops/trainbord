@@ -5,11 +5,12 @@
 // material, the level and the body parts to spare; within a block they stay the same so you can progress on them.
 import type { Phase } from './phases.ts';
 import { type Load, clash } from './rest.ts';
+import { MOST_LANDINGS, type Stage, type Way, landings, isJump, jumpDays, jumpOf, jumpsFor, stageOf } from './plyo.ts';
 import { type TimedRow, SIX, fitTime, isLift, timeOption, workoutMinutes } from './session-time.ts';
 import type { Say } from './running.ts';
 
-export type GymGoal = 'fit' | 'cardio' | 'restart' | 'senior' | 'fat_loss' | 'muscle' | 'athletic' | 'glutes' | 'upper' | 'core' | 'posture' | 'strength' | 'power' | 'runner' | 'cyclist' | 'team_sport' | 'hyrox';
-export const GYM_GOALS: GymGoal[] = ['fit', 'cardio', 'restart', 'senior', 'fat_loss', 'athletic', 'muscle', 'glutes', 'upper', 'core', 'posture', 'strength', 'power', 'runner', 'cyclist', 'team_sport', 'hyrox'];
+export type GymGoal = 'fit' | 'cardio' | 'restart' | 'senior' | 'fat_loss' | 'muscle' | 'athletic' | 'glutes' | 'upper' | 'core' | 'posture' | 'strength' | 'power' | 'jump' | 'runner' | 'cyclist' | 'team_sport' | 'hyrox';
+export const GYM_GOALS: GymGoal[] = ['fit', 'cardio', 'restart', 'senior', 'fat_loss', 'athletic', 'muscle', 'glutes', 'upper', 'core', 'posture', 'strength', 'power', 'jump', 'runner', 'cyclist', 'team_sport', 'hyrox'];
 export type Gear = 'gym' | 'dumbbells' | 'kettlebell' | 'bands' | 'pull_up_bar';   // gym: everything
 export type GymInput = { goal: GymGoal; level: 1 | 2 | 3; weeks: number; days: number[]; minutes: number; gear: Gear[]; injuries: string; seed?: number; sex?: string | null; begin?: Begin | null; test?: boolean };   // injuries: k knee, e ankle, s shoulder, p wrist, r lower back, j no jumping
 /** How it starts. base: four calm weeks first (new, after a break or with pain). on: straight after another program, so one calm week and then on. Empty: the level decides. */
@@ -54,8 +55,7 @@ const POOL: Record<string, Ex[]> = {
   carry: [['Farmers carry', 'gdk', 'r', 1], ['Mountain climbers', '', 'sp', 1]],
   nordic: [['Nordic hamstring curls', 'g', '', 2], ['Seated leg curl', 'g', '', 1], ['Glute bridge op één been', '', '', 1, PB]],
   adduct: [['Copenhagen plank', '', 'ks', 2, PK], ['Adductorentoestel', 'g', '', 1], ['Heupadductie in zijlig', '', '', 1, PB]],
-  jump: [['Box jumps', 'g', 'kej', 1], ['Pogo jumps', '', 'kej', 1], ['Skater jumps', '', 'kej', 1, PK], ['Kettlebell swings', 'gk', 'r', 1]],
-  throw: [['Medicijnbal slam', 'c', 's', 1], ['Power clean', 'g', 'rkp', 3], ['Dumbbell push press', 'gd', 's', 2], ['Kettlebell swings', 'gk', 'r', 1], ['Skater jumps', '', 'kej', 1, PK]],
+  throw: [['Medicijnbal slam', 'c', 's', 1], ['Power clean', 'g', 'rkp', 3], ['Dumbbell push press', 'gd', 's', 2], ['Kettlebell swings', 'gk', 'r', 1], ['Plyo push-up', '', 'sp', 3]],
   crawl: [['Bear crawl', '', 'sp', 1], ['Mountain climbers', '', 'sp', 1], ['Dead bug', '', '', 1, PK]],
 };
 // More of the same movement, to take turns with the ones above. Kept apart, so what comes first (and what is left when there
@@ -95,7 +95,7 @@ const STABLE: Record<string, Ex[]> = {
 };
 // phase 5: straight after the heavy exercise, an explosive one
 const FAST: Record<string, Ex[]> = {
-  squat: [['Box jumps', 'g', 'kej', 1], ['Skater jumps', '', 'kej', 1, PK]], hinge: [['Kettlebell swings', 'gk', 'r', 1], ['Pogo jumps', '', 'kej', 1]],
+  squat: [['Box jumps', 'g', 'kej', 1], ['Squat jumps', '', 'kej', 1], ['Skater jumps', '', 'kej', 1, PK]], hinge: [['Broad jumps', '', 'kej', 1], ['Kettlebell swings', 'gk', 'r', 1], ['Pogo jumps', '', 'kej', 1]],
   hpush: [['Medicijnbal slam', 'c', 's', 1]], vpush: [['Medicijnbal slam', 'c', 's', 1]], row: [], pull: [],
 };
 
@@ -135,6 +135,7 @@ const OWN_WEEK: Partial<Record<GymGoal, Record<number, Day[]>>> = {
   upper: { 2: [{ ...UA, more: ['squat', 'biceps', 'triceps', 'lateral'] }, { ...UB, more: ['hinge2', 'triceps', 'biceps', 'rear'] }], 3: [MUA, LA, MUB], 4: [MUA, LA, MUB, ARMS], 5: [MPUSH, MPULL, LEGS, MUA, ARMS], 6: [MPUSH, MPULL, LEGS, MPUSH, MPULL, ARMS] },
   posture: { 2: full([['row', 'hinge2', 'hpush'], ['rear', 'cuff', 'lunge', 'back']], [['pull', 'squat', 'row2'], ['cuff', 'rear', 'glute', 'vpush2']]), 3: full([['row', 'hinge2', 'hpush'], ['rear', 'cuff', 'lunge', 'back']], [['pull', 'squat', 'row2'], ['cuff', 'rear', 'glute', 'vpush2']], [['row2', 'hinge', 'hpush2'], ['back', 'rear', 'lunge2']]),
     4: [HA, LA, HB, LB], 5: [HA, LA, HB, LB, HA], 6: [HA, LA, HB, LB, HA, LA] },
+  jump: { 2: full([['squat', 'hinge2', 'row'], ['calf', 'hpush', 'ham']], [['hinge', 'lunge', 'pull'], ['calf', 'vpush2', 'glute']]), 3: full([['squat', 'hinge2', 'row'], ['calf', 'hpush', 'ham']], [['hinge', 'lunge', 'pull'], ['calf', 'vpush2', 'glute']], [['squat2', 'glute', 'hpush2'], ['calf', 'lunge2', 'row2']]) },
   runner: { 2: ENDURE.slice(0, 2), 3: ENDURE }, cyclist: { 2: ENDURE.slice(0, 2), 3: ENDURE },
   team_sport: { 2: full([['squat', 'hinge2', 'row'], ['nordic', 'hpush', 'adduct', 'calf']], [['hinge', 'lunge', 'pull'], ['adduct', 'vpush', 'nordic']]), 3: full([['squat', 'hinge2', 'row'], ['nordic', 'hpush', 'adduct', 'calf']], [['hinge', 'lunge', 'pull'], ['adduct', 'vpush', 'nordic']], [['squat2', 'hpush2', 'row2'], ['nordic', 'lunge2', 'adduct']]) },
   athletic: { 2: ATHLETE.slice(0, 2), 3: ATHLETE, 4: [AL, AU, BL, BU], 5: [AL, AU, BL, BU, ATHLETE[2]], 6: [AL, AU, ATHLETE[2], BL, BU, ATHLETE[0]] },
@@ -175,7 +176,9 @@ function weekFor(goal: GymGoal, plain: Day[], days: number[]): { week: Day[]; ch
   return backToBack(week, days) < first.n ? { week, changed: true } : { week: first.week, changed: first.week !== plain };
 }
 const OWN_SLOT = ['abduct', 'kick', 'rear', 'cuff', 'calf', 'nordic', 'adduct', 'carry', 'crawl'];
-const GENTLE: GymGoal[] = ['restart', 'senior', 'posture'], GROW: GymGoal[] = ['muscle', 'glutes', 'upper'], FASTER: GymGoal[] = ['power', 'team_sport'], LIFT: GymGoal[] = ['strength', 'runner', 'cyclist'], JUMPS: GymGoal[] = ['power', 'team_sport', 'runner', 'athletic'];
+const GENTLE: GymGoal[] = ['restart', 'senior', 'posture'], GROW: GymGoal[] = ['muscle', 'glutes', 'upper'], FASTER: GymGoal[] = ['power', 'jump', 'team_sport'], LIFT: GymGoal[] = ['strength', 'runner', 'cyclist'], JUMPS: GymGoal[] = ['power', 'jump', 'team_sport', 'runner', 'athletic'];
+// the direction that counts most for the goal comes first
+const WAYS: Partial<Record<GymGoal, Way[]>> = { power: ['up', 'far', 'side'], jump: ['up', 'far'], team_sport: ['side', 'far', 'up'], runner: ['far', 'side'], athletic: ['up', 'side', 'far'] };
 
 // ── the phases ───────────────────────────────────────────────────────────────────────────────────────────
 type Seq = Record<1 | 2 | 3, Phase[]>;
@@ -183,7 +186,7 @@ const BASIC: Seq = { 1: [1, 2, 2, 2], 2: [1, 2, 2, 2], 3: [1, 2, 2, 3] }, SIZE: 
 const SLOW: Seq = { 1: [1, 1, 2, 2], 2: [1, 1, 2, 2], 3: [1, 1, 2, 2] }, ENDURANCE: Seq = { 1: [1, 2, 2, 2], 2: [1, 2, 2, 2], 3: [1, 2, 2, 2] }, SUPPORT: Seq = { 1: [1, 2, 2, 4], 2: [1, 2, 4, 5], 3: [2, 4, 4, 5] };
 const SEQ: Record<GymGoal, Seq> = {
   fit: BASIC, fat_loss: BASIC, core: BASIC, cardio: ENDURANCE, hyrox: ENDURANCE, restart: SLOW, posture: SLOW, senior: { 1: [1, 1, 2, 2], 2: [1, 2, 2, 2], 3: [1, 2, 2, 3] },
-  athletic: { 1: [1, 2, 3, 5], 2: [2, 3, 4, 5], 3: [2, 3, 4, 5] }, muscle: SIZE, glutes: SIZE, upper: SIZE, strength: { 1: [1, 2, 3, 4], 2: [1, 2, 4, 4], 3: [2, 3, 4, 4] }, runner: SUPPORT, cyclist: SUPPORT, power: SPEED, team_sport: SPEED,
+  athletic: { 1: [1, 2, 3, 5], 2: [2, 3, 4, 5], 3: [2, 3, 4, 5] }, muscle: SIZE, glutes: SIZE, upper: SIZE, strength: { 1: [1, 2, 3, 4], 2: [1, 2, 4, 4], 3: [2, 3, 4, 4] }, runner: SUPPORT, cyclist: SUPPORT, power: SPEED, jump: SPEED, team_sport: SPEED,
 };
 const LENGTHS: Record<number, number[]> = { 4: [4], 6: [3, 3], 8: [4, 4], 10: [3, 3, 4], 12: [4, 4, 4], 16: [4, 4, 4, 4] };
 /** Goals where the start is not a choice: after a break and for posture the calm work is the program itself. */
@@ -273,6 +276,7 @@ export function gymPlan(o: GymInput): GymPlan {
     const next2 = (di: number) => days.some((d) => apart(d, days[di]) === 1);
     const chosen = split.map((x, di) => (kinds(x) >= (next2(di) ? 2 : 4) ? x : FULL[di % 3]));
     if (backToBack(chosen, days)) close = true;
+    const springy = jumpDays(days, chosen.map((d) => partsOf(d).includes('legs')));
     const sessions = chosen.map((d, di) => {   // too little possible (material, injuries): the whole body instead
       const used = new Set<string>();
       const take = (e: Ex | null) => { if (e) { used.add(e[0]); seen.set(e[0], times(e) + 1); } return e; };
@@ -283,18 +287,28 @@ export function gymPlan(o: GymInput): GymPlan {
       const kin = o.goal === 'strength' && o.level > 1 && phase >= 3 ? KIN : null;
       const mains = d.main.map((slot) => { const again = split.slice(0, di).filter((x) => x.t === d.t && x.main.includes(slot)).length; return { slot, e: kin?.[slot]?.some((e) => can(e) && !used.has(e[0])) ? get(slot, kin[slot], 0) : TWO.test(slot) && b > 0 ? next(turns(slot, can)) ?? get(slot, POOL[slot], 0) : get(slot, POOL[slot], TWO.test(slot) ? again : phase === 1 && slot !== 'row' && slot !== 'pull' ? 0 : again) }; }).filter((x): x is { slot: string; e: Ex } => !!x.e);
       const extra = d.more.map((slot) => ({ slot, e: next(turns(slot, can), seed) ?? get(slot, POOL[slot], 0) })).filter((x): x is { slot: string; e: Ex } => !!x.e);
-      const pairs = phase === 2 || phase === 5 ? mains.slice(0, special || arms || o.level === 1 && phase === 5 ? 1 : 2).map((m) => { const map = phase === 2 ? STABLE : FAST; return next(map[m.slot.replace(TWO, '')] ?? []); }) : [];
+      const pairs = phase === 2 || phase === 5 ? mains.slice(0, special || arms || o.level === 1 && phase === 5 ? 1 : 2).map((m) => { const map = phase === 2 ? STABLE : FAST; return next((map[m.slot.replace(TWO, '')] ?? []).filter((e) => springy.has(di) || !isJump(e[0]))); }) : [];
       // the core changes halfway through a block too: with so many good exercises there is no need to do the same four weeks long
       const calm = phase === 1 || GENTLE.includes(o.goal);
       const from = (j: Job) => (calm ? STILL[j] : [...MOVE[j], ...STILL[j]]), jobs = JOBS.filter((j) => from(j).some(can));
       // the first one of a workout always gets a place, the others only when there is time: so the first ones take turns over all the jobs
       const pick = (half: number) => { const l: Ex[] = [], at = job + di + half * split.length; for (let k = 0; jobs.length && k < jobs.length * 3 && l.length < (o.goal === 'core' ? 4 : 2); k++) { const e = next(from(jobs[(at + 2 * k + (jobs.length % 2 ? 0 : k >> 1)) % jobs.length]), seed); if (e) l.push(e); if (e && l.length > 1 && o.goal !== 'core') seen.set(e[0], times(e) - 0.5); } return l; };
       const core = [pick(0), pick(1)];
-      const jump = JUMPS.includes(o.goal) && phase >= 2 && phase !== 5 ? (o.goal === 'athletic' ? /push/.test(d.main[0]) || (split.length <= 3 && di % 2 === 1) ? get('throw', turns('throw', can), b + (di >> 1) + seed) ?? get('throw', POOL.throw, 0) : get('jump', POOL.jump, b + (di >> 1) + seed) : get('jump', o.goal === 'power' ? POOL.jump : POOL.jump.slice(1, 3), di)) : null;
+      // jumps: on days with 48 hours in between; on the other days a throw or a swing, when there is something to throw
+      const leap = JUMPS.includes(o.goal) && springy.has(di), blocks = phases.slice(0, b).filter((x) => x !== 1).length, far = stageOf(o.level, blocks, phase === 1), stage = (o.goal === 'runner' ? Math.min(2, far) : far) as Stage, ways: Way[] = o.goal === 'runner' && di % 2 === 0 ? ['quick'] : WAYS[o.goal] ?? ['up'], at = b + di + seed;
+      const jumps = (st: Stage, w: Way[]) => { const l = jumpsFor(st, w, (e) => can(e) && !used.has(e[0])); return take(l.map((e, i) => ({ e, n: times(e), i: (i - (at % l.length) + l.length) % l.length })).sort((x, y) => x.n - y.n || x.i - y.i)[0]?.e ?? null); };
+      const hurl = () => { const l = turns('throw', can).filter((e) => !used.has(e[0])); return l.length ? get('throw', l, b + (di >> 1) + seed) : null; };
+      const throwing = o.goal === 'athletic' && (/push/.test(d.main[0]) || split.length <= 3 && di % 2 === 1);
+      const jump = !JUMPS.includes(o.goal) || o.goal === 'runner' && phase === 1 ? null : phase === 5 ? (leap && stage === 3 && !throwing && ['power', 'jump'].includes(o.goal) ? jumps(3, o.level === 3 ? ['quick', 'up'] : ['up', 'far']) : null)
+        : throwing && phase > 1 ? hurl() ?? (leap ? jumps(stage, ways) : null) : leap ? jumps(stage, ways) : phase > 1 ? hurl() : null;
+      // some experience and a first block without a base: two weeks of landing, then the real jumps
+      const later = leap && jump && stage === 1 && phase > 1 && phase !== 5 && o.goal !== 'runner' ? jumps(2, ways) : null;
+      // to jump higher or become more explosive: a second, quick one for the ankles
+      const hop = leap && jump && phase > 1 && phase !== 5 && ['power', 'jump'].includes(o.goal) ? jumps(1, ['quick']) : null;
       const pre = o.goal === 'posture' ? get('mobility', POOL.mobility, di) : o.goal === 'senior' ? get('balance', POOL.balance, 0) : null;
       if (special) extra.sort((x, y) => Number(OWN_SLOT.includes(y.slot)) - Number(OWN_SLOT.includes(x.slot)));
       const spare = [...SPARE.flatMap((x) => POOL[x]), ...JOBS.flatMap((j) => STILL[j]), ...JOBS.flatMap((j) => (calm ? [] : MOVE[j])), ...POOL.mobility].filter((e, i, l) => can(e) && !used.has(e[0]) && l.findIndex((x) => x[0] === e[0]) === i).slice(0, 5);
-      return { title: d.t, mains, extra, pairs, core, jump, pre, spare, hard: split.length <= 3 || di % 2 === 0 };   // never more than three hard conditioning blocks a week
+      return { title: d.t, mains, extra, pairs, core, jump, later, hop, pre, spare, hard: split.length <= 3 || di % 2 === 0 };   // never more than three hard conditioning blocks a week
     });
 
     job += 2 * split.length;
@@ -308,16 +322,17 @@ export function gymPlan(o: GymInput): GymPlan {
       const effort = Math.max(5, Math.min(o.goal === 'senior' ? 7 : 9, D.rpe - (o.goal === 'restart' && b === 0 ? 1 : 0) + (settle ? 0 : light ? -1.5 : at === 0 ? 0 : at === 1 ? 0.5 : 1)));
       const rows: GymRow[] = [];
       const add = (e: Ex, k: Kind, label: string | null = null, first = false) => {
-        const heavy = HEAVY.test(e[0]), dose: Dose = k === 'fast' ? { reps: phase === 5 ? [8, 10] : [5, 8], rest: 90, tempo: null } : k === 'stable' ? { reps: [8, 12], rest: 60, tempo: '4/2/1' } : k === 'big' && phase >= 4 && !heavy ? D.mid : D[k as 'big'];
-        const own = NORDIC.test(e[0]), free = settle && e[0] === 'Pull-ups', count = k === 'core' ? Math.min(3, sets) : k === 'fast' && !label ? 3 : (phase >= 4 && (k !== 'big' || !heavy) && !label) || k === 'small' ? Math.min(3, sets) : sets, hold = HOLD.test(e[0]);
+        const heavy = HEAVY.test(e[0]), leap = k === 'fast' ? jumpOf(e[0]) : null, dose: Dose = k === 'fast' ? { reps: leap ? leap.reps : phase === 5 ? [8, 10] : [5, 8], rest: leap ? Math.max(leap.rest, phase === 5 ? 90 : 0) : 90, tempo: null } : k === 'stable' ? { reps: [8, 12], rest: 60, tempo: '4/2/1' } : k === 'big' && phase >= 4 && !heavy ? D.mid : D[k as 'big'];
+        const own = NORDIC.test(e[0]), free = settle && e[0] === 'Pull-ups', count = k === 'core' ? Math.min(3, sets) : k === 'fast' && !label ? (leap && (light || at === 0) ? 2 : 3) : (phase >= 4 && (k !== 'big' || !heavy) && !label) || k === 'small' ? Math.min(3, sets) : sets, hold = HOLD.test(e[0]);
         rows.push({ position: 0, exercise_name: e[0], group_label: label, sets: count, reps_min: hold ? null : own ? 4 : free ? 5 : dose.reps[0], reps_max: hold ? null : own ? 6 : free ? 8 : dose.reps[1], duration_s: hold ? 30 + 10 * Math.min(2, b) : null,
           rest_s: first ? 0 : dose.rest, tempo: hold || own ? null : dose.tempo, rpe: k === 'core' || k === 'fast' || hold ? null : k === 'small' ? Math.min(8, effort) : effort,
-          notes: [e[4], k === 'fast' ? 'Zo snel mogelijk, met een zachte landing of controle.' : OWN_BODY.test(e[0]) && !hold ? 'Te zwaar of te licht? Kies een makkelijkere of moeilijkere versie.' : ''].filter(Boolean).join(' ') });
+          notes: [leap ? leap.e[4] : e[4], leap ? '' : k === 'fast' ? 'Zo snel mogelijk, met een zachte landing of controle.' : OWN_BODY.test(e[0]) && !hold ? 'Te zwaar of te licht? Kies een makkelijkere of moeilijkere versie.' : ''].filter(Boolean).join(' ') });
       };
       rows.push(timed('Opwarming 10 min', 10, 'Rustig opwarmen, daarna dynamische mobiliteit voor de spieren van vandaag.'));
       if (s.pre) add(s.pre, 'core');
+      if (s.jump) add(s.later && w * 2 >= n ? s.later : s.jump, 'fast');   // jumping comes first, with fresh legs and a fresh trunk
+      if (s.hop) { add(s.hop, 'fast'); if (landings(rows) > MOST_LANDINGS[o.level]) rows[rows.length - 1].sets = 2; }
       if (o.goal === 'core') core.slice(0, 3).forEach((e) => add(e, 'core')); else if (core[0] && phase < 4) add(core[0], 'core');   // heavy or explosive work first, with a fresh trunk; the core comes after it
-      if (s.jump) add(s.jump, 'fast');
       let made = 0;
       s.mains.forEach((m, i) => { if (test && trial.has(m.e[0])) { add(m.e, 'big'); rows[rows.length - 1] = { ...rows[rows.length - 1], sets: 1, reps_min: 3, reps_max: 5, rpe: 9, rest_s: 180, notes: TEST_NOTE }; return; }
         const p = settle ? null : s.pairs[i], l = p ? 'ABC'[made++] : ''; if (p) { add(m.e, 'big', `${l}1`, true); add(p, phase === 2 ? 'stable' : 'fast', `${l}2`); } else add(m.e, i >= 2 && phase >= 4 || o.goal === 'strength' && TWO.test(m.slot) && phase >= 4 || test ? 'mid' : 'big'); });
@@ -394,7 +409,7 @@ function hour(rows: GymRow[], title: string): GymRow[] {
   // two small exercises after each other become one round: the rest comes after the second
   for (let i = out.length - 1; i > 0 && over(); i--) {
     const [a, b] = [out[i - 1], out[i]];
-    if (![a, b].every((r) => isLift(r) && !r.group_label && !HEAVY.test(r.exercise_name)) || a.sets !== b.sets || a === lifts()[0] || /bird dog|single-leg deadlift/i.test(a.exercise_name + b.exercise_name) || /^Test\. /.test(a.notes + b.notes)) continue;
+    if (![a, b].every((r) => isLift(r) && !r.group_label && !HEAVY.test(r.exercise_name)) || a.sets !== b.sets || a === lifts().find((r) => !isJump(r.exercise_name)) || isJump(a.exercise_name) || isJump(b.exercise_name) || /bird dog|single-leg deadlift/i.test(a.exercise_name + b.exercise_name) || /^Test\. /.test(a.notes + b.notes)) continue;
     const l = 'ABCDEF'.split('').find((x) => !out.some((r) => r.group_label?.[0] === x))!;
     a.group_label = `${l}1`; b.group_label = `${l}2`; a.rest_s = 0;
   }

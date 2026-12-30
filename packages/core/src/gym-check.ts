@@ -15,7 +15,7 @@ const WHEN: Record<'muscle' | 'strength' | 'fat' | 'posture' | 'other', [no: num
   posture: [0, 8, 'A posture changes slowly: {n} weeks is a start. Count on 8 weeks or more.', '{n} weeks is enough to feel and see a difference.'],
   other: [0, 6, '{n} weeks is a start. A clear difference takes 6 to 8 weeks.', '{n} weeks is enough to notice a clear difference.'],
 };
-const kind = (g: GymGoal) => (MUSCLE.includes(g) ? 'muscle' : ['strength', 'power', 'team_sport', 'hyrox', 'runner', 'cyclist'].includes(g) ? 'strength' : g === 'fat_loss' ? 'fat' : g === 'posture' ? 'posture' : 'other');
+const kind = (g: GymGoal) => (MUSCLE.includes(g) ? 'muscle' : ['strength', 'power', 'jump', 'team_sport', 'hyrox', 'runner', 'cyclist'].includes(g) ? 'strength' : g === 'fat_loss' ? 'fat' : g === 'posture' ? 'posture' : 'other');
 
 export function gymCheck(o: GymInput, race: RaceInfo = { weeksLeft: null, runKm: null }): GymCheck {
   const found: [Level, Say][] = [], [no, ample, short, good] = WHEN[kind(o.goal)], n = o.weeks;
