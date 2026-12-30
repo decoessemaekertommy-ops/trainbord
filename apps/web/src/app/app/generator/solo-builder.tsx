@@ -20,6 +20,8 @@ import { MaterialDialog, SaveDialog, SessionView } from './builder';
 import { Num, Pills, num, pill } from './made-shell';
 import { Fold, Pick, shortList, spared } from './form-parts';
 import { Timer } from './timer';
+import { PlaceMats } from '@/components/place-mats';
+import { useMe } from '@/lib/places';
 import { WhoWhat } from './who-what';
 
 type Form = { type: string; minutes: number; level: Level; mode: Mode; people: number; ten: string; ftp: string; inside: 'out' | 'in'; far: string; stroke: 'crawl' | 'breast'; pool: 25 | 50; board: 'yes' | 'no'; t4: string; t2: string; mats: Record<string, number>; must: string[]; space: Space; injuries: string; focus: 'full' | 'lower' | 'upper' };
@@ -43,7 +45,7 @@ export function SoloBuilder({ kind, who: forWho }: { kind: SoloKind; who: Who })
   const tx = useT(), info = modes.find((m) => m.k === kind)!, types = SOLO_TYPES[kind], key = `trainbord.gen.${kind}`;
   const [f, setF] = useState<Form | null>(null), [s, setS] = useState<Session | null>(null), [o, setO] = useState<SoloOptions | null>(null), [error, setError] = useState(''), [broken, setBroken] = useState('');
   const [timer, setTimer] = useState(false), [dialog, setDialog] = useState<'save' | 'plan' | null>(null), [note, setNote] = useState(''), [mats, setMats] = useState(false);
-  const [clients, setClients] = useState<AthleteOption[]>([]), [who, setWho] = useState('');
+  const me = useMe(), [clients, setClients] = useState<AthleteOption[]>([]), [who, setWho] = useState('');
   const runs = kind === 'run1' || kind === 'combo1' || kind === 'brick';
 
   useEffect(() => {
@@ -105,6 +107,7 @@ export function SoloBuilder({ kind, who: forWho }: { kind: SoloKind; who: Who })
           <Pills label="Time per workout" list={SOLO_MINUTES[kind].map((m) => [m, `${m} min`] as const)} value={f.minutes} onChange={(m) => set({ minutes: m, ...(soloFits(kind, f.type, m, mode) ? {} : { type: first(kind, m, mode) }) })} />
           <Pick label={kind === 'mob1' ? 'Goal' : 'Workout'} list={Object.entries(types).filter(([k]) => soloFits(kind, k, f.minutes, mode)).map(([k, x]) => [k, x.n] as const)} value={f.type} onChange={(t) => set({ type: t })} note={types[f.type].d} />
           {f.mode === 'group' && <label className="block"><span className="mb-1.5 block text-sm font-semibold">{tx('People')}</span><input type="number" min={3} max={60} value={f.people} onChange={(e) => set({ people: Math.max(3, Math.min(60, Number(e.target.value) || 3)) })} className="field w-28" /></label>}
+          {kind === 'combo1' && f.mode !== 'group' && <PlaceMats key={who} athlete={who || me} mats={f.mats} onPick={({ mats, must }) => set({ mats, must })} />}
           <Fold force={!!error} summary={[kind !== 'swim1' && tx(LEVEL_LABEL[f.level]), runs && f.ten.trim() && tx('{t} on 10 km', { t: f.ten }), rides && tx(f.inside === 'in' ? 'On an indoor trainer' : 'Outside'), rides && f.ftp.trim() && `FTP ${f.ftp}`,
             swims && tx('{n} m without stopping', { n: f.far }), swims && tx(f.stroke === 'crawl' ? 'Front crawl' : 'Breaststroke'), swims && tx('pool of {n} m', { n: f.pool }), kind === 'combo1' && shortList(Object.keys(f.mats).filter((k) => MAT[k]).map((k) => exText(MAT[k])), tx('no material')), kind === 'combo1' && spared(f.injuries, tx)]}>
           {kind !== 'swim1' && <Pills label="Level" list={Object.entries(LEVEL_LABEL) as [Level, string][]} value={f.level} onChange={(v) => set({ level: v })} />}

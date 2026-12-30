@@ -1,10 +1,11 @@
 // A quick workout for an athlete on their own: time, place and focus in, generator options out.
 // The places are fixed sets of material, so an athlete never has to fill in a material list.
+import { GYM_MATS, placeMats } from './places.ts';
 import type { BlockOptions, Focus, Goal, Item, Options, Session } from './generator.ts';
 
 export type Place = 'home' | 'home_db' | 'gym' | 'outside';
 export type QuickGoal = 'kracht' | 'conditie';
-export type Quick = { minutes: 20 | 30 | 45 | 60; place: Place; focus: Extract<Focus, 'full' | 'upper' | 'lower' | 'core'>; goal: QuickGoal };
+export type Quick = { minutes: 20 | 30 | 45 | 60; place: Place; focus: Extract<Focus, 'full' | 'upper' | 'lower' | 'core'>; goal: QuickGoal; gear?: string[] | null };   // gear: the material of a place of their own, instead of one of the fixed ones
 
 export const PLACE_LABEL: Record<Place, string> = { home: 'Home, no equipment', home_db: 'Home with dumbbells', gym: 'Gym', outside: 'Outside' };
 export const FOCUS_LABEL: Record<Quick['focus'], string> = { full: 'Full body', upper: 'Upper body', lower: 'Legs', core: 'Core' };
@@ -13,7 +14,7 @@ export const GOAL_LABEL: Record<QuickGoal, string> = { kracht: 'Strength', condi
 const MATS: Record<Place, Record<string, number>> = {
   home: { matten: 1 },
   home_db: { matten: 1, db: 2, bank: 1, loop: 1 },
-  gym: { matten: 1, db: 2, kb: 1, lh: 1, plates: 4, rack: 1, hbank: 1, rekstok: 1, kabel: 1, beenpers: 1, beenm: 1, rugm: 1, bovm: 1, roei: 1, fiets: 1, loopband: 1, box: 1, mb: 1, el: 1, loop: 1, trx: 1, slee: 1 },
+  gym: GYM_MATS,
   outside: { pbank: 1, trap: 1, helling: 1 },
 };
 
@@ -31,7 +32,7 @@ export function quickOptions(q: Quick): Options {
     : { form: 'tabata', goal: 'cardio', focus: 'full', rounds: 1, count: 2 });
   return {
     mode: 'pt', people: 1, warmup, core: q.minutes - warmup - cooldown, cooldown,
-    space: q.place === 'outside' ? 'buiten' : q.place === 'gym' ? 'fitness' : 'klein', level: 'gemengd', mats: MATS[q.place], injuries: '', blocks,
+    space: q.gear ? (q.gear.includes('gym') ? 'fitness' : 'klein') : q.place === 'outside' ? 'buiten' : q.place === 'gym' ? 'fitness' : 'klein', level: 'gemengd', mats: q.gear ? placeMats(q.gear) : MATS[q.place], injuries: '', blocks,
   };
 }
 

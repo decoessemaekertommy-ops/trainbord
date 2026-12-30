@@ -10,6 +10,7 @@ import { generate, type Session } from '@trainbord/core/generator';
 import { FOCUS_LABEL, GOAL_LABEL, PLACE_LABEL, type Place, type Quick, type QuickGoal, quickOptions, quickRows } from '@trainbord/core/quick';
 import { Modal } from '@/components/modal';
 import { loadData, recent, rememberSession } from '@/lib/generator';
+import { usePlaces } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
 
 const KIND = (s: Session, goal: QuickGoal) => (goal === 'kracht' ? 'strength' : 'conditioning') as 'strength' | 'conditioning';
@@ -22,7 +23,7 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
       <div className="mt-1.5 flex flex-wrap gap-2">
         {options.map(([v, l]) => (
           <button key={String(v)} type="button" aria-pressed={v === value} onClick={() => onChange(v)}
-            className="btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{tr(l)}</button>
+            className="btn btn-quiet min-h-10 px-3 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface">{l}</button>
         ))}
       </div>
     </fieldset>
@@ -54,7 +55,10 @@ export async function saveQuick(athleteId: string, q: Quick, s: Session, at: Dat
 export function QuickWorkout({ athleteId, onClose }: { athleteId: string; onClose: () => void }) {
   const tx = useT();
   const router = useRouter();
-  const [q, setQ] = useState<Quick>({ minutes: 30, place: 'home', focus: 'full', goal: 'kracht' });
+  const [picked, setQ] = useState<Quick>({ minutes: 30, place: 'home', focus: 'full', goal: 'kracht' });
+  // a place of their own when there is one: the one used last, until they choose something else
+  const [places] = usePlaces(athleteId), [at, setAt] = useState<string | null>(null);
+  const own = at === null ? places[0] : places.find((p) => p.id === at), q: Quick = { ...picked, gear: own?.gear ?? null };
   const [s, setS] = useState<Session | null>(null);
   const [when, setWhen] = useState('');
   const [busy, setBusy] = useState(false);
@@ -83,8 +87,8 @@ export function QuickWorkout({ athleteId, onClose }: { athleteId: string; onClos
   return (
     <Modal title={tx('Quick workout')} onClose={onClose}>
       <p className="text-muted">{tx('Say how much time you have and where you train. You get a complete workout with warm-up and cool-down.')}</p>
-      <Choice label={tx("Time")} value={q.minutes} onChange={set('minutes')} options={[[20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '60 min']]} />
-      <Choice label={tx("Where")} value={q.place} onChange={set('place')} options={(Object.keys(PLACE_LABEL) as Place[]).map((k) => [k, tx(PLACE_LABEL[k])])} />
+      <Choice label={tx("Time per workout")} value={q.minutes} onChange={set('minutes')} options={[[20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '60 min']]} />
+      <Choice label={tx("Where")} value={own?.id ?? q.place} onChange={(v) => { if (v in PLACE_LABEL) { setAt(''); set('place')(v as Place); } else { setAt(v); setS(null); } }} options={[...[...places].sort((a, b) => a.name.localeCompare(b.name)).map((p): [string, string] => [p.id, p.name]), ...(Object.keys(PLACE_LABEL) as Place[]).filter((k) => !places.length || (k === 'gym' ? !places.some((p) => p.gear.includes('gym')) : k !== 'home_db')).map((k): [string, string] => [k, tx(PLACE_LABEL[k])])]} />
       <Choice label={tx("Focus")} value={q.focus} onChange={set('focus')} options={(Object.keys(FOCUS_LABEL) as Quick['focus'][]).map((k) => [k, tx(FOCUS_LABEL[k])])} />
       <Choice label={tx("Kind")} value={q.goal} onChange={set('goal')} options={(Object.keys(GOAL_LABEL) as QuickGoal[]).map((k) => [k, tx(GOAL_LABEL[k])])} />
 

@@ -26,6 +26,8 @@ import { ExerciseInfo } from '@/components/exercise-info';
 import { AIM_LABEL } from '@trainbord/core/corrective';
 import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
+import { PlaceMats, fromPlace } from '@/components/place-mats';
+import { useMe } from '@/lib/places';
 
 const MAT_NAME = Object.fromEntries(MATERIALS.map((m) => [m.k, m]));
 /** A group needs a longer warm-up and cool-down than one client: about 17% and 13% of the time. */
@@ -42,6 +44,7 @@ export function Builder({ mode }: { mode: Mode }) {
   const [timer, setTimer] = useState(false);
   const [dialog, setDialog] = useState<'save' | 'plan' | null>(null);
   const [note, setNote] = useState('');
+  const [who, setWho] = useState(''), me = useMe();   // whose places: the client's, or your own
   const info = MODES.find((m) => m.k === mode)!;
 
   // start from the last settings for this kind of training, or from the coach's material in Settings
@@ -123,9 +126,10 @@ export function Builder({ mode }: { mode: Mode }) {
           </fieldset>
           <Pick label="Goal" list={wantsFor(mode).map((w) => [w, WANTS[w].n] as const)} value={(o.want?.goal ?? '') as Want | ''} empty="Your own choice" onChange={(goal) => set({ want: { goal, shape: o.want?.shape ?? 'mix' } })} note={o.want ? WANTS[o.want.goal as Want].d : 'You changed the blocks yourself. Tap a goal to start from that again.'} />
           {mode === 'group' && o.want && <Pick label="How" list={(Object.keys(SHAPES) as Shape[]).map((k) => [k, SHAPES[k].n] as const)} value={o.want.shape as Shape} onChange={(shape) => set({ want: { goal: o.want!.goal, shape } })} note={SHAPES[o.want.shape as Shape].d} />}
+          {mode !== 'group' && <ForClient aims={o.aims ?? []} onWho={setWho} onAims={(aims, place) => { const next = { ...o, aims, ...(place ? fromPlace(place) : {}) }; setO(next); run(next); }} />}
+          {mode !== 'group' && <PlaceMats key={who} athlete={who || me} mats={o.mats} onPick={set} />}
           <Fold summary={[tx(LEVEL_LABEL[o.level]), shortList(Object.keys(o.mats).filter((k) => MAT_NAME[k]).map((k) => exText(MAT_NAME[k].n)), tx('no material')), spared(o.injuries, tx)]}>
-          {mode !== 'group' && <ForClient aims={o.aims ?? []} onAims={(aims) => { const next = { ...o, aims }; setO(next); run(next); }} />}
-          <Seg label={tx('Level')} value={o.level} set={(v) => set({ level: v })} options={Object.entries(LEVEL_LABEL) as [Level, string][]} />
+                    <Seg label={tx('Level')} value={o.level} set={(v) => set({ level: v })} options={Object.entries(LEVEL_LABEL) as [Level, string][]} />
           <div>
             <p className="mb-1.5 text-sm font-semibold">{tx('Material')}</p>
             <p className="text-sm text-muted">{Object.keys(o.mats).length ? Object.keys(o.mats).map((k) => MAT_NAME[k]?.n && `${tx(MAT_NAME[k].n)}${o.must?.includes(k) ? ' ★' : ''}`).filter(Boolean).join(', ') : tx('No material: bodyweight only')}</p>

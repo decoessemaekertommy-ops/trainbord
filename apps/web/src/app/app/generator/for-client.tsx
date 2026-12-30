@@ -7,23 +7,24 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { type AthleteOption, myAthletes } from '@/lib/data';
 import { dateLocale, useT } from '@/lib/i18n';
+import { type Place, loadPlaces } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
 
-export function ForClient({ aims, onAims }: { aims: Aim[]; onAims: (a: Aim[]) => void }) {
+export function ForClient({ aims, onAims, onWho }: { aims: Aim[]; /** place: where this client trains now, just after choosing them */ onAims: (a: Aim[], place?: Place) => void; onWho: (id: string) => void }) {
   const tx = useT();
   const [list, setList] = useState<AthleteOption[] | null>(null);
   const [who, setWho] = useState('');
   const [found, setFound] = useState<{ aims: Aim[]; on: string } | null | 'none'>(null);
   useEffect(() => { myAthletes().then(setList).catch(() => setList([])); }, []);
   async function pick(id: string) {
-    setWho(id); setFound(null);
+    setWho(id); onWho(id); setFound(null);
     if (!id) return onAims([]);
-    const { data } = await supabase.from('coach_assessments').select('answers, held_on').eq('athlete_id', id).eq('kind', 'screening')
-      .order('held_on', { ascending: false }).limit(1).maybeSingle();
-    if (!data) { setFound('none'); return onAims([]); }
+    const [{ data }, places] = await Promise.all([supabase.from('coach_assessments').select('answers, held_on').eq('athlete_id', id).eq('kind', 'screening')
+      .order('held_on', { ascending: false }).limit(1).maybeSingle(), loadPlaces(id).catch(() => [])]);
+    if (!data) { setFound('none'); return onAims([], places[0]); }
     const a = aimsFromScreening((data.answers ?? {}) as Record<string, unknown>);
     setFound({ aims: a, on: data.held_on });
-    onAims(a);
+    onAims(a, places[0]);
   }
   if (!list?.length) return null;
   const link = list.find((x) => x.athlete === who)?.link;

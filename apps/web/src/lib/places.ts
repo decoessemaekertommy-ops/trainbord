@@ -1,6 +1,7 @@
 // The places somebody trains at, with the material that is there. The one used last is where they train now.
 import { useEffect, useState } from 'react';
 import { doable } from '@trainbord/core/places';
+import { myAthleteId } from '@/lib/nutrition';
 import { supabase } from '@/lib/supabase';
 
 export type Place = { id: string; name: string; gear: string[]; used_at: string };
@@ -22,6 +23,13 @@ export function usePlaces(athlete: string | null | undefined): [Place[], (l: Pla
     return () => { live = false; };
   }, [athlete]);
   return [got && got.of === athlete ? got.list : [], (list) => athlete && setGot({ of: athlete, list })];
+}
+
+/** The profile of whoever is signed in, for their own places; a coach has one too. */
+export function useMe(): string | null {
+  const [me, setMe] = useState<string | null>(null);
+  useEffect(() => { let live = true; myAthleteId().then((x) => { if (live) setMe(x); }).catch(() => { /* no places then */ }); return () => { live = false; }; }, []);
+  return me;
 }
 
 /** The material an exercise needs, from the library; null: not known, so nothing is said about it. */

@@ -6,6 +6,8 @@ import { t as tr, useT } from '@/lib/i18n';
 import { type Level, type Mode, type Session, type Space } from '@trainbord/core/generator';
 import { HYROX_TYPES, type HyroxOptions, type HyroxType, addRound, generateHyrox, hyroxStations, removeRound, roundsOf, swapHyrox } from '@trainbord/core/hyrox';
 import { MATERIALS } from '@trainbord/core/materials';
+import { PlaceMats } from '@/components/place-mats';
+import { useMe } from '@/lib/places';
 import { useEffect, useState } from 'react';
 import type { Who } from '@/components/modes';
 import { WhoWhat } from './who-what';
@@ -28,7 +30,7 @@ export function HyroxBuilder({ who }: { who: Who }) {
   const [o, setO] = useState<HyroxOptions | null>(null);
   const [s, setS] = useState<Session | null>(null);
   const [error, setError] = useState('');
-  const [openMats, setOpenMats] = useState(false);
+  const [openMats, setOpenMats] = useState(false), me = useMe();
   const [timer, setTimer] = useState(false);
   const [dialog, setDialog] = useState<'save' | 'plan' | null>(null);
   const [note, setNote] = useState('');
@@ -78,7 +80,7 @@ export function HyroxBuilder({ who }: { who: Who }) {
               <input type="number" min={3} max={60} value={o.people} onChange={(e) => set({ people: Math.max(3, Math.min(60, Number(e.target.value) || 3)) })} className="field w-28" /></label>
           )}
           <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold">{tx('Time')}{' '}<span className="font-normal text-muted">· {o.warmup + o.core + o.cooldown} {tx('min')}</span></legend>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Time per workout')}{' '}<span className="font-normal text-muted">· {o.warmup + o.core + o.cooldown} {tx('min')}</span></legend>
             <div className="grid grid-cols-3 gap-2">
               {([['warmup', tx('Warm-up')], ['core', tx('Main part')], ['cooldown', tx('Cool-down')]] as const).map(([k, l]) => (
                 <label key={k}><span className="mb-1 block text-xs text-muted">{tx(l)}</span>
@@ -86,6 +88,7 @@ export function HyroxBuilder({ who }: { who: Who }) {
               ))}
             </div>
           </fieldset>
+          {o.mode !== 'group' && <PlaceMats athlete={me} mats={o.mats} onPick={({ mats, must }) => set({ mats, must })} />}
           <Fold summary={[tx(LEVEL_LABEL[o.level]), tx(SPACE_LABEL[o.space]), shortList(Object.keys(o.mats).filter((k) => MAT_NAME[k]).map((k) => exText(MAT_NAME[k])), tx('no material')), spared(o.injuries, tx)]}>
           <Seg label={tx('Space')} value={o.space} options={Object.entries(SPACE_LABEL) as [Space, string][]} set={(v) => set({ space: v })} />
           <Seg label={tx('Level')} value={o.level} options={Object.entries(LEVEL_LABEL) as [Level, string][]} set={(v) => set({ level: v })} />

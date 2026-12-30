@@ -60,7 +60,7 @@ export default function SettingsPage() {
         <Group label={tx('You and your training')}>
           <ProfileSection coach={coach} />
           {!coach && <SportSection />}
-          {!coach && <PlacesSection />}
+          <PlacesSection />
           {!coach && (
             <Section id="health" title={tx('Watch & health')} intro={tx("Your watch and phone data, straight into Trainbord.")}>
               <HealthConnect />
