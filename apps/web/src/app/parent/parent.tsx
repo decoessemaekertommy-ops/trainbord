@@ -63,7 +63,7 @@ export function Parent() {
     <div role="status">
       <h1 className="text-[40px]">{tx('Thank you')}{info.guardian_name ? `, ${info.guardian_name.split(' ')[0]}` : ''}</h1>
       <p className="mt-3 text-lg">{tx('You agreed on')}{' '}{new Date(info.granted_at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' })}. {kid} {tx('can use Trainbord')}{info.health ? tx(', with their health data') : tx(', without health data')}.</p>
-      <p className="mt-6 text-muted">{tx('You can withdraw this at any time with this same link. To have everything deleted,')}{' '}{kid} {tx('deletes the account in Settings, or you mail decoessemaekertommy@gmail.com.')}</p>
+      <p className="mt-6 text-muted">{tx('You can withdraw this at any time with this same link. To have everything deleted,')}{' '}{kid} {tx('deletes the account in Settings, or you mail trainbord.gym@gmail.com.')}</p>
       <button onClick={withdraw} className="btn btn-quiet mt-6">{tx('Withdraw my agreement')}</button>
       {msg && <p role="status" className="mt-3 text-sm">{msg}</p>}
     </div>

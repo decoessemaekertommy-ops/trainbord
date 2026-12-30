@@ -35,7 +35,7 @@ export default function PrivacyPage() {
 
         <H id="wie">1. Wie is verantwoordelijk</H>
         <p>Trainbord is een project van Tommy De Coessemaeker (Gent, België). Hij is de verwerkingsverantwoordelijke in de zin van de Algemene Verordening Gegevensbescherming (AVG/GDPR).</p>
-        <p>Contact over privacy: <a className="underline" href="mailto:decoessemaekertommy@gmail.com">decoessemaekertommy@gmail.com</a>.</p>
+        <p>Contact over privacy: <a className="underline" href="mailto:trainbord.gym@gmail.com">trainbord.gym@gmail.com</a>.</p>
         <p>Op Trainbord werken ook andere gyms en coachingbedrijven. Train je bij zo&apos;n bedrijf, dan is dat bedrijf verantwoordelijk voor de begeleiding en voor wat het met je gegevens doet; Trainbord bewaart en verwerkt die gegevens in zijn opdracht, volgens een verwerkersovereenkomst. Met vragen over die begeleiding kan je bij het bedrijf zelf terecht, of bij ons.</p>
 
         <H id="rollen">2. Coaches en sporters</H>
@@ -112,7 +112,7 @@ export default function PrivacyPage() {
           <li>je profiel en logs zelf <b>aanpassen</b>;</li>
           <li>je account met alles erin <b>verwijderen</b> (Settings → Your data).</li>
         </ul>
-        <p>Voor al het andere, of als iets niet lukt: mail naar <a className="underline" href="mailto:decoessemaekertommy@gmail.com">decoessemaekertommy@gmail.com</a>. We antwoorden binnen een maand.</p>
+        <p>Voor al het andere, of als iets niet lukt: mail naar <a className="underline" href="mailto:trainbord.gym@gmail.com">trainbord.gym@gmail.com</a>. We antwoorden binnen een maand.</p>
 
         <H id="minderjarigen">10. Minderjarigen</H>
         <p>Ben je jonger dan 16, dan heb je de toestemming van een ouder of voogd nodig om Trainbord te gebruiken.</p>

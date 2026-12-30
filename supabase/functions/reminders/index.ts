@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
   const { data: cfg, error: cfgErr } = await db.rpc("push_config");
   if (cfgErr || !cfg?.reminders_cron || !cfg?.vapid_private) return json({ error: "Push keys are missing." }, 500);
-  const vapid = { publicKey: cfg.vapid_public, privateKey: cfg.vapid_private, subject: "mailto:decoessemaekertommy@gmail.com" };
+  const vapid = { publicKey: cfg.vapid_public, privateKey: cfg.vapid_private, subject: "mailto:trainbord.gym@gmail.com" };
 
   // a signed-in user asking for a test notification on their own devices
   if (req.headers.get("x-cron-secret") == null) {

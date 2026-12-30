@@ -1988,7 +1988,7 @@ export const NL: Record<string, string> = {
   "can use Trainbord": "Trainbord mag gebruiken",
   "days": "dagen",
   "days.": "dagen.",
-  "deletes the account in Settings, or you mail decoessemaekertommy@gmail.com.": "wist het account in Instellingen, of je mailt naar decoessemaekertommy@gmail.com.",
+  "deletes the account in Settings, or you mail trainbord.gym@gmail.com.": "wist het account in Instellingen, of je mailt naar trainbord.gym@gmail.com.",
   "e.g. oats, banana, skyr": "bv. havermout, banaan, skyr",
   "estimates": "schat",
   "feels, pain, body weight, food, and answers to health questions.": "ze zich voelen, pijn, lichaamsgewicht, voeding en antwoorden op gezondheidsvragen.",

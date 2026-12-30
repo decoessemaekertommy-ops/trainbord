@@ -1989,7 +1989,7 @@ export const FR: Record<string, string> = {
   "can use Trainbord": "peut utiliser Trainbord",
   "days": "jours",
   "days.": "jours.",
-  "deletes the account in Settings, or you mail decoessemaekertommy@gmail.com.": "supprime le compte dans Paramètres, ou vous écrivez à decoessemaekertommy@gmail.com.",
+  "deletes the account in Settings, or you mail trainbord.gym@gmail.com.": "supprime le compte dans Paramètres, ou vous écrivez à trainbord.gym@gmail.com.",
   "e.g. oats, banana, skyr": "ex. flocons d'avoine, banane, skyr",
   "estimates": "estime",
   "feels, pain, body weight, food, and answers to health questions.": "il se sent, douleurs, poids, alimentation et réponses aux questions de santé.",
