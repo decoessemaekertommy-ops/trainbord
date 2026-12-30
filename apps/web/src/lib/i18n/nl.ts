@@ -5144,4 +5144,8 @@ export const NL: Record<string, string> = {
   "You have not ticked off anything yet. Finish this workout anyway? It then counts as done.": "Je hebt nog niets aangevinkt. Toch afronden? De training telt dan als gedaan.",
   "Something wrong or a question? Mail us": "Klopt er iets niet of heb je een vraag? Mail ons",
   "more than one training a day needed: choose a later date": "je zou meer dan één keer per dag moeten trainen: kies een latere datum",
+  "What do you want to do? Choose, and start today. All weeks are free until 28 February 2027.": "Wat wil je doen? Kies, en start vandaag. Alle weken zijn gratis tot en met 28 februari 2027.",
+  "Choose a ready-made program that fits you. All weeks are free until 28 February 2027.": "Kies een kant-en-klaar programma dat bij je past. Alle weken zijn gratis tot en met 28 februari 2027.",
+  "Ready-made programs for running, strength, muscle, cycling, swimming, triathlon, Hyrox and more, from 2 to 6 times a week. All weeks are free until 28 February 2027.": "Kant-en-klare programma's voor lopen, kracht, spiermassa, fietsen, zwemmen, triatlon, Hyrox en meer, van 2 tot 6 keer per week. Alle weken zijn gratis tot en met 28 februari 2027.",
+  "You train on your own: after signing up you choose a program. All weeks are free until 28 February 2027. You can always add a coach later.": "Je traint zelfstandig: na het aanmelden kies je een programma. Alle weken zijn gratis tot en met 28 februari 2027. Je kan later altijd een coach toevoegen.",
 };

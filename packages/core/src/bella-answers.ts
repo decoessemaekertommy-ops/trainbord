@@ -201,15 +201,15 @@ f il y a une erreur; la page ne charge pas; l'app est bloquée; écran blanc; bu
 @price s /app/programs Programs
 N Wat kost Trainbord?
 n is de app gratis; moet ik betalen; waarom is week 2 vergrendeld; premium; abonnement; prijs; volgende weken niet zichtbaar; week op slot
-= Een account maken is gratis, en week 1 van elk programma ook. De weken erna horen bij Trainbord Premium. Dat komt binnenkort en kan je nu nog niet kopen.
+= Een account maken is gratis. We testen de app nu, dus tot en met 28 februari 2027 zijn alle weken van elk programma gratis. Daarna is week 1 gratis en horen de weken erna bij Trainbord Premium. Dat kan je nu nog niet kopen.
 = Train je met een coach op Trainbord? Dan gaat elke week van je programma open.
 E What does Trainbord cost?
 e is the app free; do i have to pay; why is week 2 locked; premium; subscription; price; cannot see the next weeks
-= Making an account is free, and so is week 1 of every program. The weeks after that belong to Trainbord Premium. It is coming soon and you cannot buy it yet.
+= Making an account is free. We are testing the app, so up to and including 28 February 2027 all weeks of every program are free. After that week 1 is free and the other weeks belong to Trainbord Premium. You cannot buy it yet.
 = Do you train with a coach on Trainbord? Then every week of your program opens.
 F Combien coûte Trainbord ?
 f l'app est-elle gratuite; dois-je payer; pourquoi la semaine 2 est verrouillée; premium; abonnement; prix; je ne vois pas les semaines suivantes
-= Créer un compte est gratuit, tout comme la semaine 1 de chaque programme. Les semaines suivantes font partie de Trainbord Premium. Cela arrive bientôt et tu ne peux pas encore l'acheter.
+= Créer un compte est gratuit. Nous testons l'app : jusqu'au 28 février 2027 inclus, toutes les semaines de chaque programme sont gratuites. Ensuite la semaine 1 est gratuite et les autres font partie de Trainbord Premium. Tu ne peux pas encore l'acheter.
 = Tu t'entraînes avec un coach sur Trainbord ? Alors chaque semaine de ton programme s'ouvre.
 
 @minor as /app/settings Settings

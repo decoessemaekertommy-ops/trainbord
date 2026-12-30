@@ -37,6 +37,11 @@ insert into coach_athletes (coach_id, athlete_id, status) values ('5e1f0000-0000
 -- both did the health check: without a coach a program starts only after it
 insert into health_screenings (athlete_id, answers) values (:'solo', '{"heart":false}'), (:'prem', '{"heart":false}');
 
+-- how it works after the test period (until 28 February 2027 every week is open: 99zn_open_weeks)
+reset role;
+alter function private.open_for_all() rename to open_for_all_real;
+create function private.open_for_all() returns boolean language sql stable as 'select false';
+
 -- the solo athlete: sees the catalogue, week 1 only, never private plans
 select pg_temp.act('5e1f0000-0000-0000-0000-000000000002');
 select pg_temp.ok((select count(*) from plans where id::text like '5e1f0001%') = 1, 'catalogue: public plan visible, private not');
@@ -79,3 +84,7 @@ select pg_temp.act('5e1f0000-0000-0000-0000-000000000001');
 select pg_temp.fails($$update plans set is_public = true where id = '5e1f0001-0000-0000-0000-000000000002'$$, 'not even the owner from the app');
 select pg_temp.ok((select count(*) from plan_workouts where plan_id = '5e1f0001-0000-0000-0000-000000000001') = 3, 'owner sees all weeks');
 reset role;
+
+reset role;
+drop function private.open_for_all();
+alter function private.open_for_all_real() rename to open_for_all;

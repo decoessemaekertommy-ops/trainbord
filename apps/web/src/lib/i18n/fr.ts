@@ -5145,4 +5145,8 @@ export const FR: Record<string, string> = {
   "You have not ticked off anything yet. Finish this workout anyway? It then counts as done.": "Tu n’as encore rien coché. Terminer quand même ? La séance comptera comme faite.",
   "Something wrong or a question? Mail us": "Quelque chose ne va pas ou une question ? Écris-nous",
   "more than one training a day needed: choose a later date": "il faudrait plus d’une séance par jour : choisis une date plus tardive",
+  "What do you want to do? Choose, and start today. All weeks are free until 28 February 2027.": "Que veux-tu faire ? Choisis et commence aujourd’hui. Toutes les semaines sont gratuites jusqu’au 28 février 2027 inclus.",
+  "Choose a ready-made program that fits you. All weeks are free until 28 February 2027.": "Choisis un programme prêt à l’emploi qui te convient. Toutes les semaines sont gratuites jusqu’au 28 février 2027 inclus.",
+  "Ready-made programs for running, strength, muscle, cycling, swimming, triathlon, Hyrox and more, from 2 to 6 times a week. All weeks are free until 28 February 2027.": "Programmes prêts à l’emploi pour la course, la force, le muscle, le vélo, la natation, le triathlon, Hyrox et plus, de 2 à 6 fois par semaine. Toutes les semaines sont gratuites jusqu’au 28 février 2027 inclus.",
+  "You train on your own: after signing up you choose a program. All weeks are free until 28 February 2027. You can always add a coach later.": "Tu t’entraînes seul : après l’inscription, tu choisis un programme. Toutes les semaines sont gratuites jusqu’au 28 février 2027 inclus. Tu peux toujours ajouter un coach plus tard.",
 };

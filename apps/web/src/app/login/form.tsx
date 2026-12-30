@@ -1,4 +1,5 @@
 'use client';
+import { allFree } from '@/lib/free';
 import { t as tr, useT } from '@/lib/i18n';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -126,7 +127,7 @@ export function AuthForm({ invite, code, buddy }: { invite?: string; code?: stri
           {!signup ? tx('One sign-in for trainers and athletes: the app opens what belongs to your account.')
             : kind === 'trainer' ? tx('Plan training, build programs and follow your clients.')
             : kind === 'client' ? tx('You train with a coach. Make your account now and add the code of your coach when you have it.')
-            : tx('You train on your own: after signing up you choose a program. Week 1 is free. You can always add a coach later.')}
+            : tx(allFree() ? 'You train on your own: after signing up you choose a program. All weeks are free until 28 February 2027. You can always add a coach later.' : 'You train on your own: after signing up you choose a program. Week 1 is free. You can always add a coach later.')}
         </p>
       )}
       <form action={submit} className="mt-8 space-y-5">

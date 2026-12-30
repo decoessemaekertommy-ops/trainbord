@@ -1,4 +1,5 @@
 'use client';
+import { allFree } from '@/lib/free';
 import { t as tr, useT } from '@/lib/i18n';
 import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
@@ -49,7 +50,7 @@ export function ProgramCatalogue() {
     <>
       <title>{tx('Programs · Trainbord')}</title>
       <h1 className="text-[clamp(40px,5vw,56px)]">{tx('Programs')}</h1>
-      <p className="mt-2 max-w-[60ch] text-muted">{tx('What do you want to do? Choose, and start today. Week 1 is free.')}</p>
+      <p className="mt-2 max-w-[60ch] text-muted">{tx(allFree() ? 'What do you want to do? Choose, and start today. All weeks are free until 28 February 2027.' : 'What do you want to do? Choose, and start today. Week 1 is free.')}</p>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       {!plans ? <p className="mt-8 text-muted">{tx('Loading programs…')}</p> : <Suspense><ProgramBrowser top={<><MyPrograms />{alone && <MadeForYou />}{alone && <h2 className="mt-10 -mb-3 text-[28px]">{tx('Ready-made')}</h2>}</>} plans={plans} href={(id) => `/app/programs/view?id=${id}`} /></Suspense>}
       <Link href="/app/generator?m=ownplan" className="mt-8 flex items-center gap-4 rounded-lg border border-dashed border-muted bg-surface p-5 transition-colors hover:border-ink">

@@ -1,4 +1,5 @@
 'use client';
+import { allFree } from '@/lib/free';
 import { BreakCard } from '@/components/pause';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
@@ -416,7 +417,7 @@ export function AthleteHome() {
           {!prog.length && coach && !d.coached?.closed && (
             <section aria-labelledby="h-programs" className="rounded-lg border border-line bg-surface p-5 sm:p-6">
               <h2 id="h-programs" className="text-[28px]">{tx('Start a program')}</h2>
-              <p className="mt-2 max-w-[60ch] text-muted">{tx('Ready-made programs for running, strength, muscle, cycling, swimming, triathlon, Hyrox and more, from 2 to 6 times a week. Week 1 is free.')}</p>
+              <p className="mt-2 max-w-[60ch] text-muted">{tx(allFree() ? 'Ready-made programs for running, strength, muscle, cycling, swimming, triathlon, Hyrox and more, from 2 to 6 times a week. All weeks are free until 28 February 2027.' : 'Ready-made programs for running, strength, muscle, cycling, swimming, triathlon, Hyrox and more, from 2 to 6 times a week. Week 1 is free.')}</p>
               <Link href="/app/programs" className="btn btn-primary mt-4">{tx('Choose a program')}</Link>
             </section>
           )}
