@@ -113,6 +113,8 @@ function Workout() {
   function logged(e: Ex, all: boolean) { setTicked((x) => ({ ...x, [e.id]: all })); started(); }
   async function finish() {
     if (!w) return;
+    const here = withSets(w.workout_exercises, loggedHere(w.id));
+    if (!w.hidden_content && here.length && !here.some((e) => e.skipped || e.workout_sets.some((s) => s.completed)) && !confirm(tx('You have not ticked off anything yet. Finish this workout anyway? It then counts as done.'))) return;
     setFinishing(true);
     const now = new Date();
     const start = w.started_at ?? new Date(now.getTime() - w.planned_minutes * 60e3).toISOString();

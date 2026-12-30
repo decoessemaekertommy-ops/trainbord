@@ -84,6 +84,7 @@ export function AuthForm({ invite, code, buddy }: { invite?: string; code?: stri
     if (error && offline(error)) return setError(OFFLINE_MSG);
     if (error) return setError(error.code === 'weak_password' ? tx('This password is too easy to guess or appeared in a data breach. Choose another.')
       : error.code === 'over_email_send_rate_limit' || error.status === 429 ? tx('Too many attempts. Wait a few minutes and try again.')
+      : /not_authorized|address_invalid/.test(error.code ?? '') || /sending .*e-?mail/i.test(error.message) ? tx('We could not send the confirmation e-mail. Check the address, or mail trainbord.gym@gmail.com and we help you.')
       : tx('Your account could not be created. Check your connection and try again.'));
     if (data.session) return router.replace(next);
     setSent(email);

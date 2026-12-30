@@ -121,7 +121,7 @@ export function Goals({ athleteId, self, home = false, name }: { athleteId: stri
               {g.kind !== 'own' && <Bar t={t} />}
               <p className="mt-2 text-sm text-muted">
                 {g.kind === 'own' ? tx('By {d}', { d: day(g.due) }) : now == null ? tx('Nothing measured yet') : tx('Now {a}', { a: amount(g, now) })}
-                {!reached && g.kind === 'sessions' && t.perWeek != null && t.left > 0 ? ` · ${tx('{n} a week still needed', { n: one(t.perWeek) })}` : ''}
+                {!reached && g.kind === 'sessions' && t.perWeek != null && t.left > 0 ? ` · ${t.perWeek > 7 ? tx('more than one training a day needed: choose a later date') : tx('{n} a week still needed', { n: one(t.perWeek) })}` : ''}
                 {!reached && g.kind === 'lift' ? ` · ${tx('estimated 1RM')}` : ''}
               </p>
               {!home && <p className="mt-2 flex flex-wrap gap-x-5 text-sm">

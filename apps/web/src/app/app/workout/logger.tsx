@@ -186,9 +186,12 @@ export function SetLogger({ workoutId, exId, name, target, sets, suggestion, las
           ))}
         </tbody>
       </table>
+      {/* a heavy barbell lift: in sight, because skipping the lighter sets is the usual mistake */}
+      {weight && !warm.length && !rows.some((r) => r.completed) && (isBarbell(name) && warmupSets(name, parse(rows[0]?.kg ?? '') ?? 0, readBar()).length > 0
+        ? <button onClick={addWarm} className="btn btn-quiet mt-3 min-h-10 px-3 text-sm print:hidden">{tx('+ Warm-up sets')}</button> : null)}
       <More>
+        {weight && !warm.length && !rows.some((r) => r.completed) && !(isBarbell(name) && warmupSets(name, parse(rows[0]?.kg ?? '') ?? 0, readBar()).length > 0) && <button onClick={addWarm} className={moreBtn}>{tx('+ Warm-up sets')}</button>}
         <button onClick={addSet} className={moreBtn}>{tx('+ Add a set')}</button>
-        {weight && !warm.length && !rows.some((r) => r.completed) && <button onClick={addWarm} className={moreBtn}>{tx('+ Warm-up sets')}</button>}
         {!weight && <button onClick={() => setWeight(true)} className={moreBtn}>{tx('+ Add weight')}</button>}
         {more}
       </More>

@@ -53,6 +53,7 @@ export default function SettingsPage() {
           )}
           {brand?.bella === false && <button type="button" data-bella onClick={askBella} className={ROW}><span className="text-lg font-semibold">{tx('Help and questions')}</span><span aria-hidden="true" className="text-xl text-muted">›</span></button>}
           <Link href={coach ? '/app/start?for=coach' : '/app/start'} className={ROW}><span className="text-lg font-semibold">{tx('How Trainbord works')}</span><span aria-hidden="true" className="text-xl text-muted">›</span></Link>
+          <a href="mailto:trainbord.gym@gmail.com?subject=Trainbord" className={ROW}><span className="text-lg font-semibold">{tx('Something wrong or a question? Mail us')}</span><span aria-hidden="true" className="text-xl text-muted">›</span></a>
         </Group>
         <Group label={tx('You and your training')}>
           <ProfileSection coach={coach} />
