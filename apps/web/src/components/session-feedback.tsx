@@ -59,7 +59,7 @@ export function SessionFeedback({ id, initial, canEdit, asked }: { id: string; i
           <button onClick={() => setEditing(true)} className="text-sm underline underline-offset-4">{tx('Change')}</button>
         </div>
         <p className="mt-1">{feedbackLine(saved)}</p>
-        {(saved.pain_level ?? 0) > 0 && <p className="mt-2 text-sm text-muted">{painAdvice(saved.pain_level!)}</p>}
+        {(saved.pain_level ?? 0) > 0 && <p className="mt-2 text-sm text-muted">{tx(painAdvice(saved.pain_level!, alone))}</p>}
         <p className="mt-1 text-sm text-muted" aria-live="polite">{tx(state)}</p>
       </section>
     );
@@ -87,6 +87,7 @@ export function SessionFeedback({ id, initial, canEdit, asked }: { id: string; i
 
       <fieldset className="mt-4">
         <legend className="text-sm font-semibold">{tx('Did anything hurt?')}</legend>
+        <p className="mt-1 text-sm text-muted">{tx('For example a joint, or a sharp pain. Tired or sore muscles are normal and do not count.')}</p>
         <div className="mt-2 flex gap-1.5">
           <button type="button" aria-pressed={hurt === false} onClick={() => { setHurt(false); setF({ ...f, pain_area: '', pain_level: null }); }} className={chip}>{tx('No')}</button>
           <button type="button" aria-pressed={hurt === true} onClick={() => setHurt(true)} className={chip}>{tx('Yes')}</button>
@@ -104,7 +105,7 @@ export function SessionFeedback({ id, initial, canEdit, asked }: { id: string; i
                 ))}
               </div>
             </div>
-            {f.pain_level != null && <p className={`text-sm ${f.pain_level >= 7 ? 'font-semibold text-danger' : 'text-muted'}`}>{tx(painAdvice(f.pain_level))}</p>}
+            {f.pain_level != null && <p className={`text-sm ${f.pain_level >= 7 ? 'font-semibold text-danger' : 'text-muted'}`}>{tx(painAdvice(f.pain_level, alone))}</p>}
           </div>
         )}
       </fieldset>

@@ -5070,4 +5070,7 @@ export const NL: Record<string, string> = {
   "This decides which version of pull-ups, dips and push-ups you get.": "Dit bepaalt welke versie van pull-ups, dips en push-ups je krijgt.",
   "Start the evaluation": "Evaluatie starten",
   "Program finished: evaluate and plan the next cycle": "Programma klaar: evalueer en plan de volgende cyclus",
+  "For example a joint, or a sharp pain. Tired or sore muscles are normal and do not count.": "Bijvoorbeeld een gewricht, of een scherpe pijn. Vermoeide spieren of gewone spierpijn zijn normaal en tellen niet mee.",
+  "Stop the exercises that hurt. If the pain stays or gets worse, see a doctor or physiotherapist.": "Stop met de oefeningen die pijn doen. Blijft de pijn of wordt ze erger? Ga dan naar een arts of kinesitherapeut.",
+  "Keep an eye on it. If it gets worse, stop the exercise that hurts.": "Hou het in het oog. Wordt het erger? Stop dan met de oefening die pijn doet.",
 };

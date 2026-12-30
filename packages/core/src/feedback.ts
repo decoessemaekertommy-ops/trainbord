@@ -32,7 +32,8 @@ export function feedbackFlags(sessions: Feedback[], now = new Date()): FeedbackF
 }
 
 /** What the athlete reads after reporting pain. Advice to stop and ask, never what it might be. */
-export function painAdvice(level: number): string {
+export function painAdvice(level: number, alone = false): string {
+  if (alone) return level >= 4 ? 'Stop the exercises that hurt. If the pain stays or gets worse, see a doctor or physiotherapist.' : 'Keep an eye on it. If it gets worse, stop the exercise that hurts.';
   if (level >= 7) return 'Stop the exercises that hurt and tell your coach. If the pain stays or gets worse, see a doctor or physiotherapist.';
   if (level >= 4) return 'Your coach will see this. Skip or lighten the exercises that hurt until you have talked about it.';
   return 'Thanks, your coach will see this. Keep an eye on it.';

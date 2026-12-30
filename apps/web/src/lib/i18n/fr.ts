@@ -5071,4 +5071,7 @@ export const FR: Record<string, string> = {
   "This decides which version of pull-ups, dips and push-ups you get.": "Cela décide quelle version des tractions, dips et pompes tu reçois.",
   "Start the evaluation": "Commencer l’évaluation",
   "Program finished: evaluate and plan the next cycle": "Programme terminé : évalue et prépare le cycle suivant",
+  "For example a joint, or a sharp pain. Tired or sore muscles are normal and do not count.": "Par exemple une articulation, ou une douleur vive. Des muscles fatigués ou courbaturés sont normaux et ne comptent pas.",
+  "Stop the exercises that hurt. If the pain stays or gets worse, see a doctor or physiotherapist.": "Arrête les exercices qui font mal. Si la douleur reste ou s’aggrave, consulte un médecin ou un kinésithérapeute.",
+  "Keep an eye on it. If it gets worse, stop the exercise that hurts.": "Garde un œil dessus. Si ça s’aggrave, arrête l’exercice qui fait mal.",
 };
