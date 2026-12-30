@@ -1,4 +1,5 @@
 'use client';
+import { type Person, forPerson } from '@trainbord/core/for-person';
 import { healthFirst } from '@/lib/health-first';
 import { useRole } from '@/lib/role';
 import { InviteBuddy } from '@/components/buddies';
@@ -15,7 +16,7 @@ import { PhasePlan } from '@/components/phase-plan';
 import { DayChips, FirstWeek, TimeChips } from '@/components/program-days';
 import { bareTitle, categoryOf, familyKey } from '@trainbord/core/program-family';
 import { fitDays, programStart } from '@trainbord/core/schedule';
-import { fitTime, followsTime, shownMinutes, timeOption } from '@trainbord/core/session-time';
+import { fitTime, isLift, followsTime, shownMinutes, timeOption } from '@trainbord/core/session-time';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -35,7 +36,7 @@ type Item = { position: number; exercise_name: string; notes: string; sets: numb
 type Workout = { id: string; week: number; day: number | null; position: number; title: string; kind: Kind; est_minutes: number | null; notes: string; plan_items: Item[] };
 type Plan = { id: string; title: string; description: string; goal: string; level: number | null; sessions_per_week: number; duration_weeks: number | null; owner_id: string; is_public: boolean };
 type Mine = { id: string; plan_id: string; assigned_by: string | null; plans: { title: string } | null };
-type Data = { training: number[]; minutes: number | null; plan: Plan; open: Workout[]; locked: LockedWorkout[]; me: string; athlete: string; mine: Mine[]; phases: { week: number; phase: number }[] };
+type Data = { person: Person | null; training: number[]; minutes: number | null; plan: Plan; open: Workout[]; locked: LockedWorkout[]; me: string; athlete: string; mine: Mine[]; phases: { week: number; phase: number }[] };
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function Page() {
@@ -79,11 +80,11 @@ function View() {
           supabase.rpc('locked_preview', { p_plan: id }),
           supabase.from('plan_assignments').select('id, plan_id, assigned_by, plans(title)').eq('athlete_id', athlete).eq('status', 'active'),
           supabase.rpc('plan_phases', { p_plan: id }),
-          supabase.from('athletes').select('training_days, session_minutes').eq('id', athlete).single(),
+          supabase.from('athletes').select('training_days, session_minutes, sex, level').eq('id', athlete).single(),
         ]);
         if (!live) return;
         if (!p.data) return setError(tr('This program was not found.'));
-        setD({ training: self.data?.training_days ?? [], minutes: self.data?.session_minutes ?? null, plan: p.data as Plan, open: ((w.data ?? []) as Workout[]).sort(byProgramOrder), locked: (l.data ?? []) as LockedWorkout[], me, athlete, mine: (m.data ?? []) as Mine[], phases: ph.data ?? [] });
+        setD({ person: self.data ? { sex: self.data.sex, level: self.data.level } : null, training: self.data?.training_days ?? [], minutes: self.data?.session_minutes ?? null, plan: p.data as Plan, open: ((w.data ?? []) as Workout[]).sort(byProgramOrder), locked: (l.data ?? []) as LockedWorkout[], me, athlete, mine: (m.data ?? []) as Mine[], phases: ph.data ?? [] });
       } catch (e) {
         if (live) setError(friendly(e));
       }
@@ -104,7 +105,7 @@ function View() {
   const chosen = days ?? (d.training.length ? d.training : [...fitDays(slots.filter((s) => s.week === (weeks[0] ?? 1)).map((s) => s.day ?? 1)).values()]);
 
   const mins = time ?? d.minutes, timed = d.open.some(followsTime);
-  const open = d.open.map((w) => ({ ...w, est_minutes: shownMinutes(w, mins), plan_items: fitTime(w.plan_items, w, mins) }));
+  const open = d.open.map((w) => ({ ...w, est_minutes: shownMinutes(w, mins), plan_items: forPerson(fitTime(w.plan_items, w, mins), d.person) }));
 
   async function begin() {
     setBusy(true); setError('');
@@ -200,7 +201,7 @@ function View() {
                   <span className="w-10 shrink-0 text-sm text-muted">{w.day ? tx(DAY[w.day - 1]) : ''}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{exText(w.title)}</span>
-                    <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, tr('{n} exercises', { n: w.plan_items.length })].filter(Boolean).join(' · ')}</span>
+                    <span className="block text-sm text-muted">{[w.est_minutes && `${w.est_minutes} min`, tr('{n} exercises', { n: w.plan_items.filter(isLift).length || w.plan_items.length })].filter(Boolean).join(' · ')}</span>
                   </span>
                   <span className="text-sm font-semibold underline underline-offset-4">{tx('Show')}</span>
                 </summary>

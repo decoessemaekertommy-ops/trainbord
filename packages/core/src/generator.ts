@@ -121,6 +121,8 @@ export const FOCUS: Record<Focus, { slots: string[]; muscles?: string[] }> = {
 const STAPLE = /^(back |front |goblet |box )?squat|^squats?\b|goblet|deadlift|roemeense|romanian|rdl|hip thrust|glute bridge|kettlebell swing|^swings?\b|bench press|dumbbell press|push-?ups?|opdrukken|rows?\b|roeien|inverted row|pull-?ups?|chin-?ups?|optrekken|lat pulldown|shoulder press|overhead press|military press|schouderdrukken|lunges?\b|uitvalspas|split squat|bulgarian|step-?ups?|dips?\b|plank|dead bug|farmer|face pull|biceps curl|hammer curl|triceps|calf raise|kuitheffen/i;
 const TECHNICAL = /gironda|sternum|snatch|clean|jerk|bradford|zercher|jefferson|guillotine|pin press|board press|been over|omgekeerde band|muscle.?up|kipping|turkish|windmill|sots|overhead squat|good morning/i;
 /** Only for the advanced level: these load a joint at its limit or need years of strength. Most have no level in the data. */
+/** A pull-up or chin-up with the whole body weight: only for the advanced. With a band or with help is another matter. */
+export const hardPull = (name: string) => /pull-?ups?\b|chin-?ups?\b|muscle-?up/i.test(name) && !/hulp|assist|elastiek|band|negatie/i.test(name);
 const ADVANCED = /(press|pull-?ups?|pulldown)\b.*achter (de nek|het hoofd)|nek-press|één hand|archer|pistol|(dip|push-?up) met één arm|dips? aan (de ringen|een rechte)|klap-|(pull|chin|push)-?ups?.*gewicht|dips?\b.*gewicht|deficit|handstand push|(depth|drop) jump|power partials|landen op één been|jump squat.*langhalter|zijwaartse deadlift/i;
 const NOT_BEGINNER = /plyo push|jump squat.*gewicht|plyo squat met|cossack.*gewicht/i;
 const HANG = /pull-?up|chin-?up|optrekken|muscle-?up|hanging|hangend|dead hang|toes to bar/i;
@@ -238,7 +240,7 @@ function candidates(ctx: Ctx, pool: GenExercise[], repsForm: boolean) {
   const out: { e: GenExercise; use: string[] }[] = [];
   for (const e of pool) {
     if (ctx.used.has(e.n) || hits(e.x, inj)) continue;
-    if (o.level !== 'gevorderd' && (e.lvl === 'expert' || ADVANCED.test(e.n))) continue;
+    if (o.level !== 'gevorderd' && (e.lvl === 'expert' || ADVANCED.test(e.n) || hardPull(e.n))) continue;
     if (o.level === 'beginner' && NOT_BEGINNER.test(e.n)) continue;
     if (repsForm && (STATIC.test(e.n) || e.fo === 'static' || (e.f ?? '').includes('r'))) continue;
     if (b.goal === 'balans' && /[cpu]/.test(e.g ?? '') && !(e.g ?? '').includes('b')) continue;   // balance: nothing fast or explosive

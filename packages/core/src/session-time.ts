@@ -1,5 +1,5 @@
 // How long a strength workout really takes, and making it fit the time someone has.
-// The programs are written for an hour. With less time the extras go first (easy cardio, core work, sets of small
+// The programs are written for an hour. With less time the extras go first (core work, sets of small
 // exercises), the main lifts stay as long as possible; with more time the main lifts get their extra sets first.
 // The program itself never changes: this runs on a copy when a session is shown or created.
 import { programStretch } from './stretching.ts';
@@ -10,6 +10,8 @@ export type TimedRow = { position: number; exercise_name: string; group_label?: 
 
 export const SESSION_TIMES = [30, 45, 60, 75] as const;
 const BASE = 60;
+/** An hour has at least this many exercises, next to the warm-up and the cool-down. */
+export const SIX = 6;
 
 /** The version of a workout for the minutes someone has: the longest one that fits. */
 export const timeOption = (minutes: number | null | undefined): number =>
@@ -63,7 +65,7 @@ export function fitTime<T extends TimedRow>(rows: T[], w: { title: string; kind:
   const target = timeOption(minutes);
   if (target === BASE || w.kind !== 'strength' || FIXED.test(w.title) || rows.filter(isLift).length < 3) return rows;
   const now = workoutMinutes(rows, w.title);
-  if (now < 50 || now > 76) return rows;   // not written for an hour
+  if (now > 76 || now < 50 && now <= target + 2) return rows;   // not written for an hour, or a light one that fits already
   let out = rows.map((r) => ({ ...r })).sort((a, b) => a.position - b.position);
   const total = () => workoutMinutes(out, w.title), lifts = () => out.filter(isLift);
   const first = lifts(), wrote = new Map(rows.map((r) => [r.position, r.sets ?? 0]));
@@ -75,14 +77,6 @@ export function fitTime<T extends TimedRow>(rows: T[], w: { title: string; kind:
   const rename = (r: T, min: number) => { r.duration_s = min * 60; r.exercise_name = r.exercise_name.replace(/\d+(?= ?min\b)/, String(min)); };
   const partners = (r: T) => (r.group_label ? out.filter((x) => x.group_label?.[0] === r.group_label![0]) : [r]);
   const leads = (r: T) => !r.group_label || /1$/.test(r.group_label);
-
-  const addEasy = (min: number) => {
-    const easy = out.find((r) => EASY.test(r.exercise_name));
-    if (easy) return rename(easy, Math.min(30, Math.round(easy.duration_s! / 60) + min));
-    out.push({ ...out[0], id: undefined, exercise_id: null, load_kg: null, load_pct_1rm: null, rpe: null, distance_m: null, pace_s_per_km: null, tempo: null, group_label: null,
-      position: Math.max(...rows.map((r) => r.position)) + 1, exercise_name: `Rustig fietsen of wandelen ${min} min`, sets: null, reps_min: null, reps_max: null, rest_s: null, duration_s: min * 60,
-      notes: 'Praattempo: je kan nog volzinnen zeggen.' });
-  };
 
   if (target < BASE) {
     const over = () => total() - target > 2;
@@ -120,7 +114,6 @@ export function fitTime<T extends TimedRow>(rows: T[], w: { title: string; kind:
     }
     const warm = out.find((r) => WARM.test(r.exercise_name) && r.duration_s && r.duration_s < 600 && /\d+ ?min\b/.test(r.exercise_name));
     if (warm && target - total() >= 1) rename(warm, Math.min(10, Math.round(warm.duration_s! / 60 + target - total())));
-    if (target - total() >= 3) addEasy(Math.round(target - total()));
   } else {
     const gap = () => target - total();
     if (!LIGHT.test(w.title) && !/deload|lichtere week|taper/i.test(w.notes ?? '')) {
@@ -129,7 +122,6 @@ export function fitTime<T extends TimedRow>(rows: T[], w: { title: string; kind:
       more(lifts().filter((r) => !main.has(r.position)), 4);
       more(lifts().filter((r) => main.has(r.position)), 5);
     }
-    if (gap() >= 2.5) addEasy(Math.min(30, Math.round(gap())));   // the rest is easy cardio
   }
   return out;
 }

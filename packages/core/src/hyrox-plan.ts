@@ -141,12 +141,15 @@ export function hyroxPlan(o: HyroxPlanInput): HyroxPlan {
       items: [warm(up, true), item(`${k}× ${m} m op Hyrox-tempo, ${rest} s wandelen`, { sets: k, distance_m: k * m, rest_s: rest, pace_s_per_km: paced, notes: paced ? `${mss((race * m) / 1000)} per herhaling. Elke herhaling even snel.` : 'Stevig, maar elke herhaling even snel. Je kan nog enkele woorden zeggen.' }), cool(down, true)] };
   };
   const strength = (day: number, phase: HyroxPhase, second: boolean, light: boolean): HyroxSession => {
-    const hard = phase === 'base' ? 0 : phase === 'build' ? 1 : 2, sets = Math.max(2, (o.level === 1 ? 3 : hard === 1 ? 4 : 3) - (light ? 1 : 0));
+    const hard = phase === 'base' ? 0 : phase === 'build' ? 1 : 2;
+    let sets = Math.max(2, (o.level === 1 ? 3 : hard === 1 ? 4 : 3) - (light ? 1 : 0));
     const [a, b] = ([[[10, 12], [8, 10], [8, 10]], [[8, 10], [6, 8], [5, 6]], [[8, 10], [5, 6], [3, 5]]] as const)[L][hard], rest = hard === 0 ? 75 : hard === 1 ? 105 : 120;
-    let left = (T - 15) * 60; const rows: HyroxItem[] = [];
-    for (const [name, how] of LIFTS[o.gear][second ? 1 : 0]) {
+    let left = (T - 15) * 60; const rows: HyroxItem[] = [], list = LIFTS[o.gear][second ? 1 : 0];
+    // an hour has six exercises: rather a set less than an exercise less
+    if (T >= 55) while (sets > 2 && list.slice(0, 6).reduce((x, [, how]) => x + sets * ((how === 'm' ? 35 : 45) + (how === 'body' || how === 's' ? 45 : rest)), 0) > left) sets--;
+    for (const [name, how] of list) {
       const r = how === 'body' ? 45 : how === 's' ? 45 : rest, t = sets * ((how === 'm' ? 35 : 45) + r);
-      if (rows.length >= 3 && t > left) continue;
+      if (rows.length >= (T >= 55 ? 6 : 3) && t > left) continue;
       left -= t;
       rows.push(item(name, { sets, rest_s: r, ...(how === 'm' ? { distance_m: name.startsWith('Farmers') ? 40 : 20 } : how === 's' ? { duration_s: 40 } : how === 'body' ? { reps_min: 12, reps_max: 15 } : { reps_min: a, reps_max: b }),
         notes: how === 'm' ? (name.startsWith('Farmers') ? 'Zwaarder dan in de race, schouders laag.' : 'Zwaar, korte krachtige passen.') : how ? '' : 'Laat 2 herhalingen in reserve.' }));
@@ -154,13 +157,12 @@ export function hyroxPlan(o: HyroxPlanInput): HyroxPlan {
     // time left: more sets, the first exercises first
     for (let more = !light; more;) { more = false; for (const x of rows) { const t = (x.distance_m ? 35 : 45) + x.rest_s!; if (x.sets! < (o.level === 1 ? 4 : 5) && t <= left) { x.sets!++; left -= t; more = true; } } }
     for (const x of rows) if (x.distance_m) x.distance_m *= x.sets!;   // the distance of an exercise is that of all its sets together
-    const extra = light ? 0 : Math.min(10, Math.floor(left / 60)), warmUp = 10;
-    return { day, kind: 'strength', title: `Kracht voor Hyrox ${second ? 'B' : 'A'}`, minutes: Math.round(T - Math.max(0, left / 60)) + (extra >= 3 ? extra : 0), km: 0, items: [warm(warmUp), ...rows, ...(extra >= 3 ? [item(`Rustig fietsen of wandelen ${extra} min`, { duration_s: extra * 60 })] : []), cool(5)] };
+    return { day, kind: 'strength', title: `Kracht voor Hyrox ${second ? 'B' : 'A'}`, minutes: Math.round(T - Math.max(0, left / 60)), km: 0, items: [warm(10), ...rows, cool(5)] };
   };
   const engine = (day: number, phase: HyroxPhase, light: boolean): HyroxSession => {
     const share = [0.1, 0.13, 0.16][L] * (phase === 'base' ? 0.85 : 1), four = [0, 7, 4, 3].map((k) => station(k, share, 0.8).it), rounds = clamp(Math.floor((T - 15) / 4) - (light ? 1 : 0), 4, 10);
-    const rowsMin = rounds * 4, extra = Math.max(0, T - 15 - rowsMin);
-    return { day, kind: 'hybrid', title: `Hyrox-motor: EMOM ${rowsMin} min`, minutes: 15 + rowsMin + (extra >= 3 ? extra : 0), km: 0, items: [warm(10), ...four.map((x, i) => ({ ...x, sets: rounds, ...(x.distance_m ? { distance_m: x.distance_m * rounds } : {}), notes: `${i ? '' : 'Elke minuut start je de volgende oefening; wie klaar is, rust tot de volgende minuut. '}${x.notes}` })), ...(extra >= 3 ? [item(`Rustig fietsen of wandelen ${extra} min`, { duration_s: extra * 60 })] : []), cool(5)] };
+    const rowsMin = rounds * 4;
+    return { day, kind: 'hybrid', title: `Hyrox-motor: EMOM ${rowsMin} min`, minutes: 15 + rowsMin, km: 0, items: [warm(10), ...four.map((x, i) => ({ ...x, sets: rounds, ...(x.distance_m ? { distance_m: x.distance_m * rounds } : {}), notes: `${i ? '' : 'Elke minuut start je de volgende oefening; wie klaar is, rust tot de volgende minuut. '}${x.notes}` })), cool(5)] };
   };
   let turn = 0;   // which station comes first, so all eight get their turn over the weeks
   /** Running on tired legs: run, station, run, station; `sim`: the eight stations in the order of the race. */
