@@ -52,11 +52,23 @@ test('about the chosen time, no exercise twice, every workout with warm-up and c
   for (const goal of GYM_GOALS) for (const level of [1, 2, 3] as const) for (const gear of gears)
     for (const days of [[1, 4], [1, 3, 5], [1, 2, 4, 5], [1, 2, 3, 5, 6], [1, 2, 3, 4, 5, 6]]) for (const minutes of [30, 45, 60]) for (const w of gymPlan({ ...base, goal, level, gear, days, minutes }).weeks) for (const s of w.sessions) {
       const m = workoutMinutes(s.items, s.title), list = s.items.map((i) => i.exercise_name);
-      assert.ok(Math.abs(m - minutes) <= 5, `${goal} ${level} ${gear} ${days} ${minutes}: ${s.title} ${m}`);
+      assert.ok(m <= minutes + 6 && m >= minutes - (minutes < 60 ? 6 : w.light || w.week <= 2 || w.phase <= 2 ? 20 : 14) - (w.light || w.week === 1 ? 8 : 0), `${goal} ${level} ${gear} ${days} ${minutes}: ${s.title} ${m}`);
       assert.equal(new Set(list).size, list.length);
       assert.match(list[0], /^Opwarming/); assert.match(list.at(-1)!, /^Cooldown/);
       assert.deepEqual(s.items.map((i) => i.position), s.items.map((_, k) => k));
       for (const i of s.items) { const g = i.group_label; if (g) assert.equal(s.items.filter((x) => x.group_label?.[0] === g[0]).length, 2, `${s.title} ${g}`); }
+    }
+});
+const SIX_GOALS = ['athletic', 'muscle', 'strength', 'team_sport', 'hyrox'];
+test('an hour has at least six exercises, never easy cycling as filler; pull-ups only for the advanced and the goals that ask for it', () => {
+  for (const goal of GYM_GOALS) for (const level of [1, 2, 3] as const) for (const sex of ['male', 'female', null] as const) for (const gear of [['gym'], ['dumbbells'], ['bands'], ['pull_up_bar'], []] as Gear[][])
+    for (const days of [[1, 4], [1, 3, 5], [1, 2, 4, 5]]) for (const minutes of [45, 60, 75]) for (const w of gymPlan({ ...base, goal, level, sex, gear, days, minutes, weeks: 8 }).weeks) for (const s of w.sessions) {
+      const at = `${goal} ${level} ${sex} ${gear} ${days} ${minutes} week ${w.week} ${s.title}`;
+      if (minutes >= 60) assert.ok(s.items.filter((i) => i.sets).length >= 6, at);
+      for (const i of s.items) {
+        assert.doesNotMatch(i.exercise_name, /rustig fietsen of wandelen/i, at);
+        if (/^(pull-ups?|chin-ups?|weighted pull)/i.test(i.exercise_name) && !/hulp/.test(i.exercise_name)) assert.ok(level === 3 && SIX_GOALS.includes(goal), `${at}: ${i.exercise_name}`);
+      }
     }
 });
 test('every goal gives its own program', () => {

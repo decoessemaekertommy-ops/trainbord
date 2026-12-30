@@ -45,8 +45,8 @@ test('a ready-made program: another version of the pull-up for who cannot do it 
   const l = ['Pull-ups', 'Dips', 'Bench press'].map((exercise_name) => ({ exercise_name, notes: '', exercise_id: 'x' })), n = (sex: string | null, level: string | null) => forPerson(l, { sex, level }).map((x) => x.exercise_name);
   assert.deepEqual(n('female', 'intermediate'), ['Lat pulldown', 'Dips op een bank', 'Bench press']);
   assert.deepEqual(n('male', 'beginner')[0], 'Lat pulldown');
-  for (const [s, v] of [['female', 'advanced'], ['male', 'intermediate'], [null, null]] as const) assert.deepEqual(n(s, v), l.map((x) => x.exercise_name));
-  assert.equal(forPerson([...l, { exercise_name: 'Lat pulldown', notes: '', exercise_id: 'y' }], { sex: 'female', level: null })[0].exercise_name, 'Pull-up met hulpband');
+  for (const s of ['female', 'male', null]) { assert.deepEqual(n(s, 'advanced'), l.map((x) => x.exercise_name)); assert.ok(!n(s, 'intermediate').includes('Pull-ups')); assert.ok(!n(s, null).includes('Pull-ups')); }
+  assert.equal(forPerson([...l, { exercise_name: 'Lat pulldown', notes: '', exercise_id: 'y' }], { sex: 'female', level: null })[0].exercise_name, 'Lat pulldown met weerstandsband');
   assert.equal(forPerson(l, { sex: 'female', level: null })[0].exercise_id, null);
 });
 test('the generator: women get full pull-ups only when advanced, and not for sets of 12; the number of sets is the same as for men', () => {

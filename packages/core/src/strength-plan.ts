@@ -369,7 +369,7 @@ const timed = (exercise_name: string, min: number, notes: string): GymRow => ({ 
 function finish(o: GymInput, phase: Phase, light: boolean, hard: boolean, day: number): GymRow | null {
   const laps = (a: number, b: number, min: number) => timed(`Intervallen ${a} min hard, ${b} min rustig: ${min} min`, min, 'Op de fiets, roeier of loopband, of buiten.');
   if (o.goal === 'fat_loss') return phase === 1 || light || !hard ? null : laps(1, 1, 8);
-  if (o.goal === 'cardio') return !hard || phase === 1 || light ? laps(1, 2, 9) : laps(2, 2, 12);
+  if (o.goal === 'cardio') return !hard ? null : phase === 1 || light ? laps(1, 2, 9) : laps(2, 2, 12);
   if (o.goal === 'athletic') {
     if (!hard) return null;
     if (phase === 1 || light) return null;
@@ -394,7 +394,7 @@ function hour(rows: GymRow[], title: string): GymRow[] {
   // two small exercises after each other become one round: the rest comes after the second
   for (let i = out.length - 1; i > 0 && over(); i--) {
     const [a, b] = [out[i - 1], out[i]];
-    if (![a, b].every((r) => isLift(r) && !r.group_label && !HEAVY.test(r.exercise_name)) || a.sets !== b.sets || /^Test\. /.test(a.notes + b.notes)) continue;
+    if (![a, b].every((r) => isLift(r) && !r.group_label && !HEAVY.test(r.exercise_name)) || a.sets !== b.sets || a === lifts()[0] || /bird dog|single-leg deadlift/i.test(a.exercise_name + b.exercise_name) || /^Test\. /.test(a.notes + b.notes)) continue;
     const l = 'ABCDEF'.split('').find((x) => !out.some((r) => r.group_label?.[0] === x))!;
     a.group_label = `${l}1`; b.group_label = `${l}2`; a.rest_s = 0;
   }

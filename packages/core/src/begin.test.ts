@@ -42,7 +42,7 @@ test('the test week: every lift once, one set of 3 to 5, and clearly less work t
     const w = gymPlan({ ...base, level, days, minutes }).weeks, last = w.at(-1)!, tests = last.sessions.flatMap((s) => s.items).filter((i) => /^Test\./.test(i.notes)), at = `${level} ${days} ${minutes}`;
     assert.deepEqual(tests.map((t) => t.exercise_name).sort(), ['Back squat', 'Bench press', 'Deadlift'], at);
     for (const t of tests) assert.deepEqual([t.sets, t.reps_min, t.reps_max], [1, 3, 5]);
-    assert.ok(last.sets <= w.at(-2)!.sets * (minutes > 30 ? 0.8 : 1.1), `${at}: ${last.sets} / ${w.at(-2)!.sets}`);
+    assert.ok(last.sets <= w.at(-2)!.sets * (minutes > 45 ? 0.8 : minutes > 30 ? 1.05 : 1.1), `${at}: ${last.sets} / ${w.at(-2)!.sets}`);
   }
 });
 test('building on for strength: muscle first, then one heavy block with the test', () => {

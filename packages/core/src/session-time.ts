@@ -107,7 +107,7 @@ export function fitTime<T extends TimedRow>(rows: T[], w: { title: string; kind:
     if (total() - target > 4) out = out.filter((r) => !CARE.test(r.exercise_name));   // half an hour: three lifts matter more
     while (total() - target > 4 && lifts().length > 3) { const r = spare(lifts()); out = out.filter((x) => x !== r); }
     if (over()) { const long = out.filter((r) => !isLift(r) && !WARM.test(r.exercise_name) && !COOL.test(r.exercise_name)).at(-1); if (long) out = out.filter((r) => r !== long); }
-    // 5. minutes left over: sets that went come back, then the warm-up, then a little easy cardio
+    // 5. minutes left over: sets that went come back, then the warm-up
     for (let k = 0; k < 2; k++) for (const r of lifts()) {
       const p = partners(r); if (total() > target - 2.5 || !leads(r) || p.some((x) => x.sets! >= wrote.get(x.position)!)) continue;
       for (const x of p) x.sets!++; if (total() > target + 2) for (const x of p) x.sets!--;
@@ -123,5 +123,7 @@ export function fitTime<T extends TimedRow>(rows: T[], w: { title: string; kind:
       more(lifts().filter((r) => main.has(r.position)), 5);
     }
   }
+  // an exercise whose partner went is no superset any more, and gets its rest back
+  for (const r of out) if (r.group_label && partners(r).length < 2) { r.group_label = null; r.rest_s = Math.max(r.rest_s ?? 0, 45); }
   return out;
 }

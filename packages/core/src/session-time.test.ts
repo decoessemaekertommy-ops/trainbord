@@ -27,12 +27,13 @@ test('less time: the main lifts stay, and it fits', () => {
 test('more time: extra sets, the main lifts first', () => {
   const r = fitTime(LOWER, w, 75);
   assert.equal(sets(r, 'Deadlift'), 5); assert.equal(sets(r, 'Front squat'), 5);
-  assert.ok(Math.abs(workoutMinutes(r, w.title) - 75) <= 4);
+  const m = workoutMinutes(r, w.title); assert.ok(m >= 65 && m <= 79, String(m));   // only real sets are added, never easy cardio
+  assert.ok(!names(r).some((n) => /rustig fietsen/i.test(n)));
 });
-test('a light week gets no extra sets, only easy cardio', () => {
+test('a light week stays light: no extra sets and no extra cardio', () => {
   const light = [part(0, 'Opwarming 10 min', 10), ...LOWER.slice(1, 4).map((x) => ({ ...x, sets: 2 })), lift(6, 'Hip thrust', 2, 8, 60), part(7, 'Rustig fietsen of wandelen 16 min', 16)];
   const r = fitTime(light, { ...w, title: 'Lower B (deload)' }, 75);
-  assert.ok(r.filter((x) => x.sets).every((x) => x.sets === 2)); assert.match(r.at(-1)!.exercise_name, /wandelen (1[89]|2\d|30) min/);
+  assert.ok(r.filter((x) => x.sets).every((x) => x.sets === 2)); assert.equal(r.at(-1)!.exercise_name, 'Rustig fietsen of wandelen 16 min');
 });
 test('the input is not changed and positions stay the same', () => {
   const before = JSON.stringify(LOWER), r = fitTime(LOWER, w, 45); assert.equal(JSON.stringify(LOWER), before);
