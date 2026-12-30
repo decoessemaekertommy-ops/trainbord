@@ -295,14 +295,14 @@ export function gymPlan(o: GymInput): GymPlan {
       const pick = (half: number) => { const l: Ex[] = [], at = job + di + half * split.length; for (let k = 0; jobs.length && k < jobs.length * 3 && l.length < (o.goal === 'core' ? 4 : 2); k++) { const e = next(from(jobs[(at + 2 * k + (jobs.length % 2 ? 0 : k >> 1)) % jobs.length]), seed); if (e) l.push(e); if (e && l.length > 1 && o.goal !== 'core') seen.set(e[0], times(e) - 0.5); } return l; };
       const core = [pick(0), pick(1)];
       // jumps: on days with 48 hours in between; on the other days a throw or a swing, when there is something to throw
-      const leap = JUMPS.includes(o.goal) && springy.has(di), blocks = phases.slice(0, b).filter((x) => x !== 1).length, far = stageOf(o.level, blocks, phase === 1), stage = (o.goal === 'runner' ? Math.min(2, far) : far) as Stage, ways: Way[] = o.goal === 'runner' && di % 2 === 0 ? ['quick'] : WAYS[o.goal] ?? ['up'], at = b + di + seed;
+      const leap = JUMPS.includes(o.goal) && springy.has(di), blocks = phases.slice(0, b).filter((x) => x !== 1).length, far = stageOf(o.level, blocks, phase === 1), stage = (o.goal === 'runner' ? Math.min(2, far) : far) as Stage, ways: Way[] = o.goal === 'runner' && phase > 1 && di % 2 === 0 ? ['quick'] : WAYS[o.goal] ?? ['up'], at = b + di + seed;
       const jumps = (st: Stage, w: Way[]) => { const l = jumpsFor(st, w, (e) => can(e) && !used.has(e[0])); return take(l.map((e, i) => ({ e, n: times(e), i: (i - (at % l.length) + l.length) % l.length })).sort((x, y) => x.n - y.n || x.i - y.i)[0]?.e ?? null); };
       const hurl = () => { const l = turns('throw', can).filter((e) => !used.has(e[0])); return l.length ? get('throw', l, b + (di >> 1) + seed) : null; };
-      const throwing = o.goal === 'athletic' && (/push/.test(d.main[0]) || split.length <= 3 && di % 2 === 1);
-      const jump = !JUMPS.includes(o.goal) || o.goal === 'runner' && phase === 1 ? null : phase === 5 ? (leap && stage === 3 && !throwing && ['power', 'jump'].includes(o.goal) ? jumps(3, o.level === 3 ? ['quick', 'up'] : ['up', 'far']) : null)
+      const throwing = o.goal === 'athletic' && (/push/.test(d.main[0]) || split.length <= 3 && di % 2 === 1 && springy.size > 1);
+      const jump = !JUMPS.includes(o.goal) ? null : phase === 5 ? (leap && stage === 3 && !throwing && ['power', 'jump'].includes(o.goal) ? jumps(3, o.level === 3 ? ['quick', 'up'] : ['up', 'far']) : null)
         : throwing && phase > 1 ? hurl() ?? (leap ? jumps(stage, ways) : null) : leap ? jumps(stage, ways) : phase > 1 ? hurl() : null;
       // some experience and a first block without a base: two weeks of landing, then the real jumps
-      const later = leap && jump && stage === 1 && phase > 1 && phase !== 5 && o.goal !== 'runner' ? jumps(2, ways) : null;
+      const later = leap && jump && jumpOf(jump[0]) && stage === 1 && phase > 1 && phase !== 5 && o.goal !== 'runner' ? jumps(2, ways) : null;
       // to jump higher or become more explosive: a second, quick one for the ankles
       const hop = leap && jump && phase > 1 && phase !== 5 && ['power', 'jump'].includes(o.goal) ? jumps(1, ['quick']) : null;
       const pre = o.goal === 'posture' ? get('mobility', POOL.mobility, di) : o.goal === 'senior' ? get('balance', POOL.balance, 0) : null;
@@ -331,7 +331,7 @@ export function gymPlan(o: GymInput): GymPlan {
       rows.push(timed('Opwarming 10 min', 10, 'Rustig opwarmen, daarna dynamische mobiliteit voor de spieren van vandaag.'));
       if (s.pre) add(s.pre, 'core');
       if (s.jump) add(s.later && w * 2 >= n ? s.later : s.jump, 'fast');   // jumping comes first, with fresh legs and a fresh trunk
-      if (s.hop) { add(s.hop, 'fast'); if (landings(rows) > MOST_LANDINGS[o.level]) rows[rows.length - 1].sets = 2; }
+      if (s.hop) add(s.hop, 'fast');
       if (o.goal === 'core') core.slice(0, 3).forEach((e) => add(e, 'core')); else if (core[0] && phase < 4) add(core[0], 'core');   // heavy or explosive work first, with a fresh trunk; the core comes after it
       let made = 0;
       s.mains.forEach((m, i) => { if (test && trial.has(m.e[0])) { add(m.e, 'big'); rows[rows.length - 1] = { ...rows[rows.length - 1], sets: 1, reps_min: 3, reps_max: 5, rpe: 9, rest_s: 180, notes: TEST_NOTE }; return; }
@@ -341,6 +341,7 @@ export function gymPlan(o: GymInput): GymPlan {
       if (o.goal !== 'core' && phase >= 4 && core[0]) add(core[0], 'core');
       s.spare.slice(0, plus).forEach((e) => add(e, 'small'));
       if (few >= s.extra.length && core[o.goal === 'core' ? 3 : 1]) add(core[o.goal === 'core' ? 3 : 1], 'core');
+      for (const r of [...rows].reverse()) if (landings(rows) > MOST_LANDINGS[o.level] && !r.group_label && (r.sets ?? 0) > 2 && jumpOf(r.exercise_name)) r.sets = 2;   // never too many landings in one workout
       const end = finish(o, phase, light, s.hard, sessions.indexOf(s)); if (end) rows.push(end);
       rows.push(timed('Cooldown 5 min', 5, 'Rustig uitstappen en de spieren van vandaag rekken.'));
       return rows.map((r, i) => ({ ...r, position: i }));
