@@ -13,6 +13,8 @@
     "./short": "./src/short.ts",
     "./rest": "./src/rest.ts",
     "./begin": "./src/begin.ts",
+    "./for-person": "./src/for-person.ts",
+    "./evaluate": "./src/evaluate.ts",
     "./gains": "./src/gains.ts",
     "./materials": "./src/materials.ts",
     "./progress": "./src/progress.ts",

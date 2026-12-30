@@ -53,8 +53,9 @@ export function GymBuilder() {
   const role = useRole();
   const router = useRouter();
   const forWho = useSearchParams().get('who') ?? '';   // straight from the intake: this client is already chosen
+  const q = useSearchParams(), asked = q.get('goal') as GymGoal | null, up = q.get('up') === '1' ? 1 : 0;   // from the evaluation: the next cycle, one level higher when it was too easy
   const coach = role === 'coach';
-  const [goal, setGoal] = useState<GymGoal>('fit');
+  const [goal, setGoal] = useState<GymGoal>(ALL.some(([k]) => k === asked) ? asked! : 'fit');
   const [level, setLevel] = useState<1 | 2 | 3>(1);
   const [weeks, setWeeks] = useState(12);
   const [days, setDays] = useState<number[]>([1, 3, 5]);
@@ -81,7 +82,7 @@ export function GymBuilder() {
 
   function fill(k: KnownGym) {
     if (k.days.length >= 2) setDays(k.days.slice(0, 6));
-    if (k.level) setLevel(k.level);
+    if (k.level || up) setLevel(Math.min(3, (k.level ?? 1) + up) as 1 | 2 | 3);
     if (k.minutes) setMinutes(k.minutes);
     if (k.gear) setGear(k.gear.includes('gym') ? ['gym'] : k.gear);
     setLimits(k.limitations); setSex(k.sex);
@@ -146,10 +147,15 @@ export function GymBuilder() {
             </div>
           )}
     </> },
-    { title: 'Level, material and injuries', hint: 'The exercises are chosen to fit this.', said: sum(tx(LEVELS[level - 1][1]), tx(gym ? 'Full gym' : 'At home'), !gym && gear.map((k) => tx(GEAR.find(([x]) => x === k)![1])).join(', '), INJURIES.filter(([k]) => injuries.includes(k)).map(([, l]) => tx(l)).join(', ') || tx('no injuries')), check: () => null, body: <>
+    { title: 'Level, material and injuries', hint: 'The exercises are chosen to fit this.', said: sum(tx(LEVELS[level - 1][1]), sex === 'female' ? tx('Woman') : sex === 'male' && tx('Man'), tx(gym ? 'Full gym' : 'At home'), !gym && gear.map((k) => tx(GEAR.find(([x]) => x === k)![1])).join(', '), INJURIES.filter(([k]) => injuries.includes(k)).map(([, l]) => tx(l)).join(', ') || tx('no injuries')), check: () => null, body: <>
           <fieldset>
             <legend className="mb-1.5 text-sm font-semibold">{tx('Level')}</legend>
             <div className="flex flex-wrap gap-1.5">{LEVELS.map(([k, l]) => <button key={k} type="button" aria-pressed={level === k} onClick={() => setLevel(k)} className={pill}>{tx(l)}</button>)}</div>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Man or woman')} <span className="font-normal text-muted">{tx('(optional)')}</span></legend>
+            <div className="flex flex-wrap gap-1.5">{([['female', 'Woman'], ['male', 'Man']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={sex === k} onClick={() => setSex(sex === k ? null : k)} className={pill}>{tx(l)}</button>)}</div>
+            <p className="mt-2 text-xs text-muted">{sex === 'female' ? tx('Pull-ups, dips and push-ups begin as a version that is easier to do. The number of sets stays the same: compared with where they start, women build muscle about as fast as men.') : tx('This decides which version of pull-ups, dips and push-ups you get.')}</p>
           </fieldset>
           {!OWN_START.includes(goal) && <fieldset>
             <legend className="mb-1.5 text-sm font-semibold">{tx('How to begin')}</legend>

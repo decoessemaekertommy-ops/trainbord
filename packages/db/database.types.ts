@@ -2728,6 +2728,13 @@ export type Database = {
         Update: { created_at?: string; user_id?: string }
         Relationships: []
       }
+      program_evaluations: {
+        Row: { assignment_id: string; athlete_id: string; created_at: string; feel: string; id: string; week: number }
+        ComputedFields: never
+        Insert: { assignment_id: string; athlete_id: string; created_at?: string; feel: string; id?: string; week: number }
+        Update: { assignment_id?: string; athlete_id?: string; created_at?: string; feel?: string; id?: string; week?: number }
+        Relationships: []
+      }
       profiles: {
         Row: {
           bella: Json | null

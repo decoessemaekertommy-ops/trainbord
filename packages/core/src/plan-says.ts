@@ -241,4 +241,7 @@ export const PLAN_SAYS: Record<string, [string, string]> = {
   "Daarom is alleen de eerste week rustig, om te herstellen": ["That is why only the first week is calm, to recover", "C’est pourquoi seule la première semaine est calme, pour récupérer"],
   "De laatste week is een testweek: weinig sets, en één zware set van 3 tot 5 herhalingen voor squat, bench press en deadlift": ["The last week is a test week: few sets, and one heavy set of 3 to 5 reps for squat, bench press and deadlift", "La dernière semaine est une semaine de test : peu de séries, et une série lourde de 3 à 5 répétitions pour le squat, le développé couché et le soulevé de terre"],
   "Zo zie je hoeveel sterker je geworden bent": ["That way you see how much stronger you became", "Tu vois ainsi combien tu es devenu plus fort"],
+  "Dit is een makkelijkere versie": ["This is an easier version", "C’est une version plus facile"],
+  "Lukt de zwaardere al?": ["Can you do the harder one already?", "La plus difficile te réussit déjà ?"],
+  "Wissel de oefening": ["Swap the exercise", "Change l’exercice"],
 };

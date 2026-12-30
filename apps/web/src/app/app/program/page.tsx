@@ -9,7 +9,8 @@ import { byProgramOrder, programWeek } from '@trainbord/core/progress';
 import { fitDays } from '@trainbord/core/schedule';
 import { fitTime, followsTime, timeOption } from '@trainbord/core/session-time';
 import { DayChips, RestNote, TimeChips, daysNeeded } from '@/components/program-days';
-import { setMinutes } from '@/lib/adapt';
+import { forPerson } from '@trainbord/core/for-person';
+import { personOf, setMinutes } from '@/lib/adapt';
 import { myCoached } from '@/lib/coached';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -17,6 +18,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { isoDay, kindBar } from '@/lib/data';
 import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, sessionFor, startProgramWorkout, suggestedDay, withDates } from '@/lib/program';
 import { PlanTimeDialog } from '../plan-time';
+import { ProgramCheck } from '@/components/program-check';
+import { nextCycle } from '@/lib/gym';
 import { ProgramGain } from '@/components/program-gain';
 import { PhasePlan } from '@/components/phase-plan';
 import { PremiumInterest } from '@/components/premium-interest';
@@ -33,8 +36,8 @@ import { CheckIcon } from '@/components/icons';
 // An athlete's assigned program: every week and workout, what is done, and a Start button for each workout.
 
 type Item = { id: string; position: number; rest_s: number | null; exercise_name: string; notes: string | null; sets: number | null; reps_min: number | null; reps_max: number | null; duration_s: number | null; distance_m: number | null; group_label: string | null; tempo: string | null };
-type Plan = { title: string; description: string; duration_weeks: number | null };
-type Data = { today: string; me: string; a: Assignment; plan: Plan; workouts: PlanWorkout[]; linked: Linked[]; locked: LockedWorkout[]; phases?: { week: number; phase: number }[] };
+type Plan = { title: string; description: string; duration_weeks: number | null; goal?: string | null };
+type Data = { today: string; me: string; athlete?: string; a: Assignment; plan: Plan; workouts: PlanWorkout[]; linked: Linked[]; locked: LockedWorkout[]; phases?: { week: number; phase: number }[] };
 
 export default function Page() {
   const tx = useT();
@@ -60,13 +63,14 @@ function Program() {
     setShownItems(w);
     if (items[w]) return;
     const { data, error } = await supabase.from('plan_items').select('id, position, exercise_name, notes, sets, reps_min, reps_max, rest_s, duration_s, distance_m, group_label, tempo').eq('plan_workout_id', w).order('position');
-    setItems((x) => ({ ...x, [w]: error ? 'error' : (data ?? []) as Item[] }));
+    const person = error ? null : await personOf(id).catch(() => null);
+    setItems((x) => ({ ...x, [w]: error ? 'error' : forPerson((data ?? []) as Item[], person) }));
   }
 
   useEffect(() => {
     let live = true;
     (async () => {
-      const { data: a } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, minutes, plans(title, description, duration_weeks)').eq('id', id).maybeSingle();
+      const { data: a } = await supabase.from('plan_assignments').select('id, plan_id, start_date, assigned_by, days, minutes, athlete_id, plans(title, description, duration_weeks, goal)').eq('id', id).maybeSingle();
       if (a && (await myCoached()).programs.some((x) => x.id === a.id)) { if (live) setError(tr('Your coach guides you through this program. After every training you see what you did in your calendar.')); return; }
       if (!a?.plans) { if (live) setError(tr('This program was not found or is no longer assigned to you.')); return; }
       const [w, l, lk, me, ph] = await Promise.all([
@@ -78,7 +82,7 @@ function Program() {
       ]);
       if (!live) return;
       const { plans, ...rest } = a;
-      const fresh: Data = { today: isoDay(new Date()), me, locked: (lk.data ?? []) as LockedWorkout[], a: rest as Assignment, plan: plans as Plan, workouts: withDates(a, ((w.data ?? []) as PlanWorkout[]).sort(byProgramOrder)), linked: (l.data ?? []) as Linked[], phases: ph.data ?? [] };
+      const fresh: Data = { today: isoDay(new Date()), me, athlete: a.athlete_id, locked: (lk.data ?? []) as LockedWorkout[], a: rest as Assignment, plan: plans as Plan, workouts: withDates(a, ((w.data ?? []) as PlanWorkout[]).sort(byProgramOrder)), linked: (l.data ?? []) as Linked[], phases: ph.data ?? [] };
       writeCache(`program:${id}`, fresh);
       setD(fresh);
     })();
@@ -163,7 +167,9 @@ function Program() {
       ) : lockedWeeks.size ? (
         <div className="mt-6 rounded-lg border border-line bg-surface px-5 py-4"><p><span className="font-semibold">{tx('Week 1 done.')}</span> {tx('The next weeks are part of Trainbord Premium, which is coming soon.')}</p><PremiumInterest className="mt-3" /></div>
       ) : <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4 font-semibold">{tx('Program finished. Every week of it is in your history.')}</p>}
-      {!next && !lockedWeeks.size && done > 0 && <ProgramGain assignment={d.a.id} />}
+      {self && !lockedWeeks.size && d.athlete && <ProgramCheck key={`e${v}`} of={{ id: d.a.id, start: d.a.start_date, title: d.plan.title, goal: d.plan.goal ?? '', weeks: d.plan.duration_weeks, phases: d.phases ?? [], work: d.workouts.map((w) => ({ week: w.week, state: by.get(w.id)?.status ?? '' })) }} athlete={d.athlete} onDone={() => setV((x) => x + 1)}
+        after={!next && done > 0 && <><ProgramGain assignment={d.a.id} /><Link href={nextCycle(d.plan.title, d.plan.goal ?? '')} className="btn btn-quiet mt-4">{tx('Make the next cycle')}</Link></>} />}
+      {!self && !next && !lockedWeeks.size && done > 0 && <ProgramGain assignment={d.a.id} />}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       {missed.length > 0 && <CatchUp missed={missed} busy={busyBut()} onDone={() => setV((x) => x + 1)} />}
 

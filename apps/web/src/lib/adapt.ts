@@ -4,9 +4,17 @@
 // (program.ts). Recomputed from the program's own items every time, so applying twice or undoing is safe.
 import { t } from '@/lib/i18n';
 import { type Adjust, type Target, adjustTarget, describe, fromFeedback, weekOf } from '@trainbord/core/adapt';
+import { type Person, forPerson } from '@trainbord/core/for-person';
 import { fitTime, followsTime, shownMinutes } from '@trainbord/core/session-time';
 import { isoDay } from './data';
 import { supabase } from './supabase';
+
+/** Who follows this ready-made program on their own, to give them the version of an exercise they can do. Null for a program a coach gave or somebody made. */
+export async function personOf(assignmentId: string): Promise<Person | null> {
+  const { data } = await supabase.from('plan_assignments').select('assigned_by, plans(owner_id), athletes(sex, level, user_id)').eq('id', assignmentId).maybeSingle();
+  const a = data?.athletes;
+  return a && a.user_id && data.assigned_by === a.user_id && data.plans?.owner_id !== a.user_id ? { sex: a.sex, level: a.level } : null;
+}
 
 export const ADJUSTED = 'Adjusted: ';   // prefix of the note on an adapted session; notes without it are the coach's own
 
@@ -46,16 +54,17 @@ export async function refreshPlanned(assignmentId: string, next: Adjust | null, 
   const list = (ws ?? []).filter((w) => w.plan_workout_id && (!w.coach_feedback || w.coach_feedback.startsWith(ADJUSTED)));
   if (!list.length) return 0;
   const ids = [...new Set(list.map((w) => w.plan_workout_id!))];
-  const [{ data: items }, { data: pws }, { data: asg }] = await Promise.all([
+  const [{ data: items }, { data: pws }, { data: asg }, person] = await Promise.all([
     supabase.from('plan_items').select('plan_workout_id, position, exercise_name, group_label, notes, tempo, sets, reps_min, reps_max, load_kg, load_pct_1rm, rpe, rest_s, duration_s, distance_m, pace_s_per_km').in('plan_workout_id', ids),
     supabase.from('plan_workouts').select('id, title, kind, notes').in('id', ids),
     supabase.from('plan_assignments').select('minutes').eq('id', assignmentId).maybeSingle(),
+    personOf(assignmentId),
   ]);
   let changed = 0;
   for (const w of list) {
     const day = isoDay(new Date(w.scheduled_at!));
     const written = (items ?? []).filter((i) => i.plan_workout_id === w.plan_workout_id), pw = (pws ?? []).find((x) => x.id === w.plan_workout_id);
-    const mine = pw ? fitTime(written, pw, asg?.minutes) : written;
+    const mine = forPerson(pw ? fitTime(written, pw, asg?.minutes) : written, person);
     const known = new Set([...mine.map((i) => i.exercise_name), ...[next, prev].flatMap((a) => a?.swaps.map((s) => s.to) ?? [])]);
     for (const e of w.workout_exercises as { id: string; position: number; exercise_name: string; workout_sets: { id: string }[] }[]) {
       const it = mine.find((i) => i.position === e.position);
@@ -94,11 +103,11 @@ export async function setMinutes(assignmentId: string, minutes: number): Promise
   const list = (ws ?? []).filter((w) => w.plan_workout_id && w.scheduled_at);
   if (!list.length) return;
   const { data: pws } = await supabase.from('plan_workouts').select('id, title, kind, notes, est_minutes, plan_items(*)').in('id', [...new Set(list.map((w) => w.plan_workout_id!))]);
-  const adj = readAdjust(cur.block_adjust);
+  const adj = readAdjust(cur.block_adjust), person = await personOf(assignmentId);
   for (const w of list) {
     const pw = (pws ?? []).find((x) => x.id === w.plan_workout_id), day = isoDay(new Date(w.scheduled_at!));
     if (!pw || !followsTime(pw)) continue;
-    const make = (m: number | null) => fitTime(pw.plan_items, pw, m).map((it) => ({ it, x: adapted(it, pw.kind, day, adj) }));
+    const make = (m: number | null) => forPerson(fitTime(pw.plan_items, pw, m), person).map((it) => ({ it, x: adapted(it, pw.kind, day, adj) }));
     const had = w.workout_exercises as { id: string; exercise_name: string; workout_sets: { id: string }[] }[];
     const names = (l: string[]) => [...l].sort().join('|');
     if (had.some((e) => e.workout_sets.length) || names(had.map((e) => e.exercise_name)) !== names(make(cur.minutes).map((m) => m.x.name))) continue;

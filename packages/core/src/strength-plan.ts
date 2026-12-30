@@ -260,7 +260,7 @@ export function gymPlan(o: GymInput): GymPlan {
     const easy = o.goal === 'senior' || o.goal === 'restart';
     const level = easy ? (o.goal === 'restart' && b === 0 ? 1 : Math.min(2, o.level)) : Math.min(3, o.level + (o.level === 1 && b >= 1 ? 1 : 0)), n = len[b], follows = b < phases.length - 1;
     // full pull-ups only for who can do them for these reps: not in a first year, and at the middle level not for sets of 12 or 15
-    const pullUp = (x: string) => (x === 'Pull-ups' ? (o.level === 3 ? phase > 1 : o.level === 2 && phase > 2) : x !== 'Pull-up met hulpband' || gear.has('b'));
+    const pullUp = (x: string) => (x === 'Pull-ups' ? (o.level === 3 ? phase > (o.sex === 'female' ? 2 : 1) : o.level === 2 && phase > 2) : x !== 'Pull-up met hulpband' || gear.has('b'));
     const can = (e: Ex) => !(easy && STEEP.test(e[0])) && !(o.goal === 'athletic' && NO_MACHINE.test(e[0])) && (!e[1] || [...e[1]].some((g) => gear.has(g))) && ![...e[2]].some((x) => o.injuries.includes(x)) && Math.max(e[3], o.sex === 'female' ? LATER[e[0]] ?? 1 : 1) <= level && pullUp(e[0]);
     // the exercises of this block: the big lifts stay the same through the program, the small ones change per block
     const kinds = (d: Day) => new Set([...d.main, ...d.more].flatMap((x) => POOL[x].filter(can).slice(0, 1).map((e) => e[0]))).size;

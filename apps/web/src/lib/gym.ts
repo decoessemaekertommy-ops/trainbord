@@ -42,6 +42,15 @@ const PHASE_NL: Record<string, string> = { Stabilisation: 'stabilisatie', 'Stren
 
 export const gymTitle = (o: GymInput, who = '') => `${NAME[o.goal]} op maat: ${o.weeks} weken${who ? ` (${who})` : ''}`;
 
+/** Where the next cycle of a program is made: the same kind of generator, with the same goal. A program from the catalogue goes back to the catalogue. */
+export function nextCycle(title: string, goal: string): string {
+  const own = (Object.keys(NAME) as GymGoal[]).find((g) => title.startsWith(`${NAME[g]} op maat`));
+  if (own) return `/app/generator?m=program&goal=${own}`;
+  if (!/op maat|^Start to swim/.test(title)) return '/app/programs';
+  const m = /^Lopen en kracht/.test(title) ? 'combo' : /^Mobiliteit/.test(title) ? 'mobility' : /^Fietsen/.test(title) ? 'bike' : /^(Zwemmen|Start to swim)/.test(title) ? 'swim' : { hyrox: 'hyroxplan', triathlon: 'tri', running: 'run' }[goal];
+  return m ? `/app/generator?m=${m}` : '/app/programs';
+}
+
 /** Saves the program (all of it or nothing) and returns its id. The content is Dutch, as in every program; the app translates it.
  *  own: someone's own program is kept in the version of an hour; the app fits it to the time they have, which they can change later. */
 export async function saveGymPlan(o: GymInput, title: string, own: boolean, risk = false, race = ''): Promise<string> {

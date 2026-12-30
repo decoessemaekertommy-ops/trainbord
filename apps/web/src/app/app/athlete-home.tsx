@@ -3,6 +3,7 @@ import { BreakCard } from '@/components/pause';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { t as tr, dateLocale, useT } from '@/lib/i18n';
 import { MEAL_PHOTO, Photo, WorkoutStrip } from '@/components/photo';
+import { CheckWaiting } from '@/components/program-check';
 import { AutoAdapt } from '@/components/auto-adapt';
 import { needsParent } from '@/lib/guardian';
 import type { Database } from '@trainbord/db';
@@ -51,7 +52,7 @@ type Session = { hidden_content?: boolean | null; id: string; title: string; for
 type Program = { id: string; plan_id: string; start_date: string; assigned_by: string | null; days?: number[] | null; minutes?: number | null; plans: { title: string; description: string; duration_weeks: number | null; goal?: string | null } | null;
   workouts: PlanWorkout[]; linked: Linked[]; phases?: { week: number; phase: number }[] };
 type Record = RecordWithStart;
-type Data = { me: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[];
+type Data = { me: string; uid?: string; first: string; noProfile: boolean; coaches: Coach[]; sessions: Session[]; programs: Program[]; records: Record[];
   done: { day: string; minutes: number }[]; checkinSent: boolean; meal: Recipe | null;
   word?: { id: string; text: string; from: string; at: string } | null;   // what the coach said after the last training
   coached?: Coached;   // with a coach who keeps the program closed: where they are in it
@@ -106,7 +107,7 @@ export function AthleteHome() {
     let live = true;
     (async () => {
       try {
-        const me = await myAthleteId();
+        const [me, uid] = await Promise.all([myAthleteId(), userId()]);
         const { data: auth } = await supabase.auth.getSession();
         const today = new Date(); today.setHours(0, 0, 0, 0);
         const twoWeeks = new Date(today.getTime() - 14 * 864e5), twelveWeeks = new Date(today.getTime() - 84 * 864e5);
@@ -142,7 +143,7 @@ export function AthleteHome() {
         });
         if (!live) return;
         setD(cacheHome({
-          me, withCoach: !!auth.session?.user.user_metadata?.with_coach, first: self.data?.first_name ?? '', noProfile: !self.data?.sport,
+          me, uid, withCoach: !!auth.session?.user.user_metadata?.with_coach, first: self.data?.first_name ?? '', noProfile: !self.data?.sport,
           coaches: (links.data ?? []).map((l) => {
             const p = names.find((n) => n.id === l.coach_id);
             return { link: l.id, name: p ? `${p.first_name} ${p.last_name}`.trim() || tx('Your coach') : tx('Your coach') };
@@ -362,6 +363,9 @@ export function AthleteHome() {
           <span aria-hidden="true" className="text-xl text-muted">›</span>
         </Link>
       )}
+
+      {/* a program they follow on their own: a part is over, or all of it */}
+      {(() => { const x = prog.find((q) => q.p.assigned_by === d.uid && q.p.plans && Math.max(0, ...q.p.workouts.map((w) => w.week)) >= (q.p.plans.duration_weeks ?? 1)); return x ? <CheckWaiting key={x.p.id} of={{ id: x.p.id, start: x.p.start_date, title: x.p.plans!.title, goal: x.p.plans!.goal ?? '', weeks: x.p.plans!.duration_weeks, phases: x.p.phases ?? [], work: x.p.workouts.map((w) => ({ week: w.week, state: x.by.get(w.id)?.status ?? '' })) }} /> : null; })()}
 
       {/* what comes after today's training: one next step for someone new; after 5 sessions the home is about progress */}
       {newAlone || (d.withCoach && !coach) ? null : (d.history?.length ?? 0) >= 5 ? <IntakeCard athleteId={d.me} /> : <GettingStarted role="athlete" athleteId={d.me} fallback={<IntakeCard athleteId={d.me} />} />}

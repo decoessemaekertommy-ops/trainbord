@@ -1,4 +1,5 @@
 'use client';
+import { nextCycle } from '@/lib/gym';
 import { Fold } from '@/components/fold';
 import { WeekReport } from '@/components/week-report';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
@@ -25,7 +26,7 @@ type Row = {
   assign: { id: string; start_date: string } | null;
   week: { done: number; skipped: number; rpe: number | null; pain: number; prs: string[] };   // the last 7 days
   days: { day: string; score: number | null }[];            // oldest first, 7 days ending today
-  program: { title: string; done: number; behind: number; total: number; left: number | null } | null;
+  program: { title: string; done: number; behind: number; total: number; left: number | null; next?: string } | null;
   fb: FeedbackFlags;
   screenYes: boolean;
   videos: number;   // technique videos waiting for feedback
@@ -72,7 +73,7 @@ export function CoachOverview({ children }: { children?: React.ReactNode }) {
       const [ready, assigns, checks, sessions, watch, screens, vids, passes] = await Promise.all([
         // readiness comes from the watch: 5 weeks of days, so each athlete is compared with their own normal
         supabase.from('health_daily').select('athlete_id, day, sleep_minutes, resting_hr, hrv_ms').in('athlete_id', ids).gte('day', isoDay(new Date(Date.now() - 35 * 864e5))).order('day', { ascending: false }).limit(5000),
-        supabase.from('plan_assignments').select('id, athlete_id, plan_id, start_date, days, plans(title, duration_weeks)').in('athlete_id', ids).eq('status', 'active').order('start_date', { ascending: false }),
+        supabase.from('plan_assignments').select('id, athlete_id, plan_id, start_date, days, plans(title, duration_weeks, goal)').in('athlete_id', ids).eq('status', 'active').order('start_date', { ascending: false }),
         supabase.from('check_ins').select('coach_athlete_id').in('coach_athlete_id', athletes.map((a) => a.link)).eq('week_start', weekStart(new Date())).not('submitted_at', 'is', null),
         supabase.from('workouts').select('athlete_id, scheduled_at, ended_at, rpe, feeling, pain_area, pain_level').in('athlete_id', ids).eq('status', 'completed').gte('scheduled_at', new Date(Date.now() - 400 * 864e5).toISOString()).order('scheduled_at', { ascending: false }).limit(1000),
         supabase.from('health_daily').select('athlete_id, day, sleep_minutes, resting_hr, hrv_ms').in('athlete_id', ids).gte('day', days[5]).order('day', { ascending: false }),
@@ -104,7 +105,7 @@ export function CoachOverview({ children }: { children?: React.ReactNode }) {
           const st = programStatus(current.start_date, withDates(current, pws.filter((p) => p.plan_id === current.plan_id).map((p) => ({ id: p.id, week: p.week ?? 1, day: p.day, position: p.position, title: p.title, kind: p.kind }))),
             linked.filter((l) => l.assignment_id === current.id) as Linked[], new Date());
           const weeks = current.plans?.duration_weeks;
-          program = { title: exText(current.plans?.title ?? 'Program'), ...st, left: weeks ? daysLeft(current.start_date, weeks) : null };
+          program = { title: exText(current.plans?.title ?? 'Program'), ...st, left: weeks ? daysLeft(current.start_date, weeks) : null, next: nextCycle(current.plans?.title ?? '', current.plans?.goal ?? '') };
         }
         const done = (sessions.data ?? []).filter((s) => s.athlete_id === a.athlete);
         const last = done[0];
@@ -152,6 +153,8 @@ export function CoachOverview({ children }: { children?: React.ReactNode }) {
     r.drop && !r.away && ((c: string) => <Link key="d" href={`/app/messages?c=${r.link}`} onClick={() => leaveDraft(dropWord(r))} className={c}>{tx('Write to {n}', { n: r.name.split(' ')[0] })}</Link>),
     !r.drop && !r.away && (idleDays(r) ?? 0) >= 7 && ((c: string) => <Link key="q" href={`/app/messages?c=${r.link}`} onClick={() => leaveDraft(tr('Hi {n}, I did not see you train this week. Everything all right? Tell me what fits, then we make a start together.', { n: r.name.split(' ')[0] }))} className={c}>{tx('Write to {n}', { n: r.name.split(' ')[0] })}</Link>),
     r.review === 'due' && ((c: string) => <Link key="r" href={`/app/athletes/assess?id=${r.link}&kind=review`} className={c}>{tx('Start the review')}</Link>),
+    ended(r) && r.review !== 'due' && ((c: string) => <Link key="e" href={`/app/athletes/assess?id=${r.link}&kind=review`} className={c}>{tx('Start the evaluation')}</Link>),
+    ended(r) && ((c: string) => <Link key="n" href={`${r.program!.next}${r.program!.next!.includes('?') ? `&who=${r.athlete}` : ''}`} className={c}>{tx('Make the next cycle')}</Link>),
     r.food && ((c: string) => <Link key="f" href={`/app/athletes/assess?id=${r.link}&kind=nutrition`} className={c}>{tx('Start the nutrition talk')}</Link>),
     (r.program?.behind ?? 0) > 0 && r.assign && !r.away && (() => <ShiftProgram key="s" assignmentId={r.assign!.id} startDate={r.assign!.start_date} onDone={() => setV((x) => x + 1)} />),
     r.review === 'none' && ((c: string) => <Link key="i" href={`/app/athletes/assess?id=${r.link}&kind=intake`} className={c}>{tx('Fill in the intake')}</Link>),
@@ -207,6 +210,9 @@ const dropWord = (r: Row) => (r.drop?.kind === 'stopped'
 /** Days since the last completed session, or null when there is none. */
 const idleDays = (r: Row) => (r.last ? Math.floor((Date.now() - new Date(r.last).getTime()) / 864e5) : null);
 
+/** The program is over and nothing came after it yet. After two months it is no longer news. */
+const ended = (r: Row) => !r.away && !!r.program?.next && r.program.left != null && r.program.left < 0 && r.program.left > -60;
+
 const endsSoon = (left: number | null) => (left == null || left < 0 || left > 7 ? null : left === 0 ? tr('Program ends today: plan what comes next')
   : left === 1 ? tr('Program ends tomorrow: plan what comes next') : tr('Program ends in {n} days: plan what comes next', { n: left }));
 
@@ -226,6 +232,7 @@ function flagsOf(r: Row): string[] {
     r.pass,
     r.fb.lighterWeek && tr('Very hard {n}× in a row: plan a lighter week?', { n: r.fb.hardStreak }),
     r.fb.lowFeeling >= 2 && tr('Felt bad {n}× this week', { n: r.fb.lowFeeling }),
+    ended(r) && tr('Program finished: evaluate and plan the next cycle'),
     r.program && endsSoon(r.program.left),
   ].filter(Boolean) as string[];
 }
@@ -235,7 +242,7 @@ function attention(r: Row): number {
   if (r.away) return r.fb.pain ? 3 : 0;   // on a break: nothing to chase
   const today = r.days[r.days.length - 1].score, idle = idleDays(r) ?? 0;
   const pain = r.fb.pain ? (r.fb.pain.level >= 5 ? 5 : 3) : 0;
-  const ending = r.program?.left != null && r.program.left >= 0 && r.program.left <= 7 ? 1 : 0;
+  const ending = r.program?.left != null && r.program.left >= 0 && r.program.left <= 7 ? 1 : ended(r) ? 2 : 0;
   return pain + (r.screenYes ? 3 : 0) + (r.videos ? 1.5 : 0) + (r.pass ? 1 : 0) + (today != null && today < LOW ? 4 : 0) + Math.min(3, r.program?.behind ?? 0) + (r.drop ? (r.drop.kind === 'stopped' ? 4.5 : 3) : idle >= 7 ? 2 : 0) + (r.fb.lighterWeek ? 2 : 0)
     + (r.fb.lowFeeling >= 2 ? 1 : 0) + ending + (r.checkIn ? 0 : 0.5) + (r.review === 'due' ? 1 : r.review === 'none' ? 0.5 : 0);
 }

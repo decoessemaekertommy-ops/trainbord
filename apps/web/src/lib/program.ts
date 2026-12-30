@@ -1,9 +1,10 @@
 'use client';
+import { forPerson } from '@trainbord/core/for-person';
 import { t as tr } from '@/lib/i18n';
 import { describe, weekOf } from '@trainbord/core/adapt';
 import { programDates } from '@trainbord/core/schedule';
 import { fitTime, shownMinutes } from '@trainbord/core/session-time';
-import { ADJUSTED, adapted, readAdjust } from './adapt';
+import { personOf, ADJUSTED, adapted, readAdjust } from './adapt';
 import { type Kind, isoDay } from './data';
 import { supabase, userId } from './supabase';
 
@@ -91,14 +92,15 @@ async function createProgramSession(a: Pick<Assignment, 'id' | 'minutes'> & { as
     planned_minutes: (by ? shownMinutes(pw, a.minutes) : pw.est_minutes) ?? 45, plan_workout_id: pw.id, assignment_id: a.id,
   }).select('id').single();
   if (error || !wo) throw new Error(tr('The workout could not be saved. Check your connection and try again.'));
-  const [{ data: items }, { data: pa }] = await Promise.all([
+  const [{ data: items }, { data: pa }, person] = await Promise.all([
     supabase.from('plan_items').select('*').eq('plan_workout_id', pw.id).order('position'),
     supabase.from('plan_assignments').select('block_adjust').eq('id', a.id).maybeSingle(),
+    by ? null : personOf(a.id),
   ]);
   // the program adapted after a review or to their feedback, for this day (adapt.ts)
   const adj = readAdjust(pa?.block_adjust), day = isoDay(when), on = adj && weekOf(adj, day);
   if (items?.length) {
-    const { error: exErr } = await supabase.from('workout_exercises').insert(fitTime(items, pw, a.minutes).map((it) => {
+    const { error: exErr } = await supabase.from('workout_exercises').insert(forPerson(fitTime(items, pw, a.minutes), person).map((it) => {
       const x = adapted(it, pw.kind, day, adj);
       return { workout_id: wo.id, position: it.position, exercise_id: x.name === it.exercise_name ? it.exercise_id : null, exercise_name: x.name, group_label: it.group_label, notes: it.notes, target: x.target };
     }));

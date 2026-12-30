@@ -6,7 +6,7 @@ import { dateLocale, useT } from '@/lib/i18n';
 import { exName } from '@/lib/i18n/exercises';
 import { supabase } from '@/lib/supabase';
 
-export function ProgramGain({ assignment }: { assignment: string }) {
+export function ProgramGain({ assignment, bare = false }: { assignment: string; bare?: boolean }) {
   const tx = useT();
   const [list, setList] = useState<Gain[]>([]);
   useEffect(() => {
@@ -21,8 +21,8 @@ export function ProgramGain({ assignment }: { assignment: string }) {
   if (!list.length) return null;
   const kg = (n: number) => `${n.toLocaleString(dateLocale())} kg`;
   return (
-    <section aria-labelledby="gain" className="mt-4 rounded-lg border border-line bg-surface px-5 py-4">
-      <h2 id="gain" className="text-2xl">{tx('What this program did')}</h2>
+    <section aria-labelledby="gain" className={bare ? 'mt-4' : 'mt-4 rounded-lg border border-line bg-surface px-5 py-4'}>
+      <h2 id="gain" className={bare ? 'font-sans text-base font-semibold' : 'text-2xl'}>{tx('What this program did')}</h2>
       <ul className="mt-2 divide-y divide-line">
         {list.map((g) => (
           <li key={g.name} className="flex items-baseline gap-3 py-2.5">
