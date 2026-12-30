@@ -15,6 +15,7 @@ test('the start follows what somebody did lately', () => {
   assert.equal(beginFrom(run(60, 3), day(0))?.begin, 'on');
   assert.equal(beginFrom(run(90, 30), day(0))?.begin, 'base');            // a month without training
   assert.equal(beginFrom([...run(60, 6), { at: day(3), pain: 5 }], day(0))?.begin, 'base');
+  assert.equal(beginFrom([...run(60, 6), { at: day(3), pain: 4 }], day(0))?.begin, 'on');
   assert.equal(beginFrom([{ at: day(40), pain: 7 }, ...run(39, 3)], day(0))?.begin, 'on');   // old pain does not count
 });
 test('building on: one calm week, no whole base again; heavy or explosive work still never comes first', () => {

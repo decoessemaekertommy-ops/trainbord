@@ -5,6 +5,8 @@
 // The program itself never changes: an adjustment is stored on the person's assignment and applied to the targets
 // of their sessions, so it can be undone and only touches their own planned (not started) sessions.
 
+import { PAIN_LIMIT } from './feedback.ts';
+
 export type WeekKind = 'deload' | 'lighter' | 'same' | 'progress';
 export type Adjust = {
   source: 'coach' | 'auto';
@@ -142,7 +144,7 @@ export function fromFeedback(list: Feedback[], today: string, exerciseNames: str
   const zones = [...new Set(pain.flatMap((p) => zonesIn(p.pain_area)))];
   const swaps = swapsFor(exerciseNames, zones);
   const base = { source: 'auto' as const, from: today, until: shift(today, 7), conditioning: 'same' as const, note: '' };
-  if (hard >= 2 || pain.some((p) => (p.pain_level ?? 0) >= 6)) {
+  if (hard >= 2 || pain.some((p) => (p.pain_level ?? 0) >= PAIN_LIMIT)) {
     return { adjust: { ...base, weeks: ['lighter'], conditioning: 'less', swaps }, why: hard >= 2 ? `${hard} sessions this week felt very hard or bad` : 'you reported strong pain' };
   }
   if (swaps.length) return { adjust: { ...base, weeks: ['same'], swaps }, why: `you reported pain (${zones.join(', ')})` };

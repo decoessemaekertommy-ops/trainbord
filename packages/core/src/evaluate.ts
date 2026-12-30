@@ -1,6 +1,7 @@
 // A look back during and after a program: after every phase (or about four weeks) a short evaluation, and at the end one that
 // leads to the next cycle. One question, the numbers next to it, and a proposal that the person decides on.
 import type { WeekKind } from './adapt.ts';
+import { PAIN_LIMIT } from './feedback.ts';
 import { phaseBlocks } from './phases.ts';
 
 export type Feel = 'easy' | 'good' | 'hard';
@@ -41,7 +42,7 @@ export function dueNow(parts: Part[], work: Seen[], now: number, answered: numbe
 export type Verdict = { kind: 'pain' | 'missed' | 'hard' | 'easy' | 'longer' | 'good'; weeks: WeekKind[] | null; days: number };
 /** What fits after this answer. Pain goes first, then what was not done: heavier is only for who did the work and has no pain. */
 export function verdict(feel: Feel, d: Due, pain: number | null, endurance = false): Verdict {
-  if ((pain ?? 0) >= 4) return { kind: 'pain', weeks: ['lighter'], days: 7 };
+  if ((pain ?? 0) >= PAIN_LIMIT) return { kind: 'pain', weeks: ['lighter'], days: 7 };
   if (d.done < d.planned * 0.6) return { kind: 'missed', weeks: ['lighter'], days: 7 };
   if (feel === 'hard') return { kind: 'hard', weeks: ['lighter'], days: 7 };
   // endurance: two weeks a bit longer, but not in the last part, that leads to the race

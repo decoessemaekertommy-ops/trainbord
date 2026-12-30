@@ -29,6 +29,7 @@ test('asked once, when a part is over, and at the end until it is answered', () 
 });
 test('heavier never with pain or many missed workouts', () => {
   const d = dueNow(partsOf(12), work(4), 5, [])!;
+  assert.equal(verdict('good', d, 4).kind, 'good');   // the limit is 5
   assert.equal(verdict('easy', d, 5).kind, 'pain'); assert.deepEqual(verdict('easy', d, 5).weeks, ['lighter']);
   assert.equal(verdict('easy', { ...d, done: 3 }, null).kind, 'missed');
   assert.deepEqual(verdict('easy', d, null), { kind: 'easy', weeks: ['progress'], days: 28 });

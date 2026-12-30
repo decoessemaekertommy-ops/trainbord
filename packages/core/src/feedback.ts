@@ -32,10 +32,12 @@ export function feedbackFlags(sessions: Feedback[], now = new Date()): FeedbackF
 }
 
 /** What the athlete reads after reporting pain. Advice to stop and ask, never what it might be. */
+/** From this score (0 to 10) pain counts: nothing becomes heavier and the week becomes lighter, or the program starts with the base again. */
+export const PAIN_LIMIT = 5;
 export function painAdvice(level: number, alone = false): string {
-  if (alone) return level >= 4 ? 'Stop the exercises that hurt. If the pain stays or gets worse, see a doctor or physiotherapist.' : 'Keep an eye on it. If it gets worse, stop the exercise that hurts.';
+  if (alone) return level >= PAIN_LIMIT ? 'Stop the exercises that hurt. If the pain stays or gets worse, see a doctor or physiotherapist.' : 'Keep an eye on it. If it gets worse, stop the exercise that hurts.';
   if (level >= 7) return 'Stop the exercises that hurt and tell your coach. If the pain stays or gets worse, see a doctor or physiotherapist.';
-  if (level >= 4) return 'Your coach will see this. Skip or lighten the exercises that hurt until you have talked about it.';
+  if (level >= PAIN_LIMIT) return 'Your coach will see this. Skip or lighten the exercises that hurt until you have talked about it.';
   return 'Thanks, your coach will see this. Keep an eye on it.';
 }
 
