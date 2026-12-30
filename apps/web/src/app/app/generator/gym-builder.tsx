@@ -3,7 +3,7 @@
 // as a program to check, change and assign; someone who trains on their own starts it straight away.
 import { healthFirst } from '@/lib/health-first';
 import { TextMorph } from '@/components/motion';
-import { type Gear, type GymGoal, type GymInput, type GymPlan, GYM_WEEKS, gymPlan } from '@trainbord/core/strength-plan';
+import { type Begin, type Gear, type GymGoal, type GymInput, type GymPlan, GYM_WEEKS, OWN_START, canTest, gymPlan, phasesWith } from '@trainbord/core/strength-plan';
 import { gymCheck, insteadGym } from '@trainbord/core/gym-check';
 import { programStart } from '@trainbord/core/schedule';
 import { prescription } from '@trainbord/core/workout';
@@ -21,7 +21,7 @@ import { DayChips, FirstWeek, TimeChips } from '@/components/program-days';
 import { type AthleteOption, isoDay, myAthletes } from '@/lib/data';
 import { friendly } from '@/lib/errors';
 import { INJURIES } from '@/lib/generator';
-import { type KnownGym, gymTitle, knownGym, replaces, saveGymPlan } from '@/lib/gym';
+import { type KnownGym, gymTitle, knownBegin, knownGym, replaces, saveGymPlan } from '@/lib/gym';
 import { dateLocale, useT } from '@/lib/i18n';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { myAthleteId } from '@/lib/nutrition';
@@ -63,6 +63,9 @@ export function GymBuilder() {
   const [injuries, setInjuries] = useState('');
   const [sex, setSex] = useState<string | null>(null);   // from the profile: which version of an exercise fits
   const [limits, setLimits] = useState('');   // what the profile says, in their own words
+  const [begin, setBegin] = useState<Begin | null>(null);   // null: the level decides
+  const [before, setBefore] = useState<Awaited<ReturnType<typeof knownBegin>>>(null);   // what the workouts of the last months say about it
+  const [test, setTest] = useState(true);   // strength: a test in the last week
   const [clients, setClients] = useState<AthleteOption[]>([]);
   const [who, setWho] = useState('');
   const [plan, setPlan] = useState<{ o: GymInput; p: GymPlan; race: string; runKm: number | null } | null>(null);
@@ -83,19 +86,22 @@ export function GymBuilder() {
     if (k.gear) setGear(k.gear.includes('gym') ? ['gym'] : k.gear);
     setLimits(k.limitations); setSex(k.sex);
   }
+  // proposes the start; a choice made by hand comes after it
+  const history = async (athlete: string, keep = false) => { const h = await knownBegin(athlete, isoDay(new Date())).catch(() => null); setBefore(h); if (!keep) setBegin(h?.begin ?? null); };
   useEffect(() => {
     if (!role) return;
     let live = true;
     const back = !!keptAnswers();   // the answers of before stay as they are
     (async () => {
       try {
-        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (!back && l.some((c) => c.athlete === forWho)) { setWho(forWho); fill(await knownGym(forWho)); } }
+        if (role === 'coach') { const l = await myAthletes(); if (!live) return; setClients(l); if (!back && l.some((c) => c.athlete === forWho)) { setWho(forWho); fill(await knownGym(forWho)); void history(forWho); } }
         else {
           const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
           const [k, m] = await Promise.all([knownGym(athlete), supabase.from('plan_assignments').select('id, plans(title, goal)').eq('athlete_id', athlete).eq('status', 'active').eq('assigned_by', me)]);
           if (!live) return;
           setOld((m.data ?? []).filter((a) => a.plans).map((a) => ({ id: a.id, ...(a.plans as { title: string; goal: string }) })));
           if (!back) fill(k);
+          void history(athlete, back);
         }
       } catch { /* the form also works empty */ }
     })();
@@ -145,6 +151,12 @@ export function GymBuilder() {
             <legend className="mb-1.5 text-sm font-semibold">{tx('Level')}</legend>
             <div className="flex flex-wrap gap-1.5">{LEVELS.map(([k, l]) => <button key={k} type="button" aria-pressed={level === k} onClick={() => setLevel(k)} className={pill}>{tx(l)}</button>)}</div>
           </fieldset>
+          {!OWN_START.includes(goal) && <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('How to begin')}</legend>
+            <div className="flex flex-wrap gap-1.5">{([['base', 'Calm base first'], ['on', 'Build on a previous program']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={(begin ?? (phasesWith(goal, level, 3)[0] === 1 ? 'base' : '')) === k} onClick={() => setBegin(k)} className={pill}>{tx(l)}</button>)}</div>
+            <p className="mt-2 text-xs text-muted">{before && begin === before.begin ? tx(before.why.k, before.why.v) : tx('New, back after a month or more, or pain? Take the calm base: technique, balance and light weights. Just finished a program? Then build on, with one calm week first.')}</p>
+          </fieldset>}
+          {canTest({ goal, level, weeks, gear, injuries, begin }) && <label className="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" checked={test} onChange={(e) => setTest(e.target.checked)} className="mt-0.5 size-5 accent-ink" /><span><span className="block font-semibold">{tx('Test in the last week')}</span><span className="text-muted">{tx('One heavy set of 3 to 5 reps for squat, bench press and deadlift, so you see how much stronger you became. No maximum of one rep.')}</span></span></label>}
           <fieldset>
             <legend className="mb-1.5 text-sm font-semibold">{tx('Material')}</legend>
             <div className="flex flex-wrap gap-1.5">
@@ -161,13 +173,13 @@ export function GymBuilder() {
           </fieldset>
     </> },
   ];
-  const flow = useFlow(asks, [hold(who, setWho), hold(goal, setGoal), hold(level, setLevel), hold(weeks, setWeeks), hold(days, setDays), hold(minutes, setMinutes), hold(gear, setGear), hold(injuries, setInjuries), hold(sex, setSex), hold(limits, setLimits), hold(raceOn, setRaceOn), hold(runKm, setRunKm)]);
+  const flow = useFlow(asks, [hold(who, setWho), hold(goal, setGoal), hold(level, setLevel), hold(weeks, setWeeks), hold(days, setDays), hold(minutes, setMinutes), hold(gear, setGear), hold(injuries, setInjuries), hold(sex, setSex), hold(limits, setLimits), hold(raceOn, setRaceOn), hold(runKm, setRunKm), hold(begin, setBegin), hold(test, setTest)]);
   async function pick(id: string) {
-    setWho(id); flow.setError(''); setLimits(''); setInjuries(''); setSex(null);
-    if (id) try { fill(await knownGym(id)); } catch (e) { flow.setError(friendly(e)); }
+    setWho(id); flow.setError(''); setLimits(''); setInjuries(''); setSex(null); setBegin(null); setBefore(null);
+    if (id) try { fill(await knownGym(id)); void history(id); } catch (e) { flow.setError(friendly(e)); }
   }
 
-  function make() { show({ goal, level, weeks, days, minutes, gear, injuries, sex, seed: 0 }, dated ? raceOn : '', km); setWeek(1); }
+  function make() { show({ goal, level, weeks, days, minutes, gear, injuries, sex, begin: OWN_START.includes(goal) ? null : begin, test, seed: 0 }, dated ? raceOn : '', km); setWeek(1); }
   function show(o: GymInput, race: string, km: number | null) { setPlan({ o, p: gymPlan(o), race, runKm: km }); setRisk(false); setFailed(''); flow.keep(); }
 
   // achievable or not; it follows the start date, because that decides how many weeks are left until the race
@@ -225,7 +237,7 @@ export function GymBuilder() {
               </div>
               {shown && (
                 <>
-                  <p className="mt-4"><span className="font-semibold">{tx('Week {a}', { a: shown.week })}</span> <span className="text-muted">· {tx('{n} sets', { n: shown.sets })}{shown.light ? ` · ${tx('lighter week')}` : ''}</span></p>
+                  <p className="mt-4"><span className="font-semibold">{tx('Week {a}', { a: shown.week })}</span> <span className="text-muted">· {tx('{n} sets', { n: shown.sets })}{shown.test ? ` · ${tx('test week')}` : shown.light ? ` · ${tx('lighter week')}` : ''}</span></p>
                   <p className="mt-1 text-sm text-muted">{tx('Tap an exercise for the explanation and an easier and harder version.')}</p>
                   <ul className="mt-3 space-y-3">
                     {shown.sessions.map((s) => (

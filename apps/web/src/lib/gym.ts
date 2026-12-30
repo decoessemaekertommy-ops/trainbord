@@ -1,6 +1,7 @@
 // A generated gym program in the app: what is already known about the person, and saving it as a program.
 import { type Gear, type GymGoal, type GymInput, gymPlan } from '@trainbord/core/strength-plan';
 import { PHASE_SHORT, phaseBlocks } from '@trainbord/core/phases';
+import { type Did, beginFrom } from '@trainbord/core/begin';
 import { SESSION_TIMES } from '@trainbord/core/session-time';
 import { t } from '@/lib/i18n';
 import { supabase } from './supabase';
@@ -18,6 +19,13 @@ export async function knownGym(athlete: string): Promise<KnownGym> {
     minutes: min ? [...SESSION_TIMES].reverse().find((x) => x <= min) ?? SESSION_TIMES[0] : null,
     gear: gear.length ? [...gear] : eq.includes('home') ? [] : null, limitations: data.limitations.trim(), sex: data.sex || null,
   };
+}
+
+/** How the next program starts best, from the strength workouts of the last half year. */
+export async function knownBegin(athlete: string, today: string) {
+  const { data, error } = await supabase.from('workouts').select('scheduled_at, ended_at, pain_level').eq('athlete_id', athlete).eq('kind', 'strength').eq('status', 'completed').gte('scheduled_at', new Date(Date.now() - 183 * 864e5).toISOString()).order('scheduled_at', { ascending: false }).limit(200);
+  if (error) throw error;
+  return beginFrom((data ?? []).map((w): Did => ({ at: (w.ended_at ?? w.scheduled_at ?? '').slice(0, 10), pain: w.pain_level })).filter((w) => w.at), today);
 }
 
 const NAME: Record<GymGoal, string> = {
@@ -42,14 +50,16 @@ export async function saveGymPlan(o: GymInput, title: string, own: boolean, risk
   const description = [
     risk ? 'Let op: volgens de berekening is dit doel met dit schema niet haalbaar. Je probeert het op eigen risico. Voel je pijn of blijf je moe? Doe dan een stap terug.' : '',
     'Krachtschema op maat, opgebouwd in fases. Binnen een fase blijven de oefeningen gelijk, zodat je ziet dat je vooruitgaat. De laatste week voor een nieuwe fase is lichter.',
-    `Opbouw\n${blocks.map((b) => `Week ${b.from}–${b.to}: ${PHASE_NL[PHASE_SHORT[b.phase]]}`).join('\n')}`,
+    `Opbouw\n${blocks.map((b) => `Week ${b.from === b.to ? b.from : `${b.from}–${b.to}`}: ${PHASE_NL[PHASE_SHORT[b.phase]]}`).join('\n')}`,
+    o.begin === 'on' && p.weeks[0].light ? 'Dit programma volgt op een vorig programma. Daarom is alleen de eerste week rustig, om te herstellen.' : '',
+    p.weeks.at(-1)!.test ? 'De laatste week is een testweek: weinig sets, en één zware set van 3 tot 5 herhalingen voor squat, bench press en deadlift. Zo zie je hoeveel sterker je geworden bent.' : '',
     race ? `Wedstrijd op ${race.split('-').reverse().map(Number).join('-')}.` : '',
     'RPE zegt hoe zwaar een set voelt: bij 8 kan je nog 2 herhalingen meer doen. Haal je overal het hoogste aantal herhalingen? Neem dan iets meer gewicht.',
     'Pijn die blijft of erger wordt? Stop en raadpleeg een arts of kinesitherapeut.',
   ].filter(Boolean).join('\n\n');
   const { data, error } = await supabase.rpc('create_program', { p: {
     title, description, goal: DB_GOAL[o.goal], kind: 'strength', level: [1, 3, 4][o.level - 1], weeks: p.weeks.length, per_week: o.days.length,
-    workouts: p.weeks.flatMap((w) => w.sessions.map((s) => ({ week: w.week, day: s.day, title: s.title, minutes: s.minutes, phase: w.phase, notes: w.light ? 'Lichtere week.' : '', items: s.items }))),
+    workouts: p.weeks.flatMap((w) => w.sessions.map((s) => ({ week: w.week, day: s.day, title: s.title, minutes: s.minutes, phase: w.phase, notes: w.test ? 'Testweek.' : w.light ? 'Lichtere week.' : '', items: s.items }))),
   } as never });
   if (error || !data) throw new Error(t('The program could not be saved. Check your connection and try again.'));
   return data as string;

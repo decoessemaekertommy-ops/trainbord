@@ -24,6 +24,7 @@ const SMALL = /crunch|hollow|hielen tikken|elleboog naar knie|houthakker|lift aa
 // A workout with a pull keeps it, also when it becomes shorter: otherwise only presses are left. Without material the back work on the floor is the pull.
 const DRAW = /\brow\b|pull-?ups?\b|pulldown|chin-?up/i, FLOOR = /^superman|pull-apart/i, CARE = /^(balans op|open boek|kat-koe|wall slides)/i;
 
+const TEST = /^Test\. /;   // a lift that is tested, in the last week of a strength program: never left out for the time
 const tempoSeconds = (t?: string | null) => (t ? t.split('/').reduce((a, x) => a + (x === 'X' ? 1 : Number(x) || 0), 0) : 4);
 
 /** Seconds of one row, rest included. */
@@ -35,7 +36,7 @@ export function rowSeconds(i: TimedRow): number {
   if (i.duration_s) work = i.duration_s * (i.duration_s <= 60 ? sides : 1);
   else if (reps != null) work = reps * tempoSeconds(i.tempo) * sides;
   else if (i.distance_m) work = (i.distance_m / n) * (i.pace_s_per_km ? i.pace_s_per_km / 1000 : i.distance_m / n >= 400 ? 0.36 : 0.9);
-  return n * (work + (i.rest_s ?? (reps != null ? 60 : 0)));
+  return n * (work + (i.rest_s ?? (reps != null ? 60 : 0))) + (TEST.test(note) ? 420 : 0);   // working up to a test takes about four sets more
 }
 
 /** Minutes of a whole workout: the work, the rest, 40 s to set up each exercise, and the warm-up and stretches the app adds. */
@@ -70,7 +71,7 @@ export function fitTime<T extends TimedRow>(rows: T[], w: { title: string; kind:
   const lead = first.filter((r) => !SMALL.test(r.exercise_name) && !CARE.test(r.exercise_name) && !second(r)).slice(0, 2);   // core work can come first; it is not the main lift
   const draws = first.some((r) => DRAW.test(r.exercise_name)) ? DRAW : FLOOR, draw = first.find((r) => draws.test(r.exercise_name)), pull = draw ? 1 : 0;
   const balanced = (l: T[], without: T) => !draws.test(without.exercise_name) || l.some((x) => x !== without && draws.test(x.exercise_name));
-  const main = new Set(first.filter((r) => lead.includes(r) || r === draw || BIG.test(r.exercise_name) && !second(r)).map((r) => r.position));
+  const main = new Set(first.filter((r) => TEST.test(r.notes ?? '') || lead.includes(r) || r === draw || BIG.test(r.exercise_name) && !second(r)).map((r) => r.position));
   const rename = (r: T, min: number) => { r.duration_s = min * 60; r.exercise_name = r.exercise_name.replace(/\d+(?= ?min\b)/, String(min)); };
   const partners = (r: T) => (r.group_label ? out.filter((x) => x.group_label?.[0] === r.group_label![0]) : [r]);
   const leads = (r: T) => !r.group_label || /1$/.test(r.group_label);
@@ -98,7 +99,7 @@ export function fitTime<T extends TimedRow>(rows: T[], w: { title: string; kind:
     // 3. small exercises out, the last one first; at least three (or two in half an hour) exercises stay
     const keep = (target <= 30 ? 2 + pull : 3) + first.filter((r) => CARE.test(r.exercise_name)).length;
     // the last one that can be missed; a second press goes before the only pull
-    const spare = (l: T[]) => [...l].reverse().find((r) => balanced(lifts(), r)) ?? l.at(-1)!;
+    const spare = (all: T[], l = all.some((r) => !TEST.test(r.notes ?? '')) ? all.filter((r) => !TEST.test(r.notes ?? '')) : all) => [...l].reverse().find((r) => balanced(lifts(), r)) ?? l.at(-1)!;
     while (over() && small().length && lifts().length > keep) {
       const r = spare(small()), pair = partners(r);
       if (pair.length > 1) for (const x of pair) if (x !== r) { x.group_label = null; x.rest_s = Math.max(x.rest_s ?? 0, r.rest_s ?? 45); }

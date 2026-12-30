@@ -11,10 +11,12 @@ import type { Say } from './running.ts';
 export type GymGoal = 'fit' | 'cardio' | 'restart' | 'senior' | 'fat_loss' | 'muscle' | 'athletic' | 'glutes' | 'upper' | 'core' | 'posture' | 'strength' | 'power' | 'runner' | 'cyclist' | 'team_sport' | 'hyrox';
 export const GYM_GOALS: GymGoal[] = ['fit', 'cardio', 'restart', 'senior', 'fat_loss', 'athletic', 'muscle', 'glutes', 'upper', 'core', 'posture', 'strength', 'power', 'runner', 'cyclist', 'team_sport', 'hyrox'];
 export type Gear = 'gym' | 'dumbbells' | 'kettlebell' | 'bands' | 'pull_up_bar';   // gym: everything
-export type GymInput = { goal: GymGoal; level: 1 | 2 | 3; weeks: number; days: number[]; minutes: number; gear: Gear[]; injuries: string; seed?: number; sex?: string | null };   // injuries: k knee, e ankle, s shoulder, p wrist, r lower back, j no jumping
+export type GymInput = { goal: GymGoal; level: 1 | 2 | 3; weeks: number; days: number[]; minutes: number; gear: Gear[]; injuries: string; seed?: number; sex?: string | null; begin?: Begin | null; test?: boolean };   // injuries: k knee, e ankle, s shoulder, p wrist, r lower back, j no jumping
+/** How it starts. base: four calm weeks first (new, after a break or with pain). on: straight after another program, so one calm week and then on. Empty: the level decides. */
+export type Begin = 'base' | 'on';
 export type GymRow = TimedRow & { rpe: number | null; tempo: string | null; notes: string; group_label: string | null };
 export type GymSession = { day: number; title: string; minutes: number; items: GymRow[] };
-export type GymWeek = { week: number; phase: Phase; light: boolean; sets: number; sessions: GymSession[] };
+export type GymWeek = { week: number; phase: Phase; light: boolean; test?: boolean; sets: number; sessions: GymSession[] };
 export type GymPlan = { weeks: GymWeek[]; warnings: Say[] };
 export const GYM_WEEKS = [4, 6, 8, 10, 12, 16] as const;
 export const GEAR_OF: Record<Gear, string> = { gym: 'gdkbpc', dumbbells: 'd', kettlebell: 'k', bands: 'b', pull_up_bar: 'p' };   // c: cable, ball, TRX …: only in a gym
@@ -108,7 +110,7 @@ const UA: Day = { t: 'Bovenlichaam A', main: ['hpush', 'row', 'vpush2'], more: [
 const LA: Day = { t: 'Onderlichaam A', main: ['squat', 'hinge2', 'lunge'], more: ['ham', 'calf', 'glute'] }, LB: Day = { t: 'Onderlichaam B', main: ['hinge', 'squat2', 'lunge2'], more: ['glute', 'calf', 'ham'] };
 const PUSH: Day = { t: 'Push: borst, schouders, triceps', main: ['hpush', 'vpush', 'hpush2'], more: ['lateral', 'triceps', 'vpush2'] }, PULL: Day = { t: 'Pull: rug, biceps', main: ['pull', 'row', 'row2'], more: ['rear', 'biceps', 'lateral'] };
 const LEGS: Day = { t: 'Benen', main: ['squat', 'hinge2', 'lunge'], more: ['ham', 'calf', 'glute'] };
-const SPLIT: Record<number, Day[]> = { 2: FULL.slice(0, 2), 3: FULL, 4: [UA, LA, UB, LB], 5: [UA, LA, PUSH, PULL, LEGS], 6: [PUSH, PULL, LEGS, PUSH, PULL, { ...LB, t: 'Benen' }] };
+const SPLIT: Record<number, Day[]> = { 2: FULL.slice(0, 2), 3: FULL, 4: [UA, LA, UB, LB], 5: [UA, LA, PUSH, PULL, { ...LB, t: 'Benen' }], 6: [PUSH, PULL, LEGS, PUSH, PULL, { ...LB, t: 'Benen' }] };
 
 // Goals with a week of their own. Up to three days it is always the whole body; from four days on upper and lower take turns.
 const full = (...d: [string[], string[]][]): Day[] => d.map(([main, more], i) => ({ t: `Full body ${'ABC'[i]}`, main, more }));
@@ -129,7 +131,7 @@ const MUA = MU(UA, 'biceps', 'triceps', 'lateral', 'pull'), MUB = MU(UB, 'tricep
 const MPUSH = MU(PUSH, 'triceps', 'lateral', 'vpush2'), MPULL = MU(PULL, 'biceps', 'rear', 'lateral'), MLEGS = MU(LEGS, 'calf', 'ham', 'glute'), MFULL = [MU(FULL[0], 'biceps', 'triceps', 'calf', 'hinge2'), MU(FULL[1], 'triceps', 'biceps', 'calf', 'lunge'), MU(FULL[2], 'biceps', 'triceps', 'calf', 'lateral')];
 const OWN_WEEK: Partial<Record<GymGoal, Record<number, Day[]>>> = {
   glutes: { 2: [GA, GB], 3: [GA, UA, GB], 4: [GA, UA, GB, UB], 5: [GA, UA, GB, UB, GC], 6: [GA, UA, GB, UB, GC, UA] },
-  muscle: { 2: MFULL.slice(0, 2), 3: MFULL, 4: [MUA, MLA, MUB, MLB], 5: [MUA, MLA, MPUSH, MPULL, MLEGS], 6: [MPUSH, MPULL, MLEGS, MPUSH, MPULL, { ...MLB, t: 'Benen' }] },
+  muscle: { 2: MFULL.slice(0, 2), 3: MFULL, 4: [MUA, MLA, MUB, MLB], 5: [MUA, MLA, MPUSH, MPULL, { ...MLB, t: 'Benen' }], 6: [MPUSH, MPULL, MLEGS, MPUSH, MPULL, { ...MLB, t: 'Benen' }] },
   upper: { 2: [{ ...UA, more: ['squat', 'biceps', 'triceps', 'lateral'] }, { ...UB, more: ['hinge2', 'triceps', 'biceps', 'rear'] }], 3: [MUA, LA, MUB], 4: [MUA, LA, MUB, ARMS], 5: [MPUSH, MPULL, LEGS, MUA, ARMS], 6: [MPUSH, MPULL, LEGS, MPUSH, MPULL, ARMS] },
   posture: { 2: full([['row', 'hinge2', 'hpush'], ['rear', 'cuff', 'lunge', 'back']], [['pull', 'squat', 'row2'], ['cuff', 'rear', 'glute', 'vpush2']]), 3: full([['row', 'hinge2', 'hpush'], ['rear', 'cuff', 'lunge', 'back']], [['pull', 'squat', 'row2'], ['cuff', 'rear', 'glute', 'vpush2']], [['row2', 'hinge', 'hpush2'], ['back', 'rear', 'lunge2']]),
     4: [HA, LA, HB, LB], 5: [HA, LA, HB, LB, HA], 6: [HA, LA, HB, LB, HA, LA] },
@@ -184,6 +186,21 @@ const SEQ: Record<GymGoal, Seq> = {
   athletic: { 1: [1, 2, 3, 5], 2: [2, 3, 4, 5], 3: [2, 3, 4, 5] }, muscle: SIZE, glutes: SIZE, upper: SIZE, strength: { 1: [1, 2, 3, 4], 2: [1, 2, 4, 4], 3: [2, 3, 4, 4] }, runner: SUPPORT, cyclist: SUPPORT, power: SPEED, team_sport: SPEED,
 };
 const LENGTHS: Record<number, number[]> = { 4: [4], 6: [3, 3], 8: [4, 4], 10: [3, 3, 4], 12: [4, 4, 4], 16: [4, 4, 4, 4] };
+/** Goals where the start is not a choice: after a break and for posture the calm work is the program itself. */
+export const OWN_START: GymGoal[] = ['restart', 'posture'];
+/** The phases with the chosen start. Whoever did the base a short while ago does not do all of it again; whoever comes back from a break or has pain does. */
+export function phasesWith(goal: GymGoal, level: 1 | 2 | 3, blocks: number, begin?: Begin | null): Phase[] {
+  const p = phasesFor(goal, level, blocks);
+  if (!begin || OWN_START.includes(goal)) return p;
+  if (begin === 'base') return p[0] === 1 ? p : blocks === 1 ? [1] : blocks === 2 ? [1, 2] : [1, 2, ...p.slice(2)];
+  if (p[0] !== 1) return p;
+  let after = SEQ[goal][level].filter((x) => x !== 1);
+  if (blocks > 2 && after[1] === 4 && after[2] === 4) after = [after[0], 3, 4, 4];   // not two heavy blocks in a row when there is room for muscle first
+  return Array.from({ length: blocks }, (_, i) => after[Math.min(i, after.length - 1)]);
+}
+/** A test at the end: only for the goal to become stronger, after the heavy phase, with a barbell and nothing to spare. All the others simply train on. */
+export const canTest = (o: Pick<GymInput, 'goal' | 'level' | 'weeks' | 'gear' | 'injuries' | 'begin'>) => o.goal === 'strength' && o.gear.includes('gym') && !o.injuries && phasesWith(o.goal, o.level, (LENGTHS[o.weeks] ?? [4, 4]).length, o.begin).at(-1) === 4;
+const TESTED = /^(Back squat|Bench press|Deadlift)$/;
 /** Which phase each block is. Beginners start at the base; with fewer blocks an experienced person skips the first one. */
 export function phasesFor(goal: GymGoal, level: 1 | 2 | 3, blocks: number): Phase[] {
   const s = SEQ[goal][level];
@@ -227,7 +244,7 @@ const KIN: Record<string, Ex[]> = {
 };
 
 export function gymPlan(o: GymInput): GymPlan {
-  const weeks = (GYM_WEEKS as readonly number[]).includes(o.weeks) ? o.weeks : 8, len = LENGTHS[weeks], phases = phasesFor(o.goal, o.level, len.length);
+  const weeks = (GYM_WEEKS as readonly number[]).includes(o.weeks) ? o.weeks : 8, len = LENGTHS[weeks], phases = phasesWith(o.goal, o.level, len.length, o.begin), calmStart = o.begin === 'on' && !OWN_START.includes(o.goal) && phases[0] !== 1, testing = o.test !== false && canTest({ ...o, weeks });
   const days = [...new Set(o.days)].filter((d) => d >= 1 && d <= 7).sort((a, b) => a - b).slice(0, 6), light = !o.gear.includes('gym') && !o.gear.includes('dumbbells');
   // without weights there are too few pulling exercises for a day of its own: upper and lower body take turns
   const few = !o.gear.includes('gym') && (!OWN_WEEK[o.goal]?.[days.length] || o.goal === 'muscle');   // with only dumbbells too
@@ -256,10 +273,10 @@ export function gymPlan(o: GymInput): GymPlan {
       const take = (e: Ex | null) => { if (e) { used.add(e[0]); seen.set(e[0], times(e) + 1); } return e; };
       const next = (list: Ex[], from = 0): Ex | null => { const l = list.filter((e) => can(e) && !used.has(e[0])); return take(l.map((e, i) => ({ e, n: times(e), i: (i - (from % l.length) + l.length) % l.length })).sort((x, y) => x.n - y.n || x.i - y.i)[0]?.e ?? null); };
       const get = (slot: string, list: Ex[], turn: number): Ex | null => { const l = list.filter((e) => can(e) && !used.has(e[0])); return take(l.length ? l[turn % l.length] : null); };
-      const again = split.slice(0, di).filter((x) => x.t === d.t).length;             // the second push or pull day gets other exercises
+      // the second push or pull day gets other exercises (again); a second leg day with other movements starts with its own first one
       // for strength the third day keeps to the squat, bench and deadlift family, lighter and for more reps
       const kin = o.goal === 'strength' && o.level > 1 && phase >= 3 ? KIN : null;
-      const mains = d.main.map((slot) => ({ slot, e: kin?.[slot]?.some((e) => can(e) && !used.has(e[0])) ? get(slot, kin[slot], 0) : TWO.test(slot) && b > 0 ? next(turns(slot, can)) ?? get(slot, POOL[slot], 0) : get(slot, POOL[slot], TWO.test(slot) ? again : phase === 1 && slot !== 'row' && slot !== 'pull' ? 0 : again) })).filter((x): x is { slot: string; e: Ex } => !!x.e);
+      const mains = d.main.map((slot) => { const again = split.slice(0, di).filter((x) => x.t === d.t && x.main.includes(slot)).length; return { slot, e: kin?.[slot]?.some((e) => can(e) && !used.has(e[0])) ? get(slot, kin[slot], 0) : TWO.test(slot) && b > 0 ? next(turns(slot, can)) ?? get(slot, POOL[slot], 0) : get(slot, POOL[slot], TWO.test(slot) ? again : phase === 1 && slot !== 'row' && slot !== 'pull' ? 0 : again) }; }).filter((x): x is { slot: string; e: Ex } => !!x.e);
       const extra = d.more.map((slot) => ({ slot, e: next(turns(slot, can), seed) ?? get(slot, POOL[slot], 0) })).filter((x): x is { slot: string; e: Ex } => !!x.e);
       const pairs = phase === 2 || phase === 5 ? mains.slice(0, special || arms || o.level === 1 && phase === 5 ? 1 : 2).map((m) => { const map = phase === 2 ? STABLE : FAST; return next(map[m.slot.replace(TWO, '')] ?? []); }) : [];
       // the core changes halfway through a block too: with so many good exercises there is no need to do the same four weeks long
@@ -275,16 +292,19 @@ export function gymPlan(o: GymInput): GymPlan {
     });
 
     job += 2 * split.length;
+    const tested = new Set<string>();   // every lift is tested once, in the first workout of the week that has it
+    const tests = sessions.map((s) => new Set(testing && !follows ? s.mains.map((m) => m.e[0]).filter((x) => TESTED.test(x) && !tested.has(x) && !!tested.add(x)) : []));
 
     const build = (s: (typeof sessions)[number], w: number, few: number): GymRow[] => {
+      const settle = calmStart && b === 0 && w === 0, phase = settle ? 1 : phases[b], test = testing && !follows && w === n - 1, trial = tests[sessions.indexOf(s)];
       const core = s.core[w * 2 >= n && s.core[1].length >= s.core[0].length ? 1 : 0];
-      const last = w === n - 1, light = last && follows, at = light ? 3 : n === 3 ? (w === 0 ? 0 : 2) : Math.min(w, 2), D = DOSE[phase], sets = D.sets[at];
-      const effort = Math.max(5, Math.min(o.goal === 'senior' ? 7 : 9, D.rpe - (o.goal === 'restart' && b === 0 ? 1 : 0) + (light ? -1.5 : at === 0 ? 0 : at === 1 ? 0.5 : 1)));
+      const last = w === n - 1, light = last && follows || settle || test, at = settle ? 0 : light ? 3 : n === 3 ? (w === 0 ? 0 : 2) : Math.min(w, 2), D = DOSE[phase], sets = test ? 2 : D.sets[at];
+      const effort = Math.max(5, Math.min(o.goal === 'senior' ? 7 : 9, D.rpe - (o.goal === 'restart' && b === 0 ? 1 : 0) + (settle ? 0 : light ? -1.5 : at === 0 ? 0 : at === 1 ? 0.5 : 1)));
       const rows: GymRow[] = [];
       const add = (e: Ex, k: Kind, label: string | null = null, first = false) => {
         const heavy = HEAVY.test(e[0]), dose: Dose = k === 'fast' ? { reps: phase === 5 ? [8, 10] : [5, 8], rest: 90, tempo: null } : k === 'stable' ? { reps: [8, 12], rest: 60, tempo: '4/2/1' } : k === 'big' && phase >= 4 && !heavy ? D.mid : D[k as 'big'];
-        const own = NORDIC.test(e[0]), count = k === 'core' ? Math.min(3, sets) : k === 'fast' && !label ? 3 : (phase >= 4 && (k !== 'big' || !heavy) && !label) || k === 'small' ? Math.min(3, sets) : sets, hold = HOLD.test(e[0]);
-        rows.push({ position: 0, exercise_name: e[0], group_label: label, sets: count, reps_min: hold ? null : own ? 4 : dose.reps[0], reps_max: hold ? null : own ? 6 : dose.reps[1], duration_s: hold ? 30 + 10 * Math.min(2, b) : null,
+        const own = NORDIC.test(e[0]), free = settle && e[0] === 'Pull-ups', count = k === 'core' ? Math.min(3, sets) : k === 'fast' && !label ? 3 : (phase >= 4 && (k !== 'big' || !heavy) && !label) || k === 'small' ? Math.min(3, sets) : sets, hold = HOLD.test(e[0]);
+        rows.push({ position: 0, exercise_name: e[0], group_label: label, sets: count, reps_min: hold ? null : own ? 4 : free ? 5 : dose.reps[0], reps_max: hold ? null : own ? 6 : free ? 8 : dose.reps[1], duration_s: hold ? 30 + 10 * Math.min(2, b) : null,
           rest_s: first ? 0 : dose.rest, tempo: hold || own ? null : dose.tempo, rpe: k === 'core' || k === 'fast' || hold ? null : k === 'small' ? Math.min(8, effort) : effort,
           notes: [e[4], k === 'fast' ? 'Zo snel mogelijk, met een zachte landing of controle.' : OWN_BODY.test(e[0]) && !hold ? 'Te zwaar of te licht? Kies een makkelijkere of moeilijkere versie.' : ''].filter(Boolean).join(' ') });
       };
@@ -293,7 +313,8 @@ export function gymPlan(o: GymInput): GymPlan {
       if (o.goal === 'core') core.slice(0, 3).forEach((e) => add(e, 'core')); else if (core[0] && phase < 4) add(core[0], 'core');   // heavy or explosive work first, with a fresh trunk; the core comes after it
       if (s.jump) add(s.jump, 'fast');
       let made = 0;
-      s.mains.forEach((m, i) => { const p = s.pairs[i], l = p ? 'ABC'[made++] : ''; if (p) { add(m.e, 'big', `${l}1`, true); add(p, phase === 2 ? 'stable' : 'fast', `${l}2`); } else add(m.e, (special && i === 2 || o.goal === 'strength' && TWO.test(m.slot)) && phase >= 4 ? 'mid' : 'big'); });
+      s.mains.forEach((m, i) => { if (test && trial.has(m.e[0])) { add(m.e, 'big'); rows[rows.length - 1] = { ...rows[rows.length - 1], sets: 1, reps_min: 3, reps_max: 5, rpe: 9, rest_s: 180, notes: TEST_NOTE }; return; }
+        const p = settle ? null : s.pairs[i], l = p ? 'ABC'[made++] : ''; if (p) { add(m.e, 'big', `${l}1`, true); add(p, phase === 2 ? 'stable' : 'fast', `${l}2`); } else add(m.e, (special && i === 2 || o.goal === 'strength' && TWO.test(m.slot)) && phase >= 4 || test ? 'mid' : 'big'); });
       const extras = s.extra.slice(0, few), duo = arms && extras.some((m) => m.slot === 'biceps') && extras.some((m) => m.slot === 'triceps') ? 'ABC'[made] : '';
       extras.forEach((m) => add(m.e, ['biceps', 'triceps', 'lateral', 'rear', 'calf', 'ham', 'abduct', 'kick', 'cuff', 'back', 'adduct', 'nordic', 'carry', 'crawl'].includes(m.slot) ? 'small' : 'mid', duo && /ceps/.test(m.slot) ? `${duo}${extras.findIndex((x) => /ceps/.test(x.slot)) === extras.indexOf(m) ? 1 : 2}` : null, !!duo && extras.findIndex((x) => /ceps/.test(x.slot)) === extras.indexOf(m)));
       if (o.goal !== 'core' && phase >= 4 && core[0]) add(core[0], 'core');
@@ -311,13 +332,13 @@ export function gymPlan(o: GymInput): GymPlan {
       return k; });
     for (let w = 0; w < n; w++) {
       week++;
-      const light = w === n - 1 && follows;
+      const settle = calmStart && b === 0 && w === 0, test = testing && !follows && w === n - 1, light = w === n - 1 && follows || settle || test;
       const made = sessions.map((s, i): GymSession => {
         const trim = hour(build(s, w, few[i]), s.title);
         const items = fitTime(trim, { title: s.title, kind: 'strength', notes: light ? 'Lichtere week.' : '' }, o.minutes).map((r, k) => ({ ...r, position: k }));
         return { day: days[i], title: s.title, minutes: timeOption(o.minutes), items: coolLast(items) };
       });
-      out.push({ week, phase, light, sessions: made, sets: made.reduce((a, s) => a + s.items.reduce((x, r) => x + (r.sets ?? 0), 0), 0) });
+      out.push({ week, phase: settle ? 1 : phase, light, ...(test ? { test } : {}), sessions: made, sets: made.reduce((a, s) => a + s.items.reduce((x, r) => x + (r.sets ?? 0), 0), 0) });
     }
   });
 
@@ -331,6 +352,7 @@ export function gymPlan(o: GymInput): GymPlan {
   if (changed && !close && days.some((d) => days.includes((d % 7) + 1))) warnings.unshift({ k: 'Some of your days follow each other. On those days upper and lower body take turns, so every muscle gets about 48 hours of rest.' });
   return { weeks: out, warnings };
 }
+const TEST_NOTE = 'Test. Werk op met steeds meer gewicht: 5, 3, 2 en 1 herhaling. Doe dan één zware set van 3 tot 5 herhalingen, met iemand erbij of met de veiligheidspinnen. Stop zodra je techniek minder wordt.';
 const timed = (exercise_name: string, min: number, notes: string): GymRow => ({ position: 0, exercise_name, group_label: null, sets: null, reps_min: null, reps_max: null, rest_s: null, duration_s: min * 60, tempo: null, rpe: null, notes });
 /** The conditioning at the end of a workout, for the goals that need it. */
 function finish(o: GymInput, phase: Phase, light: boolean, hard: boolean, day: number): GymRow | null {

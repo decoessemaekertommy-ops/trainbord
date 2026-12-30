@@ -202,6 +202,7 @@ const RULES: Rule[] = [
   [/^Staand snel (\d+\/\d+)$/, ([, n]) => [`Standing fast ${n}`, `Debout rapide ${n}`]],
   // the made-to-measure running program
   [/^Week (\d+)–(\d+): (stabilisatie|krachtuithouding|spieropbouw|maximale kracht|explosieve kracht)$/, ([, a, b, k]) => [`Weeks ${a}–${b}: ${PHASE_TEXT[k][0]}`, `Semaines ${a}–${b} : ${PHASE_TEXT[k][1]}`]],
+  [/^Week (\d+): (stabilisatie|krachtuithouding|spieropbouw|maximale kracht|explosieve kracht)$/, ([, a, k]) => [`Week ${a}: ${PHASE_TEXT[k][0]}`, `Semaine ${a} : ${PHASE_TEXT[k][1]}`]],
   [/^(Start to run|5 km|10 km|Halve marathon|Marathon|Uithouding opbouwen|Fitter worden|Afvallen|Athletic build|Spieropbouw|Sterker worden|Explosiever worden|Betere conditie|Terug opstarten|Fit en sterk vanaf 55|Billen en benen|Bovenlichaam|Sterke core|Betere houding|Kracht voor lopers|Kracht voor fietsers|Kracht voor ploegsport|Kracht voor Hyrox) op maat: (\d+) weken( \(.+\))?$/, ([, g, n, w = '']) => { const x = RUN_GOAL[g] ?? [g, g]; return [`${x[0]} made to measure: ${n} weeks${w}`, `${x[1]} sur mesure : ${n} semaines${w}`]; }],
   [/^(Lange duurloop \(LSD\)|Extensieve duurloop|Intensieve duurloop|Fartlek|Heuvels): ((?:\d+× )?\d+ min|[\d,]+ km)$/, ([, k, d]) => [`${RUN_KIND[k][0]}: ${dot(d)}`, `${RUN_KIND[k][1]} : ${d}`]],
   [/^Duurloop: (\d+ min|[\d,]+ km) \+ versnellingen$/, ([, d]) => [`Easy run: ${dot(d)} + accelerations`, `Footing : ${d} + accélérations`]],

@@ -17,6 +17,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { isoDay, kindBar } from '@/lib/data';
 import { type Assignment, type Linked, type PlanWorkout, planProgramWorkout, sessionFor, startProgramWorkout, suggestedDay, withDates } from '@/lib/program';
 import { PlanTimeDialog } from '../plan-time';
+import { ProgramGain } from '@/components/program-gain';
 import { PhasePlan } from '@/components/phase-plan';
 import { PremiumInterest } from '@/components/premium-interest';
 import { LockIcon, LockedWeek, type LockedWorkout } from '@/components/locked-week';
@@ -162,6 +163,7 @@ function Program() {
       ) : lockedWeeks.size ? (
         <div className="mt-6 rounded-lg border border-line bg-surface px-5 py-4"><p><span className="font-semibold">{tx('Week 1 done.')}</span> {tx('The next weeks are part of Trainbord Premium, which is coming soon.')}</p><PremiumInterest className="mt-3" /></div>
       ) : <p className="mt-6 rounded-lg border border-line bg-surface px-5 py-4 font-semibold">{tx('Program finished. Every week of it is in your history.')}</p>}
+      {!next && !lockedWeeks.size && done > 0 && <ProgramGain assignment={d.a.id} />}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       {missed.length > 0 && <CatchUp missed={missed} busy={busyBut()} onDone={() => setV((x) => x + 1)} />}
 

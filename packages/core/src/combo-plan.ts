@@ -41,7 +41,7 @@ export function comboPlan(o: ComboInput): MadePlan & { runDays: number[]; gymDay
   }).sort((a, b) => a.c - b.c)[0];
   const { on, gym, p } = judged;
 
-  const size = GYM_WEEKS.find((x) => x >= o.weeks) ?? 16, lift = gymPlan({ goal: o.gym, level: o.level, weeks: size, days: gym.length > 1 ? gym : [gym[0], ((gym[0] + 2) % 7) + 1], minutes: o.minutes, gear: o.gear, injuries: o.injuries, sex: o.sex ?? null, seed: 0 });
+  const size = GYM_WEEKS.find((x) => x >= o.weeks) ?? 16, lift = gymPlan({ goal: o.gym, level: o.level, weeks: size, days: gym.length > 1 ? gym : [gym[0], ((gym[0] + 2) % 7) + 1], minutes: o.minutes, gear: o.gear, injuries: o.injuries, sex: o.sex ?? null, test: false, seed: 0 });
   const race = p.weeks.at(-1)!.phase === 'race', on1 = race ? p.weeks.at(-1)!.sessions.at(-1)!.day : 8;
   const weeks = p.weeks.map((rw, i) => {
     const last = race && i === p.weeks.length - 1, near = race && i === p.weeks.length - 2, gw = lift.weeks[i < lift.weeks.length ? i : lift.weeks.length - 4 + (i % 4)], less = rw.phase === 'light' || rw.phase === 'taper' || near || last;

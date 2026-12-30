@@ -232,4 +232,13 @@ export const PLAN_SAYS: Record<string, [string, string]> = {
   "Ontspan je schouders en je nek": ["Relax your shoulders and neck", "Détends tes épaules et ta nuque"],
   "Je zwemt korte stukken met rust, en die stukken worden stap voor stap langer": ["You swim short stretches with rest, and those stretches become longer step by step", "Tu nages de courtes distances avec du repos, et ces distances s’allongent pas à pas"],
   "Elke vierde week is lichter": ["Every fourth week is lighter", "Une semaine sur quatre est plus légère"],
+  "Testweek": ["Test week", "Semaine de test"],
+  "Test": ["Test", "Test"],
+  "Werk op met steeds meer gewicht: 5, 3, 2 en 1 herhaling": ["Work up with more and more weight: 5, 3, 2 and 1 rep", "Monte en charge petit à petit : 5, 3, 2 et 1 répétition"],
+  "Doe dan één zware set van 3 tot 5 herhalingen, met iemand erbij of met de veiligheidspinnen": ["Then do one heavy set of 3 to 5 reps, with somebody next to you or with the safety pins", "Fais ensuite une série lourde de 3 à 5 répétitions, avec quelqu’un à côté ou avec les barres de sécurité"],
+  "Stop zodra je techniek minder wordt": ["Stop as soon as your technique gets worse", "Arrête dès que ta technique se dégrade"],
+  "Dit programma volgt op een vorig programma": ["This program follows a previous one", "Ce programme fait suite à un précédent"],
+  "Daarom is alleen de eerste week rustig, om te herstellen": ["That is why only the first week is calm, to recover", "C’est pourquoi seule la première semaine est calme, pour récupérer"],
+  "De laatste week is een testweek: weinig sets, en één zware set van 3 tot 5 herhalingen voor squat, bench press en deadlift": ["The last week is a test week: few sets, and one heavy set of 3 to 5 reps for squat, bench press and deadlift", "La dernière semaine est une semaine de test : peu de séries, et une série lourde de 3 à 5 répétitions pour le squat, le développé couché et le soulevé de terre"],
+  "Zo zie je hoeveel sterker je geworden bent": ["That way you see how much stronger you became", "Tu vois ainsi combien tu es devenu plus fort"],
 };
