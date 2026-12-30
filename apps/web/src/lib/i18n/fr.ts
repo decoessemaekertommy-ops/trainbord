@@ -5173,7 +5173,6 @@ export const FR: Record<string, string> = {
   "What is there?": "Qu’y a-t-il ?",
   "Nothing at all is fine too: then you get exercises with your own body weight.": "Rien du tout, c’est bien aussi : tu auras alors des exercices au poids du corps.",
   "Add a place": "Ajouter un lieu",
-  "A barbell at home counts when you swap exercises. The generator does not use it at home yet.": "Une barre à la maison compte quand tu remplaces un exercice. Le générateur ne l’utilise pas encore à la maison.",
   "Standing still": "Au point mort",
   "No better set for three weeks or more. That happens to everybody; a small change usually helps.": "Pas de meilleure série depuis trois semaines ou plus. Cela arrive à tout le monde ; un petit changement aide souvent.",
   "Best set: {a} kg × {b} on {d}. Trained {n} times since.": "Meilleure série : {a} kg × {b} le {d}. Entraîné {n} fois depuis.",
@@ -5186,4 +5185,8 @@ export const FR: Record<string, string> = {
   "weeks in a row": "semaines d’affilée",
   "Done most": "Le plus pratiqué",
   "in {n} trainings": "dans {n} entraînements",
+  "Where do you train?": "Où t’entraînes-tu ?",
+  "Somewhere else": "Ailleurs",
+  "What is there:": "Ce qu’il y a :",
+  "Save this as a place, then next time one tap is enough": "Enregistre ce lieu : la prochaine fois, un seul geste suffit",
 };

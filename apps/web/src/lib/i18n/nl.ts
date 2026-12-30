@@ -5172,7 +5172,6 @@ export const NL: Record<string, string> = {
   "What is there?": "Wat is er?",
   "Nothing at all is fine too: then you get exercises with your own body weight.": "Niets is ook goed: dan krijg je oefeningen met je eigen lichaamsgewicht.",
   "Add a place": "Plek toevoegen",
-  "A barbell at home counts when you swap exercises. The generator does not use it at home yet.": "Een halterstang thuis telt mee als je oefeningen wisselt. De generator gebruikt ze thuis nog niet.",
   "Standing still": "Staat stil",
   "No better set for three weeks or more. That happens to everybody; a small change usually helps.": "Al drie weken of langer geen betere set. Dat overkomt iedereen; een kleine aanpassing helpt meestal.",
   "Best set: {a} kg × {b} on {d}. Trained {n} times since.": "Beste set: {a} kg × {b} op {d}. Sindsdien {n} keer getraind.",
@@ -5185,4 +5184,8 @@ export const NL: Record<string, string> = {
   "weeks in a row": "weken na elkaar",
   "Done most": "Meest gedaan",
   "in {n} trainings": "in {n} trainingen",
+  "Where do you train?": "Waar train je?",
+  "Somewhere else": "Ergens anders",
+  "What is there:": "Wat er is:",
+  "Save this as a place, then next time one tap is enough": "Bewaar dit als plek, dan is één tik de volgende keer genoeg",
 };

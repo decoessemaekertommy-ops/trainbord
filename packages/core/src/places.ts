@@ -16,7 +16,7 @@ export function doable(needs: string[], gear: string[]): boolean {
   return needs.every((n) => n.split('|').some((x) => have.has(x)));
 }
 /** What the program generator can use of a place. */
-export const generatorGear = (gear: string[]): Gear[] => (gear.includes('gym') ? ['gym'] : (['dumbbells', 'kettlebell', 'bands', 'pull_up_bar'] as const).filter((g) => gear.includes(g)));
+export const generatorGear = (gear: string[]): Gear[] => (gear.includes('gym') ? ['gym'] : (['barbell', 'dumbbells', 'kettlebell', 'bands', 'pull_up_bar', 'bench', 'box', 'medicine_ball', 'trx', 'fitball'] as const).filter((g) => gear.includes(g)));
 
 export type Stall = { rpe: number | null };
 /** What to try when a lift has not moved for weeks. How hard the workouts felt decides. */

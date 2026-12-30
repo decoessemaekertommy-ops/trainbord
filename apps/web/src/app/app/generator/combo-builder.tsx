@@ -3,6 +3,8 @@
 import { type ComboFocus, type ComboGym, type ComboInput, type ComboRun, comboDays, comboPlan } from '@trainbord/core/combo-plan';
 import { type Ground, WEEKS, instead, parseRaceTime } from '@trainbord/core/running';
 import type { Gear } from '@trainbord/core/strength-plan';
+import { useRole } from '@/lib/role';
+import { MaterialPick, gearLabel } from '@/components/material-pick';
 import { useState } from 'react';
 import { DayChips } from '@/components/program-days';
 import { INJURIES } from '@/lib/generator';
@@ -16,17 +18,17 @@ import { type Ask, dayNames, hold, sum, useFlow } from './steps';
 const RUN: [ComboRun, string][] = [['5k', '5 km'], ['10k', '10 km'], ['half', 'Half marathon'], ['marathon', 'Marathon'], ['base', 'Build endurance']];
 const GYM: [ComboGym, string, string][] = [['runner', 'Strength for running', 'Legs, calves and core, with small jumps.'], ['fit', 'Get fitter', 'The whole body, not too heavy.'], ['strength', 'Get stronger', 'Works towards heavy sets on the big lifts.'], ['muscle', 'Build muscle', 'More sets, with weights that become heavier.']];
 const FOCUS: [ComboFocus, string][] = [['run', 'Mostly running'], ['even', 'Balanced'], ['strength', 'Mostly strength']];
-const GEAR: [Gear, string][] = [['dumbbells', 'Dumbbells'], ['kettlebell', 'Kettlebell'], ['bands', 'Resistance bands'], ['pull_up_bar', 'Pull-up bar']];
 const LEVELS: [1 | 2 | 3, string][] = [[1, 'Recreational'], [2, 'Experienced'], [3, 'Competitive']];
 
 export function ComboBuilder() {
-  const tx = useT();
+  const tx = useT(), coach = useRole() === 'coach', [mine, setMine] = useState<string | null>(null);
   const [run, setRun] = useState<ComboRun>('10k'), [gym, setGym] = useState<ComboGym>('runner'), [focus, setFocus] = useState<ComboFocus>('even'), [level, setLevel] = useState<1 | 2 | 3>(1);
   const [weeks, setWeeks] = useState(12), [raceOn, setRaceOn] = useState(''), [days, setDays] = useState<number[]>([1, 3, 5, 7]), [km, setKm] = useState('15'), [far, setFar] = useState(''), [easy, setEasy] = useState('6:30'), [ten, setTen] = useState('');
   const [ground, setGround] = useState<Ground>('flat'), [minutes, setMinutes] = useState(45), [gear, setGear] = useState<Gear[]>(['gym']), [injuries, setInjuries] = useState(''), [sex, setSex] = useState<string | null>(null);
   const [made, setMade] = useState<Made | null>(null), [split, setSplit] = useState<{ runDays: number[]; gymDays: number[] } | null>(null), [input, setInput] = useState<ComboInput | null>(null), [who, setWho] = useState('');
   const [lo, hi] = WEEKS[run], until = run !== 'base' && raceOn ? toRace(raceOn, hi) : null, home = !gear.includes('gym'), [r, g] = comboDays(Math.min(6, days.length), focus);
   async function fill(athlete: string) {
+    setMine(athlete);
     const [a, b] = await Promise.all([knownGym(athlete), knownRunner(athlete)]);
     if (a.days.length >= 3) setDays(a.days.slice(0, 6));
     if (a.level) setLevel(a.level);
@@ -56,10 +58,8 @@ export function ComboBuilder() {
       <Pills label="Level" list={LEVELS} value={level} onChange={setLevel} />
       <div className="flex flex-wrap gap-x-4 gap-y-5"><Num label="Running now" value={km} onChange={setKm} unit="km a week" /><Num label="Longest run now" value={far} onChange={setFar} unit="km" optional placeholder="8" /><Num label="Easy pace" value={easy} onChange={setEasy} unit="per km" wide /><Num label="Time on 10 km" value={ten} onChange={setTen} optional wide placeholder="55:00" /></div>
     </> },
-    { title: 'Material and injuries', hint: 'The last questions, mostly for the strength workouts.', said: sum(tx(home ? 'At home' : 'Full gym'), home && gear.map((k) => tx(GEAR.find(([x]) => x === k)![1])).join(', '), `${minutes} min`, tx(ground === 'flat' ? 'Flat' : 'Hilly'), INJURIES.filter(([k]) => injuries.includes(k)).map(([, l]) => tx(l)).join(', ') || tx('no injuries')), check: () => null, body: <>
-      <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Material')}</legend>
-        <div className="flex flex-wrap gap-1.5"><button type="button" aria-pressed={!home} onClick={() => setGear(['gym'])} className={pill}>{tx('Full gym')}</button><button type="button" aria-pressed={home} onClick={() => !home && setGear([])} className={pill}>{tx('At home')}</button></div>
-        {home && <div className="mt-2 flex flex-wrap gap-1.5">{GEAR.map(([k, l]) => <button key={k} type="button" aria-pressed={gear.includes(k)} onClick={() => setGear(gear.includes(k) ? gear.filter((x) => x !== k) : [...gear, k])} className={pill}>{tx(l)}</button>)}</div>}</fieldset>
+    { title: 'Material and injuries', hint: 'The last questions, mostly for the strength workouts.', said: sum(tx(home ? 'At home' : 'Full gym'), home && gear.map((k) => tx(gearLabel(k))).join(', '), `${minutes} min`, tx(ground === 'flat' ? 'Flat' : 'Hilly'), INJURIES.filter(([k]) => injuries.includes(k)).map(([, l]) => tx(l)).join(', ') || tx('no injuries')), check: () => null, body: <>
+      <MaterialPick key={who} athlete={who || (coach ? null : mine)} gear={gear} setGear={setGear} />
       <Pills label="Time per strength workout" list={[[30, '30 min'], [45, '45 min'], [60, '60 min']]} value={minutes} onChange={setMinutes} />
       <Pills label="Terrain" list={[['flat', 'Flat'], ['hilly', 'Hilly']]} value={ground} onChange={setGround} />
       <fieldset><legend className="mb-1.5 text-sm font-semibold">{tx('Spare')} <span className="font-normal text-muted">{tx('(optional)')}</span></legend>

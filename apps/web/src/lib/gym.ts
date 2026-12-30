@@ -4,20 +4,22 @@ import { PHASE_SHORT, phaseBlocks } from '@trainbord/core/phases';
 import { type Did, beginFrom } from '@trainbord/core/begin';
 import { SESSION_TIMES } from '@trainbord/core/session-time';
 import { t } from '@/lib/i18n';
+import { generatorGear } from '@trainbord/core/places';
+import { loadPlaces } from './places';
 import { supabase } from './supabase';
 
 export type KnownGym = { days: number[]; level: 1 | 2 | 3 | null; minutes: number | null; gear: Gear[] | null; limitations: string; sex: string | null };
 
 /** Training days, level, time and material from the profile. */
 export async function knownGym(athlete: string): Promise<KnownGym> {
-  const { data, error } = await supabase.from('athletes').select('level, training_days, session_minutes, equipment, limitations, sex').eq('id', athlete).maybeSingle();
+  const [{ data, error }, places] = await Promise.all([supabase.from('athletes').select('level, training_days, session_minutes, equipment, limitations, sex').eq('id', athlete).maybeSingle(), loadPlaces(athlete).catch(() => [])]);
   if (error || !data) throw new Error(t('The profile could not be loaded. Check your connection and try again.'));
   const eq = data.equipment ?? [], gear = (['gym', 'dumbbells', 'kettlebell', 'bands', 'pull_up_bar'] as const).filter((g) => eq.includes(g));
   const min = data.session_minutes;
   return {
     days: data.training_days ?? [], level: ({ beginner: 1, intermediate: 2, advanced: 3 } as const)[data.level as 'beginner'] ?? null,
     minutes: min ? [...SESSION_TIMES].reverse().find((x) => x <= min) ?? SESSION_TIMES[0] : null,
-    gear: gear.length ? [...gear] : eq.includes('home') ? [] : null, limitations: data.limitations.trim(), sex: data.sex || null,
+    gear: places[0] ? generatorGear(places[0].gear) : gear.length ? [...gear] : eq.includes('home') ? [] : null, limitations: data.limitations.trim(), sex: data.sex || null,
   };
 }
 
