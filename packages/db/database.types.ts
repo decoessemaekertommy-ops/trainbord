@@ -2735,6 +2735,13 @@ export type Database = {
         Update: { assignment_id?: string; athlete_id?: string; created_at?: string; feel?: string; id?: string; week?: number }
         Relationships: []
       }
+      training_places: {
+        Row: { athlete_id: string; created_at: string; gear: string[]; id: string; name: string; used_at: string }
+        ComputedFields: never
+        Insert: { athlete_id: string; created_at?: string; gear?: string[]; id?: string; name: string; used_at?: string }
+        Update: { athlete_id?: string; created_at?: string; gear?: string[]; id?: string; name?: string; used_at?: string }
+        Relationships: []
+      }
       profiles: {
         Row: {
           bella: Json | null
@@ -4229,6 +4236,7 @@ export type Database = {
         Returns: string
       }
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json }
+      stalled_lifts: { Args: { p_athletes: string[] }; Returns: { athlete_id: string; exercise_name: string; best_kg: number; best_reps: number; since: string; workouts: number; rpe: number | null }[] }
       find_exercise: { Args: { p_name: string }; Returns: string }
       give_guardian_consent: {
         Args: {

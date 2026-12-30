@@ -39,6 +39,7 @@
     "./triathlon": "./src/triathlon.ts",
     "./easier-harder": "./src/easier-harder.ts",
     "./strength-plan": "./src/strength-plan.ts",
+    "./places": "./src/places.ts",
     "./progression": "./src/progression.ts",
     "./home-workouts": "./src/home-workouts.ts",
     "./homework": "./src/homework.ts",

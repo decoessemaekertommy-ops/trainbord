@@ -2,6 +2,7 @@
 import { nextCycle } from '@/lib/gym';
 import { Fold } from '@/components/fold';
 import { WeekReport } from '@/components/week-report';
+import { type Stalled, stalledLifts, weeksStill } from '@/components/stalled-lifts';
 import { t as tr, useT, dateLocale } from '@/lib/i18n';
 import { exName, exText } from '@/lib/i18n/exercises';
 // The coach's home: who needs attention this week (at most 5: low readiness today, behind on their program,
@@ -34,6 +35,7 @@ type Row = {
   food: boolean;   // the nutrition check agreed at the last nutrition talk is due and not planned
   pass: string | null;   // a pass almost used up or ending   // health check with a yes and no doctor's OK yet
   checkIn: boolean;
+  stall?: Stalled[];   // lifts that have not moved for three weeks
   drop?: DropOff | null;   // trains clearly less than this person used to
   away?: string | null;   // on a break until this day
   last: string | null;                                       // iso time of the last completed session
@@ -82,7 +84,8 @@ export function CoachOverview({ children }: { children?: React.ReactNode }) {
         supabase.from('session_passes').select('athlete_id, kind, total, used, valid_until, created_at').in('athlete_id', ids).order('created_at', { ascending: false }),
       ]);
       const since = new Date(Date.now() - 7 * 864e5).toISOString();
-      const [skips, prs, assess, talks, breaks] = await Promise.all([
+      const [still, skips, prs, assess, talks, breaks] = await Promise.all([
+        stalledLifts(ids).catch(() => [] as Stalled[]),
         supabase.from('workouts').select('athlete_id').in('athlete_id', ids).eq('status', 'skipped').gte('scheduled_at', since),
         supabase.from('personal_records').select('athlete_id, exercise_name').in('athlete_id', ids).gte('achieved_at', since),
         supabase.from('coach_assessments').select('athlete_id, kind, next_review, held_on').in('athlete_id', ids).order('held_on', { ascending: false }),
@@ -114,7 +117,7 @@ export function CoachOverview({ children }: { children?: React.ReactNode }) {
         const rpes = wk.map((s) => s.rpe).filter((x) => x != null).map(Number);
         const away = (breaks.data ?? []).find((x) => x.athlete_id === a.athlete)?.back_on ?? null;
         return {
-          away, link: a.link, name: a.name, athlete: a.athlete, assign: current ? { id: current.id, start_date: current.start_date } : null,
+          away, stall: still.filter((x) => x.athlete_id === a.athlete), link: a.link, name: a.name, athlete: a.athlete, assign: current ? { id: current.id, start_date: current.start_date } : null,
           week: {
             done: wk.length, skipped: (skips.data ?? []).filter((x) => x.athlete_id === a.athlete).length,
             rpe: rpes.length ? Math.round((rpes.reduce((x, y) => x + y, 0) / rpes.length) * 10) / 10 : null,
@@ -155,6 +158,7 @@ export function CoachOverview({ children }: { children?: React.ReactNode }) {
     r.review === 'due' && ((c: string) => <Link key="r" href={`/app/athletes/assess?id=${r.link}&kind=review`} className={c}>{tx('Start the review')}</Link>),
     ended(r) && r.review !== 'due' && ((c: string) => <Link key="e" href={`/app/athletes/assess?id=${r.link}&kind=review`} className={c}>{tx('Start the evaluation')}</Link>),
     ended(r) && ((c: string) => <Link key="n" href={`${r.program!.next}${r.program!.next!.includes('?') ? `&who=${r.athlete}` : ''}`} className={c}>{tx('Make the next cycle')}</Link>),
+    !r.away && !!r.stall?.length && ((c: string) => <Link key="st" href={`/app/progress?c=${r.link}#stalled`} className={c}>{tx('See what helps')}</Link>),
     r.food && ((c: string) => <Link key="f" href={`/app/athletes/assess?id=${r.link}&kind=nutrition`} className={c}>{tx('Start the nutrition talk')}</Link>),
     (r.program?.behind ?? 0) > 0 && r.assign && !r.away && (() => <ShiftProgram key="s" assignmentId={r.assign!.id} startDate={r.assign!.start_date} onDone={() => setV((x) => x + 1)} />),
     r.review === 'none' && ((c: string) => <Link key="i" href={`/app/athletes/assess?id=${r.link}&kind=intake`} className={c}>{tx('Fill in the intake')}</Link>),
@@ -232,6 +236,7 @@ function flagsOf(r: Row): string[] {
     r.pass,
     r.fb.lighterWeek && tr('Very hard {n}× in a row: plan a lighter week?', { n: r.fb.hardStreak }),
     r.fb.lowFeeling >= 2 && tr('Felt bad {n}× this week', { n: r.fb.lowFeeling }),
+    !r.away && !!r.stall?.length && (r.stall.length === 1 ? tr('{x} has stood still for {n} weeks', { x: exName(r.stall[0].exercise_name), n: weeksStill(r.stall[0]) }) : tr('{n} exercises stand still', { n: r.stall.length })),
     ended(r) && tr('Program finished: evaluate and plan the next cycle'),
     r.program && endsSoon(r.program.left),
   ].filter(Boolean) as string[];
@@ -244,7 +249,7 @@ function attention(r: Row): number {
   const pain = r.fb.pain ? (r.fb.pain.level >= 5 ? 5 : 3) : 0;
   const ending = r.program?.left != null && r.program.left >= 0 && r.program.left <= 7 ? 1 : ended(r) ? 2 : 0;
   return pain + (r.screenYes ? 3 : 0) + (r.videos ? 1.5 : 0) + (r.pass ? 1 : 0) + (today != null && today < LOW ? 4 : 0) + Math.min(3, r.program?.behind ?? 0) + (r.drop ? (r.drop.kind === 'stopped' ? 4.5 : 3) : idle >= 7 ? 2 : 0) + (r.fb.lighterWeek ? 2 : 0)
-    + (r.fb.lowFeeling >= 2 ? 1 : 0) + ending + (r.checkIn ? 0 : 0.5) + (r.review === 'due' ? 1 : r.review === 'none' ? 0.5 : 0);
+    + (r.fb.lowFeeling >= 2 ? 1 : 0) + (r.stall?.length ? 1 : 0) + ending + (r.checkIn ? 0 : 0.5) + (r.review === 'due' ? 1 : r.review === 'none' ? 0.5 : 0);
 }
 
 /** The newest pass per kind: almost used up (1 left), used up, or ending within 14 days. */

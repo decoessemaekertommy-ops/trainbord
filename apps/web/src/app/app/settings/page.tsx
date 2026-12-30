@@ -21,6 +21,8 @@ import { HealthConnect } from '@/components/health-connect';
 import { PasswordInput } from '@/components/password-input';
 import { Reminders } from '@/components/reminders';
 import { SportProfileForm } from '@/components/sport-profile';
+import { Places } from '@/components/places';
+import { myAthleteId } from '@/lib/nutrition';
 import { downloadMyData } from '@/lib/privacy';
 import { useRole } from '@/lib/role';
 import { SPORT_COLUMNS, type SportProfile } from '@/lib/sport';
@@ -58,6 +60,7 @@ export default function SettingsPage() {
         <Group label={tx('You and your training')}>
           <ProfileSection coach={coach} />
           {!coach && <SportSection />}
+          {!coach && <PlacesSection />}
           {!coach && (
             <Section id="health" title={tx('Watch & health')} intro={tx("Your watch and phone data, straight into Trainbord.")}>
               <HealthConnect />
@@ -358,6 +361,16 @@ function AccountSection() {
       <div className="mt-6 border-t border-line pt-5">
         <button onClick={() => supabase.auth.signOut()} className="btn btn-quiet">{tx('Sign out')}</button>
       </div>
+    </Section>
+  );
+}
+
+function PlacesSection() {
+  const tx = useT(), [id, setId] = useState<string | null>(null);
+  useEffect(() => { let live = true; myAthleteId().then((x) => { if (live) setId(x); }).catch(() => { /* shows Loading */ }); return () => { live = false; }; }, []);
+  return (
+    <Section id="places" title={tx('Places to train')} intro={tx('Save per place what material is there. In a workout, exercises that are not possible there are marked, with others to choose from.')}>
+      {id ? <Places athleteId={id} /> : <p className="text-muted">{tx('Loading…')}</p>}
     </Section>
   );
 }

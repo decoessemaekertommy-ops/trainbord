@@ -15,6 +15,9 @@ import { supabase } from '@/lib/supabase';
 import { EasierHarder } from '@/components/easier-harder';
 import { ExerciseVideo } from '@/components/exercise-video';
 import { MuscleMap } from '@/components/muscle-map';
+import { doable } from '@trainbord/core/places';
+import type { Place } from '@/lib/places';
+import Link from 'next/link';
 
 import type { Media } from '@/components/exercise-video';
 type Db = { id: string; name: string; equipment: string[]; primary_muscles: string[]; secondary_muscles: string[]; instructions: Record<string, string[]>; media: Media };
@@ -27,7 +30,9 @@ async function findExercise(name: string): Promise<Db | null> {
   return (data as unknown as Db) ?? null;
 }
 
-export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, swapOnly = false }: {
+export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, swapOnly = false, place }: {
+  /** Where they train today: only exercises that can be done there. */
+  place?: Place;
   name: string; canSwap: boolean; onSwap: (to: string, id: string | null) => Promise<string | null>; onClose: () => void;
   /** Looking at a program before training: no swap, and no note about logged sets. */
   preview?: boolean;
@@ -47,9 +52,10 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
       const flat = (n: string) => n.trim().toLowerCase().replace(/’/g, "'"), key = flat(name);
       // a stretch or warm-up move is not in the exercise list, but has its explanation too
       const say = [...d.stretch, ...d.warmup, ...d.cooldown].find((e) => e.q && flat(e.n) === key)?.q ?? holdCue(name);
-      setGen({ say, me: d.ex.find((e) => flat(e.n) === key) ?? null, all: d.ex, alts: similarTo(name, d) });
+      setGen({ say, me: d.ex.find((e) => flat(e.n) === key) ?? null, all: d.ex, alts: similarTo(name, d, 6, place && !place.gear.includes('gym') ? (e) => doable(e.m, place.gear) : undefined) });
     }).catch(() => { if (live) setGen({ me: null, all: [], alts: [] }); });
     return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the place does not change while this is open
   }, [name]);
 
   const lang = useLang(), { steps, dutch } = stepsIn(db?.instructions, lang);
@@ -67,7 +73,7 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
     <Modal title={swapOnly ? tx('Instead of {x}', { x: exName(name) }) : exName(name)} onClose={onClose}>
       {db === undefined || !gen ? <p className="text-muted">{tx('Loading…')}</p> : (
         <>
-          {swapOnly && !gen.alts.length && <p className="text-muted">{tx('No similar exercise found for this one. Ask your coach what to do instead, or skip it.')}</p>}
+          {swapOnly && !gen.alts.length && <p className="text-muted">{place && !place.gear.includes('gym') ? tx('No similar exercise that you can do at {x}. Skip it, or choose another place.', { x: place.name }) : tx('No similar exercise found for this one. Ask your coach what to do instead, or skip it.')}</p>}
           {!swapOnly && <>
           <ExerciseVideo media={db?.media ?? null} name={exName(db?.name ?? name)} />
           {db && <p className="text-sm text-muted">{db.equipment.length ? db.equipment.map(gear).join(', ') : tx('No equipment')}</p>}
@@ -101,6 +107,8 @@ export function ExerciseInfo({ name, canSwap, onSwap, onClose, preview = false, 
                   </li>
                 ))}
               </ul>
+              {canSwap && (place ? !place.gear.includes('gym') && <p className="mt-2 text-xs text-muted">{tx('Only exercises you can do at {x}.', { x: place.name })}</p>
+                : !coach && <p className="mt-2 text-xs text-muted"><Link href="/app/settings#places" className="underline underline-offset-4">{tx('Save what material you have at home, then you only see what is possible there.')}</Link></p>)}
               {canSwap && <p className="mt-2 text-xs text-muted">{alone || coach ? tx('The sets and reps stay the same.') : tx('The sets and reps stay the same. Your coach sees what you did instead.')}</p>}
               <p className="mt-1 text-sm text-muted" aria-live="polite">{tx(state)}</p>
             </section>

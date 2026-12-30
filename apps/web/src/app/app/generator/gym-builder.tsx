@@ -25,6 +25,8 @@ import { type KnownGym, gymTitle, knownBegin, knownGym, replaces, saveGymPlan } 
 import { dateLocale, useT } from '@/lib/i18n';
 import { exName, exText } from '@/lib/i18n/exercises';
 import { myAthleteId } from '@/lib/nutrition';
+import { usePlaces } from '@/lib/places';
+import { generatorGear } from '@trainbord/core/places';
 import { useRole } from '@/lib/role';
 import { long } from '@/lib/race-date';
 import { supabase, userId } from '@/lib/supabase';
@@ -48,6 +50,8 @@ const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const RACES: GymGoal[] = ['hyrox', 'runner', 'cyclist'];   // goals with a race date
 const pill = 'min-h-11 rounded-full border border-line px-4 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface';
 
+const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
+
 export function GymBuilder() {
   const tx = useT();
   const role = useRole();
@@ -62,6 +66,7 @@ export function GymBuilder() {
   const [minutes, setMinutes] = useState(60);
   const [gear, setGear] = useState<Gear[]>(['gym']);
   const [injuries, setInjuries] = useState('');
+  const [mine, setMine] = useState<string | null>(null);   // the athlete who makes a program for themselves
   const [sex, setSex] = useState<string | null>(null);   // from the profile: which version of an exercise fits
   const [limits, setLimits] = useState('');   // what the profile says, in their own words
   const [begin, setBegin] = useState<Begin | null>(null);   // null: the level decides
@@ -100,6 +105,7 @@ export function GymBuilder() {
           const [me, athlete] = await Promise.all([userId(), myAthleteId()]);
           const [k, m] = await Promise.all([knownGym(athlete), supabase.from('plan_assignments').select('id, plans(title, goal)').eq('athlete_id', athlete).eq('status', 'active').eq('assigned_by', me)]);
           if (!live) return;
+          setMine(athlete);
           setOld((m.data ?? []).filter((a) => a.plans).map((a) => ({ id: a.id, ...(a.plans as { title: string; goal: string }) })));
           if (!back) fill(k);
           void history(athlete, back);
@@ -108,6 +114,7 @@ export function GymBuilder() {
     })();
     return () => { live = false; };
   }, [role]);
+  const [places] = usePlaces(coach ? who || null : mine);
   const gym = gear.includes('gym'), dated = RACES.includes(goal), km = goal === 'hyrox' && runKm ? Number(runKm.replace(',', '.')) : null;
   const asks: Ask[] = [
     { title: 'Your goal', hint: 'What do you want to work towards?', said: tx(ALL.find(([k]) => k === goal)![1]), check: () => null, body: <>
@@ -165,6 +172,8 @@ export function GymBuilder() {
           {canTest({ goal, level, weeks, gear, injuries, begin }) && <label className="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" checked={test} onChange={(e) => setTest(e.target.checked)} className="mt-0.5 size-5 accent-ink" /><span><span className="block font-semibold">{tx('Test in the last week')}</span><span className="text-muted">{tx('One heavy set of 3 to 5 reps for squat, bench press and deadlift, so you see how much stronger you became. No maximum of one rep.')}</span></span></label>}
           <fieldset>
             <legend className="mb-1.5 text-sm font-semibold">{tx('Material')}</legend>
+            {places.length > 0 && <div role="group" aria-label={tx('Places to train')} className="mb-3 flex flex-wrap gap-1.5 border-b border-line pb-3">{places.map((p) => <button key={p.id} type="button" aria-pressed={same(generatorGear(p.gear), gear)} onClick={() => setGear(generatorGear(p.gear))} className={pill}>{p.name}</button>)}
+              {places.some((p) => p.gear.includes('barbell')) && !gym && <p className="w-full text-xs text-muted">{tx('A barbell at home counts when you swap exercises. The generator does not use it at home yet.')}</p>}</div>}
             <div className="flex flex-wrap gap-1.5">
               <button type="button" aria-pressed={gym} onClick={() => setGear(['gym'])} className={pill}>{tx('Full gym')}</button>
               <button type="button" aria-pressed={!gym} onClick={() => gym && setGear([])} className={pill}>{tx('At home')}</button>

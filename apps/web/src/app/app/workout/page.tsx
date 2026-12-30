@@ -22,6 +22,8 @@ import { TestResultField } from '@/components/test-results';
 import { TechniqueVideos } from '@/components/technique-videos';
 import { CoachMessage } from '@/components/coach-message';
 import { ExerciseInfo } from '@/components/exercise-info';
+import { PlacePick } from '@/components/places';
+import { useMissing, usePlaces } from '@/lib/places';
 import { FinishScreen } from '@/components/finish-screen';
 import { WorkoutSummary } from '@/components/workout-summary';
 import { keepAwake, restAlarm } from '@/lib/rest-alarm';
@@ -75,6 +77,8 @@ function Workout() {
   const [error, setError] = useState('');
 
   const online = useOnline();
+  const [places, setPlaces] = usePlaces(w && w.status !== 'completed' && !w.group_id && !w.hidden_content && online ? w.athlete_id : null), place = places[0];
+  const missing = useMissing(place, (w?.workout_exercises ?? []).filter((e) => (e.target.sets ?? 0) > 0 && !e.skipped && !e.workout_sets.some((s) => s.completed)).map((e) => ({ name: e.exercise_name, id: e.exercise_id })));
   const [copy, setCopy] = useState(false);   // shown from the copy on this phone (no signal)
 
   useEffect(() => {
@@ -204,6 +208,9 @@ function Workout() {
     );
     return (
       <Row key={e.id} big={dark} mark={mark.get(e.id) ?? ''} e={e} rest={!onNext} plain={!coach} className={off(stepOf.get(e.id) !== step)} onInfo={() => setInfo(e)}>
+        {missing.has(e.exercise_name) && !e.skipped && w.status !== 'completed' && (
+          <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-volt/60 bg-raised px-4 py-2.5 text-sm print:hidden"><span className="min-w-0 flex-1 basis-40">{tx('The material for this is not at {x}.', { x: place.name })}</span><button type="button" onClick={() => setSwapping(e)} className="btn btn-quiet min-h-10 shrink-0 px-3 text-sm">{tx('Other exercise')}</button></p>
+        )}
         {e.skipped ? null : strength
           ? <SetLogger focus={dark} workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets}
               suggestion={sugg.get(e.id)?.sug ?? null} last={sugg.get(e.id)?.last} onLogged={(all) => logged(e, all)} more={options} onOneRm={saveOneRm}
@@ -256,6 +263,7 @@ function Workout() {
           </p>
         )}
         {(!coach || w.format === 'self') && !w.hidden_content && !w.group_id && <ShortToday w={w} onChange={(n) => { setW(n); setAt(null); setLoads((x) => x + 1); keepWorkout(n, sugg, people); }} className={`mt-4 print:hidden ${off(step > 0)}`} />}
+        <PlacePick list={places} setList={setPlaces} missing={missing.size} className={`mt-4 print:hidden ${off(step > 0)}`} />
         {(coach || people.length > 1) && <p className="mt-1 text-muted">{people.join(', ')}</p>}
         {pw?.plans && (
           <p className={`mt-3 text-sm ${off(step > 0)}`}>
@@ -415,11 +423,11 @@ function Workout() {
         </div>
       )}
       {info && (
-        <ExerciseInfo name={info.exercise_name} onClose={() => setInfo(null)}
+        <ExerciseInfo place={place} name={info.exercise_name} onClose={() => setInfo(null)}
           canSwap={w.status !== 'completed' && !info.workout_sets.some((x) => x.completed)} onSwap={(to, id) => swapExercise(info, to, id)} />
       )}
       {swapping && (
-        <ExerciseInfo name={swapping.exercise_name} swapOnly canSwap onClose={() => setSwapping(null)} onSwap={(to, id) => swapExercise(swapping, to, id)} />
+        <ExerciseInfo place={place} name={swapping.exercise_name} swapOnly canSwap onClose={() => setSwapping(null)} onSwap={(to, id) => swapExercise(swapping, to, id)} />
       )}
       {nextUp && !rest && (
         <div role="status" data-focus className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur max-md:bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] print:hidden">

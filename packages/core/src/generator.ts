@@ -886,7 +886,7 @@ export function similarGroup(e: GenExercise): number {
 
 /** Exercises that can stand in for this one (the rack is taken, no kettlebell here): the same movement, well-known
  *  versions first, on different material where possible, at most two on the same material. */
-export function similarTo(name: string, data: GenData, n = 6): GenExercise[] {
+export function similarTo(name: string, data: GenData, n = 6, fits?: (e: GenExercise) => boolean): GenExercise[] {
   const key = name.trim().toLowerCase().split(/ of | or /)[0].trim();   // "Back squat of goblet squat": the first
   const me = data.ex.find((e) => e.n.toLowerCase() === key) ?? data.ex.find((e) => e.n.toLowerCase().startsWith(`${key} `));
   // a name not in the list: its movement group from the name alone
@@ -898,11 +898,11 @@ export function similarTo(name: string, data: GenData, n = 6): GenExercise[] {
   const score = (e: GenExercise) => (STAPLE.test(e.n) ? 4 : 0) + (me && e.mu[0] === me.mu[0] ? 2 : 0) + words.filter((w) => e.n.toLowerCase().includes(w)).length
     - (TECHNICAL.test(e.n) ? 4 : 0) - (/,|\(|variant|kettingen|weerstandsband|gorilla|handdoek|reik|op de knie|bosu|stoel|360/i.test(e.n) ? 3 : 0)
     - (e.lvl === 'gevorderd' ? 1 : 0) - (e.n.length > 32 ? 1 : 0);
-  const sorted = data.ex.filter(same).filter((e) => e.lvl !== 'expert').sort((a, b) => score(b) - score(a) || a.n.length - b.n.length || a.n.localeCompare(b.n));
+  const sorted = data.ex.filter(same).filter((e) => e.lvl !== 'expert' && (!fits || fits(e))).sort((a, b) => score(b) - score(a) || a.n.length - b.n.length || a.n.localeCompare(b.n));
   const out: GenExercise[] = [], per = new Map<string, number>();
   for (const e of sorted) {
     const k = [...e.m].sort().join('+') || 'none';
-    if ((per.get(k) ?? 0) >= 2) continue;   // variety: not six barbell versions
+    if ((per.get(k) ?? 0) >= (fits ? 3 : 2)) continue;   // variety: not six barbell versions
     per.set(k, (per.get(k) ?? 0) + 1);
     out.push(e);
     if (out.length >= n) break;

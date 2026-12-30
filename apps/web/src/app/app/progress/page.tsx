@@ -21,6 +21,7 @@ import { SubmitButton } from '@/components/submit-button';
 import { friendly } from '@/lib/errors';
 import { BadgeWall } from '@/components/badges';
 import { Goals } from '@/components/goals';
+import { StalledLifts } from '@/components/stalled-lifts';
 import { ProgressPhotos } from '@/components/progress-photos';
 import { ProgressReport } from '@/components/progress-report';
 import { useAlone } from '@/lib/my-coaches';
@@ -170,6 +171,7 @@ function Progress() {
         </section>
       )}
 
+      {(link || alone) && <StalledLifts athleteId={d.athlete} />}
       <Records list={d.prs} now={d.now} />
 
       <div className="mt-10 grid grid-cols-1 gap-10 xl:grid-cols-2">

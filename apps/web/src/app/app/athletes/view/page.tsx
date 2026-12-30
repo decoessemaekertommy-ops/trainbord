@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { SportProfileForm } from '@/components/sport-profile';
+import { Places } from '@/components/places';
 import { CoachHealthCheck, SCREENING_COLUMNS, type Screening } from '@/components/health-screening';
 import { ShowProgramSwitch, TodayWorkout } from '@/components/today-workout';
 import { CoachHomework } from '@/components/homework';
@@ -238,6 +239,9 @@ function AthleteView() {
               <p className="mb-4 text-sm text-muted">{tx('Fill this in together at the intake. {n} can change it later in the settings.', { n: a.first_name })}</p>
               <SportProfileForm athleteId={a.id} initial={a} coach />
             </div>
+            <h3 className="mt-8 text-xl">{tx('Places to train')}</h3>
+            <p className="mb-3 text-sm text-muted">{tx('Save per place what material is there. In a workout, exercises that are not possible there are marked, with others to choose from.')}</p>
+            <Places athleteId={a.id} />
           </section>
 
           <section aria-labelledby="h-hs">
