@@ -313,7 +313,7 @@ export function gymPlan(o: GymInput): GymPlan {
       // for speed the days take turns: accelerating, then top speed with a jump. For speed and jumping: a sprint day, then a jump day with a few short sprints
       const fast = SPRINTS.includes(o.goal), turn = [...springy].sort((x, y) => x - y).indexOf(di), odd = (springy.size === 1 ? b : turn) % 2 === 1;
       const runs = fast && turn >= 0 && (turn < 2 || o.level > 1);
-      const leap = JUMPS.includes(o.goal) && springy.has(di) && (!fast || odd && turn < 2), blocks = phases.slice(0, b).filter((x) => x !== 1).length, far = stageOf(o.level, blocks, phase === 1), stage = (o.goal === 'runner' ? Math.min(2, far) : far) as Stage, ways: Way[] = o.goal === 'runner' && phase > 1 && di % 2 === 0 ? ['quick'] : WAYS[o.goal] ?? ['up'], at = b + di + seed;
+      const leap = JUMPS.includes(o.goal) && springy.has(di) && (!fast || springy.size === 1 || odd && turn < 2), blocks = phases.slice(0, b).filter((x) => x !== 1).length, far = stageOf(o.level, blocks, phase === 1), stage = (o.goal === 'runner' ? Math.min(2, far) : far) as Stage, ways: Way[] = o.goal === 'runner' && phase > 1 && di % 2 === 0 ? ['quick'] : WAYS[o.goal] ?? ['up'], at = b + di + seed;
       const jumps = (st: Stage, w: Way[]) => { const l = jumpsFor(st, w, (e) => can(e) && !used.has(e[0])); return take(l.map((e, i) => ({ e, n: times(e), i: (i - (at % l.length) + l.length) % l.length })).sort((x, y) => x.n - y.n || x.i - y.i)[0]?.e ?? null); };
       const hurl = () => { const l = turns('throw', can).filter((e) => !used.has(e[0])); return l.length ? get('throw', l, b + (di >> 1) + seed) : null; };
       const throwing = o.goal === 'athletic' && (/push/.test(d.main[0]) || split.length <= 3 && di % 2 === 1 && springy.size > 1);
@@ -436,6 +436,7 @@ function hour(rows: GymRow[], title: string): GymRow[] {
   const less = (cap: number, which: (r: GymRow) => boolean) => { for (const r of [...out].reverse()) if (over() && which(r) && !isSprint(r.exercise_name) && (r.sets ?? 0) > cap && !/1$/.test(r.group_label ?? '')) for (const x of group(r)) x.sets!--; };
   const big = (r: GymRow) => group(r).some((x) => HEAVY.test(x.exercise_name)), lifts = () => out.filter(isLift);
   less(3, (r) => !big(r)); less(4, big); less(2, (r) => !big(r)); less(3, big);
+  const burst = (r: GymRow) => isSprint(r.exercise_name) || isJump(r.exercise_name);   // a sprint or a jump keeps its full rest, also when the workout is long
   // two small exercises after each other become one round: the rest comes after the second
   for (let i = out.length - 1; i > 0 && over(); i--) {
     const [a, b] = [out[i - 1], out[i]];
@@ -443,10 +444,10 @@ function hour(rows: GymRow[], title: string): GymRow[] {
     const l = 'ABCDEF'.split('').find((x) => !out.some((r) => r.group_label?.[0] === x))!;
     a.group_label = `${l}1`; b.group_label = `${l}2`; a.rest_s = 0;
   }
-  for (const r of lifts().reverse()) if (over() && !HEAVY.test(r.exercise_name) && !isSprint(r.exercise_name) && (r.rest_s ?? 0) > 60) r.rest_s = 60;
-  for (const r of lifts().reverse()) if (over() && !isSprint(r.exercise_name) && (r.rest_s ?? 0) > 120) r.rest_s = 120;
+  for (const r of lifts().reverse()) if (over() && !HEAVY.test(r.exercise_name) && !burst(r) && (r.rest_s ?? 0) > 60) r.rest_s = 60;
+  for (const r of lifts().reverse()) if (over() && !burst(r) && (r.rest_s ?? 0) > 120) r.rest_s = 120;
   less(2, (r) => r !== lifts().find((x) => HEAVY.test(x.exercise_name)));
-  for (const r of lifts().reverse()) if (over() && !HEAVY.test(r.exercise_name) && !isSprint(r.exercise_name) && (r.rest_s ?? 0) > 45) r.rest_s = 45;
+  for (const r of lifts().reverse()) if (over() && !HEAVY.test(r.exercise_name) && !burst(r) && (r.rest_s ?? 0) > 45) r.rest_s = 45;
   while (over() && lifts().length > SIX) {   // more than six and still too long: the last small one goes
     const r = lifts().reverse().find((x) => !HEAVY.test(x.exercise_name) && !isSprint(x.exercise_name) && !(out.some((y) => isSprint(y.exercise_name)) && NORDIC.test(x.exercise_name))); if (!r) break;
     for (const x of group(r)) if (x !== r) { x.group_label = null; x.rest_s = Math.max(x.rest_s ?? 0, r.rest_s ?? 45); }

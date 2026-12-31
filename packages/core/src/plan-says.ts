@@ -1,5 +1,13 @@
 // What the programs for cycling, swimming, mobility and Hyrox say, in English and French.
 export const PLAN_SAYS: Record<string, [string, string]> = {
+  "Zak snel tot een kwartsquat en spring meteen omhoog, met je armen mee": ["Dip quickly to a quarter squat and jump straight up, swinging your arms", "Descends vite en quart de squat et saute aussitôt vers le haut, avec les bras"],
+  "Zoals bij een smash of lay-up: laatste pas lang en laag, dan explosief omhoog": ["As in a smash or lay-up: last step long and low, then explode upwards", "Comme pour un smash ou un lay-up : dernier pas long et bas, puis explose vers le haut"],
+  "Licht (± 20 % van je squat)": ["Light (about 20% of your squat)", "Léger (environ 20 % de ton squat)"],
+  "5 horden op een rij, zo kort mogelijk op de grond tussen de sprongen": ["5 hurdles in a row, as short on the floor as possible between the jumps", "5 haies à la suite, le moins longtemps possible au sol entre les sauts"],
+  "Rust volledig uit na elke set": ["Rest fully after every set", "Récupère complètement après chaque série"],
+  "Licht gewicht, maximale snelheid": ["Light weight, maximum speed", "Poids léger, vitesse maximale"],
+  "Grote sprongpassen, zo ver mogelijk per pas": ["Big bounding strides, as far as possible per stride", "Grandes foulées bondissantes, le plus loin possible à chaque pas"],
+  "Reactieve sprongen": ["Reactive jumps", "Sauts réactifs"],
   "Klem je voeten onder iets zwaars dat niet kan schuiven, of laat iemand je enkels vasthouden": ["Hook your feet under something heavy that cannot slide, or have someone hold your ankles", "Coince tes pieds sous quelque chose de lourd qui ne glisse pas, ou fais-toi tenir les chevilles"],
   "Loop zo snel als je kan en rust volledig uit tussen de sprints": ["Run as fast as you can and rest fully between the sprints", "Cours aussi vite que possible et récupère complètement entre les sprints"],
   "Stop de reeks zodra je trager wordt": ["Stop as soon as you slow down", "Arrête dès que tu ralentis"],

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { MOST_LANDINGS, isJump, jumpDays, jumpOf, landings, stageOf } from './plyo.ts';
 import { type Gear, type GymGoal, gymPlan } from './strength-plan.ts';
 
-const JUMPERS: GymGoal[] = ['jump', 'power', 'team_sport', 'athletic', 'runner'];
+const JUMPERS: GymGoal[] = ['jump', 'power', 'team_sport', 'athletic', 'runner', 'speed', 'speed_jump'];
 const DAYS = [[1, 4], [1, 3, 5], [1, 2, 3], [1, 2, 4, 5], [1, 2, 3, 5, 6], [1, 2, 3, 4, 5, 6]];
 const apart = (a: number, b: number) => { const x = Math.abs(a - b); return Math.min(x, 7 - x); };
 
@@ -17,7 +17,7 @@ test('jumps build up: landing first, the hardest ones only later and only for wh
       for (const s of w.sessions) {
         const l = s.items.filter((i) => jumpOf(i.exercise_name));
         if (l.length) on.push(s.day);
-        for (const i of l) { const j = jumpOf(i.exercise_name)!; top = Math.max(top, j.stage); assert.ok(j.e[3] <= Math.max(level, w.week > 4 ? Math.min(3, level + 1) : level), `${at}: ${i.exercise_name}`); assert.ok(i.reps_max! <= 6 || j.way === 'quick', at); }
+        for (const i of l) { const j = jumpOf(i.exercise_name)!; top = Math.max(top, j.stage); assert.ok(j.e[3] <= Math.max(level, w.week > 4 ? Math.min(3, level + 1) : level), `${at}: ${i.exercise_name}`); assert.ok(i.reps_max! <= 6 || j.way === 'quick', at); assert.ok(i.rest_s! >= j.rest, `${at}: ${i.exercise_name} rest ${i.rest_s}`); }
         assert.ok(landings(s.items) <= MOST_LANDINGS[level], `${at}: ${landings(s.items)}`);
         if (level < 3 || goal === 'runner') assert.ok(!l.some((i) => i.exercise_name === 'Depth jumps'), at);
       }
