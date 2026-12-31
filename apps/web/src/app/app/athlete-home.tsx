@@ -31,6 +31,7 @@ import { readCache, writeCache } from '@/lib/cache';
 import { supabase, userId } from '@/lib/supabase';
 import { IntakeCard } from '@/components/intake-card';
 import { StartPath } from '@/components/start-path';
+import { FirstUp } from '@/components/first-up';
 import { GettingStarted } from '@/components/getting-started';
 import { MyPasses } from '@/components/session-passes';
 import { type Busy, type Load, loadOf } from '@trainbord/core/rest';
@@ -233,6 +234,10 @@ export function AthleteHome() {
     <button onClick={onClick} className="min-h-11 text-sm text-ground/80 underline underline-offset-4 hover:text-ground">{tx('Couldn\'t do it')}</button>
   );
 
+  // started a program, never trained yet, and the first training is still to come (or today)
+  const nextUp = fresh && !coach && !d.withCoach && !d.sessions.length ? prog.find((x) => x.next && !x.by.get(x.next.id)) : undefined;
+  const upDay = nextUp ? isoDay(suggestedDay(nextUp.p.start_date, nextUp.next!)) : '';
+  const firstUp = nextUp && upDay >= todayKey ? { p: nextUp.p, w: nextUp.next!, by: nextUp.by, day: upDay } : null;
   // the photo of the first training still to do today; nothing to do, no photo
   const first = today[0] ?? (firstProg?.next ? { ...firstProg.next, format: 'self' } : null);
   const of = today[0] ? d.programs.find((p) => p.linked.some((l) => l.id === today[0].id))?.plans : firstProg?.p.plans;
@@ -305,7 +310,9 @@ export function AthleteHome() {
       <BreakCard onChange={() => setV((x) => x + 1)} />
 
       {/* someone new on their own: one thing to do. Otherwise today: everything to do, in one place */}
-      {newAlone ? <StartPath athleteId={d.me} /> : <section aria-labelledby="h-today" className="mt-6 overflow-hidden edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-7">
+      {newAlone ? <StartPath athleteId={d.me} /> : firstUp ? <FirstUp athlete={d.me} today={todayKey} first={{ title: firstUp.w.title, day: firstUp.day, minutes: firstUp.w.est_minutes }} busy={busy === firstUp.w.id} onStart={() => start(firstUp.p, firstUp.w, firstUp.by)}
+        then={firstUp.p.workouts.filter((w) => w.id !== firstUp.w.id && w.week === firstUp.w.week).map((w) => ({ title: w.title, day: isoDay(suggestedDay(firstUp.p.start_date, w)) })).filter((x) => x.day > firstUp.day).slice(0, 3)}
+        onOther={() => { const { p, w, by, day } = firstUp; setTiming({ title: w.title, load: loadOf(w), busy: busyBut(w.id), sub: exText(p.plans?.title ?? 'Program'), initial: new Date(`${day}T18:00`), save: async (when) => { await planProgramWorkout(p, w, when, by.get(w.id)); } }); }} /> : <section aria-labelledby="h-today" className="mt-6 overflow-hidden edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-7">
         {first && (
           <div className="relative -mx-5 -mt-5 mb-4 sm:-mx-7 sm:-mt-7">
             <WorkoutStrip w={{ title: first.title, kind: first.kind, format: first.format, goal: of?.goal, program: of?.title }} className="aspect-[2/1] sm:aspect-[3/1]" eager />

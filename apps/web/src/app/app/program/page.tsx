@@ -32,6 +32,7 @@ import { CatchUp } from '@/components/catch-up';
 import { Explain, mentionsZones } from '@/components/explain';
 import { friendly } from '@/lib/errors';
 import { CheckIcon } from '@/components/icons';
+import { FirstUp } from '@/components/first-up';
 
 // An athlete's assigned program: every week and workout, what is done, and a Start button for each workout.
 
@@ -95,6 +96,9 @@ function Program() {
   const by = sessionFor(d.linked);
   const done = d.workouts.filter((w) => by.get(w.id)?.status === 'completed').length;
   const next = d.workouts.find((w) => !['completed', 'skipped'].includes(by.get(w.id)?.status ?? ''));
+  const dayOf = (w: PlanWorkout) => { const s = by.get(w.id); return s?.scheduled_at && s.status !== 'skipped' ? isoDay(new Date(s.scheduled_at)) : isoDay(suggestedDay(d.a.start_date, w)); };
+  // nothing done or begun yet, and its day has not passed: the first training is the only thing that matters
+  const first = !done && !!next && d.a.assigned_by === d.me && !d.linked.some((l) => ['in_progress', 'skipped'].includes(l.status)) && dayOf(next) >= d.today;
   const lockedWeeks = new Set(d.locked.map((w) => w.week).filter((wk) => !d.workouts.some((o) => o.week === wk)));
   const weeks = [...new Set([...d.workouts.map((w) => w.week), ...lockedWeeks])].sort((x, y) => x - y);
   const self = d.a.assigned_by === d.me;   // started from the catalogue: the athlete may stop it
@@ -103,7 +107,6 @@ function Program() {
   const perWeek = d.workouts.filter((w) => w.week === weeks[0]).length;
 
   // each workout has its own day; it can be started from that day on, or moved to another day
-  const dayOf = (w: PlanWorkout) => { const s = by.get(w.id); return s?.scheduled_at && s.status !== 'skipped' ? isoDay(new Date(s.scheduled_at)) : isoDay(suggestedDay(d.a.start_date, w)); };
   const canStart = (w: PlanWorkout) => by.get(w.id)?.status === 'in_progress' || dayOf(w) <= d.today;
   const dayText = (key: string) => (key === d.today ? tx('Today') : new Date(`${key}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' }));
 
@@ -143,14 +146,16 @@ function Program() {
         {d.plan.duration_weeks ? `${tx('{n} weeks', { n: d.plan.duration_weeks })} · ` : ''}{perWeek}{tx('× per week')}
         {nowWeek >= 1 && d.plan.duration_weeks && nowWeek <= d.plan.duration_weeks ? tx(' · you are in week {a}', { a: nowWeek }) : ''}
       </p>
-      <div className="mt-4 max-w-md">
+      {first && next && <FirstUp athlete={d.athlete} today={d.today} first={{ title: next.title, day: dayOf(next), minutes: next.est_minutes }} busy={busy === next.id} onStart={() => start(next)} onOther={() => setPlanning(next)}
+        then={d.workouts.filter((w) => w.id !== next.id && w.week === next.week && dayOf(w) > dayOf(next)).slice(0, 3).map((w) => ({ title: w.title, day: dayOf(w) }))} />}
+      {!first && <div className="mt-4 max-w-md">
         <div className="h-2 rounded-full bg-raised" aria-hidden="true"><div className="h-full rounded-full bg-turf" style={{ width: `${d.workouts.length ? (done / d.workouts.length) * 100 : 0}%` }} /></div>
         <p className="mt-1 text-sm text-muted">{done} {tx('of')}{' '}{d.workouts.length} {tx('workouts done')}</p>
-      </div>
+      </div>}
       <div className="mt-4"><DownloadProgram planId={d.a.plan_id} assignment={d.a} /></div>
 
       <BreakCard key={`b${v}`} onChange={() => setV((x) => x + 1)} />
-      {next ? (
+      {first ? null : next ? (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-ink px-6 py-5 text-ground">
           <p className="text-lg"><span className="font-semibold">{tx('Next:')}</span> {dayText(dayOf(next))} · {tx(next.title)}{next.est_minutes ? ` · ${next.est_minutes} min` : ''}</p>
           <span className="flex gap-2">

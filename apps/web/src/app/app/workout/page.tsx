@@ -9,7 +9,7 @@ import { Explain, mentionsZones } from '@/components/explain';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { prescription, sections } from '@trainbord/core/workout';
+import { isBodyweight, prescription, sections } from '@trainbord/core/workout';
 import { effortSay, noteParts, tempoSay } from '@trainbord/core/plain';
 import { formatLabel, kindBorder, kinds } from '@/lib/data';
 import { useRole } from '@/lib/role';
@@ -24,6 +24,7 @@ import { CoachMessage } from '@/components/coach-message';
 import { ExerciseInfo } from '@/components/exercise-info';
 import { PlacePick } from '@/components/places';
 import { useMissing, usePlaces } from '@/lib/places';
+import { FirstGuide, type Stage, useFirstGuide } from './first-guide';
 import { FinishScreen } from '@/components/finish-screen';
 import { WorkoutSummary } from '@/components/workout-summary';
 import { keepAwake, restAlarm } from '@/lib/rest-alarm';
@@ -79,6 +80,8 @@ function Workout() {
   const online = useOnline();
   const [places, setPlaces] = usePlaces(w && w.status !== 'completed' && !w.group_id && !w.hidden_content && online ? w.athlete_id : null), place = places[0];
   const missing = useMissing(place, (w?.workout_exercises ?? []).filter((e) => (e.target.sets ?? 0) > 0 && !e.skipped && !e.workout_sets.some((s) => s.completed)).map((e) => ({ name: e.exercise_name, id: e.exercise_id })));
+  const [guide, guideOff] = useFirstGuide(w && !coach && w.status !== 'completed' && !w.group_id && !w.hidden_content && online ? w.athlete_id : null, id);
+  const [setsHere, setSetsHere] = useState<Record<string, number>>({});   // ticks since it opened, for that first explanation
   const [copy, setCopy] = useState(false);   // shown from the copy on this phone (no signal)
 
   useEffect(() => {
@@ -114,7 +117,7 @@ function Workout() {
     const res = await savePatch('workouts', w.id, { status: 'in_progress', started_at: at });
     if (res === 'saved' || res === 'waiting') setW({ ...w, status: 'in_progress', started_at: at });
   }
-  function logged(e: Ex, all: boolean) { setTicked((x) => ({ ...x, [e.id]: all })); started(); }
+  function logged(e: Ex, all: boolean) { setSetsHere((x) => ({ ...x, [e.id]: (x[e.id] ?? 0) + 1 })); setTicked((x) => ({ ...x, [e.id]: all })); started(); }
   async function finish() {
     if (!w) return;
     const here = withSets(w.workout_exercises, loggedHere(w.id));
@@ -198,8 +201,16 @@ function Workout() {
     setNextUp({ name: e.exercise_name, set });
     document.getElementById(`ex-${e.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
+  // somebody's first training: the first lift is explained while it is done, and the warm-up before it
+  const lift = guide && !dark ? ex.find((e) => !e.skipped && !!(e.target.reps_max ?? e.target.reps_min)) : undefined;
+  const stageOf = (e: Ex): Stage | null => {
+    if (!lift || (one && stepOf.get(e.id) !== step)) return null;
+    if (e.id !== lift.id) return one && step < (stepOf.get(lift.id) ?? 0) && steps[step][0].id === e.id ? (isDone(e) ? null : 'warm') : null;
+    const n = e.workout_sets.filter((x) => x.completed && x.kind !== 'warmup').length + (setsHere[e.id] ?? 0);
+    return isDone(e) ? (one && steps[step].every(isDone) ? 'next' : null) : n === 0 ? 'set' : n === 1 ? 'rest' : null;
+  };
   const exercise = (e: Ex, onNext?: (set: number) => void) => {
-    const strength = !!(e.target.reps_max ?? e.target.reps_min);
+    const strength = !!(e.target.reps_max ?? e.target.reps_min), stage = stageOf(e);
     const options = w.status === 'completed' ? null : (
       <>
         {!e.workout_sets.some((x) => x.completed) && ticked[e.id] == null && <button onClick={() => setSwapping(e)} className={moreBtn}>{tx('Other exercise')}</button>}
@@ -211,6 +222,7 @@ function Workout() {
         {missing.has(e.exercise_name) && !e.skipped && w.status !== 'completed' && (
           <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-volt/60 bg-raised px-4 py-2.5 text-sm print:hidden"><span className="min-w-0 flex-1 basis-40">{tx('The material for this is not at {x}.', { x: place.name })}</span><button type="button" onClick={() => setSwapping(e)} className="btn btn-quiet min-h-10 shrink-0 px-3 text-sm">{tx('Other exercise')}</button></p>
         )}
+        {stage && <FirstGuide stage={stage} weight={!isBodyweight(e.exercise_name)} filled={sugg.get(e.id)?.sug?.kg != null} superset={!!onNext} rest={!!e.target.rest_s} onOff={guideOff} />}
         {e.skipped ? null : strength
           ? <SetLogger focus={dark} workoutId={w.id} key={`${e.id}-${loads}`} exId={e.id} name={e.exercise_name} target={e.target} sets={e.workout_sets}
               suggestion={sugg.get(e.id)?.sug ?? null} last={sugg.get(e.id)?.last} onLogged={(all) => logged(e, all)} more={options} onOneRm={saveOneRm}
