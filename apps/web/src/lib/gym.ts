@@ -32,11 +32,11 @@ export async function knownBegin(athlete: string, today: string) {
 
 const NAME: Record<GymGoal, string> = {
   fit: 'Fitter worden', cardio: 'Betere conditie', restart: 'Terug opstarten', senior: 'Fit en sterk vanaf 55', fat_loss: 'Afvallen', athletic: 'Athletic build', muscle: 'Spieropbouw', glutes: 'Billen en benen', upper: 'Bovenlichaam', core: 'Sterke core',
-  posture: 'Betere houding', strength: 'Sterker worden', power: 'Explosiever worden', jump: 'Hoger springen', runner: 'Kracht voor lopers', cyclist: 'Kracht voor fietsers', team_sport: 'Kracht voor ploegsport', hyrox: 'Kracht voor Hyrox',
+  posture: 'Betere houding', strength: 'Sterker worden', power: 'Explosiever worden', jump: 'Hoger springen', speed: 'Sneller worden', speed_jump: 'Sneller en hoger springen', runner: 'Kracht voor lopers', cyclist: 'Kracht voor fietsers', team_sport: 'Kracht voor ploegsport', hyrox: 'Kracht voor Hyrox',
 };
 const DB_GOAL: Record<GymGoal, string> = {
   fit: 'fat_loss', cardio: 'fat_loss', restart: 'fat_loss', senior: 'strength', fat_loss: 'fat_loss', athletic: 'athletic', muscle: 'muscle', glutes: 'muscle', upper: 'muscle', core: 'core_mobility', posture: 'posture',
-  strength: 'strength', power: 'speed', jump: 'speed', runner: 'strength', cyclist: 'strength', team_sport: 'team_sport', hyrox: 'hyrox',
+  strength: 'strength', power: 'speed', jump: 'speed', speed: 'speed', speed_jump: 'speed', runner: 'strength', cyclist: 'strength', team_sport: 'team_sport', hyrox: 'hyrox',
 };
 /** Whether a new program takes the place of one with this goal: full gym programs do; a short core or posture program can stay next to it. */
 export const replaces = (goal: GymGoal, old: string) => ['fat_loss', 'muscle', 'athletic', 'strength', 'speed', 'team_sport', 'hyrox'].includes(old) || old === DB_GOAL[goal];
@@ -64,6 +64,7 @@ export async function saveGymPlan(o: GymInput, title: string, own: boolean, risk
     `Opbouw\n${blocks.map((b) => `Week ${b.from === b.to ? b.from : `${b.from}–${b.to}`}: ${PHASE_NL[PHASE_SHORT[b.phase]]}`).join('\n')}`,
     o.begin === 'on' && p.weeks[0].light ? 'Dit programma volgt op een vorig programma. Daarom is alleen de eerste week rustig, om te herstellen.' : '',
     p.weeks.at(-1)!.test ? 'De laatste week is een testweek: weinig sets, en één zware set van 3 tot 5 herhalingen voor squat, bench press en deadlift. Zo zie je hoeveel sterker je geworden bent.' : '',
+    o.goal === 'speed' || o.goal === 'speed_jump' ? 'Je sprint altijd uitgerust, vooraan in de training. Tussen twee dagen met sprints of sprongen zit minstens 48 uur. Je hebt een rechte, vlakke plek nodig, zoals een veld, een piste of een zaal.' : '',
     race ? `Wedstrijd op ${race.split('-').reverse().map(Number).join('-')}.` : '',
     'RPE zegt hoe zwaar een set voelt: bij 8 kan je nog 2 herhalingen meer doen. Haal je overal het hoogste aantal herhalingen? Neem dan iets meer gewicht.',
     'Pijn die blijft of erger wordt? Stop en raadpleeg een arts of kinesitherapeut.',

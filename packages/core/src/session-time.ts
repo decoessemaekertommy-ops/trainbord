@@ -4,6 +4,7 @@
 // The program itself never changes: this runs on a copy when a session is shown or created.
 import { programStretch } from './stretching.ts';
 import { sections } from './workout.ts';
+import { isSprint } from './sprint.ts';
 
 export type TimedRow = { position: number; exercise_name: string; group_label?: string | null; sets: number | null; reps_min: number | null; reps_max: number | null;
   rest_s: number | null; duration_s: number | null; distance_m?: number | null; pace_s_per_km?: number | null; tempo?: string | null; notes?: string | null };
@@ -20,8 +21,8 @@ export const timeOption = (minutes: number | null | undefined): number =>
 const WARM = /^(opwarming|dynamische opwarming|inlopen|warm[- ]?up)\b/i, COOL = /^(uitlopen|cooldown|cool[- ]?down|cooling|lichte cooldown|stretchen)\b/i;
 const EASY = /^rustig fietsen of wandelen/i, OWN_STRETCH = /stretch|rekken|cool[- ]?down|mobility|mobiliteit/i;
 const LIGHT = /deload|lichte|lichter|herstel|\btest|recovery|taper/i;
-const BIG = /^(back |front |pause |speed |box |hack )?squats?\b(?! met (lichaam|overhead|band))|^(sumo |trap bar )?deadlift|^(speed |incline |close-grip )?bench press|^overhead press|^push press|power clean|jumps?\b(?!ing)|^bounds|sprong|^barbell row|^pull-ups|^trap bar/i;
-const SMALL = /crunch|hollow|hielen tikken|elleboog naar knie|houthakker|lift aan de kabel|zijbrug|knieën intrekken|rollout|fallout|russian twist|zijwaarts buigen|schaarbeweging|knee raises|leg raises|rugstrekking|carry|marcheren|plank|pallof|dead bug|bird dog|raise|curl|face pull|clamshell|copenhagen|extension|pushdown|abduct|fly/i;
+const BIG = /^(back |front |pause |speed |box |hack )?squats?\b(?! met (lichaam|overhead|band))|^(sumo |trap bar )?deadlift|^(speed |incline |close-grip )?bench press|^overhead press|^push press|power clean|jumps?\b(?!ing)|^bounds|sprong|^barbell row|^pull-ups|^trap bar|^(vliegende |weerstands)?sprint \d|^versnellingsloop/i;
+const SMALL = /crunch|hollow|hielen tikken|elleboog naar knie|houthakker|lift aan de kabel|zijbrug|knieën intrekken|rollout|fallout|russian twist|zijwaarts buigen|schaarbeweging|knee raises|leg raises|rugstrekking|carry|marcheren|plank|pallof|dead bug|bird dog|raise|curl|face pull|clamshell|copenhagen|extension|pushdown|abduct|fly|a-skips|versnellingsdrill/i;
 
 // A workout with a pull keeps it, also when it becomes shorter: otherwise only presses are left. Without material the back work on the floor is the pull.
 const DRAW = /\brow\b|pull-?ups?\b|pulldown|chin-?up/i, FLOOR = /^superman|pull-apart/i, CARE = /^(balans op|open boek|kat-koe|wall slides)/i;
@@ -85,7 +86,7 @@ export function fitTime<T extends TimedRow>(rows: T[], w: { title: string; kind:
     const easy = out.find((r) => EASY.test(r.exercise_name));
     if (easy && over()) { const left = Math.round(easy.duration_s! / 60 - (total() - target)); if (left >= 3) rename(easy, left); else out = out.filter((r) => r !== easy); }
     for (const r of out) if (over() && r.duration_s && /\d+ ?min\b/.test(r.exercise_name)) {
-      const least = WARM.test(r.exercise_name) ? (target <= 30 ? 5 : 8) : COOL.test(r.exercise_name) ? 3 : 0;
+      const least = WARM.test(r.exercise_name) ? (target <= 30 && !out.some((x) => isSprint(x.exercise_name)) ? 5 : 8) : COOL.test(r.exercise_name) ? 3 : 0;
       if (least && r.duration_s > least * 60) rename(r, Math.max(least, Math.round(r.duration_s / 60 - (total() - target))));
     }
     // 2. one set less of the small exercises
@@ -101,7 +102,7 @@ export function fitTime<T extends TimedRow>(rows: T[], w: { title: string; kind:
     }
     // 4. only then the main lifts: a set less, and in half an hour the last one goes
     for (const least of target <= 30 ? [3, 2] : [3]) for (let k = 0; k < 3; k++) for (const r of lifts().reverse()) if (over() && r.sets! > least) r.sets!--;
-    const JUMP = /jump|bound|sprong/i;
+    const JUMP = /jump|bound|sprong|sprint|versnellingsloop/i;
     while (over() && lifts().length > keep) { const l = lifts(), j = l.filter((x) => JUMP.test(x.exercise_name)), r = j.length > 1 ? j.at(-1)! : spare(l); out = out.filter((x) => x !== r); }
     if (over()) for (const r of lifts().reverse()) if (over() && r.sets! > 2) r.sets!--;
     if (total() - target > 4) out = out.filter((r) => !CARE.test(r.exercise_name));   // half an hour: three lifts matter more

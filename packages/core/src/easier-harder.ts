@@ -46,6 +46,7 @@ const RULES: Rule[] = [
   [/sprawl/, 'Stap met de voeten naar achter en terug', 'Sneller, met een sprong op het einde'],
   [/jumping jack|star jump/, 'Uitstappen in plaats van springen', 'Sneller, of als star jump met armen en benen wijd'],
   [/touwtje|springtouw|jump rope|skipping rope|snel skippen|double under/, 'Zonder touw, of met een tussensprong', 'Op één been, of double unders'],
+  [/^(vliegende |weerstands)?sprint \d|^versnellingsloop/, 'Loop op 80 % en bouw rustig op', 'Iets langere afstand, met evenveel rust per 10 m'],
   [/depth|drop jump|landing/, 'Lagere box, en na de landing 2 s stilstaan', 'Iets hogere box, en zo kort mogelijk op de grond'],
   [/box jump|sprong op de (bank|kast)|kastsprong/, 'Lagere box, of opstappen in plaats van springen', 'Hogere box, of vertrekken vanuit zit'],
   [/jump squat|squat jump|plyo squat|snelle squat|jump lunge|lunge jump|lunge met sprong|split jump|schaarsprong/, 'Zonder sprong, snel omhoog tot op de tenen', [['Hoger springen, of met lichte dumbbells', false, /gewicht|dumbbell|langhalter/], 'Na elke landing meteen terug omhoog']],

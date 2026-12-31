@@ -4,6 +4,7 @@
 import { healthFirst } from '@/lib/health-first';
 import { TextMorph } from '@/components/motion';
 import { type Begin, type Gear, type GymGoal, type GymInput, type GymPlan, GYM_WEEKS, OWN_START, canTest, gymPlan, phasesWith } from '@trainbord/core/strength-plan';
+import type { Room } from '@trainbord/core/sprint';
 import { gymCheck, insteadGym } from '@trainbord/core/gym-check';
 import { programStart } from '@trainbord/core/schedule';
 import { prescription } from '@trainbord/core/workout';
@@ -39,6 +40,7 @@ const GOALS: [string, Goal[]][] = [
     ['glutes', 'Glutes and legs', 'Two or three days for glutes and legs, the upper body stays in it.'], ['upper', 'Chest, back and arms', 'More work for the upper body, the legs stay in it.'],
     ['core', 'Strong core', 'The whole body, with three core exercises in every workout.'], ['posture', 'Better posture', 'More work for the upper back and shoulders, and a supple spine.']]],
   ['Strength and sport', [['strength', 'Get stronger', 'Works towards heavy sets of 3 to 5 reps on the big lifts.'], ['power', 'Become more explosive', 'First strength, then heavy lifts together with jumps and throws.'], ['jump', 'Jump higher', 'First learn to land, then strong legs and jumps that get harder step by step.'],
+    ['speed', 'Get faster', 'Short sprints with a full rest, strong legs and hamstrings that can take it. First your start, then your top speed.'], ['speed_jump', 'Faster and higher', 'Sprints and jumps together, a little less of each. For football, basketball, volleyball and more.'],
     ['runner', 'Strength for runners', 'Legs, calves and core, with small jumps. Next to your running.'], ['cyclist', 'Strength for cyclists', 'Strong legs and a stable core. Next to your cycling.'],
     ['team_sport', 'Strength for team sports', 'Legs, hamstrings and groin, with jumps. For football, basketball, volleyball and more.'], ['hyrox', 'Strength for Hyrox', 'Strength with running and race stations at the end.']]],
 ];
@@ -46,6 +48,7 @@ const ALL = GOALS.flatMap(([, l]) => l);
 const LEVELS: [1 | 2 | 3, string][] = [[1, 'Beginner'], [2, 'Intermediate'], [3, 'Advanced']];
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const RACES: GymGoal[] = ['hyrox', 'runner', 'cyclist'];   // goals with a race date
+const ROOM: [Room | 0, string][] = [[60, '60 m or more'], [40, 'About 40 m'], [20, 'About 20 m'], [0, 'Nowhere']];   // for sprints: a straight line, room to slow down included
 const pill = 'min-h-11 rounded-full border border-line px-4 text-sm hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface';
 
 export function GymBuilder() {
@@ -78,6 +81,7 @@ export function GymBuilder() {
   const [failed, setFailed] = useState('');
   const [raceOn, setRaceOn] = useState('');   // race goals: the date, and for Hyrox the longest run now
   const [runKm, setRunKm] = useState('');
+  const [room, setRoom] = useState<Room | 0 | null>(null);   // speed: how many metres there are to sprint
   const [risk, setRisk] = useState(false);   // the goal is not achievable and they want to try anyway
   const [old, setOld] = useState<{ id: string; title: string; goal: string }[]>([]);   // gym programs they started themselves: the new one takes their place
 
@@ -110,9 +114,9 @@ export function GymBuilder() {
     })();
     return () => { live = false; };
   }, [role]);
-  const gym = gear.includes('gym'), dated = RACES.includes(goal), km = goal === 'hyrox' && runKm ? Number(runKm.replace(',', '.')) : null;
+  const gym = gear.includes('gym'), sprints = goal === 'speed' || goal === 'speed_jump', dated = RACES.includes(goal), km = goal === 'hyrox' && runKm ? Number(runKm.replace(',', '.')) : null;
   const asks: Ask[] = [
-    { title: 'Your goal', hint: 'What do you want to work towards?', said: tx(ALL.find(([k]) => k === goal)![1]), check: () => null, body: <>
+    { title: 'Your goal', hint: 'What do you want to work towards?', said: sum(tx(ALL.find(([k]) => k === goal)![1]), sprints && !!room && tx(ROOM.find(([k]) => k === room)![1])), check: () => (sprints && room == null ? tx('Choose how much room you have to sprint.') : sprints && !room ? tx('Without a place to sprint you cannot train your speed. Take Jump higher: that makes your legs explosive too.') : null), body: <>
           <fieldset>
             <legend className="text-sm font-semibold">{tx('Goal')}</legend>
             {GOALS.map(([g, list]) => (
@@ -123,6 +127,12 @@ export function GymBuilder() {
             ))}
             <p aria-live="polite" className="mt-3 rounded-md bg-raised px-3 py-2.5 text-sm">{tx(ALL.find(([k]) => k === goal)![2])}{goal === 'hyrox' && <> <Link href="/app/generator?m=hyroxplan" className="font-semibold underline underline-offset-4">{tx('With running and stations too? Take the Hyrox generator.')}</Link></>}</p>
           </fieldset>
+          {sprints && <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">{tx('Where can you sprint?')}</legend>
+            <div className="flex flex-wrap gap-1.5">{ROOM.map(([k, l]) => <button key={k} type="button" aria-pressed={room === k} onClick={() => { setRoom(k); flow.setError(''); }} className={pill}>{tx(l)}</button>)}</div>
+            <p className="mt-2 text-xs text-muted">{tx('In a straight line, with room to slow down. A pitch, a track, a sports hall or a quiet flat path.')}</p>
+            {room === 0 && <div role="status" className="mt-3 rounded-md border border-volt/60 bg-raised px-4 py-3 text-sm"><p>{tx('Without a place to sprint you cannot train your speed. Take Jump higher: that makes your legs explosive too.')}</p><button type="button" onClick={() => { setGoal('jump'); flow.setError(''); }} className="btn btn-primary mt-3">{tx('Take Jump higher')}</button></div>}
+          </fieldset>}
     </> },
     { title: 'When', hint: 'How long, and on which days?', said: sum(tx('{n} weeks', { n: weeks }), dayNames(days, tx), `${minutes} min`, dated && !!raceOn && tx('race on {b}', { b: long(raceOn) }), km != null && tx('longest {x}', { x: `${runKm} km` })),
       check: () => (days.length < 2 ? tx('Choose at least two days.') : days.length > 6 ? tx('Keep at least one day a week without training.') : km != null && !(km >= 0 && km <= 60) ? tx('Fill in the longest run in kilometres, for example 5.') : null), body: <>
@@ -173,13 +183,13 @@ export function GymBuilder() {
           </fieldset>
     </> },
   ];
-  const flow = useFlow(asks, [hold(who, setWho), hold(goal, setGoal), hold(level, setLevel), hold(weeks, setWeeks), hold(days, setDays), hold(minutes, setMinutes), hold(gear, setGear), hold(injuries, setInjuries), hold(sex, setSex), hold(limits, setLimits), hold(raceOn, setRaceOn), hold(runKm, setRunKm), hold(begin, setBegin), hold(test, setTest)]);
+  const flow = useFlow(asks, [hold(who, setWho), hold(goal, setGoal), hold(level, setLevel), hold(weeks, setWeeks), hold(days, setDays), hold(minutes, setMinutes), hold(gear, setGear), hold(injuries, setInjuries), hold(sex, setSex), hold(limits, setLimits), hold(raceOn, setRaceOn), hold(runKm, setRunKm), hold(begin, setBegin), hold(test, setTest), hold(room, setRoom)]);
   async function pick(id: string) {
     setWho(id); flow.setError(''); setLimits(''); setInjuries(''); setSex(null); setBegin(null); setBefore(null);
     if (id) try { fill(await knownGym(id)); void history(id); } catch (e) { flow.setError(friendly(e)); }
   }
 
-  function make() { show({ goal, level, weeks, days, minutes, gear, injuries, sex, begin: OWN_START.includes(goal) ? null : begin, test, seed: 0 }, dated ? raceOn : '', km); setWeek(1); }
+  function make() { show({ goal, level, weeks, days, minutes, gear, injuries, sex, begin: OWN_START.includes(goal) ? null : begin, test, seed: 0, ...(sprints && room ? { room } : {}) }, dated ? raceOn : '', km); setWeek(1); }
   function show(o: GymInput, race: string, km: number | null) { setPlan({ o, p: gymPlan(o), race, runKm: km }); setRisk(false); setFailed(''); flow.keep(); }
 
   // achievable or not; it follows the start date, because that decides how many weeks are left until the race
