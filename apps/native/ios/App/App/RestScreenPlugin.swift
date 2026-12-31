@@ -1,6 +1,7 @@
 import ActivityKit
 import Capacitor
 import Foundation
+import UIKit
 
 // The rest between two sets on the lock screen and in the Dynamic Island. Called by the web app (lib/rest-alarm.ts):
 // start({ end, total, title, name }) with end in milliseconds and total in seconds, and stop().
@@ -51,6 +52,10 @@ class RestScreenPlugin: CAPPlugin, CAPBridgedPlugin {
 /// The screen of the app, with our own plugin added to those of Capacitor.
 class TrainbordViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
+        // iOS 26 lays a light haze over the top of a scrolling page; the app has its own dark bar there
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) { webView?.scrollView.topEdgeEffect.isHidden = true }
+        #endif
         bridge?.registerPluginInstance(RestScreenPlugin())
         webView?.allowsBackForwardNavigationGestures = true   // swipe from the edge to go back
     }
