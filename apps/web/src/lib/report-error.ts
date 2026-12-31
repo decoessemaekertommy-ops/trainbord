@@ -7,12 +7,14 @@ import { supabase } from '@/lib/supabase';
 const NOISE = /failed to fetch|networkerror|network request failed|load failed|fetch failed|aborterror|aborted|timeout|resizeobserver|script error|chunkloaderror|loading (css )?chunk|not ?allowed ?error|extension:\/\//i;
 const sent = new Set<string>();
 
-function device(): string {
+export function device(): string {
   const u = navigator.userAgent;
   const os = /iPhone|iPad/.test(u) ? `iOS ${/OS (\d+)/.exec(u)?.[1] ?? ''}` : /Android/.test(u) ? `Android ${/Android (\d+)/.exec(u)?.[1] ?? ''}` : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'other';
   const app = /Edg\//.test(u) ? 'Edge' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'app';
   return `${os.trim()} · ${app} · ${window.innerWidth}px`;
 }
+
+export const pageNow = () => window.location.pathname.replace(/^.*?(?=\/app\/)/, '');
 
 export function reportError(e: unknown) {
   try {
@@ -21,7 +23,7 @@ export function reportError(e: unknown) {
     if (!message || NOISE.test(message) || NOISE.test(err?.stack ?? '') || sent.has(message) || sent.size >= 5 || !navigator.onLine) return;
     sent.add(message);
     const place = (err?.stack ?? '').split('\n').filter((l) => l.includes('/_next/')).slice(0, 4).map((l) => l.trim().replace(/https?:\/\/[^/]+/g, '')).join('\n');
-    void supabase.rpc('log_app_error', { p_message: message, p_place: place, p_page: window.location.pathname.replace(/^.*?(?=\/app\/)/, ''), p_device: device() }).then(() => {}, () => {});
+    void supabase.rpc('log_app_error', { p_message: message, p_place: place, p_page: pageNow(), p_device: device() }).then(() => {}, () => {});
   } catch { /* reporting must never cause a problem itself */ }
 }
 

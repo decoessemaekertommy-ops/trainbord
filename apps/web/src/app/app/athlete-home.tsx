@@ -44,6 +44,7 @@ import { BadgeStrip } from '@/components/badges';
 import { BellaStrip } from '@/components/bella-growth';
 import { BellaRest } from '@/components/bella-rest';
 import { lastMonth, monthName } from '@/lib/month';
+import { shiftWeek, weekToReview } from '@/lib/week';
 import { Goals } from '@/components/goals';
 import { MyHomework } from '@/components/homework';
 import { daysUntil } from '@trainbord/core/homework';
@@ -170,7 +171,7 @@ export function AthleteHome() {
   if (error) return <p role="alert" className="text-danger">{tx(error)}</p>;
   if (!d) return <p className="text-muted">{tx('Loading your day…')}</p>;
   const coach = d.coaches[active];
-  const todayKey = isoDay(new Date());
+  const todayKey = isoDay(new Date()), review = weekToReview();
   const today = d.sessions.filter((s) => isoDay(new Date(s.scheduled_at)) === todayKey);
   const fresh = !d.history?.length;   // nobody asks how the week went before the first training
   const newAlone = fresh && !coach && !d.withCoach && !d.programs.length && !d.sessions.length;
@@ -513,6 +514,13 @@ export function AthleteHome() {
             </div>
           </section>
           <RowLink href="/app/news" label={tx('News')} sub={tx('Articles and updates about training')} />
+      {/* Sunday afternoon and Monday: the week at a glance */}
+      {review && !fresh && (d.history ?? []).some((x) => x >= shiftWeek(review, -1)) && (
+        <Link href={`/app/week?w=${review}`} className="mt-3 flex items-center justify-between gap-4 rounded-lg border border-line bg-surface px-5 py-4 hover:border-muted">
+          <span><span className="block font-display text-[22px] leading-tight">{tx('Your week at a glance')}</span><span className="block text-sm text-muted">{tx('What you did, where you got better and what is coming')}</span></span>
+          <span aria-hidden="true" className="text-xl text-muted">›</span>
+        </Link>
+      )}
       {/* the first week of a month: last month at a glance */}
       {new Date().getDate() <= 7 && (d.history ?? []).some((x) => x.slice(0, 7) === lastMonth()) && (
         <Link href={`/app/month?m=${lastMonth()}`} className="mt-3 flex items-center justify-between gap-4 rounded-lg border border-line bg-surface px-5 py-4 hover:border-muted">

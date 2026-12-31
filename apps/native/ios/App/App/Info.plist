@@ -62,8 +62,10 @@
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Trainbord uses the camera only while you film an exercise or take a photo yourself.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Trainbord uses the microphone only while you record a voice message for your coach or client.</string>
+	<string>Trainbord uses the microphone only while you record a voice message or film an exercise.</string>
 	<key>UIStatusBarStyle</key>
 	<string>UIStatusBarStyleLightContent</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>

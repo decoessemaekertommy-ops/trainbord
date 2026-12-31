@@ -1,6 +1,7 @@
 'use client';
 // For platform admins: every company on Trainbord with its counts. Never the clients or their files.
 // New companies start empty with a link for their first admin; deactivating closes a company without deleting anything.
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { dateLocale, useT } from '@/lib/i18n';
 import { codeUrl, shareLink } from '@/lib/invite';
@@ -14,6 +15,7 @@ type Admin = { user_id: string; name: string; email: string; since: string };
 const day = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 type Missed = { question: string; answer: string | null; lang: string; who: string; times: number; last_day: string };
+type Problem = { id: string; at: string; who: string; email: string; message: string; page: string; device: string; done_at: string | null };
 type Fault = { message: string; page: string; place: string; device: string; times: number; people: number; last_at: string };
 
 export default function PlatformPage() {
@@ -21,6 +23,7 @@ export default function PlatformPage() {
   const [wanted, setWanted] = useState<number | null>(null);
   useEffect(() => { supabase.rpc('admin_premium_interest').then(({ data, error }) => { if (!error) setWanted(data); }); }, []);
   const [faults, setFaults] = useState<Fault[] | 'failed' | null>(null);
+  const [problems, setProblems] = useState<Problem[] | 'failed' | null>(null);
   const [missed, setMissed] = useState<Missed[] | 'failed' | null>(null);
   const { platformAdmin, loading } = useCompanies();
   const [cos, setCos] = useState<Co[] | null>(null);
@@ -34,8 +37,9 @@ export default function PlatformPage() {
     if (!platformAdmin) return;
     let live = true;
     (async () => {
-      const [c, a, e, b] = await Promise.all([supabase.rpc('admin_companies'), supabase.rpc('admin_platform_admins'), supabase.rpc('admin_app_errors'), supabase.rpc('admin_bella_questions')]);
+      const [c, a, e, b, r] = await Promise.all([supabase.rpc('admin_companies'), supabase.rpc('admin_platform_admins'), supabase.rpc('admin_app_errors'), supabase.rpc('admin_bella_questions'), supabase.rpc('admin_problem_reports')]);
       if (!live) return;
+      setProblems(r.error ? 'failed' : (r.data ?? []));
       setFaults(e.error ? 'failed' : (e.data ?? []));
       setMissed(b.error ? 'failed' : (b.data ?? []));
       if (c.error) return setMsg(tx('The companies could not be loaded. Reload the page.'));
@@ -68,6 +72,11 @@ export default function PlatformPage() {
     setV((x) => x + 1);
   }
 
+  async function tick(p: Problem) {
+    const { error } = await supabase.rpc('admin_problem_done', { p_id: p.id, p_done: !p.done_at });
+    if (error) return setMsg(tx('That could not be changed. Try again.'));
+    setV((x) => x + 1);
+  }
   const shown = (cos ?? []).filter((c) => !q.trim() || c.name.toLowerCase().includes(q.trim().toLowerCase()));
   const total = (cos ?? []).filter((c) => c.status === 'active');
 
@@ -79,6 +88,23 @@ export default function PlatformPage() {
       {cos && <p className="mt-4 text-lg">{tx('Active companies: {a}. Coaches: {b}. Clients: {c}.', { a: total.length, b: total.reduce((s, c) => s + c.coaches, 0), c: total.reduce((s, c) => s + c.clients, 0) })}</p>}
       {wanted != null && <p className="mt-1 text-lg">{tx('Want to hear when Premium is here: {n}.', { n: wanted })}</p>}
       {msg && <p role="status" className="mt-4 rounded-md border border-line bg-surface px-4 py-3 text-sm">{msg}</p>}
+
+      <Link href="/app/admin/videos" className="mt-6 flex items-center justify-between gap-4 rounded-lg border border-line bg-surface px-5 py-4 hover:border-muted">
+        <span><span className="block font-display text-[22px] leading-tight">{tx('Exercise videos')}</span><span className="block text-sm text-muted">{tx('Film the exercises with your phone')}</span></span><span aria-hidden="true" className="text-xl text-muted">›</span></Link>
+
+      <section id="problems" className="mt-10 scroll-mt-20" aria-labelledby="h-problems">
+        <h2 id="h-problems" className="text-[28px]">{tx('What people report')}</h2>
+        <p className="mt-1 max-w-[65ch] text-sm text-muted">{tx('Sent with the button at the bottom of every page. Kept for 180 days.')}</p>
+        {problems === null ? <p className="mt-3 text-muted">{tx('Loading…')}</p> : problems === 'failed' ? <p className="mt-3 text-sm text-danger">{tx('The reports could not be loaded. Reload the page.')}</p>
+          : !problems.length ? <p className="mt-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm">{tx('No reports yet.')}</p> : (
+          <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">{problems.map((p) => (
+            <li key={p.id} className={`px-4 py-3 text-sm ${p.done_at ? 'text-muted' : ''}`}>
+              <p className="whitespace-pre-wrap break-words font-semibold">{p.message}</p>
+              <p className="mt-1 text-muted">{p.who} · <a href={`mailto:${p.email}`} className="underline underline-offset-4">{p.email}</a> · {day(p.at)}</p>
+              <p className="mt-1 text-muted">{p.page} · {p.device}</p>
+              <button type="button" onClick={() => tick(p)} className="mt-1 min-h-10 underline underline-offset-4">{p.done_at ? tx('Open again') : tx('Solved')}</button>
+            </li>))}</ul>)}
+      </section>
 
       <section className="mt-10" aria-labelledby="h-new">
         <h2 id="h-new" className="text-[28px]">{tx('New company')}</h2>

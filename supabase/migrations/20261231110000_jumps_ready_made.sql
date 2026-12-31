@@ -3,7 +3,7 @@
 create table if not exists private.plan_items_before_jumps as select i.* from public.plan_items i join public.plan_workouts w on w.id = i.plan_workout_id join public.plans p on p.id = w.plan_id
 where p.is_public and p.title ~ '^(Athletic build|Hoger springen|In-season|Off-season|Pre-season|Kracht voor lopers|Sneller en explosiever|Sneller sprinten|Wendbaarheid|Afvallen en fit|Bootcamp)';
 revoke all on private.plan_items_before_jumps from public, anon, authenticated;
-create temp table j (title text, day int, weeks int[], old text, new text, sets int, lo int, hi int, rest int) on commit drop;
+create temp table j (title text, day int, weeks int[], old text, new text, sets int, lo int, hi int, rest int);
 insert into j values
 ('Athletic build (2× per week)',1,'{1}','Box jumps','Broad jump met stille landing',2,4,5,60),
 ('Athletic build (2× per week)',1,'{2}','Box jumps','Broad jump met stille landing',3,4,5,60),
@@ -170,7 +170,7 @@ insert into j values
 ('Wendbaarheid en reactie (3× per week)',5,'{1,2}','Skater jumps','Squat jump met stille landing',2,4,5,60),
 ('Wendbaarheid en reactie (3× per week)',5,'{3,4}','Skater jumps','Squat jumps',2,4,6,90),
 ('Wendbaarheid en reactie (3× per week)',5,'{5,6,7,8}','Skater jumps','',2,4,6,90);
-create temp table say (name text primary key, note text) on commit drop;
+create temp table say (name text primary key, note text);
 insert into say values
 ('Aanloopsprong (3 passen)','Zoals bij een smash of lay-up: laatste pas lang en laag, dan explosief omhoog. Spring telkens zo hoog of zo ver als je kan en neem je tijd tussen de sprongen. Stop de reeks als de sprong of de landing minder wordt.'),
 ('Bounds','Per been. Spring telkens zo hoog of zo ver als je kan en neem je tijd tussen de sprongen. Stop de reeks als de sprong of de landing minder wordt.'),
@@ -194,7 +194,7 @@ insert into say values
 ('Verspringen uit stand','Spring telkens zo hoog of zo ver als je kan en neem je tijd tussen de sprongen. Stop de reeks als de sprong of de landing minder wordt.');
 
 -- the strength work on one leg fills the time that fewer jumps leave
-create temp table plus on commit drop as
+create temp table plus as
 select w.id, w.week, p.title, case when p.sessions_per_week = 2 then (select min(position) from public.plan_items where plan_workout_id = w.id and exercise_name like 'Nordic%')
   else (select max(position) + 1 from public.plan_items where plan_workout_id = w.id and exercise_name ~* 'jump|sprong') end at
 from public.plans p join public.plan_workouts w on w.plan_id = p.id

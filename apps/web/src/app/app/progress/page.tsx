@@ -225,7 +225,8 @@ function Progress() {
       <ProgressPhotos athleteId={d.athlete} self={!link} coached={!alone} name={d.name.split(' ')[0]} />
       <span className="flex flex-wrap gap-x-3">
       <ProgressReport d={d} coach={!!link} recText={(r) => recValue(r as Rec)} />
-      <Link href={`/app/month${link ? `?c=${link}` : ''}`} className="btn btn-quiet mt-8">{tx('Monthly overview')}</Link>
+      <Link href={`/app/month${link ? `?c=${link}` : ''}`} className="btn btn-quiet mt-8">{tx('Monthly overview')}</Link>{' '}
+      <Link href={`/app/week${link ? `?c=${link}` : ''}`} className="btn btn-quiet mt-8">{tx('Week overview')}</Link>
       </span>
       </>}
     </>

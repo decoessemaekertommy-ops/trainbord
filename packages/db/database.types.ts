@@ -4072,6 +4072,11 @@ export type Database = {
         }[]
       }
       admin_premium_interest: { Args: Record<PropertyKey, never>; Returns: number }
+      report_problem: { Args: { p_message: string; p_page: string; p_device: string }; Returns: undefined }
+      admin_problem_reports: { Args: Record<PropertyKey, never>; Returns: { id: string; at: string; who: string; email: string; message: string; page: string; device: string; done_at: string | null }[] }
+      admin_problem_done: { Args: { p_id: string; p_done: boolean }; Returns: undefined }
+      admin_set_exercise_video: { Args: { p_exercise: string; p_video: string | null; p_poster: string | null }; Returns: undefined }
+      admin_video_exercises: { Args: { p_q?: string }; Returns: { id: string; name: string; media: Json; plans: number }[] }
       start_pause: { Args: { p_back: string }; Returns: Json }
       end_pause: { Args: Record<PropertyKey, never>; Returns: number }
       create_buddy_invite: { Args: { p_plan?: string }; Returns: string }

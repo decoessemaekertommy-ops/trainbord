@@ -2,7 +2,7 @@
 create table if not exists private.plan_items_before_check as select i.* from public.plan_items i join public.plan_workouts w on w.id = i.plan_workout_id join public.plans p on p.id = w.plan_id where p.is_public and p.archived_at is null;
 create table if not exists private.plan_workouts_before_check as select w.* from public.plan_workouts w join public.plans p on p.id = w.plan_id where p.is_public and p.archived_at is null;
 revoke all on private.plan_items_before_check, private.plan_workouts_before_check from public, anon, authenticated;
-create temp table c on commit drop as select i.id, i.plan_workout_id wid, i.exercise_name n, p.title, p.level, w.week, w.day, w.kind from public.plan_items i join public.plan_workouts w on w.id = i.plan_workout_id join public.plans p on p.id = w.plan_id where p.is_public and p.archived_at is null;
+create temp table c as select i.id, i.plan_workout_id wid, i.exercise_name n, p.title, p.level, w.week, w.day, w.kind from public.plan_items i join public.plan_workouts w on w.id = i.plan_workout_id join public.plans p on p.id = w.plan_id where p.is_public and p.archived_at is null;
 
 -- 1. pull-ups are for the advanced; the others pull down a bar or get help
 update public.plan_items i set exercise_name = case when c.title like 'Athletic build%' or c.n = 'Pull-ups of assisted pull-ups' then 'Pull-up met hulp' when c.title like 'Calisthenics%' then 'Pull-up met hulpband' else 'Lat pulldown' end,
@@ -31,7 +31,7 @@ update public.plan_items i set exercise_name = 'Hip thrust', reps_min = 8, reps_
 update public.plan_items i set exercise_name = 'Pull-ups', reps_min = 5, reps_max = 8 from c where c.id = i.id and c.title like 'Kracht 5×%' and c.day = 6 and c.n = 'Barbell row';
 
 -- 5. the week of a triathlon: no tempo run after the intervals and no long run on the day before the race
-create temp table easy on commit drop as select w.id, case when w.title like 'Lange duurloop%' then 20 else 25 end m from public.plan_workouts w join public.plans p on p.id = w.plan_id
+create temp table easy as select w.id, case when w.title like 'Lange duurloop%' then 20 else 25 end m from public.plan_workouts w join public.plans p on p.id = w.plan_id
 where p.is_public and p.goal = 'triathlon' and w.week = p.duration_weeks and (w.day = 6 and w.title like 'Lange duurloop%' or w.title like 'Tempoloop%' and exists (select 1 from public.plan_workouts b where b.plan_id = p.id and b.week = w.week and b.day = w.day - 1 and b.title like 'Intervallen%'));
 delete from public.plan_items i using easy where i.plan_workout_id = easy.id;
 insert into public.plan_items (plan_workout_id, position, exercise_name, duration_s, notes) select id, 0, m || ' min heel rustig lopen', m * 60, 'Zone 1–2 (55–65% HFmax). Heel rustig: je kan makkelijk praten. Liever te traag dan te snel.' from easy;

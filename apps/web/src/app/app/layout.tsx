@@ -26,6 +26,7 @@ import { keepUpcoming } from '@/lib/workout-load';
 import { adoptProfileLang, setAppName } from '@/lib/i18n';
 import { myAthleteId } from '@/lib/nutrition';
 import { OfflineNote, registerOffline } from '@/components/offline-note';
+import { ProblemButton } from '@/components/problem';
 import { supabase } from '@/lib/supabase';
 import { refreshCompanies, useView } from '@/lib/company';
 import { SettingsIcon, TabBar } from './nav';
@@ -145,7 +146,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {profileError ? <p role="alert" className="text-danger">{tx('Your profile could not be loaded. Check your connection and reload the page.')}</p>
           : session && role && consent && consent !== 'ok' ? <ConsentGate userId={session.user.id} again={consent === 'again'} askBirth={askBirth} onDone={() => { setConsent('ok'); setAskBirth(false); }} />
           : session && role && guardian && !guardian.account_ok ? <GuardianGate status={guardian} onCheck={() => setGv((x) => x + 1)} />
-          : session && role ? <RoleContext value={role}>{guardian && <GuardianNote status={guardian} />}{children}</RoleContext> : <p className="text-muted">{tx('Loading…')}</p>}
+          : session && role ? <RoleContext value={role}>{guardian && <GuardianNote status={guardian} />}{children}{consent === 'ok' && <ProblemButton />}</RoleContext> : <p className="text-muted">{tx('Loading…')}</p>}
         {session && consent === 'ok' && <HealthSync />}
       </main>
       {role && <TabBar role={role} />}
