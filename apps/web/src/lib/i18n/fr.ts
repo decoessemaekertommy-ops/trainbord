@@ -5315,4 +5315,6 @@ export const FR: Record<string, string> = {
   "Starts at": "Commence à",
   "Ends at": "S'arrête à",
   "The week before: 1 training, {h} hours{k}.": "La semaine d'avant : 1 séance, {h} heures{k}.",
+  "Fill in the height in centimetres, for example 175.": "Entre la taille en centimètres, par exemple 175.",
+  "Optional. Your weight gives a first load for every strength exercise. Together with your height the app also works out how much energy you need, under Nutrition.": "Facultatif. Avec ton poids, l'app propose une première charge pour chaque exercice de force. Avec ta taille, elle calcule aussi l'énergie dont tu as besoin, dans Nutrition.",
 };

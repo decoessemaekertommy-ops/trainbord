@@ -5314,4 +5314,6 @@ export const NL: Record<string, string> = {
   "Starts at": "Begint bij",
   "Ends at": "Stopt bij",
   "The week before: 1 training, {h} hours{k}.": "De week ervoor: 1 training, {h} uur{k}.",
+  "Fill in the height in centimetres, for example 175.": "Vul de lengte in centimeter in, bijvoorbeeld 175.",
+  "Optional. Your weight gives a first load for every strength exercise. Together with your height the app also works out how much energy you need, under Nutrition.": "Niet verplicht. Met je gewicht geeft de app een eerste startgewicht voor elke krachtoefening. Samen met je lengte berekent de app ook hoeveel energie je nodig hebt, bij Voeding.",
 };
