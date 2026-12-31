@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Page not found', robots: { index: fa
 
 export default function NotFound() {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[640px] flex-col px-6 py-8 sm:px-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[640px] flex-col px-6 pb-8 pt-[calc(env(safe-area-inset-top)+2rem)] sm:px-8">
       <Link href="/" aria-label="Trainbord home"><Logo size={30} /></Link>
       <div className="my-auto py-12">
         <h1 className="text-[clamp(36px,5vw,52px)]">This page does not exist</h1>

@@ -30,7 +30,7 @@ import { type Coached, type CoachedProgram, closedTitle, myCoached } from '@/lib
 import { readCache, writeCache } from '@/lib/cache';
 import { supabase, userId } from '@/lib/supabase';
 import { IntakeCard } from '@/components/intake-card';
-import { FirstWorkout } from '@/components/first-workout';
+import { StartPath } from '@/components/start-path';
 import { GettingStarted } from '@/components/getting-started';
 import { MyPasses } from '@/components/session-passes';
 import { type Busy, type Load, loadOf } from '@trainbord/core/rest';
@@ -305,7 +305,7 @@ export function AthleteHome() {
       <BreakCard onChange={() => setV((x) => x + 1)} />
 
       {/* someone new on their own: one thing to do. Otherwise today: everything to do, in one place */}
-      {newAlone ? <FirstWorkout athleteId={d.me} /> : <section aria-labelledby="h-today" className="mt-6 overflow-hidden edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-7">
+      {newAlone ? <StartPath athleteId={d.me} /> : <section aria-labelledby="h-today" className="mt-6 overflow-hidden edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-7">
         {first && (
           <div className="relative -mx-5 -mt-5 mb-4 sm:-mx-7 sm:-mt-7">
             <WorkoutStrip w={{ title: first.title, kind: first.kind, format: first.format, goal: of?.goal, program: of?.title }} className="aspect-[2/1] sm:aspect-[3/1]" eager />
@@ -371,7 +371,7 @@ export function AthleteHome() {
       {/* what comes after today's training: one next step for someone new; after 5 sessions the home is about progress */}
       {newAlone || (d.withCoach && !coach) ? null : (d.history?.length ?? 0) >= 5 ? <IntakeCard athleteId={d.me} /> : <GettingStarted role="athlete" athleteId={d.me} fallback={<IntakeCard athleteId={d.me} />} />}
 
-      <Link href="/app/progress#h-goals" className="block"><Goals athleteId={d.me} self home /></Link>
+      {!newAlone && <Link href="/app/progress#h-goals" className="block"><Goals athleteId={d.me} self home /></Link>}
 
       {athome.length > 0 && <HomeExercises list={athome} />}
 
@@ -385,7 +385,7 @@ export function AthleteHome() {
       {coach && d.coached?.closed && <BigResult d={d} />}
       {coach && d.coached?.programs.map((p) => <CoachedCard key={p.id} p={p} coach={coach.name.split(' ')[0]} today={todayKey} />)}
       {!fresh && <YourProgress d={d} prog={prog} today={todayKey} />}
-      <div className="grid gap-x-3 lg:grid-cols-2"><BellaStrip />{!fresh && <BadgeStrip />}</div>
+      <div className="grid gap-x-3 lg:grid-cols-2">{!newAlone && <BellaStrip />}{!fresh && <BadgeStrip />}</div>
       {!d.coaches.length && <AutoAdapt athleteId={d.me} />}
       {timing && <PlanTimeDialog title={tx(timing.title)} sub={timing.sub} load={timing.load} busy={timing.busy} initial={timing.initial} onClose={() => setTiming(null)}
         onSave={async (when) => { await timing.save(when); setTiming(null); setV((x) => x + 1); }} />}

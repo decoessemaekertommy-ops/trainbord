@@ -120,10 +120,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-ground text-ink md:grid md:grid-cols-[72px_1fr] md:bg-[linear-gradient(to_right,#111111_72px,transparent_72px)] lg:grid-cols-[256px_1fr] lg:bg-[linear-gradient(to_right,#111111_256px,transparent_256px)]">
       {/* the dark rail: the one dark block of the app; the page itself stays light */}
-      {/* behind the phone's status bar (light text): dark, also while scrolling. Zero height in a browser. */}
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-[#111111] print:hidden" />
       {/* phones: a slim top bar; the tab bar at the bottom carries the navigation */}
-      <header data-theme="dark" className="print:hidden sticky top-0 z-40 flex items-center justify-between bg-surface px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] text-ink md:hidden">
+      <header data-theme="dark" className="print:hidden sticky top-0 z-40 flex items-center justify-between bg-surface px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] text-ink md:hidden">
         <div className="flex min-w-0 flex-1 items-center gap-1">{role && <BackButton coach={role === 'coach'} place="bar" />}
         <Link href="/app" aria-label={tx('Trainbord, home')} className="min-w-0"><BrandLogo brand={brand} /></Link></div>
         <div className="flex shrink-0 items-center">

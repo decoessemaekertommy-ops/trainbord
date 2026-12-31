@@ -8,6 +8,8 @@ import { pendingInvite } from '@/lib/invite';
 import { supabase } from '@/lib/supabase';
 import { PasswordInput } from '@/components/password-input';
 import { SubmitButton } from '@/components/submit-button';
+import { BackToApp } from '@/components/back-to-app';
+import { type From, readFrom } from '@/lib/from-app';
 
 // Landing page of the password-reset e-mail: the link signs the person in for this one purpose,
 // here they choose a new password and continue (to a pending invite if there is one).
@@ -18,6 +20,7 @@ export default function ResetPage() {
   const [ready, setReady] = useState<boolean | null>(null);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  const [back, setBack] = useState<From | null>(null);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((e, s) => { if (s || e === 'PASSWORD_RECOVERY') setReady(true); });
@@ -36,12 +39,14 @@ export default function ResetPage() {
     setPending(false);
     if (error) return setError(error.code === 'weak_password' ? tx('This password is too easy to guess or appeared in a data breach. Choose another.')
       : error.code === 'same_password' ? tx('Choose a password that differs from your old one.') : tx('The password could not be saved. Open the link from the e-mail again.'));
+    const f = readFrom(new URLSearchParams(location.search).get('app'));
+    if (f) return setBack(f);   // asked for in the app: the new password is typed there
     const invite = pendingInvite();
     router.replace(invite ? `/join?t=${invite}` : '/app');
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[400px] flex-col px-6 py-8">
+    <main className="mx-auto flex min-h-dvh max-w-[400px] flex-col px-6 pb-8 pt-[calc(env(safe-area-inset-top)+2rem)]">
       <Link href="/" aria-label={tx('Trainbord home')}><Logo size={30} /></Link>
       <div className="my-auto py-12">
         {ready === null && <p role="status" className="text-muted">{tx('One moment…')}</p>}
@@ -52,7 +57,8 @@ export default function ResetPage() {
             <Link href="/login?mode=forgot" className="btn btn-primary mt-8 w-full">{tx('Send a new link')}</Link>
           </div>
         )}
-        {ready && (
+        {back && <div role="status"><h1 className="text-[44px]">{tx('Your new password is saved')}</h1><p className="mt-4 text-muted">{tx('Go back to the Trainbord app and sign in with your new password.')}</p><BackToApp from={back} /></div>}
+        {ready && !back && (
           <>
             <h1 className="text-[44px]">{tx('Choose a new password')}</h1>
             <form action={save} className="mt-8 space-y-5">

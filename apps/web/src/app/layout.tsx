@@ -41,6 +41,8 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <meta name="referrer" content="strict-origin-when-cross-origin" />
       </head>
       <body className="min-h-full font-sans text-base">
+        {/* behind the clock and the battery of a phone app (light text): dark on every page. Zero height in a browser. */}
+        <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-[#111111] print:hidden" />
         {children}
         <UxHelpers />
       </body>

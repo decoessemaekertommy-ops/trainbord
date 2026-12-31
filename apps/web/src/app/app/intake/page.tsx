@@ -22,7 +22,7 @@ export default function Page() {
 
 function Intake() {
   const tx = useT();
-  const asked = useSearchParams().get('company');
+  const params = useSearchParams(), asked = params.get('company'), toPrograms = params.get('go') === 'programs';
   const router = useRouter();
   const [cos, setCos] = useState<Co[] | null>(null);
   const [d, setD] = useState<{ id: string; p: SportProfile; s: Screening } | null>(null);
@@ -43,10 +43,11 @@ function Intake() {
       ]);
       if (!live) return;
       setCos((cc ?? []).map((x) => ({ company_id: x.company_id, name: (x.companies as unknown as { name: string } | null)?.name ?? tx('Your gym') })));
-      if (p.sports?.length && p.training_days?.length) setStep(3);   // the sport profile is known: go on with the rest (Back still opens it)
+      if (p.sports?.length && p.training_days?.length) setStep(toPrograms && s ? 4 : 3);   // the sport profile is known: go on with the rest (Back still opens it)
       setD({ id, p, s: (s as unknown as Screening) ?? null });
     })();
     return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the address only counts when the page opens
   }, []);
 
   if (error) return <p role="alert" className="text-danger">{error}</p>;

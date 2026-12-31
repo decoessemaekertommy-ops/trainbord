@@ -16,7 +16,7 @@ const hiddenKey = (uid: string) => `tb-guide-hidden:${uid}`;
 
 /** Read the guide (/app/start) once: a step of its own. */
 export function markGuideRead() { try { localStorage.setItem(READ, '1'); } catch {} }
-const guideRead = () => { try { return localStorage.getItem(READ) === '1'; } catch { return false; } };
+export const guideRead = () => { try { return localStorage.getItem(READ) === '1'; } catch { return false; } };
 
 async function athleteSteps(uid: string, athleteId: string): Promise<Step[]> {
   const [screening, programs, coaches, done, push, gyms] = await Promise.all([
@@ -31,13 +31,15 @@ async function athleteSteps(uid: string, athleteId: string): Promise<Step[]> {
   const waiting = !!auth.session?.user.user_metadata?.with_coach && !(coaches.count ?? 0);   // has a coach, not connected yet
   // with a coach the intake is done together with the coach: only someone on their own fills it in here
   const withCoach = waiting || (coaches.count ?? 0) > 0 || (gyms.data?.length ?? 0) > 0;
+  const first: Step = { key: 'first', title: 'Do your first workout', text: withCoach ? 'Your coach guides you through it. Afterwards you see here what you did.' : 'Open today\'s session, tick off your sets and tap Finish workout at the end.', href: '/app/calendar', action: 'Open my calendar', done: (done.count ?? 0) > 0 };
   return [
-    { key: 'first', title: 'Do your first workout', text: withCoach ? 'Your coach guides you through it. Afterwards you see here what you did.' : 'Open today\'s session, tick off your sets and tap Finish workout at the end.', href: '/app/calendar', action: 'Open my calendar', done: (done.count ?? 0) > 0 },
+    ...(withCoach ? [first] : [{ key: 'video', title: 'Watch how it works', text: 'A short video of a minute and a half. It shows every step.', href: '/app/start', action: 'Play the video', done: guideRead() }]),
     ...(withCoach ? [] : [{ key: 'intake', title: 'Fill in your intake', text: 'Your sport, your goal, the days you can train and a short health check. About 3 minutes.', href: '/app/intake', action: 'Start the intake', done: !!screening.data }]),
     waiting
       ? { key: 'plan', title: 'Connect your coach', text: 'Enter the code of your coach, or open the link they sent you. Your program and your messages then appear here.', href: '/join', action: 'Enter the code', done: false }
       : { key: 'plan', title: 'Choose a program', text: 'Ready-made programs, week by week. Train with a coach after all? Enter their code.', href: '/app/programs', action: 'Choose a program',
         second: { href: '/join', label: 'Enter a code' }, done: (programs.count ?? 0) > 0 || (coaches.count ?? 0) > 0 },
+    ...(withCoach ? [] : [first]),
     { key: 'remind', title: 'Turn on reminders', text: 'A notification on training days and for your weekly check-in. On iPhone, first add Trainbord to your home screen.', href: '/app/settings#reminders', action: 'Reminders', done: inApp() || (push.count ?? 0) > 0 },
   ];
 }

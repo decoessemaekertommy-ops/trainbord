@@ -49,6 +49,17 @@
 	<string>Trainbord reads your sleep, resting heart rate, heart rate variability, steps, active calories and workouts, to fill in your recovery check and tick off planned sessions. Your coach sees them next to your check-ins.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Trainbord does not write to Apple Health.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>trainbord</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { PasswordInput } from '@/components/password-input';
 import { CAPTCHA_MSG, captchaFailed, captchaToken, loadCaptcha } from '@/lib/captcha';
+import { backLink, setWaiting, waitingFor } from '@/lib/from-app';
 import { basePath, supabase } from '@/lib/supabase';
 import { type Kind, StartChoice } from '@/components/start-choice';
 import { SubmitButton } from '@/components/submit-button';
@@ -37,12 +38,13 @@ export function AuthForm({ invite, code, buddy }: { invite?: string; code?: stri
   const router = useRouter();
   const [error, setError] = useState('');
   const [sent, setSent] = useState('');
+  const secret = useRef('');   // the password just chosen, only in memory: signs in by itself once the address is confirmed
   const [pending, setPending] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState('');   // signed in before confirming: offer a new link
   const [forgot, setForgot] = useState(mode === 'forgot');
   const box = useRef<HTMLDivElement>(null);   // where the robot check shows when it needs a tick
   useEffect(() => { loadCaptcha().catch(() => {}); }, []);
-  const redirect = () => (join ? `${location.origin}${basePath}/join/?${join}` : `${location.origin}${basePath}${next === '/app' ? '/app/' : next.replace(/^\/app\/([^?]*)/, '/app/$1/')}`);
+  const redirect = () => backLink('confirmed') ?? (join ? `${location.origin}${basePath}/join/?${join}` : `${location.origin}${basePath}${next === '/app' ? '/app/' : next.replace(/^\/app\/([^?]*)/, '/app/$1/')}`);
 
   /** To another state of this same page, without loading anything: in the phone app a page load could leave the app. */
   const show = (url: string) => { setError(''); setUnconfirmed(''); window.history.pushState(null, '', `${location.pathname}?${url.split('?')[1] ?? ''}`); window.scrollTo(0, 0); };
@@ -60,8 +62,9 @@ export function AuthForm({ invite, code, buddy }: { invite?: string; code?: stri
       const { error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken: await captchaToken(box.current) } });
       setPending(false);
       if (captchaFailed(error)) return setError(CAPTCHA_MSG);
-      if (error?.code === 'email_not_confirmed') { setUnconfirmed(email); return setError(tx('Confirm your e-mail address first. The link is in your inbox.')); }
+      if (error?.code === 'email_not_confirmed') { setUnconfirmed(email); setWaiting(email); return setError(tx('Confirm your e-mail address first. The link is in your inbox.')); }
       if (error) return setError(offline(error) ? OFFLINE_MSG : tx('That e-mail address and password do not match.'));
+      setWaiting('');
       return router.replace(next);
     }
     const firstName = String(form.get('first_name') ?? '').trim();
@@ -88,6 +91,7 @@ export function AuthForm({ invite, code, buddy }: { invite?: string; code?: stri
       : /not_authorized|address_invalid/.test(error.code ?? '') || /sending .*e-?mail/i.test(error.message) ? tx('We could not send the confirmation e-mail. Check the address, or mail trainbord.gym@gmail.com and we help you.')
       : tx('Your account could not be created. Check your connection and try again.'));
     if (data.session) return router.replace(next);
+    secret.current = password; setWaiting(email);
     setSent(email);
   }
 
@@ -97,10 +101,11 @@ export function AuthForm({ invite, code, buddy }: { invite?: string; code?: stri
     return (
       <div role="status">
         <h1 className="text-[44px]">{tx('Check your inbox')}</h1>
-        <p className="mt-4 text-muted">{tx('We sent a confirmation link to')}{' '}<span className="font-semibold text-ink">{sent}</span>{tx('. Open it on this device to finish creating your account.')}</p>
+        <p className="mt-4 text-muted">{tx('We sent a confirmation link to')}{' '}<span className="font-semibold text-ink">{sent}</span>.</p>
+        <Confirming email={sent} secret={secret} onIn={() => { setWaiting(''); router.replace(next); }} />
         <p className="mt-6 text-sm text-muted">{tx('Nothing arrived? Check your spam folder, or send it again.')}</p>
         <Resend email={sent} redirect={redirect()} />
-        <button type="button" onClick={() => setSent('')} className="mt-4 block text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Wrong address? Start again')}</button>
+        <button type="button" onClick={() => { secret.current = ''; setWaiting(''); setSent(''); }} className="mt-4 block text-sm text-muted underline underline-offset-4 hover:text-ink">{tx('Wrong address? Start again')}</button>
       </div>
     );
   }
@@ -136,7 +141,7 @@ export function AuthForm({ invite, code, buddy }: { invite?: string; code?: stri
             <Field label={tx("First name")} name="first_name" autoComplete="given-name" />
           </>
         )}
-        <Field label={tx("E-mail address")} name="email" type="email" autoComplete="email" />
+        <Field label={tx("E-mail address")} name="email" type="email" autoComplete="email" defaultValue={signup ? undefined : waitingFor() || undefined} />
         <Field label={tx("Password")} name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 10 : undefined} />
         {!signup && (
           <button type="button" onClick={() => { setForgot(true); setError(''); }} className="-mt-2 text-sm text-muted underline underline-offset-4 hover:text-ink">
@@ -167,6 +172,43 @@ function Field({ label, ...input }: { label: string } & React.InputHTMLAttribute
       <span className="mb-2 block text-sm font-semibold">{tr(label)}</span>
       {input.type === 'password' ? <PasswordInput required {...input} /> : <input required className="field" {...input} />}
     </label>
+  );
+}
+
+/** Waits for the tap on the link in the mail: coming back to this screen signs in by itself, also when the link opened another browser. */
+function Confirming({ email, secret, onIn }: { email: string; secret: React.RefObject<string>; onIn: () => void }) {
+  const tx = useT(), box = useRef<HTMLDivElement>(null), last = useRef(0), going = useRef(false), done = useRef(onIn);
+  const [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
+  useEffect(() => { done.current = onIn; }, [onIn]);
+  async function look(asked: boolean) {
+    if (going.current || (!asked && Date.now() - last.current < 8000)) return;
+    going.current = true; last.current = Date.now(); setBusy(true); setMsg('');
+    try {
+      const { data } = await supabase.auth.getSession();   // confirmed in this same browser
+      if (data.session) return done.current();
+      const { error } = await supabase.auth.signInWithPassword({ email, password: secret.current, options: { captchaToken: await captchaToken(box.current) } });
+      if (!error) { secret.current = ''; return done.current(); }
+      setMsg(error.code === 'email_not_confirmed' ? tx('Not confirmed yet. Tap the link in the e-mail first, then come back here.') : captchaFailed(error) ? CAPTCHA_MSG : offline(error) ? OFFLINE_MSG
+        : error.status === 429 ? tx('Too many attempts. Wait a few minutes and try again.') : tx('Signing in did not work. Tap the button to try again.'));
+    } finally { going.current = false; setBusy(false); }
+  }
+  const latest = useRef(look);
+  useEffect(() => { latest.current = look; });
+  useEffect(() => {
+    const back = () => { if (document.visibilityState === 'visible') void latest.current(false); };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, []);
+  return (
+    <div className="mt-6">
+      <ol className="list-decimal space-y-1 rounded-lg border border-line bg-surface py-4 pl-9 pr-4">
+        <li>{tx('Open the e-mail and tap the link.')}</li>
+        <li>{tx('Come back to this screen. You are signed in by itself.')}</li>
+      </ol>
+      <div ref={box} className="mt-3 empty:hidden" />
+      <button type="button" onClick={() => void look(true)} disabled={busy} className="btn btn-primary mt-4 min-h-12 w-full">{busy ? tx('One moment…') : tx('I tapped the link')}</button>
+      {msg && <p role="status" className="mt-2 text-sm">{tx(msg)}</p>}
+    </div>
   );
 }
 
@@ -213,7 +255,7 @@ function Forgot({ onBack }: { onBack: () => void }) {
   async function send(form: FormData) {
     const email = String(form.get('email') ?? '').trim();
     setPending(true); setError('');
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}${basePath}/reset/`, captchaToken: await captchaToken(box.current) });
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: backLink('reset') ?? `${location.origin}${basePath}/reset/`, captchaToken: await captchaToken(box.current) });
     setPending(false);
     if (captchaFailed(error)) return setError(CAPTCHA_MSG);
     if (error && (error.code === 'over_email_send_rate_limit' || error.status === 429)) return setError(tx('Too many e-mails in a short time. Wait a minute and try again.'));

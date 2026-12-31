@@ -17,7 +17,7 @@ export function Landing() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-ground">
         {tx('Skip to content')}
       </a>
-      <header className="sticky top-0 z-40 border-b border-line bg-ground/85 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-line bg-ground/85 pt-[env(safe-area-inset-top)] backdrop-blur">
         <nav className={`${wrap} flex h-16 items-center justify-between gap-3 sm:gap-6`} aria-label={tx('Main')}>
           <Link href="/" aria-label={tx('Trainbord home')}><Logo size={30} /></Link>
           <ul className="flex items-center gap-7 text-[15px] text-muted max-md:hidden">

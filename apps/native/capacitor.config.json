@@ -2,6 +2,7 @@
   "appId": "be.trainbord.app",
   "appName": "Trainbord",
   "webDir": "www",
+  "appendUserAgent": "TrainbordApp/2",
   "server": {
     "url": "https://trainbord.github.io/app/",
     "allowNavigation": ["trainbord.github.io", "challenges.cloudflare.com"],

@@ -23,7 +23,7 @@ export function Coaches() {
   );
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-line bg-ground/85 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-line bg-ground/85 pt-[env(safe-area-inset-top)] backdrop-blur">
         <nav className={`${wrap} flex h-16 items-center justify-between gap-3`} aria-label={tx('Main')}>
           <span className="flex items-center gap-1"><PageBack /><Link href="/" className="max-[359px]:hidden" aria-label={tx('Trainbord home')}><Logo size={30} /></Link></span>
           <span className="flex items-center gap-2"><LanguagePicker compact /><Link href="/login" className="px-2 text-[15px] text-muted hover:text-ink">{tx('Sign in')}</Link></span>

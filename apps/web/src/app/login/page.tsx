@@ -12,7 +12,7 @@ export const metadata: Metadata = pageMeta({ title: 'Sign in or create an accoun
 export default function LoginPage() {
   return (
     <main className="grid min-h-dvh lg:grid-cols-2">
-      <div className="flex flex-col px-6 py-8 sm:px-12">
+      <div className="flex flex-col px-6 pb-8 pt-[calc(env(safe-area-inset-top)+2rem)] sm:px-12">
         <div className="flex items-center justify-between">
           <Link href="/" aria-label="Trainbord home"><Logo size={30} /></Link>
           <LanguagePicker compact />
