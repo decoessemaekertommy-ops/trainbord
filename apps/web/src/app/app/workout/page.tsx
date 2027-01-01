@@ -124,7 +124,8 @@ function Workout() {
     if (!w.hidden_content && here.length && !here.some((e) => e.skipped || e.workout_sets.some((s) => s.completed)) && !confirm(tx('You have not ticked off anything yet. Finish this workout anyway? It then counts as done.'))) return;
     setFinishing(true);
     const now = new Date();
-    const start = w.started_at ?? new Date(now.getTime() - w.planned_minutes * 60e3).toISOString();
+    // started days ago and gone on with today: it did not last all those days
+    const start = w.started_at && now.getTime() - new Date(w.started_at).getTime() < 6 * 36e5 ? w.started_at : new Date(now.getTime() - w.planned_minutes * 60e3).toISOString();
     // the sets logged without signal are sent first: the workout only counts as done once they are in
     const res = await savePatch('workouts', w.id, { status: 'completed', started_at: start, ended_at: now.toISOString() });
     setFinishing(false);

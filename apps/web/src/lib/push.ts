@@ -1,6 +1,8 @@
 'use client';
 import { t as tr } from '@/lib/i18n';
+import { inApp } from './health';
 import { supabase } from './supabase';
+import { phoneOff, phoneOn, phoneState, phoneTest } from './training-reminders';
 
 // Push reminders on this device: a service worker plus a push subscription stored in push_subscriptions.
 // The private key is only on the server (Supabase Vault); this public key identifies the server to the browser.
@@ -25,6 +27,7 @@ async function registration() {
 
 export async function pushState(): Promise<PushState> {
   if (typeof window === 'undefined') return 'unsupported';
+  if (inApp()) return phoneState();
   if (isIos() && !standalone()) return 'install-first';
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
   if (Notification.permission === 'denied') return 'blocked';
@@ -38,6 +41,7 @@ export async function pushState(): Promise<PushState> {
 
 /** Asks permission, subscribes this device and stores it. Throws with a message the person can act on. */
 export async function turnOn(): Promise<void> {
+  if (inApp()) return phoneOn();
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') throw new Error(tr('Notifications are blocked. Allow them for this site in your browser settings.'));
   const reg = await registration();
@@ -56,6 +60,7 @@ export async function turnOn(): Promise<void> {
 }
 
 export async function turnOff(): Promise<void> {
+  if (inApp()) return phoneOff();
   const reg = await navigator.serviceWorker.getRegistration(`${BASE}/`);
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return;
@@ -65,6 +70,7 @@ export async function turnOff(): Promise<void> {
 
 /** Sends a real push through the server to every device of this person. */
 export async function sendTest(): Promise<string> {
+  if (inApp()) return phoneTest();
   const { error } = await supabase.functions.invoke('reminders', { body: { test: true } });
   if (!error) return '';
   try { const body = await (error as { context?: Response }).context?.json(); if (body?.error) return body.error; } catch {}

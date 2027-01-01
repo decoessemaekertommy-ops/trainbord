@@ -16,6 +16,18 @@ const cool = (min = 5): HomeExercise => ({ name: `Cooldown ${min} min`, target: 
   notes: 'Rustig ademen en de gewerkte spieren stretchen, 30 s per stretch.' });
 const CIRCUIT = 'Circuit: werk de tijd, rust kort, dan de volgende oefening. Na de laatste oefening 1 min rust en een nieuwe ronde.';
 
+/** The very first training: ten easy minutes, straight after signing up. Calm basic movements, two sets, far from the limit. */
+export const INTRO: HomeWorkout = {
+  id: 'intro', title: 'Your first 10 minutes', kind: 'strength', minutes: 10, level: 'Beginner',
+  focus: 'Whole body', needs: 'No equipment', about: '',
+  exercises: [
+    { name: 'Opwarming 2 min', target: { duration_s: 120 }, notes: 'March on the spot and swing your arms. It should feel easy.' },
+    { name: 'Squat met lichaamsgewicht', target: { sets: 2, reps_min: 8, reps_max: 8, rest_s: 30 }, notes: 'Sit back as if there is a chair behind you. Only as deep as feels good.' },
+    { name: 'Incline push-ups', target: { sets: 2, reps_min: 6, reps_max: 6, rest_s: 30 }, notes: 'Hands on a wall or a sturdy table. The more upright you stand, the easier it is.' },
+    { name: 'Glute bridge', target: { sets: 2, reps_min: 10, reps_max: 10, rest_s: 30 }, notes: 'On your back, feet flat. Lift your hips and squeeze your glutes at the top.' },
+  ],
+};
+
 export const HOME_WORKOUTS: HomeWorkout[] = [
   {
     id: 'home-fullbody-start', title: 'Full body for beginners', kind: 'strength', minutes: 25, level: 'Beginner',

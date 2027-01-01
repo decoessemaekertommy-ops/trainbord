@@ -6,11 +6,12 @@ import { useEffect, useState } from 'react';
 import { FirstWorkout } from '@/components/first-workout';
 import { guideRead, markGuideRead } from '@/components/getting-started';
 import { HowVideo } from '@/components/how-video';
+import { IntroWorkout } from '@/components/intro-workout';
 import { CheckIcon } from '@/components/icons';
 import { useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
-export function StartPath({ athleteId }: { athleteId: string }) {
+export function StartPath({ athleteId, intro }: { athleteId: string; intro: boolean }) {
   const tx = useT();
   const [seen, setSeen] = useState(guideRead), [play, setPlay] = useState(false), [quick, setQuick] = useState(false);
   const [intake, setIntake] = useState<boolean | null>(null);
@@ -33,6 +34,7 @@ export function StartPath({ athleteId }: { athleteId: string }) {
   ];
   return (
     <>
+      {intro ? <p role="status" className="mt-6 rounded-lg border border-gold bg-surface p-5 text-lg">{tx('Well done, your first training is in! Now choose what you want to work on.')}</p> : <IntroWorkout athleteId={athleteId} checked={intake} />}
       <section aria-labelledby="h-path" className="mt-6 rounded-lg border border-line bg-surface p-5 sm:p-7">
         <h2 id="h-path" className="text-[clamp(28px,3vw,36px)]">{tx('This is how you start')}</h2>
         <p className="mt-1 text-muted" aria-live="polite">{tx('Step {a} of {b}', { a: now, b: 4 })}</p>

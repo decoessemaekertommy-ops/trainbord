@@ -18,7 +18,7 @@ import { useEffect, useState } from 'react';
 import { ExerciseInfo } from '@/components/exercise-info';
 import { noteParts } from '@trainbord/core/plain';
 import { useMyCoaching } from './nav';
-import { HOME_WORKOUTS } from '@trainbord/core/home-workouts';
+import { HOME_WORKOUTS, INTRO } from '@trainbord/core/home-workouts';
 import { OwnWorkoutsDialog } from './home-workouts';
 import { Recovery, useWatchReadiness } from './recovery';
 import { MEAL_LABEL, type Recipe, TAG_LABEL, loadRecipes, recipeOfDay } from '@/lib/recipes';
@@ -32,6 +32,9 @@ import { supabase, userId } from '@/lib/supabase';
 import { IntakeCard } from '@/components/intake-card';
 import { StartPath } from '@/components/start-path';
 import { FirstUp } from '@/components/first-up';
+import { type OpenWorkout, OpenWorkouts } from '@/components/open-workout';
+import { ReminderAsk } from '@/components/reminder-ask';
+import { syncReminders } from '@/lib/training-reminders';
 import { GettingStarted } from '@/components/getting-started';
 import { MyPasses } from '@/components/session-passes';
 import { type Busy, type Load, loadOf } from '@trainbord/core/rest';
@@ -62,6 +65,8 @@ type Data = { me: string; uid?: string; first: string; noProfile: boolean; coach
   last?: { id: string; title: string; at: string; rated: boolean }[];   // the last trainings, to look back at
   withCoach?: boolean;   // said at sign-up that they train with a coach
   lately?: { day: string; title: string; kind: string }[];   // the trainings of the last days, for the rest in between
+  intros?: number;   // how often the ten easy minutes were done: that is not yet the first real training
+  open?: OpenWorkout[];   // started on an earlier day, never finished
   history?: string[];   // days with a completed session, last 12 weeks (for the streak and the count)
 };
 
@@ -114,7 +119,7 @@ export function AthleteHome() {
         const { data: auth } = await supabase.auth.getSession();
         const today = new Date(); today.setHours(0, 0, 0, 0);
         const twoWeeks = new Date(today.getTime() - 14 * 864e5), twelveWeeks = new Date(today.getTime() - 84 * 864e5);
-        const [self, links, sessions, programs, records, done, recipes, coached] = await Promise.all([
+        const [self, links, sessions, programs, records, done, recipes, coached, opened] = await Promise.all([
           supabase.from('athletes').select('first_name, sport').eq('id', me).single(),
           supabase.from('coach_athletes').select('id, coach_id').eq('athlete_id', me).neq('status', 'ended').order('created_at'),
           supabase.from('workouts').select('id, title, format, kind, scheduled_at, planned_minutes, status, hidden_content').eq('athlete_id', me).in('status', ['planned', 'in_progress'])
@@ -125,6 +130,7 @@ export function AthleteHome() {
           supabase.from('workouts').select('id, title, kind, format, rpe, purpose, coach_id, coach_message, started_at, ended_at, scheduled_at, planned_minutes').eq('athlete_id', me).eq('status', 'completed').gte('scheduled_at', twelveWeeks.toISOString()).limit(500),
           loadRecipes().catch(() => [] as Recipe[]),   // the meal of the day is a bonus: no error if it fails
           myCoached(),
+          supabase.from('workouts').select('id, title, started_at, planned_minutes, workout_sets(completed, completed_at)').eq('athlete_id', me).eq('status', 'in_progress').eq('format', 'self').not('hidden_content', 'is', true).lt('started_at', today.toISOString()).order('started_at', { ascending: false }).limit(5),
         ]);
         const assigns = (programs.data ?? []).filter((a) => !coached.programs.some((x) => x.id === a.id));   // what the coach keeps closed is not in their to-do list
         const [pws, linked, phases] = assigns.length ? await Promise.all([
@@ -158,7 +164,9 @@ export function AthleteHome() {
             linked: ((linked.data ?? []) as (Linked & { assignment_id: string })[]).filter((l) => l.assignment_id === a.id) })) as Program[],
           checkinSent: sent, meal: recipeOfDay(recipes),
           done: doneRows.filter((w) => w.at >= twoWeeks).map(({ day: dd, minutes }) => ({ day: dd, minutes })),
-          lately: (done.data ?? []).map((w) => ({ day: isoDay(new Date(w.started_at ?? w.scheduled_at ?? 0)), title: w.title, kind: w.kind })).filter((w) => w.day >= isoDay(new Date(today.getTime() - 3 * 864e5))),
+          intros: (done.data ?? []).filter((w) => w.title === INTRO.title).length,
+          open: (opened.data ?? []).map((w) => { const s = w.workout_sets.filter((x) => x.completed); return { id: w.id, title: w.title, started: w.started_at!, minutes: w.planned_minutes, sets: s.length, lastSet: s.map((x) => x.completed_at ?? '').sort().at(-1) || null }; }),
+          lately: (done.data ?? []).filter((w) => w.title !== INTRO.title).map((w) => ({ day: isoDay(new Date(w.started_at ?? w.scheduled_at ?? 0)), title: w.title, kind: w.kind })).filter((w) => w.day >= isoDay(new Date(today.getTime() - 3 * 864e5))),
           history: doneRows.map((w) => w.day),
         }));
       } catch (e) {
@@ -168,12 +176,22 @@ export function AthleteHome() {
     return () => { live = false; };
   }, [v]);
 
+  // in the phone app: the coming trainings become reminders of the phone itself
+  useEffect(() => {
+    if (!d) return;
+    const now = isoDay(new Date());
+    syncReminders({ checkin: !!d.coaches.length && !d.checkinSent && !!d.history?.length, list: [
+      ...d.sessions.filter((s) => s.status === 'planned').map((s) => ({ day: isoDay(new Date(s.scheduled_at)), at: s.scheduled_at, title: s.title, minutes: s.planned_minutes })),
+      ...d.programs.flatMap((p) => { const by = sessionFor(p.linked); return p.workouts.filter((w) => !by.get(w.id)).map((w) => ({ day: isoDay(suggestedDay(p.start_date, w)), at: null, title: w.title, minutes: w.est_minutes })); }),
+    ].filter((x) => x.day >= now).sort((a, b) => a.day.localeCompare(b.day)).slice(0, 30) });
+  }, [d]);
+
   if (error) return <p role="alert" className="text-danger">{tx(error)}</p>;
   if (!d) return <p className="text-muted">{tx('Loading your day…')}</p>;
   const coach = d.coaches[active];
   const todayKey = isoDay(new Date()), review = weekToReview();
   const today = d.sessions.filter((s) => isoDay(new Date(s.scheduled_at)) === todayKey);
-  const fresh = !d.history?.length;   // nobody asks how the week went before the first training
+  const fresh = (d.history?.length ?? 0) <= (d.intros ?? 0);   // nobody asks how the week went before the first training
   const newAlone = fresh && !coach && !d.withCoach && !d.programs.length && !d.sessions.length;
   const later = d.sessions.filter((s) => isoDay(new Date(s.scheduled_at)) !== todayKey).slice(0, 5);
 
@@ -310,8 +328,10 @@ export function AthleteHome() {
 
       <BreakCard onChange={() => setV((x) => x + 1)} />
 
+      <OpenWorkouts list={(d.open ?? []).filter((w) => !d.sessions.some((s) => s.id === w.id))} onChange={() => setV((x) => x + 1)} />
+
       {/* someone new on their own: one thing to do. Otherwise today: everything to do, in one place */}
-      {newAlone ? <StartPath athleteId={d.me} /> : firstUp ? <FirstUp athlete={d.me} today={todayKey} first={{ title: firstUp.w.title, day: firstUp.day, minutes: firstUp.w.est_minutes }} busy={busy === firstUp.w.id} onStart={() => start(firstUp.p, firstUp.w, firstUp.by)}
+      {newAlone ? <StartPath athleteId={d.me} intro={!!d.intros} /> : firstUp ? <FirstUp athlete={d.me} intro={!d.intros} today={todayKey} first={{ title: firstUp.w.title, day: firstUp.day, minutes: firstUp.w.est_minutes }} busy={busy === firstUp.w.id} onStart={() => start(firstUp.p, firstUp.w, firstUp.by)}
         then={firstUp.p.workouts.filter((w) => w.id !== firstUp.w.id && w.week === firstUp.w.week).map((w) => ({ title: w.title, day: isoDay(suggestedDay(firstUp.p.start_date, w)) })).filter((x) => x.day > firstUp.day).slice(0, 3)}
         onOther={() => { const { p, w, by, day } = firstUp; setTiming({ title: w.title, load: loadOf(w), busy: busyBut(w.id), sub: exText(p.plans?.title ?? 'Program'), initial: new Date(`${day}T18:00`), save: async (when) => { await planProgramWorkout(p, w, when, by.get(w.id)); } }); }} /> : <section aria-labelledby="h-today" className="mt-6 overflow-hidden edge-light glow rounded-lg bg-ink p-5 text-ground sm:p-7">
         {first && (
@@ -363,6 +383,8 @@ export function AthleteHome() {
           </p>
         )}
       </section>}
+
+      {(d.sessions.length > 0 || prog.some((x) => x.next)) && <ReminderAsk />}
 
       {coach && <MyHomework athleteId={d.me} coach={coach.name.split(' ')[0]} />}
 

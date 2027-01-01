@@ -2,6 +2,8 @@
 // Just started a program: when the first training is, what comes after it, and one button. Gone after the first training.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { INTRO } from '@trainbord/core/home-workouts';
+import { useStartOwn } from '@/app/app/home-workouts';
 import { dateLocale, useT } from '@/lib/i18n';
 import { exText } from '@/lib/i18n/exercises';
 import { inApp } from '@/lib/health';
@@ -15,17 +17,17 @@ export function useRested(athlete: string | undefined): boolean {
   useEffect(() => {
     if (!athlete) return;
     let live = true;
-    supabase.from('workouts').select('id', { count: 'exact', head: true }).eq('athlete_id', athlete).eq('status', 'completed').gte('ended_at', new Date(Date.now() - 48 * 36e5).toISOString())
+    supabase.from('workouts').select('id', { count: 'exact', head: true }).eq('athlete_id', athlete).eq('status', 'completed').neq('title', INTRO.title).gte('ended_at', new Date(Date.now() - 48 * 36e5).toISOString())
       .then(({ count, error }) => { if (live) setOk(!error && !count); });
     return () => { live = false; };
   }, [athlete]);
   return ok;
 }
 
-export function FirstUp({ athlete, today, first, then, busy, onStart, onOther }: {
-  athlete?: string; today: string; first: { title: string; day: string; minutes: number | null }; then: { title: string; day: string }[]; busy: boolean; onStart: () => void; onOther: () => void;
+export function FirstUp({ athlete, intro = false, today, first, then, busy, onStart, onOther }: {
+  athlete?: string; intro?: boolean; today: string; first: { title: string; day: string; minutes: number | null }; then: { title: string; day: string }[]; busy: boolean; onStart: () => void; onOther: () => void;
 }) {
-  const tx = useT(), off = daysOff(today, first.day), rested = useRested(athlete);
+  const tx = useT(), off = daysOff(today, first.day), rested = useRested(athlete), own = useStartOwn(athlete ?? '');
   const name = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
   const now = off <= 0;
   return (
@@ -37,6 +39,8 @@ export function FirstUp({ athlete, today, first, then, busy, onStart, onOther }:
         {(now || rested) && <button type="button" onClick={onStart} disabled={busy} className="btn btn-volt min-h-12 text-lg max-sm:w-full sm:px-10">{busy ? tx('Starting…') : now ? tx('Start now') : tx('Start today already')}</button>}
         <button type="button" onClick={onOther} className={now || rested ? 'min-h-11 text-sm text-ground/80 underline underline-offset-4 hover:text-ground' : 'btn border border-ground/30 text-ground hover:bg-ground/10'}>{tx('Another day')}</button>
       </div>
+      {intro && athlete && <p className="mt-5 border-t border-ground/15 pt-4 text-sm text-ground/80">{tx('Little time, or a bit nervous?')} <button type="button" onClick={() => own.start(INTRO)} disabled={!!own.busy} className="min-h-11 font-semibold text-ground underline underline-offset-4">{own.busy ? tx('Starting…') : tx('Start with 10 easy minutes')}</button></p>}
+      {own.error && <p role="alert" className="text-sm text-volt">{own.error}</p>}
       {then.length > 0 && (
         <div className="mt-6 border-t border-ground/15 pt-4">
           <p className="text-sm text-ground/70">{tx('After that')}</p>

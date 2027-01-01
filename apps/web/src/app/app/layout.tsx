@@ -6,6 +6,7 @@ import { useT } from '@/lib/i18n';
 import type { Session } from '@supabase/supabase-js';
 import Link from 'next/link';
 import { inApp } from '@/lib/health';
+import { forgetReminders } from '@/lib/training-reminders';
 import { watchErrors } from '@/lib/report-error';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -60,7 +61,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     const signedIn = (s: Session) => { try { localStorage.setItem(SEEN, '1'); } catch { /* storage blocked: no harm */ } setSession(s); };
     const away = () => { let seen = false; try { seen = localStorage.getItem(SEEN) === '1'; } catch { /* storage blocked */ } router.replace(seen ? '/login' : inApp() || window.matchMedia('(display-mode: standalone)').matches ? '/login?mode=signup' : '/'); };
     supabase.auth.getSession().then(({ data }) => (data.session ? signedIn(data.session) : away()));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => (s ? signedIn(s) : away()));
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === 'SIGNED_OUT') forgetReminders(); if (s) signedIn(s); else away(); });
     return () => data.subscription.unsubscribe();
   }, [router]);
 

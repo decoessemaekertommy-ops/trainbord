@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { pushState, sendTest, turnOff, turnOn, type PushState } from '@/lib/push';
 import { supabase, userId } from '@/lib/supabase';
 import { friendly } from '@/lib/errors';
+import { syncReminders } from '@/lib/training-reminders';
 
 // Reminder settings for an athlete: push on this device, the weekly check-in reminder and the workout-day reminder.
 
@@ -35,7 +36,8 @@ export function Reminders() {
     const next = { ...(s ?? DEFAULTS), ...patch };
     setS(next); setMsg(null);
     const { error } = await supabase.from('reminder_settings').upsert({ ...next, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Brussels' }, { onConflict: 'user_id' });
-    if (error) setMsg({ ok: false, text: tx('Your reminder times were not saved. Try again.') });
+    if (error) return setMsg({ ok: false, text: tx('Your reminder times were not saved. Try again.') });
+    syncReminders();
   }
 
   async function act(f: () => Promise<unknown>, after: PushState, done?: string) {

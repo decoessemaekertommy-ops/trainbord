@@ -12,6 +12,7 @@
     "./bella-look": "./src/bella-look.ts",
     "./short": "./src/short.ts",
     "./rest": "./src/rest.ts",
+    "./remind": "./src/remind.ts",
     "./begin": "./src/begin.ts",
     "./for-person": "./src/for-person.ts",
     "./evaluate": "./src/evaluate.ts",
