@@ -50,7 +50,7 @@ const ALIAS: [RegExp, string][] = [
 const one = (w: string) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') && !/^(biceps|triceps|abs|quads|press|bus)$/.test(w) ? w.slice(0, -1) : w);
 const SMALL = new Set('met de het een van op aan in de voor je the a an of on with to and en at your le la les un une des du sur avec et au aux l d'.split(' '));
 /** Words around the exercise that say what somebody wants to know, or nothing at all. */
-const TALKY = new Set(('ik je jij jouw mijn m n me mij we wij is zijn ben bent wat hoe waarom waarvoor welke welk wie waar wanneer kan kun kunnen moet moeten mag wil willen zou gaat gaan doe doen doet dat dit die deze er bij uit om te tot door over als dan ook nog niet geen al wel maar eens even graag aub hallo hey nu hier heb hebt heeft hebben iets iemand '
+const TALKY = new Set(('voer voert uitvoer ik je jij jouw mijn m n me mij we wij is zijn ben bent wat hoe waarom waarvoor welke welk wie waar wanneer kan kun kunnen moet moeten mag wil willen zou gaat gaan doe doen doet dat dit die deze er bij uit om te tot door over als dan ook nog niet geen al wel maar eens even graag aub hallo hey nu hier heb hebt heeft hebben iets iemand '
   + 'zie steeds altijd gewoon eigenlijk goed goede juist correct correcte beste best uitleg uitvoeren uitvoering techniek uitleggen nemen neem tillen toon laat zien oefening oefeningen spier spieren train trainen traint getraind werkt werken gebruik gebruiken alternatief alternatieven alternatieve vervang vervangen vervanger vervanging plaats anders ander andere makkelijk makkelijker makkelijkere gemakkelijker eenvoudiger moeilijk moeilijker moeilijkere zwaar zwaarder zware licht lichter '
   + 'hoeveel kilo kilos kg gewicht gewichten sets set reps herhalingen herhaling record pr max vorige laatste keer verschil tussen versus vs beter of ken betekent soort nut nuttig belangrijk bella hoi versie variant varianten bezet toestel machine leren uitdaging geef mogelijk iemand beginner beginners start starten begin beginnen vaak lang lange seconden minuten '
   + 'i you my it is are was be do does did can could may must should would will what where how why which who that this these those there for from by out about as if then also not no but please hi here so have has had get got something see just really via want need im correct correctly properly right good best explain explanation technique form show exercise exercises muscle muscles work works worked working use used alternative alternatives replace replacement instead other another easier easy harder hard heavy heavier light lighter much many weight weights rep last time previous difference between or vs better mean version variation taken learn train trained training does take lift start begin '
@@ -261,7 +261,7 @@ const SUB: [Sub, RegExp][] = [
   ['muscles', /\b(spier\w*|waarvoor|waar is|waar dient|traint|muscles?|good for|sert|travaille)\b/],
 ];
 /** Written answers about a complaint or an injury: they say themselves when to stop and when to see somebody. */
-const CARE = ['prevent', 'overuse', 'wrists', 'clicking', 'iceheat', 'chafing', 'postpartum', 'sickcold', 'musclepermonth'];
+const CARE = ['prevent', 'overuse', 'wrists', 'clicking', 'iceheat', 'chafing', 'postpartum', 'sickcold', 'musclepermonth', 'backafterinjury', 'sorenessorinjury', 'lowerback', 'strongknees'];
 const PAIN = /\b((?:rug|onderrug|nek|knie|schouder|heup|kuit|enkel|pols|elleboog|hiel|voet|lies|scheen|buik|hoofd)?pijn\w*|zeer|last van|blessure\w*|geblesseerd|hurts?|pain\w*|injur\w*|mal (?:au|a la|aux)|douleur\w*|blesse\w*)\b/;
 const list = (e: GenExercise, ctx: Ctx, lang: BellaLang, gear: string | null = null): Line => ({ name: e.n, open: true, sub: [e.m.length ? e.m.map((s) => { const all = s.split('|'); return ctx.gear(all.find((x) => x === gear) ?? all[0]); }).join(', ') : say(lang)('zonder materiaal', 'no equipment', 'sans matériel'), e.mu[0] ? MUSCLE[e.mu[0]]?.[lang === 'nl' ? 0 : lang === 'en' ? 1 : 2] : ''].filter(Boolean).join(' · ') });
 const muscleNames = (e: GenExercise, lang: BellaLang) => { const i = lang === 'nl' ? 0 : lang === 'en' ? 1 : 2, first = [...new Set(e.mu)].map((m) => MUSCLE[m]?.[i]).filter(Boolean), more = [...new Set(e.mu2 ?? [])].filter((m) => !e.mu.includes(m)).map((m) => MUSCLE[m]?.[i]).filter(Boolean).slice(0, 3); return { first, more }; };
@@ -320,9 +320,11 @@ function makeWorkout(t: string, question: string, lang: BellaLang, who: BellaWho
 /** Everything together: danger first, then sums, then exercises, then the written answers. */
 export function bella(question: string, lang: BellaLang, who: BellaWho, ctx: Ctx | null): Found | Reply {
   question = question.replace(/\boef?f?[ei]n[a-z]{2,7}\b/gi, (w) => (distance(w.toLowerCase(), 'oefeningen') <= 2 ? 'oefeningen' : distance(w.toLowerCase(), 'oefening') <= 2 ? 'oefening' : w));
+  question = question.replace(/\b(thuis|home|buik|been|arm|krachttraining)s?(workout|training)\b/gi, '$1 $2');
   const spaced = question.replace(/(\w{3,}?)(?:spier)?(oefening(?:en)?)\b/gi, '$1 $2');
   const base = ask(question, lang, who), t = plainText(question).replace(/\b(\w{3,}?)(?:spier)?(oefening(?:en)?)\b/g, '$1 $2').replace(/\b(\w{4,}?)(?:spier)?(stretch\w*)\b/g, '$1 $2');
   if (base.kind === 'urgent' || base.kind === 'talk') return base;
+  if (base.kind === 'answer' && base.answer.id === 'binge') return { ...base, also: [] };   // no tips about food next to this one
   const own = who === 'c' ? null : ownNumbers(question);
   if (own) return reply('mine', [], { mine: own, ...(own.what === 'food' ? { href: '/app/nutrition', page: 'Nutrition' } : own.what === 'count' || own.what === 'km' ? (own.period === 'month' ? { href: '/app/month', page: 'Monthly overview' } : own.period === 'year' ? { href: '/app/year', page: 'Progress' } : { href: '/app/week', page: 'Week overview' }) : { href: '/app/progress', page: 'Progress' }) });
   const eaten = foodFact(question, lang); if (eaten) return reply('food', eaten);
@@ -345,7 +347,7 @@ export function bella(question: string, lang: BellaLang, who: BellaWho, ctx: Ctx
   if (last?.make && /^(?:maak een andere|make another|fais en une autre|nog een|een andere)/.test(t)) return makeWorkout(plainText(last.make.replace(/minuten|minutes?/gi, 'min')), last.make, lang, who, ctx) ?? base;
 
   // two exercises side by side
-  if (/\b(verschil|difference|vs|versus|beter|better|mieux)\b/.test(t)) {
+  if (sure < 1.05 && /\b(verschil|difference|vs|versus|beter|better|mieux)\b/.test(t)) {
     const parts = t.replace(/^.*\b(?:tussen|between|entre)\b/, '').split(/\b(?:vs|versus|of|or|ou|en|and|et|dan|than|que)\b/).map((p) => findExercises(p, ctx, 1)[0]).filter((x) => x && x.score >= 0.8);
     if (parts.length >= 2 && parts[0].e !== parts[1].e) {
       const line = (e: GenExercise) => { const { first, more } = muscleNames(e, lang); return `${ctx.name(e.n)}: ${L('vooral', 'mainly', 'surtout')} ${and(first, L)}${more.length ? `, ${L('ook', 'also', 'aussi')} ${and(more, L)}` : ''}. ${e.q ? `${ctx.text(e.q).replace(/\.$/, '')}.` : ''}`; };
@@ -363,13 +365,13 @@ export function bella(question: string, lang: BellaLang, who: BellaWho, ctx: Ctx
   // the written answer wins when it fits clearly better than the exercise
   const clear = score >= 0.86 && words.length > 0;
   const ownTopic = ['firstpullup', 'firstpushup', 'planklong', 'squatdepth', 'deadliftback', 'warmup', 'restlong', 'liftshoes', 'plateau', 'breathlift', 'belt', 'hyroxwhat'].includes(id) && !['swap', 'weight', 'mine', 'muscles'].includes(sub) && /\b(kan (?:nog )?(?:geen|niet)|leer|leren|eerste|lang|diep\w*|voorbij|slecht\w*|gevaarlijk|rug|rust\w*|schoen\w*|adem\w*|vast|vooruitgang|riem|veilig|seconden|meer|learn|first|cannot|can ?t|long|deep|bad|dangerous|back|shoes?|breath\w*|rest|stuck|safe\w*|more|apprendre|premiere?|longtemps|temps|profond\w*|mauvais|dangereux|dos|chaussures?|sais pas|repos|stagne|plus de|orteils|toes|tenen|genou\w*|knees?)\b/.test(t);
-  const wantsList = muscles.length > 0 && (asksList || asksTrain || !!gearIn(spaced)) && sure < 0.8;
-  if (sure >= 0.62 && !wantsList && !(clear && !ownTopic)) return base;
+  const wantsList = muscles.length > 0 && (asksList || asksTrain || !!gearIn(spaced)) && sure < (gearIn(spaced) ? 1.05 : 0.8);
+  if (sure >= 1.05 || (sure >= 0.62 && !wantsList && !(clear && !ownTopic))) return base;   // above 1: word for word one of the known questions
   if (sub === 'diff' && !clear) return base;
 
   const stretches = /\b(stretch\w*|rekken|rek|etire\w*|lenig\w*|souple\w*|flexib\w*)\b/.test(t);
   if (clear && !(muscles.length && (plural || (stretches && words.length <= 2)) && score < 1.2)) return aboutExercise(top.e, sub === 'diff' ? 'how' : sub, lang, ctx);
-  if (muscles.length && (asksList || asksTrain || gearIn(spaced)) && sure < 0.8) {
+  if (muscles.length && (asksList || asksTrain || gearIn(spaced)) && sure < (gearIn(spaced) ? 1.05 : 0.8)) {
     const f: Find = { muscles, gear: gearIn(spaced), stretch: stretches, easy: /\b(beginner\w*|makkelijke?|easy|debutant\w*|faciles?)\b/.test(t), avoid: [/zonder spring|geen spring|no jump|sans saut|buren|stil/.test(t) && 'j', /kniev?r?i?e?n?d?e?l?i?j?k|zonder (?:mijn )?knie|zwakke knie|bad knees?|knee friendly/.test(t) && 'k', /polsvriendelijk|zonder pols/.test(t) && 'p'].filter(Boolean).join('') };
     const r = listFor(f, 0, lang, ctx) ?? (f.gear ? listFor({ ...f, gear: null }, 0, lang, ctx) : null); if (r) return r;
   }

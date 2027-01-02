@@ -74,6 +74,13 @@ function useFieldChecks() {
     const onLeave = (e: FocusEvent) => { if (isField(e.target) && touched.has(e.target)) check(e.target); };
     // a submit with problems: the browser points at the first one; show every message
     const onInvalid = (e: Event) => { if (isField(e.target)) { touched.add(e.target); check(e.target); } };
+    // a form that was sent is empty again on purpose: no complaint about that
+    const onReset = (e: Event) => {
+      for (const el of Array.from((e.target as HTMLFormElement).elements)) if (isField(el)) {
+        touched.delete(el); el.removeAttribute('aria-invalid'); const { id, node } = errorNode(el); node?.remove();
+        const rest = (el.getAttribute('aria-describedby') ?? '').split(' ').filter((x) => x && x !== id); if (rest.length) el.setAttribute('aria-describedby', rest.join(' ')); else el.removeAttribute('aria-describedby');
+      }
+    };
     // messages of fields that left the page go with them
     const sweep = () => document.querySelectorAll<HTMLElement>('.field-error').forEach((n) => {
       if (!document.querySelector(`[data-err-id="${n.id}"]`)) n.remove();
@@ -81,12 +88,14 @@ function useFieldChecks() {
     const t = window.setInterval(sweep, 4000);
     document.addEventListener('input', onInput, true);
     document.addEventListener('change', onInput, true);
+    document.addEventListener('reset', onReset, true);
     document.addEventListener('focusout', onLeave, true);
     document.addEventListener('invalid', onInvalid, true);
     return () => {
       window.clearInterval(t);
       document.removeEventListener('input', onInput, true);
       document.removeEventListener('change', onInput, true);
+      document.removeEventListener('reset', onReset, true);
       document.removeEventListener('focusout', onLeave, true);
       document.removeEventListener('invalid', onInvalid, true);
     };

@@ -3,9 +3,11 @@
 // and says so when it does not know instead of guessing.
 import { ANSWERS } from './bella-answers.ts';
 import { BODY } from './bella-body.ts';
+import { FAQ_ANSWERS } from './bella-faq.ts';
 import { FOOD } from './bella-food.ts';
 import { MORE } from './bella-more.ts';
 import { TRAINING } from './bella-training.ts';
+import { FAQ_DATA } from './faq-data.ts';
 
 export type BellaLang = 'nl' | 'en' | 'fr';
 /** c: coach, a: athlete with a coach, s: athlete on their own */
@@ -32,7 +34,13 @@ export function parseAnswers(text: string): Answer[] {
     return out;
   });
 }
-export const BELLA: Answer[] = [ANSWERS, TRAINING, FOOD, BODY, MORE].flatMap(parseAnswers);
+export const BELLA: Answer[] = [ANSWERS, TRAINING, FOOD, BODY, MORE, FAQ_ANSWERS].flatMap(parseAnswers);
+// every way the question page knows to ask something (faq-data.ts) is understood in the chat too
+const ALSO: Record<string, string[]> = { makeprogram: ['genprogram'], painalone: ['paincoached'] };
+for (const l of FAQ_DATA.split('\n')) {
+  const [key, , , , asked] = l.split('|'); if (!asked) continue;
+  for (const id of [key, ...(ALSO[key] ?? [])]) BELLA.find((a) => a.id === id)?.nl.alt.push(...asked.split(';').map((x) => x.trim()).filter(Boolean));
+}
 
 // ── words ─────────────────────────────────────────────────────────────────────────────────────────────
 export const plainText = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/[’'`]/g, ' ').replace(/[^a-z0-9/]+/g, ' ').trim();
@@ -102,7 +110,7 @@ export function distance(a: string, b: string): number {
   return d[a.length][b.length];
 }
 /** How well two words fit: 1 the same, less for a typing mistake or a word inside a longer one, 0 not at all. */
-function fits(a: string, b: string): number {
+export function fits(a: string, b: string): number {
   if (a === b) return 1;
   if (a[0] === '=' || b[0] === '=') return 0;   // the group itself was already recognised
   const short = Math.min(a.length, b.length);

@@ -7,7 +7,7 @@ import { useBrand } from '@/lib/brand';
 import { useGenie } from '@/components/motion';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useEffectEvent } from 'react';
 import type { Answer, BellaWho, Found } from '@trainbord/core/bella';
 import type { Ctx, Reply } from '@trainbord/core/bella-coach';
 import type { Own } from '@trainbord/core/bella-facts';
@@ -30,7 +30,8 @@ const OPEN = 'tb-bella-open';
 /** Her face goes with the answer. With danger or grief there is no mascot: only the words. */
 const MOOD = (t: Turn): Mood | null => (t.found.kind === 'coach' ? (t.helped || t.found.id === 'workout' ? 'happy' : t.found.id === 'ex-which' ? 'think' : t.helped === false ? 'unsure' : 'calm') : t.found.kind === 'answer' ? (t.helped || t.found.answer.id === 'thanks' ? 'happy' : t.found.answer.id === 'hello' ? 'hello' : t.helped === false ? 'unsure' : 'calm')
   : t.found.kind === 'maybe' ? 'think' : t.found.kind === 'none' ? 'unsure' : null);
-export const askBella = () => window.dispatchEvent(new Event(OPEN));
+/** Opens her; with a question she answers it right away. */
+export const askBella = (question?: unknown) => window.dispatchEvent(new CustomEvent(OPEN, { detail: typeof question === 'string' ? question : '' }));
 
 const SPOT = 'tb-bella-spot';
 /** Drag Bella to another spot; this device remembers it. Kept as a share of the free room, so it fits every screen; never under the
@@ -94,6 +95,7 @@ export function Bella() {
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [waiting, setWaiting] = useState('');   // a question from another page, until she is loaded
   const [who, setWho] = useState<BellaWho>('s');
   const [ctx, setCtx] = useState<{ lang: string; c: Ctx } | null>(null), [info, setInfo] = useState('');
   const [mine, setMine] = useState<{ level?: number; kg?: number }>({});   // an athlete sees their own Bella, a coach the mascot
@@ -107,7 +109,8 @@ export function Bella() {
     return () => { live = false; };
   }, [open, role, lang, ctx?.lang]);
   useEffect(() => {
-    const show = () => {
+    const show = (e: Event) => {
+      const q = (e as CustomEvent<string>).detail; if (q) setWaiting(q);
       setWho(role === 'coach' ? 'c' : readLasting<boolean>('coached') ? 'a' : 's');   // the menu keeps "coached" up to date
       const done = role === 'coach' ? null : readCache<{ id: string; day: string }[]>('badges');
       if (done) { const { level, kg } = bellaNow(done).now; setMine({ level, kg }); } else setMine({});
@@ -135,6 +138,13 @@ export function Bella() {
     if (found.kind === 'none') report(q);
     put(q, found);
   }
+  // asked once her exercises are there too, or after a moment when there is no signal
+  const later = useEffectEvent(() => { const q = waiting; setWaiting(''); say(q); });
+  useEffect(() => {
+    if (!open || !waiting || !brain) return;
+    const id = window.setTimeout(later, ctx ? 0 : 2500);
+    return () => window.clearTimeout(id);
+  }, [open, waiting, brain, ctx]);
   const pick = (a: Answer) => put(a[lang].q, { kind: 'answer', answer: a, also: [] });
   function helped(t: Turn, yes: boolean) {
     setTurns((x) => x.map((y) => (y.n === t.n ? { ...y, helped: yes } : y)));
@@ -173,7 +183,7 @@ export function Bella() {
             <>
               {!turns.length && <BellaFigure mood="hello" {...mine} size={132} className="mx-auto mb-4" />}
               <p className={turns.length ? '' : 'text-center'}>{who === 'c' ? tx('Hi! Ask me about an exercise, about training or about the app, for you or for your clients.') : tx('Hi! Ask me about an exercise, about training or about the app.')}</p>
-              {!turns.length && <>{asks(tries)}{chips(start)}</>}
+              {!turns.length && <>{asks(tries)}{chips(start)}<Link href="/app/questions" onClick={close} className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">{tx('See all questions and answers')}</Link></>}
               {turns.map((t, i) => (
                 <div key={t.n} ref={i === turns.length - 1 ? last : undefined} className="mt-6 scroll-mt-2">
                   <p className="ml-auto w-fit max-w-[85%] break-words rounded-lg bg-raised px-4 py-2.5">{t.q}</p>
@@ -241,7 +251,7 @@ export function Bella() {
 
         <form action={send} className="border-t border-line bg-surface px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
           <div className="flex gap-2">
-            <input ref={input} name="q" required maxLength={200} autoComplete="off" enterKeyHint="send" aria-label={tx('Your question for Bella')} placeholder={tx('Type your question')} className="field min-w-0 flex-1" />
+            <input ref={input} name="q" maxLength={200} autoComplete="off" enterKeyHint="send" aria-label={tx('Your question for Bella')} placeholder={tx('Type your question')} className="field min-w-0 flex-1" />
             <button type="submit" disabled={!brain} className="btn btn-primary shrink-0">{tx('Ask')}</button>
           </div>
           <p className="mt-2 text-xs text-muted">{tx('Bella works without AI, so she does not know everything. A question she cannot answer is kept without your name for 90 days, to improve her.')}</p>

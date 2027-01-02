@@ -1364,6 +1364,13 @@ export type Database = {
           },
         ]
       }
+      faq_counts: {
+        Row: { key: string; times: number }
+        ComputedFields: never
+        Insert: { key: string; times?: number }
+        Update: { key?: string; times?: number }
+        Relationships: []
+      }
       food_diary: {
         Row: {
           athlete_id: string
@@ -4121,6 +4128,7 @@ export type Database = {
         Args: { p_athlete: string; p_coach?: string; p_company: string }
         Returns: string
       }
+      faq_opened: { Args: { p_key: string }; Returns: undefined }
       bella_missed: {
         Args: {
           p_answer?: string

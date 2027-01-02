@@ -39,7 +39,7 @@ const REAL: [string, BellaLang, BellaWho, string][] = JSON.parse(`[
 ["ik heb mijn enkel geblesseerd","nl","s","painalone"],["pijn in mijn schouder","nl","a","paincoached"],["hoe laat is mijn volgende training","nl","a","nexttraining"],
 ["ik kan morgen niet komen","nl","a","nexttraining"],["waar staat mijn programma","nl","a","whereprogram"],["spinning boeken","nl","a","bookclass"],
 ["les annuleren","nl","a","bookclass"],["hoeveel beurten nog over","nl","a","passclient"],["filmpje sturen naar coach","nl","a","techvideo"],
-["barcode scannen","nl","s","logfood"],["hoeveel eiwitten per dag","nl","s","foodgoal"],["account verwijderen","nl","s","mydata"],["app in het engels","nl","a","language"],
+["barcode scannen","nl","s","logfood"],["hoeveel eiwitten per dag","nl","s","proteinneed"],["account verwijderen","nl","s","mydata"],["app in het engels","nl","a","language"],
 ["set fout ingevuld","nl","s","logset"],["dank u","nl","s","thanks"],["donkere modus","nl","c","theme"],["code van coach ingeven","nl","s","joincoach"],
 ["how do i add clients","en","c","addclient"],["my client didnt get the email","en","c","invitefail"],["assign a program to a client","en","c","giveprogram"],
 ["how to publish a class","en","c","publishclass"],["what weight should i use","en","s","whichweight"],["machine is taken","en","s","swap"],["i missed a week","en","s","missed"],

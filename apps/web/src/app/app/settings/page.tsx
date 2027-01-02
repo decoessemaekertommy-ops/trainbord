@@ -54,6 +54,7 @@ export default function SettingsPage() {
             </Section>
           )}
           {brand?.bella === false && <button type="button" data-bella onClick={askBella} className={ROW}><span className="text-lg font-semibold">{tx('Help and questions')}</span><span aria-hidden="true" className="text-xl text-muted">›</span></button>}
+          <Link href="/app/questions" className={ROW}><span className="text-lg font-semibold">{tx('Questions and answers')}</span><span aria-hidden="true" className="text-xl text-muted">›</span></Link>
           <Link href={coach ? '/app/start?for=coach' : '/app/start'} className={ROW}><span className="text-lg font-semibold">{tx('How Trainbord works')}</span><span aria-hidden="true" className="text-xl text-muted">›</span></Link>
           <a href="mailto:trainbord.gym@gmail.com?subject=Trainbord" className={ROW}><span className="text-lg font-semibold">{tx('Something wrong or a question? Mail us')}</span><span aria-hidden="true" className="text-xl text-muted">›</span></a>
         </Group>
@@ -105,7 +106,7 @@ function AppearanceSection() {
           {BRAND_COLOURS.map((c, i) => <button key={c.hex} type="button" aria-pressed={i ? mine === c.hex : !mine} aria-label={tx(c.name)} title={tx(c.name)} onClick={() => { const v = i ? c.hex : null; setMine(v); setMyColour(v); }}
             className="size-10 rounded-full border-4 border-surface outline outline-1 outline-line aria-pressed:outline-2 aria-pressed:outline-ink" style={{ background: c.hex }} />)}
           </div></>}
-      <Link href="/app/bella" className="mt-6 flex items-center gap-4 rounded-lg border border-line p-3 hover:border-muted"><BellaFigure mood="hello" size={72} /><span className="flex-1"><span className="block text-lg font-semibold">{tx('Make your Bella')}</span><span className="block text-sm text-muted">{tx('Her name, her colours and what she wears')}</span></span><span aria-hidden="true" className="text-xl text-muted">›</span></Link>
+      <Link href="/app/bella" className="mt-6 flex items-center gap-4 rounded-lg border border-line p-3 hover:border-muted"><BellaFigure mood="hello" size={72} /><span className="flex-1"><span className="block text-lg font-semibold">{tx('Make your Bella')}</span><span className="block text-sm text-muted">{tx('Her colours and what she wears')}</span></span><span aria-hidden="true" className="text-xl text-muted">›</span></Link>
     </Section>
   );
 }

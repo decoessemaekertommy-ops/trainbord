@@ -165,6 +165,13 @@ export function bodySum(question: string, lang: BellaLang, me?: Me): string[] | 
       L(`Met weinig beweging ${ten(rest * 1.4)}, met 3 tot 4 trainingen per week ${ten(rest * 1.6)}, met veel sport of een fysiek beroep ${ten(rest * 1.8)} kcal.`, `With little movement ${ten(rest * 1.4)}, with 3 to 4 workouts a week ${ten(rest * 1.6)}, with a lot of sport or a physical job ${ten(rest * 1.8)} kcal.`, `Avec peu de mouvement ${ten(rest * 1.4)}, avec 3 à 4 séances par semaine ${ten(rest * 1.6)}, avec beaucoup de sport ou un métier physique ${ten(rest * 1.8)} kcal.`),
       L('Een schatting met de formule van Mifflin-St Jeor; het kan makkelijk 10% schelen.', 'An estimate with the Mifflin-St Jeor formula; it can easily be 10% off.', 'Une estimation avec la formule de Mifflin-St Jeor ; elle peut facilement varier de 10 %.')];
   }
+  // steps: about 0.7 m each, walking
+  const steps = /(\d{1,2})[ .]?(\d{3})\s*(?:stappen|steps|pas)\b/.exec(question.toLowerCase());
+  if (burns && steps) {
+    const count = +(steps[1] + steps[2]), w = kg ?? me?.kg ?? 70, km = count * 0.0007, out = ten(km * w * 0.7), shown = count.toLocaleString(lang === 'en' ? 'en-GB' : 'nl-BE');
+    return [L(`${shown} stappen is ongeveer ${n1(km)} km en kost ongeveer ${out} kcal voor iemand van ${n1(w)} kg.`, `${shown} steps is about ${n1(km)} km and takes about ${out} kcal for somebody of ${n1(w)} kg.`, `${shown} pas, c'est environ ${n1(km)} km et ${out} kcal pour une personne de ${n1(w)} kg.`),
+      L('Een ruwe schatting: je pas en je tempo maken verschil.', 'A rough estimate: your stride and pace make a difference.', 'Une estimation grossière : ta foulée et ton allure comptent.')];
+  }
   if (burns && move) {
     const w = kg ?? me?.kg ?? 70, run = move[1] === 9.3, walk = move[1] === 3.5, i = lang === 'nl' ? 0 : lang === 'en' ? 1 : 2;
     const far = /(\d+(?:\.\d+)?)\s*(?:km|kilomet\w*)/.exec(s) ?? (/halve marathon|half marathon|semi marathon/.test(t) ? ['', '21.1'] : /\bmarathon\b/.test(t) ? ['', '42.2'] : null), h = /(\d+(?:\.\d+)?)\s*(?:uur|hours?|heures?|h\b|u\b)/.exec(s) ?? (/\b(?:een uur|an hour|one hour|une heure)\b/.test(t) ? ['', '1'] : null), m = /(\d{1,3})\s*min/.exec(s);

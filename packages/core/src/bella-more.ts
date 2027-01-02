@@ -587,14 +587,14 @@ f qui est derrière trainbord; créateur de l'app; trainbord est il belge; soci�
 
 @dressbella as /app/bella Make your Bella
 N Kan ik Bella aankleden of een andere kleur geven?
-n bella aanpassen; kleur van bella; bella een andere naam geven; kleren van bella; bella personaliseren
-= Ja. Bij Instellingen, Maak je Bella, kies je haar naam, haar kleuren en wat ze draagt.
+n bella aanpassen; kleur van bella; kleren van bella; bella personaliseren
+= Ja. Bij Instellingen, Maak je Bella, kies je haar kleuren en wat ze draagt. Haar naam blijft altijd Bella.
 E Can I dress Bella or give her another colour?
-e customise bella; colour of bella; rename bella; clothes of bella; personalise bella
-= Yes. Under Settings, Make your Bella, you choose her name, her colours and what she wears.
+e customise bella; colour of bella; clothes of bella; personalise bella
+= Yes. Under Settings, Make your Bella, you choose her colours and what she wears. Her name always stays Bella.
 F Puis-je habiller Bella ou changer sa couleur ?
-f personnaliser bella; couleur de bella; renommer bella; vêtements de bella
-= Oui. Dans Paramètres, tu choisis son nom, ses couleurs et ce qu'elle porte.
+f personnaliser bella; couleur de bella; vêtements de bella
+= Oui. Dans Paramètres, tu choisis ses couleurs et ce qu'elle porte. Son nom reste toujours Bella.
 
 @clientnoshow c
 N Mijn klant zegt vaak af of komt niet opdagen. Wat doe ik?

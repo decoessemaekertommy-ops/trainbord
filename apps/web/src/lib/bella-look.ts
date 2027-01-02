@@ -4,13 +4,12 @@
 import { useSyncExternalStore } from 'react';
 import { type BellaLook, cleanLook } from '@trainbord/core/bella-look';
 import { readLasting, writeLasting } from '@/lib/cache';
-import { setBellaName } from '@/lib/i18n';
 import { supabase, userId } from '@/lib/supabase';
 
 const NONE: BellaLook = {};
 let now: BellaLook = NONE;
 const ears = new Set<() => void>();
-function put(l: BellaLook) { if (JSON.stringify(l) === JSON.stringify(now)) return; now = l; setBellaName(l.name ?? null); for (const f of ears) f(); }
+function put(l: BellaLook) { if (JSON.stringify(l) === JSON.stringify(now)) return; now = l; for (const f of ears) f(); }
 const subscribe = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
 export const useBellaLook = (): BellaLook => useSyncExternalStore(subscribe, () => now, () => NONE);
 
