@@ -61,7 +61,7 @@ test('the sums are right', () => {
 });
 
 test('training questions the way people type them', () => {
-  for (const [q, l, id] of [['hoe word ik sterker', 'nl', 'overload'], ['hoeveel reps voor spiermassa', 'nl', 'repsgoal'], ['ik wil dikkere armen', 'nl', 'gainmass'], ['hoe krijg ik een sixpack', 'nl', 'bellyfat'], ['waarom ga ik niet vooruit', 'nl', 'plateau'], ['is een squat slecht voor je knieen', 'nl', 'squatdepth'], ['ik kan geen pull-up', 'nl', 'firstpullup'], ['hoe lang moet ik planken', 'nl', 'planklong'], ['eerst cardio of kracht', 'nl', 'cardiofirst'],
+  for (const [q, l, id] of [['hoe word ik sterker', 'nl', 'overload'], ['hoeveel reps voor spiermassa', 'nl', 'repsgoal'], ['ik wil dikkere armen', 'nl', 'bigarms'], ['hoe krijg ik een sixpack', 'nl', 'bellyfat'], ['waarom ga ik niet vooruit', 'nl', 'plateau'], ['is een squat slecht voor je knieen', 'nl', 'squatdepth'], ['ik kan geen pull-up', 'nl', 'firstpullup'], ['hoe lang moet ik planken', 'nl', 'planklong'], ['eerst cardio of kracht', 'nl', 'cardiofirst'],
     ['moet ik eiwitshakes drinken', 'nl', 'proteinpowder'], ['wat eet ik voor het lopen', 'nl', 'beforetraining'], ['hoeveel rust tussen sets squat', 'nl', 'restlong'], ['is deadlift bad for my back', 'en', 'deadliftback'], ['combien de séries par semaine', 'fr', 'setsweek'], ['wat is een amrap', 'nl', 'formats'], ['ik ben duizelig geworden tijdens het sporten', 'nl', 'dizzy'], ['is hiit beter dan cardio', 'nl', 'hiitgood']] as const) {
     const r = get(q, l); assert.ok(r.kind === 'answer' && r.answer.id === id, `${q}: ${r.kind} ${r.kind === 'answer' ? r.answer.id : (r as Reply).id}`);
   }

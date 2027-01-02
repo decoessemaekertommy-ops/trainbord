@@ -10,8 +10,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Answer, BellaWho, Found } from '@trainbord/core/bella';
 import type { Ctx, Reply } from '@trainbord/core/bella-coach';
+import type { Own } from '@trainbord/core/bella-facts';
 import { ExerciseInfo } from '@/components/exercise-info';
-import { coachData, myBody, myNext, mySets } from '@/lib/bella-mine';
+import { coachData, myBody, myNext, myNumbers, mySets } from '@/lib/bella-mine';
 import { exName } from '@/lib/i18n/exercises';
 import { BellaFigure, type Mood } from '@/components/bella-figure';
 import { XIcon } from '@/components/icons';
@@ -142,7 +143,7 @@ export function Bella() {
   const toCoach = (q: string) => { leaveDraft(q); close(); router.push('/app/messages'); };
 
   const start = brain && open ? brain.suggestions(path, who, 3) : [];
-  const tries = [tx('Exercises for glutes with dumbbells'), tx('Make a workout of 30 minutes'), tx('5 km in 25:00, what can I do on 10 km?')];
+  const tries = [tx('Exercises for glutes with dumbbells'), tx('Make a workout of 30 minutes'), ...(who === 'c' ? [tx('5 km in 25:00, what can I do on 10 km?')] : [tx('How often did I train this month?')]), tx('How much protein is in chicken?')];
   const asks = (list: string[]) => list.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{list.map((q) => <button key={q} type="button" onClick={() => say(q)} className="min-h-10 rounded-full border border-line bg-surface px-3.5 py-1.5 text-left text-sm transition-colors hover:border-ink">{q}</button>)}</div>;
   const did = (t: Turn) => (t.helped === undefined ? (
     <p className="mt-3 flex flex-wrap items-center gap-x-4 text-sm text-muted">{tx('Did this help?')}
@@ -193,6 +194,7 @@ export function Bella() {
                       <>
                         {t.found.title && <p className="font-semibold">{t.found.title}</p>}
                         {who !== 'c' && t.found.guess && t.found.ex && <Mine what="sets" name={t.found.ex} other={t.found.guess} />}
+                        {who !== 'c' && t.found.mine && <MyNumbers own={t.found.mine} />}
                         {t.found.text.map((p) => <p key={p} className="mt-2 first:mt-0">{p}</p>)}
                         {who !== 'c' && !t.found.guess && t.found.want && t.found.ex && <Mine what="sets" name={t.found.ex} say={t.found.want === 'record'} />}
                         {who === 'c' && t.found.want === 'record' && <p className="mt-2">{tx('You find the numbers of a client on their page, under Progress.')}</p>}
@@ -248,6 +250,19 @@ export function Bella() {
     </dialog>
     {info && <ExerciseInfo name={info} canSwap={false} preview onSwap={async () => null} onClose={() => setInfo('')} />}
   </>);
+}
+
+/** The answer to "how often did I train this month?", read with the person's own account. */
+function MyNumbers({ own }: { own: Own }) {
+  const tx = useT(), [got, setGot] = useState<string[] | 'failed' | null>(null);
+  useEffect(() => {
+    let live = true;
+    myNumbers(own).then((x) => { if (live) setGot(x); }).catch(() => { if (live) setGot('failed'); });
+    return () => { live = false; };
+  }, [own]);
+  if (!got) return <p className="text-muted">{tx('Loading…')}</p>;
+  if (got === 'failed') return <p role="alert">{tx('Your numbers could not be loaded. Check your connection and ask again.')}</p>;
+  return <div className="border-l-2 border-gold pl-3">{got.map((x, i) => <p key={x} className={i ? '' : 'font-semibold'}>{x}</p>)}</div>;
 }
 
 /** Somebody's own numbers in an answer: the last time and the best of an exercise, or the next workout. */

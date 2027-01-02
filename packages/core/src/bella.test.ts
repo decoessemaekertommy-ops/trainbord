@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ask, BELLA, type BellaLang, type BellaWho, cleanQuestion, suggestions } from './bella.ts';
 
 test('every answer is complete in three languages', () => {
-  assert.ok(BELLA.length >= 70, String(BELLA.length));
+  assert.ok(BELLA.length >= 280, String(BELLA.length));
   assert.equal(new Set(BELLA.map((a) => a.id)).size, BELLA.length);
   for (const a of BELLA) {
     assert.match(a.who, /^[cas]+$/, a.id);
@@ -47,7 +47,14 @@ const REAL: [string, BellaLang, BellaWho, string][] = JSON.parse(`[
 ["dark mode","en","a","theme"],["how much protein","en","s","foodgoal"],["is it free","en","s","price"],
 ["comment ajouter un nouveau client","fr","c","addclient"],["donner un programme a mon client","fr","c","giveprogram"],["machine occupée","fr","s","swap"],
 ["j'ai raté une séance","fr","s","missed"],["mot de passe oublié","fr","s","password"],["réserver un cours","fr","a","bookclass"],["j'ai mal au genou","fr","s","painalone"],
-["quel poids prendre","fr","s","whichweight"],["connecter ma montre garmin","fr","s","watch"],["c'est gratuit ?","fr","s","price"],["plan marathon","fr","s","runplan"]
+["quel poids prendre","fr","s","whichweight"],["connecter ma montre garmin","fr","s","watch"],["c'est gratuit ?","fr","s","price"],["plan marathon","fr","s","runplan"],
+["hoe snel mag ik afvallen","nl","s","losespeed"],["ik val niet af wat doe ik fout","nl","s","notlosing"],["weegschaal gaat omhoog","nl","a","scaleup"],["magnesium","nl","s","supplements"],
+["ontbijten of niet","nl","s","breakfast"],["is havermout gezond","nl","s","healthyfood"],["hoe spring ik hoger","nl","s","jumphigh"],["hoe vaak pliometrie per week","nl","s","plyo"],
+["lopersknie","nl","s","overuse"],["trainen met verkoudheid","nl","a","sickcold"],["trainen na bevalling","nl","s","postpartum"],["zwangerschap sporten","nl","s","medical"],
+["ik durf niet naar de gym","nl","s","gymfear"],["sauna na training","nl","s","sauna"],["lopen in het donker","nl","s","darkrun"],["waar zie ik mijn weekoverzicht","nl","s","weekview"],
+["kan ik trainbord delen met een vriend","nl","s","buddies"],["hoe meld ik een fout","nl","c","problemform"],["mijn training staat nog open","nl","a","stillopen"],["strava koppelen","nl","s","strava"],
+["klant zegt altijd af","nl","c","clientnoshow"],["how fast can i lose weight","en","s","losespeed"],["can i train with a cold","en","s","sickcold"],["cold plunge","en","s","coldbath"],
+["jeûne intermittent","fr","s","fasting"],["s'entraîner avec un rhume","fr","a","sickcold"]
 ]`);
 test('questions the way people type them', () => {
   const wrong: string[] = [];

@@ -73,15 +73,15 @@ f surcharge progressive; devenir plus fort; toujours plus lourd; plus de poids c
 
 @plateau cas
 N Ik maak geen vooruitgang meer. Wat nu?
-n plateau; waarom ga ik niet vooruit; ik ga niet vooruit; ik zit vast; ik word niet sterker; mijn gewicht stijgt niet meer; stagnatie; geen progressie bij bankdrukken
+n plateau; waarom ga ik niet vooruit; ik ga niet vooruit; ik zit vast; ik word niet sterker; mijn gewicht stijgt niet meer; stagnatie; geen progressie bij bankdrukken; ik zit vast; ik word niet sterker; gewicht stijgt niet meer
 = Kijk eerst naar slaap, eten en rust: daar zit het vaak. Doe daarna een lichtere week en begin opnieuw op ongeveer 90% van je gewicht.
 = Helpt dat niet, verander dan iets kleins: andere herhalingen, een set meer of een variant van de oefening.
 E I am not making progress any more. What now?
-e plateau; i am stuck; i do not get stronger; my weights stopped going up; stagnation; no progress on bench press
+e plateau; i am stuck; i do not get stronger; my weights stopped going up; stagnation; no progress on bench press; i am stuck; i do not get stronger
 = First look at sleep, food and rest: that is often the reason. Then do a lighter week and start again at about 90% of your weight.
 = If that does not help, change something small: other reps, one more set or a variation of the exercise.
 F Je ne progresse plus. Que faire ?
-f plateau; je stagne; aucun progrès; mes charges n'augmentent plus; stagnation; pas de progrès au développé couché
+f plateau; je stagne; aucun progrès; mes charges n'augmentent plus; stagnation; pas de progrès au développé couché; je suis bloqué; je ne deviens pas plus fort
 = Regarde d'abord le sommeil, l'alimentation et le repos : c'est souvent là. Fais ensuite une semaine plus légère et reprends à environ 90 % de ta charge.
 = Si ça ne suffit pas, change une petite chose : d'autres répétitions, une série de plus ou une variante de l'exercice.
 
@@ -95,7 +95,7 @@ e run first or lift first; combine cardio and strength; does cardio kill gains; 
 = First do what matters most to you. To get stronger, lift first. On different days, or with 6 hours in between, is even better.
 = Cardio does not cost you muscle as long as you eat enough and let your legs recover.
 F Cardio avant ou après la musculation ?
-f courir ou musculation d'abord; combiner cardio et force; le cardio fait perdre du muscle; course et musculation le même jour
+f courir ou musculation d'abord; combiner cardio et force; le cardio fait perdre du muscle
 = Fais d'abord ce qui compte le plus pour toi. Pour devenir plus fort, commence par la musculation. Sur des jours différents, ou avec 6 heures d'écart, c'est encore mieux.
 = Le cardio ne te fait pas perdre de muscle si tu manges assez et laisses tes jambes récupérer.
 
@@ -185,7 +185,7 @@ f respiration en soulevant; bloquer la respiration au squat; quand expirer; gain
 
 @liftorder cas
 N In welke volgorde doe ik mijn oefeningen?
-n volgorde van oefeningen; grote of kleine oefeningen eerst; begin ik met benen; waar begin ik mee; compound en isolatie; samengestelde oefeningen
+n volgorde van oefeningen; grote of kleine oefeningen eerst; begin ik met benen; waar begin ik mee; compound en isolatie
 = Eerst wat techniek of snelheid vraagt, zoals sprongen. Dan de grote oefeningen voor meer spieren tegelijk, zoals squat, bankdrukken en roeien. Daarna de kleine, zoals curls en kuiten.
 = Je buikspieren doe je best op het einde: je hebt ze nodig bij de zware oefeningen.
 E In which order do I do my exercises?
@@ -213,7 +213,7 @@ f meilleur moment pour s'entraîner; matin ou soir; s'entraîner tôt; séance t
 
 @beforetraining cas
 N Wat eet ik voor een training?
-n eten voor het sporten; wat eet ik voor het lopen; nuchter trainen; op een lege maag; wat eten voor het lopen; pre workout maaltijd; hoelang voor training eten; banaan voor training
+n eten voor het sporten; wat eet ik voor het lopen; op een lege maag; wat eten voor het lopen; pre workout maaltijd; hoelang voor training eten; banaan voor training
 = Een gewone maaltijd met koolhydraten, 2 tot 3 uur ervoor. Kort ervoor iets kleins dat licht verteert, zoals een banaan of een boterham met confituur.
 = Een rustige training tot ongeveer een uur kan ook nuchter als je je goed voelt. Eet wel iets voor lange of zware trainingen.
 E What should I have before exercise?
@@ -221,7 +221,7 @@ e eat before a workout; food before exercise; fasted training; empty stomach; wh
 = A normal meal with carbs, 2 to 3 hours before. Shortly before, something small and light, such as a banana or bread with jam.
 = An easy workout of up to about an hour is fine on an empty stomach if you feel well. Do eat before long or hard ones.
 F Que manger avant le sport ?
-f manger avant une séance; que manger avant la séance; s'entraîner à jeun; estomac vide; que manger avant de courir; repas avant la séance; combien de temps avant; banane avant l'entraînement
+f manger avant une séance; que manger avant la séance; estomac vide; que manger avant de courir; repas avant la séance; combien de temps avant; banane avant l'entraînement
 = Un repas normal avec des glucides, 2 à 3 heures avant. Juste avant, quelque chose de petit et léger, comme une banane ou du pain à la confiture.
 = Une séance facile d'une heure maximum est possible à jeun si tu te sens bien. Mange avant les séances longues ou dures.
 
@@ -297,15 +297,15 @@ f boire après le sport; bière après l'entraînement; séance après une soir�
 
 @sleeptrain cas
 N Hoeveel slaap heb ik nodig om te herstellen?
-n slaap en herstel; hoeveel uur slapen; slaap en spiergroei; weinig geslapen; dutje; sneller herstellen; hoe herstel ik beter
+n slaap en herstel; hoeveel uur slapen; slaap en spiergroei; sneller herstellen; hoe herstel ik beter; slaap ik genoeg; te weinig slaap
 = Volwassenen hebben meestal 7 tot 9 uur nodig, jongeren wat meer. In je slaap herstel je het meest, meer dan met welk supplement ook.
 = Een slechte nacht? Train gerust, maar wat lichter. Een vast slaapuur, een koele donkere kamer en geen scherm op het einde helpen.
 E How much sleep do I need to recover?
-e sleep and recovery; how many hours of sleep; sleep and muscle growth; little sleep; nap; recover faster; how to recover better
+e sleep and recovery; how many hours of sleep; sleep and muscle growth; recover faster; how to recover better; do i sleep enough
 = Adults usually need 7 to 9 hours, young people a bit more. Sleep is when you recover most, more than with any supplement.
 = One bad night? You can still train, only a bit lighter. A fixed bedtime, a cool dark room and no screen at the end help.
 F De combien de sommeil ai-je besoin pour récupérer ?
-f sommeil et récupération; combien d'heures dormir; sommeil et muscle; peu dormi; sieste; récupérer plus vite; mieux récupérer
+f sommeil et récupération; combien d'heures dormir; sommeil et muscle; récupérer plus vite; mieux récupérer; est ce que je dors assez
 = Un adulte a en général besoin de 7 à 9 heures, un jeune un peu plus. C'est en dormant que tu récupères le plus, plus qu'avec n'importe quel complément.
 = Une mauvaise nuit ? Tu peux t'entraîner, mais plus léger. Une heure de coucher fixe, une chambre fraîche et sombre et pas d'écran à la fin aident.
 
@@ -381,7 +381,7 @@ f musculation pour les jeunes; à partir de quel âge la salle; croissance et po
 
 @belt cas
 N Heb ik een riem, straps of handschoenen nodig?
-n gewichthefriem; lifting belt; polsbanden; lifting straps; handschoenen voor fitness; mijn grip is te zwak; knee sleeves; grip verbeteren; eelt op handen
+n gewichthefriem; lifting belt; polsbanden; lifting straps; handschoenen voor fitness; mijn grip is te zwak; knee sleeves; grip verbeteren
 = Niet als je begint. Een riem kan later helpen bij zware squats en deadlifts, maar leer eerst je buik zelf aanspannen.
 = Straps zijn handig als je grip eerder op is dan je rug. Train je grip ook: farmers carry, of aan de stang hangen. Magnesium werkt beter dan handschoenen.
 E Do I need a belt, straps or gloves?
@@ -409,15 +409,15 @@ f chaussures pour le squat; chaussures pour le soulevé de terre; s'entraîner p
 
 @foamroll cas
 N Helpt een foamroller?
-n foam rollen; foamrollen voor of na; massage gun; rollen tegen spierpijn; hoe gebruik ik een foamroller
+n foam rollen; foamrollen voor of na; massage gun; rollen tegen spierpijn; hoe gebruik ik een foamroller; massagegun
 = Een beetje. Je voelt je even losser en spierpijn kan iets minder worden. Het maakt je niet echt sterker of leniger op lange termijn.
 = Rol traag, 1 tot 2 minuten per spier, voor of na je training. Rol niet op je onderrug of rechtstreeks op een gewricht.
 E Does a foam roller help?
-e foam rolling; foam roll before or after; massage gun; rolling against soreness; how to use a foam roller
+e foam rolling; foam roll before or after; massage gun; rolling against soreness; how to use a foam roller; massagegun
 = A little. You feel looser for a while and soreness may be a bit less. It does not make you stronger or more flexible in the long run.
 = Roll slowly, 1 to 2 minutes per muscle, before or after training. Do not roll your lower back or directly on a joint.
 F Le rouleau de massage aide-t-il ?
-f foam roller; rouleau avant ou après; pistolet de massage; rouler contre les courbatures; comment utiliser un foam roller
+f foam roller; rouleau avant ou après; pistolet de massage; rouler contre les courbatures; comment utiliser un foam roller; pistolet de massage
 = Un peu. Tu te sens plus détendu un moment et les courbatures peuvent diminuer. Ça ne rend pas plus fort ni plus souple à long terme.
 = Roule lentement, 1 à 2 minutes par muscle, avant ou après la séance. Pas sur le bas du dos ni directement sur une articulation.
 
@@ -507,15 +507,15 @@ f nombre de sorties par semaine; courir tous les jours; 2 ou 3 fois courir; comb
 
 @vo2max cas
 N Hoe verbeter ik mijn VO2max?
-n vo2 max; conditie verbeteren; uithouding verbeteren; hoe krijg ik meer conditie; betere conditie krijgen; vo2max verhogen
+n vo2 max; hoe krijg ik meer conditie; betere conditie krijgen; vo2max verhogen
 = VO2max is hoeveel zuurstof je kan gebruiken. Je verhoogt hem met veel rustige duur en 1 keer per week zware intervallen, zoals 4 tot 5 keer 3 tot 4 minuten hard met even lange rust.
 = Begin je pas? Dan is gewoon regelmatig bewegen al genoeg om snel vooruit te gaan.
 E How do I improve my VO2max?
-e vo2 max; improve fitness; improve endurance; how to get better cardio; raise vo2max
+e vo2 max; improve endurance; how to get better cardio; raise vo2max
 = VO2max is how much oxygen you can use. You raise it with a lot of easy endurance and hard intervals once a week, such as 4 to 5 times 3 to 4 minutes hard with equally long rest.
 = Just starting? Then simply moving regularly is enough to improve fast.
 F Comment améliorer ma VO2max ?
-f vo2 max; améliorer ma condition; améliorer l'endurance; avoir plus de souffle; augmenter la vo2max
+f vo2 max; améliorer l'endurance; avoir plus de souffle; augmenter la vo2max
 = La VO2max est la quantité d'oxygène que tu peux utiliser. Elle monte avec beaucoup d'endurance facile et des intervalles durs une fois par semaine, comme 4 à 5 fois 3 à 4 minutes avec autant de repos.
 = Tu débutes ? Bouger régulièrement suffit déjà pour progresser vite.
 
@@ -563,15 +563,15 @@ f affûtage; taper; semaine avant le marathon; repos avant une course; veille de
 
 @gels cas
 N Wat eet en drink ik tijdens een lange training?
-n gels; sportdrank; eten tijdens het lopen; eten op de fiets; man met de hamer; hoeveel koolhydraten per uur; drinken tijdens marathon; isotone drank
+n gels; eten tijdens het lopen; eten op de fiets; hoeveel koolhydraten per uur; drinken tijdens marathon; isotone drank
 = Tot ongeveer een uur is water genoeg. Vanaf 90 minuten neem je 30 tot 60 gram koolhydraten per uur: een gel, sportdrank, banaan of winegums. Bij heel lange inspanningen kan het meer zijn.
 = Begin er vroeg mee en oefen het in je training. Drink op je dorst en neem bij warm weer ook wat zout.
 E What do I eat and drink during long training?
-e gels; sports drink; eating while running; food on the bike; hitting the wall; bonk; how many carbs per hour; drinking during marathon; isotonic drink
+e gels; eating while running; food on the bike; bonk; how many carbs per hour; drinking during marathon
 = Up to about an hour, water is enough. From 90 minutes on, take 30 to 60 grams of carbs an hour: a gel, sports drink, banana or wine gums. For very long efforts it can be more.
 = Start early and practise it in training. Drink to thirst and take some salt too in hot weather.
 F Que manger et boire pendant une longue séance ?
-f gels; boisson de sport; manger en courant; manger à vélo; mur du marathon; combien de glucides par heure; boire pendant le marathon; boisson isotonique
+f gels; boisson de sport; manger en courant; manger à vélo; mur du marathon; combien de glucides par heure; boire pendant le marathon
 = Jusqu'à environ une heure, l'eau suffit. À partir de 90 minutes, prends 30 à 60 g de glucides par heure : gel, boisson de sport, banane ou bonbons. Pour de très longs efforts, ça peut être plus.
 = Commence tôt et entraîne-toi à le faire. Bois à ta soif et prends un peu de sel par temps chaud.
 
@@ -647,15 +647,15 @@ f abdos tous les jours; combien de fois le gainage; avoir un tronc solide; sit-u
 
 @posturefix cas
 N Hoe verbeter ik mijn houding?
-n slechte houding; ronde schouders; bureauwerk; stijf van het zitten; kromme rug; nek naar voren; zithouding
+n slechte houding; ronde schouders; kromme rug; nek naar voren; zithouding
 = Sta elk halfuur even op en wissel vaak van houding: de beste houding is de volgende. Train je bovenrug en core 2 tot 3 keer per week met roeien, face pulls en dead bugs.
 = Maak ook je borst en bovenrug losser. Er bestaat niet één perfecte houding.
 E How do I improve my posture?
-e bad posture; rounded shoulders; desk job; stiff from sitting; hunched back; forward head; sitting posture
+e bad posture; rounded shoulders; hunched back; forward head; sitting posture
 = Stand up every half hour and change position often: the best posture is the next one. Train your upper back and core 2 to 3 times a week with rows, face pulls and dead bugs.
 = Also loosen your chest and upper back. There is no single perfect posture.
 F Comment améliorer ma posture ?
-f mauvaise posture; épaules arrondies; travail de bureau; raide à force d'être assis; dos rond; tête en avant
+f mauvaise posture; épaules arrondies; dos rond; tête en avant
 = Lève-toi toutes les demi-heures et change souvent de position : la meilleure posture est la suivante. Travaille le haut du dos et le tronc 2 à 3 fois par semaine avec du rowing, des face pulls et des dead bugs.
 = Assouplis aussi ta poitrine et le haut du dos. Il n'existe pas une seule posture parfaite.
 
@@ -777,7 +777,7 @@ n aankomen; bulken; ik ben te mager; meer eten voor spieren; massa kweken; dikke
 = Eet elke dag iets meer dan je verbruikt, ongeveer 200 tot 300 kcal, met genoeg eiwitten over de dag. Train elke spier twee keer per week en word stap voor stap sterker.
 = Wil je één spier groter, geef die dan 3 tot 5 sets meer per week. Reken op maanden, niet op weken.
 E How do I gain muscle mass?
-e gain weight; bulking; i am too thin; eat more for muscle; build mass; bigger arms; bigger chest; bigger glutes
+e gain weight; bulking; i am too thin; eat more for muscle; build mass; bigger chest
 = Eat a little more than you use every day, about 200 to 300 kcal, with enough protein over the day. Train each muscle twice a week and get stronger step by step.
 = To make one muscle bigger, give it 3 to 5 more sets a week. Think in months, not weeks.
 F Comment prendre de la masse musculaire ?
@@ -787,7 +787,7 @@ f prendre du poids; prise de masse; je suis trop maigre; manger plus pour le mus
 
 @hometrain cas
 N Kan ik thuis even goed trainen als in de gym?
-n thuis trainen; trainen zonder materiaal; geen fitness nodig; wat koop ik voor thuis; home gym beginnen; trainen op vakantie
+n thuis trainen; trainen zonder materiaal; geen fitness nodig; wat koop ik voor thuis; home gym beginnen
 = Ja, zeker de eerste maanden. Met push-ups, squats, uitvalspassen, heupbruggen en roeien met een elastiek train je je hele lichaam. Maak ze zwaarder door trager te gaan of op één been.
 = Eerst kopen? Verstelbare dumbbells en enkele elastieken. Vraag me gerust: oefeningen zonder materiaal voor je benen.
 E Can I train as well at home as in the gym?
@@ -795,21 +795,21 @@ e train at home; training without equipment; no gym needed; what to buy for home
 = Yes, certainly the first months. With push-ups, squats, lunges, glute bridges and rows with a band you train your whole body. Make them harder by going slower or on one leg.
 = What to buy first? Adjustable dumbbells and some bands. Feel free to ask me: exercises without equipment for legs.
 F Puis-je m'entraîner aussi bien à la maison qu'en salle ?
-f s'entraîner à la maison; entraînement sans matériel; pas besoin de salle; quoi acheter pour la maison; home gym; s'entraîner en vacances
+f s'entraîner à la maison; entraînement sans matériel; pas besoin de salle; quoi acheter pour la maison; home gym
 = Oui, surtout les premiers mois. Avec pompes, squats, fentes, ponts fessiers et rowing à l'élastique, tu travailles tout le corps. Rends-les plus durs en allant plus lentement ou sur une jambe.
 = Quoi acheter d'abord ? Des haltères réglables et quelques élastiques. Demande-moi : exercices sans matériel pour les jambes.
 
 @motivation cas
 N Ik heb geen zin om te trainen. Hoe hou ik het vol?
-n motivatie; geen goesting; volhouden; ik ben mijn motivatie kwijt; hoe maak ik er een gewoonte van; geen tijd om te sporten; discipline
+n motivatie; geen goesting; volhouden; ik ben mijn motivatie kwijt; hoe maak ik er een gewoonte van
 = Spreek met jezelf af om 10 minuten te doen. Meestal ga je dan door, en zo niet heb je toch bewogen.
 = Vaste dagen in je kalender, je spullen klaarleggen en met iemand samen trainen helpen het meest. Een week gemist? Gewoon verder doen, niet inhalen.
 E I do not feel like training. How do I keep it up?
-e motivation; keep going; lost my motivation; how to make it a habit; no time to exercise; discipline
+e motivation; keep going; lost my motivation; how to make it a habit; no time to exercise
 = Agree with yourself to do 10 minutes. Mostly you carry on, and if not, you still moved.
 = Fixed days in your calendar, your things ready and training with someone help most. Missed a week? Just go on, do not catch up.
 F Je n'ai pas envie de m'entraîner. Comment tenir ?
-f motivation; tenir sur la durée; j'ai perdu ma motivation; en faire une habitude; pas le temps de faire du sport; discipline
+f motivation; tenir sur la durée; j'ai perdu ma motivation; en faire une habitude; pas le temps de faire du sport
 = Promets-toi de faire 10 minutes. En général tu continues, et sinon tu as quand même bougé.
 = Des jours fixes dans ton calendrier, tes affaires prêtes et t'entraîner avec quelqu'un aident le plus. Une semaine manquée ? Continue simplement, sans rattraper.
 
@@ -899,25 +899,25 @@ f périodiser; phases d'un programme; mésocycle; macrocycle; phase de construct
 
 @rangeofmotion cas
 N Moet ik de volledige beweging maken?
-n range of motion; rom; halve herhalingen; volledig strekken; lengthened partials; hoe snel moet ik bewegen; traag of snel tillen; spier voelen werken
+n range of motion; rom; halve herhalingen; volledig strekken; lengthened partials; hoe snel moet ik bewegen; spier voelen werken
 = Ja, meestal. Een grote beweging met controle geeft meer kracht en groei dan halve herhalingen met te veel gewicht. Het stuk waar je spier lang is, telt het meest.
 = Zak in ongeveer 2 seconden en kom vlot omhoog. Voel je de spier niet, neem dan minder gewicht en ga trager.
 E Do I have to use the full range of motion?
-e range of motion; rom; half reps; lock out; lengthened partials; how fast should i move; slow or fast lifting; feel the muscle working
+e range of motion; rom; half reps; lock out; lengthened partials; how fast should i move; feel the muscle working
 = Mostly yes. A big movement with control gives more strength and growth than half reps with too much weight. The part where your muscle is long counts most.
 = Lower in about 2 seconds and come up briskly. If you do not feel the muscle, take less weight and go slower.
 F Dois-je faire le mouvement complet ?
-f amplitude; amplitude de mouvement; demi-répétitions; tendre complètement; vitesse d'exécution; soulever lentement ou vite; sentir le muscle
+f amplitude; amplitude de mouvement; demi-répétitions; tendre complètement; vitesse d'exécution
 = Le plus souvent oui. Un grand mouvement contrôlé donne plus de force et de muscle que des demi-répétitions trop lourdes. La partie où le muscle est étiré compte le plus.
 = Descends en environ 2 secondes et remonte vite. Si tu ne sens pas le muscle, prends moins lourd et va plus lentement.
 
 @comeback cas
 N Hoe begin ik opnieuw na een lange pauze?
-n terug beginnen trainen; na maanden niet gesport; na vakantie weer trainen; na corona; opnieuw opstarten; conditie kwijt; hoe snel verlies ik spieren
+n terug beginnen trainen; na maanden niet gesport; na vakantie weer trainen; na corona; opnieuw opstarten; conditie kwijt
 = Neem de eerste 2 weken ongeveer de helft van je vroegere gewicht of afstand, en bouw dan elke week wat op. Je spieren onthouden veel: je komt sneller terug dan de eerste keer.
 = Na 2 tot 3 weken stilzitten verlies je nog weinig kracht, je conditie zakt sneller. Was je ziek, wacht dan tot je weer helemaal goed bent.
 E How do I start again after a long break?
-e get back to training; months without exercise; training after holiday; after covid; restart; lost my fitness; how fast do i lose muscle
+e get back to training; months without exercise; training after holiday; after covid; restart; lost my fitness
 = In the first 2 weeks take about half of your earlier weight or distance, then build up a bit each week. Your muscles remember a lot: you come back faster than the first time.
 = After 2 to 3 weeks of rest you lose little strength, but fitness drops faster. If you were ill, wait until you are completely well.
 F Comment reprendre après une longue pause ?
@@ -927,7 +927,7 @@ f recommencer l'entraînement; des mois sans sport; reprise après les vacances;
 
 @beginner cas
 N Ik ben beginner. Hoe begin ik met fitness?
-n starten met sporten; eerste keer naar de gym; welke oefeningen voor beginners; bang voor de gym; beginnen met krachttraining; hoe start ik met trainen
+n starten met sporten; eerste keer naar de gym; welke oefeningen voor beginners; beginnen met krachttraining; hoe start ik met trainen
 = Train 2 tot 3 keer per week je hele lichaam met 5 of 6 basisoefeningen: een squat, een heupoefening, duwen, trekken en een plank. Doe 2 tot 3 sets van 8 tot 12.
 = Begin te licht. Leer eerst de beweging en maak het daarna pas zwaarder. Vraag me gerust hoe je een oefening doet.
 E I am a beginner. How do I start in the gym?
@@ -935,21 +935,21 @@ e start exercising; first time at the gym; which exercises for beginners; nervou
 = Train your whole body 2 to 3 times a week with 5 or 6 basics: a squat, a hip exercise, a push, a pull and a plank. Do 2 to 3 sets of 8 to 12.
 = Start too light. First learn the movement, and only then make it heavier. Feel free to ask me how to do an exercise.
 F Je suis débutant. Comment commencer la musculation ?
-f commencer le sport; première fois à la salle; quels exercices pour débutants; peur de la salle; débuter la musculation; comment débuter
+f commencer le sport; première fois à la salle; quels exercices pour débutants; débuter la musculation; comment débuter
 = Entraîne tout le corps 2 à 3 fois par semaine avec 5 ou 6 bases : un squat, un exercice de hanches, pousser, tirer et une planche. Fais 2 à 3 séries de 8 à 12.
 = Commence trop léger. Apprends d'abord le mouvement, puis charge. Demande-moi quand tu veux comment faire un exercice.
 
 @triathlonstart cas
 N Hoe train ik drie sporten voor een triatlon?
-n brick training; koppeltraining; lopen na het fietsen; zware benen na fietsen; wissel triatlon; triatlon beginner
+n koppeltraining; lopen na het fietsen; wissel triatlon; triatlon beginner
 = Doe elke sport minstens 1 keer per week en je zwakste sport 2 keer. Een koppeltraining, dus meteen na het fietsen 10 tot 20 minuten lopen, went je aan die zware benen.
 = Je haalt de meeste tijd uit fietsen, en de meeste rust uit goed leren zwemmen. Oefen ook je wissels.
 E How do I train three sports for a triathlon?
-e brick workout; run after the bike; heavy legs after cycling; triathlon transition; triathlon beginner
+e brick workout; run after the bike; triathlon beginner
 = Do each sport at least once a week and your weakest one twice. A brick, so running 10 to 20 minutes right after the bike, gets you used to those heavy legs.
 = Cycling gives you the most time, and swimming well gives you the most calm. Practise your transitions too.
 F Comment entraîner trois sports pour un triathlon ?
-f enchaînement vélo course; brick; courir après le vélo; jambes lourdes après le vélo; transition triathlon; triathlon débutant
+f enchaînement vélo course; triathlon débutant
 = Fais chaque sport au moins 1 fois par semaine et ton point faible 2 fois. Un enchaînement, donc courir 10 à 20 minutes juste après le vélo, t'habitue aux jambes lourdes.
 = Le vélo fait gagner le plus de temps, et bien nager donne le plus de calme. Travaille aussi tes transitions.
 
@@ -969,11 +969,11 @@ f première séance nouveau client; faire connaissance avec un client; débuter 
 
 @clientmotivation c
 N Hoe hou ik mijn klanten gemotiveerd?
-n klant haakt af; klant komt niet opdagen; klant motiveren; klant doet huiswerk niet; klanten behouden; klant heeft geen zin
+n klant motiveren; klant doet huiswerk niet; klanten behouden; klant heeft geen zin
 = Laat vooruitgang zien, ook kleine: een extra herhaling, minder pijntjes, beter slapen. Vraag wat in hun week echt haalbaar is en maak het doel kleiner als het niet lukt.
 = Laat je klant mee kiezen tussen twee oefeningen, en stuur tussendoor een kort berichtje. Wie zelf kiest, houdt het langer vol.
 E How do I keep my clients motivated?
-e client drops out; client does not show up; motivate a client; client does not do homework; keep clients; client has no energy
+e motivate a client; client does not do homework; keep clients; client has no energy
 = Show progress, small steps too: one extra rep, fewer aches, better sleep. Ask what is really doable in their week, and make the goal smaller if it does not work out.
 = Let your client choose between two exercises, and send a short message in between. People who choose themselves last longer.
 F Comment garder mes clients motivés ?
@@ -984,15 +984,15 @@ f client qui abandonne; client qui ne vient pas; motiver un client; client ne fa
 
 @smalltalk cas
 N Hoe gaat het met jou, Bella?
-n hoe gaat het; ik hou van jou; hoe oud ben je; heb je een vriend; vertel een mop; ben je lief; je bent slim; je bent dom; ik vind je leuk
+n hoe gaat het; ik hou van jou; hoe oud ben je; heb je een vriend; vertel een mop; ben je lief; je bent slim; je bent dom; ik vind je leuk; ik ben verliefd; vertel iets over jezelf; vertel eens iets; ben je getrouwd
 = Met mij gaat het prima, ik sta altijd stevig met beide voeten op de grond. Dat krijg je als je een kettlebell bent.
 = Mijn lievelingseten? IJzer. En mijn beste mop: ik ben de enige die blij is als iemand me laat zakken, zolang het maar traag is.
 E Are you feeling well, Bella?
-e how are you feeling; how is it going; i love you; how old are you; do you have a boyfriend; tell me a joke; you are sweet; you are smart; you are stupid; i like you
+e how are you feeling; how is it going; i love you; how old are you; do you have a boyfriend; tell me a joke; you are sweet; you are smart; you are stupid; i like you; tell me about yourself; i am in love; tell me something
 = I am fine, I always stand firmly with both feet on the ground. That comes with being a kettlebell.
 = My favourite food? Iron. And my best joke: I am the only one who likes being let down, as long as it is done slowly.
 F Comment vas-tu, Bella ?
-f ça va; je t'aime; qu'est-ce que tu aimes manger; quel âge as-tu; as-tu un copain; raconte une blague; tu es gentille; tu es intelligente; tu es bête; je t'aime bien
+f ça va; je t'aime; qu'est-ce que tu aimes manger; quel âge as-tu; as-tu un copain; raconte une blague; tu es gentille; tu es intelligente; tu es bête; je t'aime bien; parle moi de toi; je suis amoureux; raconte quelque chose
 = Je vais très bien, j'ai toujours les deux pieds sur terre. C'est l'avantage d'être une kettlebell.
 = Mon plat préféré ? Le fer. Et ma meilleure blague : je suis la seule à aimer qu'on me laisse descendre, tant que c'est lentement.
 `;

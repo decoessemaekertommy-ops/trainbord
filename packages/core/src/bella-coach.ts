@@ -3,6 +3,7 @@
 // from the exercise data and the formulas of the app, and what she is not sure about she asks back.
 // Exercise names are Dutch in the data; ctx gives the names, texts and material in the language of the app.
 import { ask, type Answer, BELLA, type BellaLang, type BellaWho, distance, type Found, plainText } from './bella.ts';
+import { bodySum, foodFact, type Own, ownNumbers } from './bella-facts.ts';
 import { easierHarder } from './easier-harder.ts';
 import { type GenData, type GenExercise, generate, lessonSplit, type Options, similarGroup, similarTo } from './generator.ts';
 import { e1rm } from './index.ts';
@@ -14,7 +15,7 @@ import { withGoal } from './training-goals.ts';
 export type Topic = { ex?: string; find?: Find; from?: number; make?: string };
 type Find = { muscles: string[]; gear: string | null; stretch: boolean; easy: boolean; avoid: string };
 export type Line = { name: string; sub: string; open: boolean };   // open: an exercise with its own explanation
-export type Reply = { kind: 'coach'; id: string; title?: string; text: string[]; list?: Line[]; ex?: string; want?: 'record' | 'last'; guess?: string /* a first weight, only for somebody who never did the exercise */; also: string[]; href?: string; page?: string; topic: Topic | null };
+export type Reply = { kind: 'coach'; id: string; title?: string; text: string[]; list?: Line[]; ex?: string; want?: 'record' | 'last'; mine?: Own /* somebody's own numbers: the app looks them up */; guess?: string /* a first weight, only for somebody who never did the exercise */; also: string[]; href?: string; page?: string; topic: Topic | null };
 export type Ctx = {
   data: GenData; name: (n: string) => string; text: (s: string) => string; gear: (k: string) => string;
   names?: Record<string, string>[];   // Dutch name -> English / French name, to recognise what somebody types
@@ -259,7 +260,9 @@ const SUB: [Sub, RegExp][] = [
   ['easier', /\b(makkelijk\w*|gemakkelijk\w*|eenvoudig\w*|easier|easy|regressi\w*|lukt niet|kan geen|kan niet|te (zwaar|moeilijk)|too (hard|heavy|difficult)|can ?t do|cannot do|plus facile|trop (dur|difficile|lourd)|arrive pas|sais pas faire)\b/],
   ['muscles', /\b(spier\w*|waarvoor|waar is|waar dient|traint|muscles?|good for|sert|travaille)\b/],
 ];
-const PAIN = /\b(pijn\w*|zeer|last van|blessure\w*|geblesseerd|hurts?|pain\w*|injur\w*|mal (?:au|a la|aux)|douleur\w*|blesse\w*)\b/;
+/** Written answers about a complaint or an injury: they say themselves when to stop and when to see somebody. */
+const CARE = ['prevent', 'overuse', 'wrists', 'clicking', 'iceheat', 'chafing', 'postpartum', 'sickcold', 'musclepermonth'];
+const PAIN = /\b((?:rug|onderrug|nek|knie|schouder|heup|kuit|enkel|pols|elleboog|hiel|voet|lies|scheen|buik|hoofd)?pijn\w*|zeer|last van|blessure\w*|geblesseerd|hurts?|pain\w*|injur\w*|mal (?:au|a la|aux)|douleur\w*|blesse\w*)\b/;
 const list = (e: GenExercise, ctx: Ctx, lang: BellaLang, gear: string | null = null): Line => ({ name: e.n, open: true, sub: [e.m.length ? e.m.map((s) => { const all = s.split('|'); return ctx.gear(all.find((x) => x === gear) ?? all[0]); }).join(', ') : say(lang)('zonder materiaal', 'no equipment', 'sans matériel'), e.mu[0] ? MUSCLE[e.mu[0]]?.[lang === 'nl' ? 0 : lang === 'en' ? 1 : 2] : ''].filter(Boolean).join(' · ') });
 const muscleNames = (e: GenExercise, lang: BellaLang) => { const i = lang === 'nl' ? 0 : lang === 'en' ? 1 : 2, first = [...new Set(e.mu)].map((m) => MUSCLE[m]?.[i]).filter(Boolean), more = [...new Set(e.mu2 ?? [])].filter((m) => !e.mu.includes(m)).map((m) => MUSCLE[m]?.[i]).filter(Boolean).slice(0, 3); return { first, more }; };
 const and = (l: string[], L: Say) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} ${L('en', 'and', 'et')} ${l.at(-1)}`);
@@ -316,13 +319,18 @@ function makeWorkout(t: string, question: string, lang: BellaLang, who: BellaWho
 
 /** Everything together: danger first, then sums, then exercises, then the written answers. */
 export function bella(question: string, lang: BellaLang, who: BellaWho, ctx: Ctx | null): Found | Reply {
+  question = question.replace(/\boef?f?[ei]n[a-z]{2,7}\b/gi, (w) => (distance(w.toLowerCase(), 'oefeningen') <= 2 ? 'oefeningen' : distance(w.toLowerCase(), 'oefening') <= 2 ? 'oefening' : w));
   const spaced = question.replace(/(\w{3,}?)(?:spier)?(oefening(?:en)?)\b/gi, '$1 $2');
   const base = ask(question, lang, who), t = plainText(question).replace(/\b(\w{3,}?)(?:spier)?(oefening(?:en)?)\b/g, '$1 $2').replace(/\b(\w{4,}?)(?:spier)?(stretch\w*)\b/g, '$1 $2');
   if (base.kind === 'urgent' || base.kind === 'talk') return base;
+  const own = who === 'c' ? null : ownNumbers(question);
+  if (own) return reply('mine', [], { mine: own, ...(own.what === 'food' ? { href: '/app/nutrition', page: 'Nutrition' } : own.what === 'count' || own.what === 'km' ? (own.period === 'month' ? { href: '/app/month', page: 'Monthly overview' } : own.period === 'year' ? { href: '/app/year', page: 'Progress' } : { href: '/app/week', page: 'Week overview' }) : { href: '/app/progress', page: 'Progress' }) });
+  const eaten = foodFact(question, lang); if (eaten) return reply('food', eaten);
+  const body = bodySum(question, lang, who === 'c' ? null : ctx?.body); if (body) return reply('body', body);
   const id = base.kind === 'answer' ? base.answer.id : '', sure = base.kind === 'answer' ? base.score ?? 0 : 0;
   if (PAIN.test(t) && !/spierpijn|sore|courbature/.test(t)) {
     const care = BELLA.find((x) => x.id === { c: 'injurygen', a: 'paincoached', s: 'painalone' }[who]);   // pain never gets a tip about an exercise
-    return !care || (base.kind === 'answer' && ['painalone', 'paincoached', 'injurygen', 'soreness', 'medical', 'medicalclient', 'cramps', 'dizzy', 'sidestitch', 'phototests', 'livesession'].includes(base.answer.id)) ? base : { kind: 'answer', answer: care, also: [], score: 1 };
+    return !care || (base.kind === 'answer' && ['painalone', 'paincoached', 'injurygen', 'soreness', 'medical', 'medicalclient', 'cramps', 'dizzy', 'sidestitch', 'phototests', 'livesession'].includes(base.answer.id) || (base.kind === 'answer' && CARE.includes(base.answer.id) && sure >= 0.85 && (base.answer.id !== 'wrists' || /pols|wrist|poignet/.test(t)))) ? base : { kind: 'answer', answer: care, also: [], score: 1 };
   }
   const sum = sums(question, lang, ctx ?? undefined); if (sum) return sum;
   if (!ctx) return base;
@@ -350,7 +358,7 @@ export function bella(question: string, lang: BellaLang, who: BellaWho, ctx: Ctx
   const asksTrain = /\b(train\w*|sterker|versterk\w*|strengthen|stronger|muscler|renforcer|travailler|kweken|opbouwen|build|groter|bigger)\b/.test(t);
 
   // a workout for today, not a program of weeks
-  if ((/\d+ ?min/.test(t) || /\b(maak|geef|stel|ontwerp|bedenk|genereer|make|give|create|design|cree|donne|fais|propose|wil een|want a|veux une|zoek een|snelle|korte|quick|short)\b/.test(t)) && /\b(training|workout|seance|session|trainingssessie|circuit)\b/.test(t) && (muscles.length || gearIn(spaced) || /\d+ ?min|\buur\b|\bhour\b|\bheure\b|vandaag|today|aujourd/.test(t)) && !/\b(schema|programma|program|programme|weken|weeks|semaines|klant|client|kalender|calendar|korter|shorter|les|boeken|book)\b/.test(t)) { const r = makeWorkout(plainText(question.replace(/minuten|minutes?/gi, 'min')), question, lang, who, ctx); if (r) return r; }
+  if (sure < 1 && (/\d+ ?min/.test(t) || /\b(maak|geef|stel|ontwerp|bedenk|genereer|make|give|create|design|cree|donne|fais|propose|wil een|want a|veux une|zoek een|snelle|korte|quick|short)\b/.test(t)) && /\b(training|workout|seance|session|trainingssessie|circuit)\b/.test(t) && (muscles.length || gearIn(spaced) || /\d+ ?min|\buur\b|\bhour\b|\bheure\b|vandaag|today|aujourd/.test(t)) && !/\b(schema|programma|program|programme|weken|weeks|semaines|klant|client|kalender|calendar|korter|shorter|les|boeken|book)\b/.test(t)) { const r = makeWorkout(plainText(question.replace(/minuten|minutes?/gi, 'min')), question, lang, who, ctx); if (r) return r; }
 
   // the written answer wins when it fits clearly better than the exercise
   const clear = score >= 0.86 && words.length > 0;

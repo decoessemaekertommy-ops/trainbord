@@ -5,17 +5,17 @@
 export const ANSWERS = String.raw`
 @hello cas
 N Wie is Bella?
-n wat ben jij; mascotte; wat kan jij; wat kan ik vragen; hallo; hey; goeiedag; hoi bella; ben je een echte mens; ben je een robot; waarom heet je bella
+n wat ben jij; mascotte; wat kan jij; wat kan ik vragen; hallo; hey; goeiedag; hoi bella; ben je een echte mens; ben je een robot; waarom heet je bella; wat kan jij allemaal; goeiemorgen; goedemorgen; goeieavond; dag bella; wat weet jij
 = Ik ben Bella, de mascotte van Trainbord: een kettlebell met een hoofdband. Mijn naam komt van dumbbell, barbell en kettlebell.
 = Ik ken alle oefeningen, zoek oefeningen voor elke spier, maak een training, reken je 1RM en je looptempo uit, en leg uit hoe de app werkt. Probeer: oefeningen voor billen met dumbbells, of: 5 km in 25:00, wat kan ik op 10 km?
 = Mijn antwoorden komen uit de gegevens van Trainbord: ik ben geen mens en geen AI, dus ik weet niet alles.
 E Who is Bella?
-e what are you; mascot; what can you do; what can i ask; hello; hi; hey bella; are you human; are you a robot; why are you called bella
+e what are you; mascot; what can you do; what can i ask; hello; hi; hey bella; are you human; are you a robot; why are you called bella; what can you do; good morning; good evening; what do you know
 = I am Bella, the mascot of Trainbord: a kettlebell with a headband. My name comes from dumbbell, barbell and kettlebell.
 = I know all the exercises, find exercises for every muscle, make a workout, work out your 1RM and running pace, and explain how the app works. Try: exercises for glutes with dumbbells, or: 5 km in 25:00, what can I do on 10 km?
 = My answers come from the data of Trainbord: I am not a person and not an AI, so I do not know everything.
 F Qui est Bella ?
-f que peux-tu faire; mascotte; que puis-je demander; bonjour; salut; coucou bella; es-tu humaine; es-tu un robot; pourquoi tu t'appelles bella
+f que peux-tu faire; mascotte; que puis-je demander; bonjour; salut; coucou bella; es-tu humaine; es-tu un robot; pourquoi tu t'appelles bella; que sais tu faire; bonjour; bonsoir; que sais tu
 = Je suis Bella, la mascotte de Trainbord : un kettlebell avec un bandeau. Mon nom vient de dumbbell, barbell et kettlebell.
 = Je connais tous les exercices, je trouve des exercices pour chaque muscle, je fais une séance, je calcule ton 1RM et ton allure, et j'explique l'app. Essaie : exercices fessiers avec haltères, ou : 5 km en 25:00, combien sur 10 km ?
 = Mes réponses viennent des données de Trainbord : je ne suis ni une personne ni une IA, donc je ne sais pas tout.
@@ -47,13 +47,13 @@ f glisser bella; bella gêne; bella cache un bouton; mettre bella ailleurs; bell
 
 @thanks cas
 N Bedankt!
-n dank je; dankjewel; merci; top; super bedankt; perfect
+n dank je; dankjewel; merci; top; super bedankt; perfect; je bent geweldig; goed gedaan bella; je bent de beste; super bella
 = Graag gedaan! Veel plezier met je training.
 E Thank you!
-e thanks; thanks a lot; great thanks; perfect
+e thanks; thanks a lot; great thanks; perfect; you are great; well done bella; you are the best
 = You are welcome! Enjoy your training.
 F Merci !
-f merci beaucoup; super merci; parfait
+f merci beaucoup; super merci; parfait; tu es géniale; bien joué bella; tu es la meilleure
 = Avec plaisir ! Bon entraînement.
 
 @guide cas /app/start How Trainbord works
@@ -161,13 +161,13 @@ f supprimer mon compte; effacer mon compte; télécharger mes données; rgpd; ar
 
 @privacy as /privacy Privacy statement
 N Wie kan mijn gegevens zien?
-n privacy; ziet mijn coach alles; kan mijn coach zien wat ik eet; wie ziet mijn gewicht; zijn mijn gegevens veilig; kan iedereen mijn trainingen zien
+n privacy; ziet mijn coach alles; kan mijn coach zien wat ik eet; wie ziet mijn gewicht; zijn mijn gegevens veilig; kan iedereen mijn trainingen zien; is mijn data veilig; zijn mijn gegevens veilig opgeslagen; verkopen jullie mijn gegevens
 = Jij en, als je er een hebt, je coach en de andere coaches van dezelfde club: zij zien je trainingen, check-ins, metingen en voeding. Een andere club of klant ziet niets van je. Train je zonder coach, dan zie alleen jij ze. In de privacyverklaring staat alles precies.
 E Who can see my data?
-e privacy; does my coach see everything; can my coach see what i eat; who sees my weight; is my data safe; can everybody see my workouts
+e privacy; does my coach see everything; can my coach see what i eat; who sees my weight; is my data safe; can everybody see my workouts; is my data safe; do you sell my data
 = You and, if you have one, your coach and the other coaches of the same club: they see your workouts, check-ins, measurements and nutrition. Another club or athlete sees nothing of yours. If you train without a coach, only you see them. The privacy statement has the details.
 F Qui peut voir mes données ?
-f confidentialité; mon coach voit-il tout; mon coach voit-il ce que je mange; qui voit mon poids; mes données sont-elles en sécurité; tout le monde voit mes séances
+f confidentialité; mon coach voit-il tout; mon coach voit-il ce que je mange; qui voit mon poids; mes données sont-elles en sécurité; tout le monde voit mes séances; mes données sont elles en sécurité; vendez vous mes données
 = Toi et, si tu en as un, ton coach et les autres coachs du même club : ils voient tes séances, bilans, mesures et alimentation. Un autre club ou sportif ne voit rien de toi. Sans coach, toi seul les vois. Tous les détails sont dans la déclaration de confidentialité.
 
 @offline cas
@@ -434,15 +434,15 @@ f cocher une série; entrer le poids; entrer les répétitions; noter les kilos;
 
 @whichweight as
 N Met welk gewicht moet ik beginnen?
-n hoeveel kilo; welk gewicht kiezen; welk gewicht nemen; mijn gewicht is niet ingevuld; hoe weet ik hoe zwaar; wanneer verhoog ik het gewicht; gewicht verhogen
+n hoeveel kilo; welk gewicht kiezen; welk gewicht nemen; mijn gewicht is niet ingevuld; hoe weet ik hoe zwaar; het juiste gewicht kiezen; hoe kies ik het juiste gewicht
 = Neem een gewicht waarmee je alle herhalingen netjes doet en er nog 2 of 3 over hebt. Vul in wat je deed: de volgende keer rekent de app je gewicht uit, ook wanneer je kan verhogen.
 = Vul je bij je sportprofiel je lichaamsgewicht en geslacht in, dan krijg je al een eerste voorstel.
 E Which weight should I start with?
-e how many kilos; choose a weight; my weight is not filled in; how heavy; when do i increase the weight; go heavier
+e how many kilos; choose a weight; my weight is not filled in; how heavy; when do i increase the weight; go heavier; choose the right weight
 = Take a weight with which you do all reps well and have 2 or 3 left. Fill in what you did: next time the app works out your weight, also when you can go up.
 = Fill in your body weight and sex in your sport profile and you get a first suggestion right away.
 F Avec quelle charge commencer ?
-f combien de kilos; choisir un poids; ma charge n'est pas remplie; quel poids prendre; quand augmenter la charge; augmenter le poids
+f combien de kilos; choisir un poids; ma charge n'est pas remplie; quel poids prendre; choisir le bon poids
 = Prends une charge avec laquelle tu fais bien toutes les répétitions et il t'en reste 2 ou 3. Note ce que tu as fait : la prochaine fois, l'app calcule ta charge, et aussi quand tu peux augmenter.
 = Remplis ton poids et ton sexe dans ton profil sportif et tu as déjà une première proposition.
 
@@ -473,10 +473,10 @@ N Hoe rond ik een training af?
 n training stoppen; workout beëindigen; training afsluiten; ik heb geen tijd meer; oefening overslaan; training niet volledig gedaan
 = Tik onderaan op Training afronden en geef aan hoe zwaar het was. Geen tijd meer? Dan kan je ook afronden met sets die nog openstaan, of vooraf Oefening overslaan kiezen.
 E How do I finish a workout?
-e stop training; end workout; close the workout; i have no time left; skip exercise; workout not complete
+e end workout; close the workout; i have no time left; skip exercise; workout not complete
 = Tap Finish workout at the bottom and say how hard it was. No time left? You can also finish with sets still open, or choose Skip exercise first.
 F Comment terminer une séance ?
-f arrêter l'entraînement; clôturer la séance; je n'ai plus le temps; passer un exercice; séance incomplète
+f clôturer la séance; je n'ai plus le temps; passer un exercice; séance incomplète
 = Touche Terminer la séance en bas et dis à quel point c'était dur. Plus le temps ? Tu peux aussi terminer avec des séries ouvertes, ou choisir d'abord Passer l'exercice.
 
 @plates cas
@@ -498,7 +498,7 @@ E Can someone check my technique?
 e video to my coach; technique video; send a video; am i doing it right; feedback on my technique
 = Yes. Film one set, open the workout and choose Add a video under Technique videos. Your coach watches it and writes feedback. The video can be at most 50 MB.
 F Quelqu'un peut-il vérifier ma technique ?
-f vidéo à mon coach; vidéo de technique; envoyer une vidéo; est-ce que je fais bien l'exercice; retour sur ma technique
+f vidéo à mon coach; vidéo de technique; est-ce que je fais bien l'exercice; retour sur ma technique
 = Oui. Filme une série, ouvre la séance et choisis Ajouter une vidéo sous Vidéos de technique. Ton coach la regarde et écrit son avis. La vidéo peut faire 50 Mo maximum.
 
 @joincoach as /join Enter the code
@@ -622,15 +622,15 @@ f intake; questionnaire de départ; bilan de santé; modifier mes réponses
 
 @intakealone s /app/intake Intake
 N Waarom moet ik een intake invullen?
-n intake; vragenlijst bij de start; gezondheidscheck; sportprofiel; doel invullen; trainingsdagen invullen; mijn doel aanpassen
+n intake; vragenlijst bij de start; gezondheidscheck; doel invullen; trainingsdagen invullen; mijn doel aanpassen
 = Met je sport, doel, trainingsdagen en materiaal toont Trainbord programma's die bij je passen. Het duurt ongeveer 3 minuten. Bij de gezondheidscheck betekent een ja dat je best eerst je arts raadpleegt.
 = Je kan alles later aanpassen, ook via Instellingen, Sportprofiel.
 E Why do I have to fill in an intake?
-e intake; questions at the start; health check; sport profile; enter my goal; enter training days; change my goal
+e intake; questions at the start; health check; enter my goal; enter training days
 = With your sport, goal, training days and equipment, Trainbord shows programs that suit you. It takes about 3 minutes. In the health check, a yes means you should see your doctor first.
 = You can change everything later, also in Settings, Sport profile.
 F Pourquoi dois-je remplir un intake ?
-f intake; questionnaire de départ; bilan de santé; profil sportif; indiquer mon objectif; jours d'entraînement; changer mon objectif
+f intake; questionnaire de départ; bilan de santé; indiquer mon objectif; jours d'entraînement
 = Avec ton sport, ton objectif, tes jours et ton matériel, Trainbord montre les programmes qui te conviennent. Cela prend environ 3 minutes. Dans le bilan de santé, un oui veut dire qu'il vaut mieux voir ton médecin d'abord.
 = Tu peux tout changer plus tard, aussi dans Paramètres, Profil sportif.
 
@@ -661,15 +661,15 @@ f générateur de programmes; créer mon programme; générer un plan; plan pers
 
 @runplan s /app/generator?m=run Running generator
 N Hoe maak ik een loopschema?
-n start to run; schema 5 km; schema 10 km; halve marathon; marathon schema; leren lopen; hardlopen; tijdsdoel
+n start to run; schema 5 km; schema 10 km; halve marathon; marathon schema; leren lopen; hardlopen; tijdsdoel; mijn eerste 10 km lopen; mijn eerste 5 km lopen; eerste wedstrijd lopen
 = Open de Loopgenerator. Kies je doel, van Start to run tot een marathon, je loopdagen en hoeveel je nu loopt, in kilometers of minuten. Het schema groeit met hoogstens 10 tot 15% per week. Heb je een wedstrijd, vul dan de datum in: het schema eindigt op die dag met een rustigere laatste periode. Kies ook of je vlak of heuvelachtig loopt: op vlak terrein krijg je geen heuveltraining. De verdeling rustig en intensief is ongeveer 70/30 voor recreatief, 80/20 voor ervaren en 90/10 voor competitie.
 = Met een recent resultaat krijg je ook je eigen tempo's en zie je of je tijdsdoel haalbaar is.
 E How do I make a running plan?
-e start to run; 5 km plan; 10 km plan; half marathon; marathon plan; learn to run; running; time goal
+e start to run; 5 km plan; 10 km plan; half marathon; marathon plan; learn to run; running; time goal; run my first 10 km; run my first 5 km
 = Open the Running generator. Choose your goal, from Start to run to a marathon, your running days and how much you run now, in kilometres or minutes. The plan grows by at most 10 to 15% a week. Have a race? Enter the date: the plan ends on that day, with an easier last period. Also choose flat or hilly: on the flat you get no hill training. The split between easy and intensive is about 70/30 for recreational, 80/20 for experienced and 90/10 for competitive.
 = With a recent result you also get your own paces and see whether your time goal is realistic.
 F Comment faire un plan de course ?
-f start to run; plan 5 km; plan 10 km; semi-marathon; plan marathon; apprendre à courir; course à pied; objectif de temps
+f start to run; plan 5 km; plan 10 km; semi-marathon; plan marathon; apprendre à courir; course à pied; objectif de temps; courir mes premiers 10 km; courir mes premiers 5 km
 = Ouvre le Générateur de course. Choisis ton objectif, de Start to run au marathon, tes jours et ce que tu cours maintenant, en kilomètres ou en minutes. Le plan augmente d'au plus 10 à 15 % par semaine. Une course prévue ? Indique la date : le plan se termine ce jour-là, avec une dernière période plus légère. Choisis aussi plat ou vallonné : sur le plat, pas de séances de côtes. La répartition facile et intensif est d'environ 70/30 en loisir, 80/20 pour les expérimentés et 90/10 en compétition.
 = Avec un résultat récent, tu as aussi tes propres allures et tu vois si ton objectif de temps est réaliste.
 
@@ -742,20 +742,20 @@ E Can I make a single workout per sport?
 e single running workout; single cycling workout; single swimming workout; brick workout triathlon; single mobility session; one running workout; running workout for today
 = Yes. Open the Generator and choose under Single workouts for whom first: personal, duo or group. Then tap running, cycling, swimming, Hyrox, a brick workout or mobility under What. Start the timer, save the workout or plan it.
 F Puis-je faire une séance unique par sport ?
-f séance de course unique; séance de vélo unique; séance de natation unique; enchaînement triathlon; séance de mobilité unique; une séance de course; séance de course pour aujourd'hui
+f séance de course unique; séance de vélo unique; séance de natation unique; séance de mobilité unique; une séance de course; séance de course pour aujourd'hui
 = Oui. Ouvre le Générateur et choisis d'abord pour qui sous Séances uniques : personal, duo ou groupe. Touche ensuite course, vélo, natation, Hyrox, un enchaînement ou mobilité sous Quoi. Lance le minuteur, enregistre la séance ou planifie-la.
 
 @ownplan s /app/generator?m=ownplan Build your own program
 N Kan ik zelf een programma maken?
-n eigen programma bouwen; zelf schema maken; bouw je eigen programma; eigen schema opstellen
+n eigen programma bouwen; zelf schema maken; bouw je eigen programma; eigen schema opstellen; oefening toevoegen aan mijn training; oefening verwijderen uit mijn programma; volgorde van oefeningen wijzigen
 = Ja. Kies bij Programma's voor Bouw je eigen programma. Je kiest de weken en de dagen, en daarna zet je de oefeningen erin. Een week kopieer je in één tik naar de andere weken.
 = Je vindt het terug bij Programma's, onder Mijn programma's.
 E Can I make a program myself?
-e build my own program; make my own plan; create own schedule
+e build my own program; make my own plan; create own schedule; add an exercise to my workout; remove an exercise from my program
 = Yes. Under Programs, choose Build your own program. You choose the weeks and days, and then add the exercises. You copy a week to the other weeks in one tap.
 = You find it back under Programs, at My programs.
 F Puis-je créer un programme moi-même ?
-f créer mon propre programme; faire mon propre plan; construire un programme
+f créer mon propre programme; faire mon propre plan; construire un programme; ajouter un exercice à ma séance; enlever un exercice de mon programme
 = Oui. Dans Programmes, choisis Crée ton propre programme. Tu choisis les semaines et les jours, puis tu ajoutes les exercices. Tu copies une semaine vers les autres d'un geste.
 = Tu le retrouves dans Programmes, sous Mes programmes.
 
@@ -866,13 +866,13 @@ f graphique; suis-je plus fort; voir mes résultats; voir mes records; qu'ai-je 
 
 @measure as /app/progress Progress
 N Hoe vul ik mijn gewicht of metingen in?
-n lichaamsgewicht noteren; taille meten; omtrek; wegen; gewicht bijhouden; meting toevoegen
+n lichaamsgewicht noteren; omtrek; wegen; gewicht bijhouden; meting toevoegen
 = Ga naar Vooruitgang en kies Meting toevoegen. Je kan je gewicht en je omtrekken invullen; laat gerust leeg wat je niet meet. Meet telkens op hetzelfde moment van de dag, want je gewicht schommelt.
 E How do I enter my weight or measurements?
-e log body weight; measure waist; circumference; weigh; track weight; add measurement
+e log body weight; circumference; weigh; track weight; add measurement
 = Go to Progress and choose Add a measurement. You can enter your weight and circumferences; leave out what you do not measure. Measure at the same time of day, because your weight goes up and down.
 F Comment entrer mon poids ou mes mesures ?
-f noter mon poids; mesurer la taille; tour de taille; me peser; suivre mon poids; ajouter une mesure
+f noter mon poids; me peser; suivre mon poids; ajouter une mesure
 = Va dans Progression et choisis Ajouter une mesure. Tu peux entrer ton poids et tes tours ; laisse vide ce que tu ne mesures pas. Mesure toujours au même moment de la journée, car le poids varie.
 
 @badges as
@@ -913,13 +913,13 @@ f objectif de calories; combien de protéines par jour; macros; combien manger p
 
 @water cas /app/nutrition/water Water
 N Hoe hou ik bij hoeveel ik drink?
-n water noteren; hoeveel water per dag; drinken bijhouden; waterdoel
+n water noteren; hoeveel water per dag; drinken bijhouden; waterdoel; hoe drink ik genoeg; genoeg drinken
 = Bij Voeding tik je op het water om een glas of fles toe te voegen. Bij Details zie je de laatste 14 dagen. Je doel stel je in bij je voedingsdoelen.
 E How do I track how much I drink?
-e log water; how much water per day; track drinking; water goal
+e log water; how much water per day; track drinking; water goal; drink enough
 = Under Nutrition you tap the water to add a glass or bottle. Details shows the last 14 days. You set your goal with your nutrition goals.
 F Comment suivre ce que je bois ?
-f noter l'eau; combien d'eau par jour; suivre la boisson; objectif d'eau
+f noter l'eau; combien d'eau par jour; suivre la boisson; objectif d'eau; boire assez
 = Sous Alimentation, touche l'eau pour ajouter un verre ou une bouteille. Détails montre les 14 derniers jours. Tu règles ton objectif avec tes objectifs alimentaires.
 
 @recipes as /app/nutrition/recipes Recipes
@@ -977,7 +977,7 @@ f le lien ne marche pas; le client ne reçoit pas d'e-mail; invitation expirée;
 
 @endclient c /app/team Team
 N Hoe stop ik met een klant?
-n klant verwijderen; klant stopt; koppeling beëindigen; sporter verwijderen; klant archiveren
+n klant verwijderen; koppeling beëindigen; sporter verwijderen; klant archiveren
 = Ga naar Team, zoek de klant en tik bij jouw naam op het kruisje om de koppeling te beëindigen. De klant blijft bij je bedrijf en de geschiedenis blijft bewaard.
 E How do I stop with a client?
 e delete client; client stops; end the connection; remove athlete; archive client
@@ -1384,21 +1384,21 @@ e warm-up; how do i warm up; warm-up sets; cool-down; stretch after training
 = Yes, always briefly. In Trainbord workouts the warm-up is usually already there. Start easy and make the movements bigger step by step.
 = Before a heavy exercise, first do some lighter sets. + Warm-up sets works them out for you.
 F Dois-je m'échauffer ?
-f échauffement; comment m'échauffer; séries d'échauffement; retour au calme; étirements après l'entraînement
+f échauffement; comment m'échauffer; séries d'échauffement; étirements après l'entraînement
 = Oui, toujours un peu. Dans les séances de Trainbord, l'échauffement est le plus souvent déjà prévu. Commence doucement et agrandis les mouvements petit à petit.
 = Avant un exercice lourd, fais d'abord quelques séries plus légères. + Séries d'échauffement les calcule pour toi.
 
 @medical as
 N Mag ik trainen als ik zwanger of ziek ben, of een aandoening heb?
-n zwanger; ik ben ziek mag ik trainen; koorts; hartprobleem; diabetes; hoge bloeddruk; medicatie; astma; na een operatie
+n zwanger; ik ben ziek mag ik trainen; koorts; hartprobleem; diabetes; hoge bloeddruk; medicatie; astma; na een operatie; zwangerschap sporten; sporten tijdens de zwangerschap; zwanger en sporten
 = Vraag dit aan je arts, want ik ken jouw situatie niet. Met koorts of als je je echt ziek voelt, rust je beter tot je hersteld bent.
 = Geef het ook door in je intake, bij de gezondheidscheck. Train je met een coach, zeg het dan zeker voor de volgende training.
 E Can I train when I am pregnant, ill or have a condition?
-e pregnant; i am ill can i train; fever; heart condition; diabetes; high blood pressure; medication; asthma; after surgery
+e pregnant; i am ill can i train; fever; heart condition; diabetes; high blood pressure; medication; asthma; after surgery; pregnancy and sports; exercise during pregnancy
 = Ask your doctor, because I do not know your situation. With a fever, or when you really feel ill, better rest until you have recovered.
 = Also mention it in your intake, in the health check. If you train with a coach, tell them before the next training.
 F Puis-je m'entraîner enceinte, malade ou avec un problème de santé ?
-f enceinte; je suis malade puis-je m'entraîner; fièvre; problème cardiaque; diabète; hypertension; médicaments; asthme; après une opération
+f enceinte; je suis malade puis-je m'entraîner; fièvre; problème cardiaque; diabète; hypertension; médicaments; asthme; après une opération; grossesse et sport; sport pendant la grossesse
 = Demande à ton médecin, car je ne connais pas ta situation. Avec de la fièvre, ou si tu te sens vraiment malade, repose-toi jusqu'à ce que tu ailles mieux.
 = Indique-le aussi dans ton intake, dans le bilan de santé. Si tu as un coach, dis-le-lui avant la prochaine séance.
 

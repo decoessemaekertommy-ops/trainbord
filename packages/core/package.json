@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./bella-facts": "./src/bella-facts.ts",
     "./nutrition": "./src/nutrition.ts",
     "./dropoff": "./src/dropoff.ts",
     "./goals": "./src/goals.ts",

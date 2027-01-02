@@ -2,6 +2,9 @@
 // bella-answers.ts and the search runs on the device. It reads Dutch, English and French, forgives typing mistakes,
 // and says so when it does not know instead of guessing.
 import { ANSWERS } from './bella-answers.ts';
+import { BODY } from './bella-body.ts';
+import { FOOD } from './bella-food.ts';
+import { MORE } from './bella-more.ts';
 import { TRAINING } from './bella-training.ts';
 
 export type BellaLang = 'nl' | 'en' | 'fr';
@@ -29,7 +32,7 @@ export function parseAnswers(text: string): Answer[] {
     return out;
   });
 }
-export const BELLA: Answer[] = [...parseAnswers(ANSWERS), ...parseAnswers(TRAINING)];
+export const BELLA: Answer[] = [ANSWERS, TRAINING, FOOD, BODY, MORE].flatMap(parseAnswers);
 
 // ── words ─────────────────────────────────────────────────────────────────────────────────────────────
 export const plainText = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/[’'`]/g, ' ').replace(/[^a-z0-9/]+/g, ' ').trim();
@@ -111,25 +114,27 @@ function fits(a: string, b: string): number {
 }
 
 // ── searching ─────────────────────────────────────────────────────────────────────────────────────────
-type Line = { answer: Answer; lang: BellaLang; w: string[] };
+type Line = { answer: Answer; lang: BellaLang; w: string[]; t: string; main: boolean };
 const LINES: Line[] = BELLA.flatMap((answer) => (['nl', 'en', 'fr'] as const).flatMap((lang) =>
-  [answer[lang].q, ...answer[lang].alt].map((t) => ({ answer, lang, w: words(t, lang) }))));
+  [answer[lang].q, ...answer[lang].alt].map((t, i) => ({ answer, lang, w: words(t, lang), t: plainText(t), main: !i }))));
 // a word that belongs to few answers says more than one that is everywhere
 const seenIn = new Map<string, Set<string>>();
 for (const l of LINES) for (const w of l.w) { const k = `${l.lang} ${w}`; if (!seenIn.has(k)) seenIn.set(k, new Set()); seenIn.get(k)!.add(l.answer.id); }
 const vocab = new Map<BellaLang, string[]>((['nl', 'en', 'fr'] as const).map((l) => [l, [...seenIn.keys()].filter((k) => k.startsWith(l)).map((k) => k.slice(3))]));
 const worth = (w: string, lang: BellaLang) => 1 + Math.log(BELLA.length / (seenIn.get(`${lang} ${w}`)?.size ?? 1));
 
-function rank(question: string, lang: BellaLang, who: BellaWho): { answer: Answer; score: number }[] {
+function rank(question: string, lang: BellaLang, who: BellaWho, app: BellaLang = lang): { answer: Answer; score: number }[] {
   // a word Bella does not know is first read as the nearest one she does know
-  const asked = words(question, lang).map((w) => {
+  // the small words of the app's own language say nothing in another one either: "wat" is not the watt of a bike
+  const small = lang === app ? question : plainText(question).split(' ').filter((w) => !STOP[app].has(w)).join(' ') || question;
+  const asked = words(small, lang).map((w) => {
     if (seenIn.has(`${lang} ${w}`)) return { w, sure: 1, known: true };
     let best = '', s = 0;
     for (const v of vocab.get(lang)!) { const f = fits(w, v); if (f > s) { s = f; best = v; } }
     return s ? { w: best, sure: s, known: true } : { w, sure: 1, known: false };
   });
   if (!asked.some((x) => x.known)) return [];
-  const total = asked.reduce((n, x) => n + (x.known ? worth(x.w, lang) : 3.4), 0);
+  const typed = plainText(question), total = asked.reduce((n, x) => n + (x.known ? worth(x.w, lang) : 3.4), 0);
   const best = new Map<string, { answer: Answer; score: number }>();
   const whole = new Map<string, Set<string>>();
   for (const l of LINES) if (l.lang === lang && l.answer.who.includes(who)) { if (!whole.has(l.answer.id)) whole.set(l.answer.id, new Set()); for (const w of l.w) whole.get(l.answer.id)!.add(w); }
@@ -143,7 +148,8 @@ function rank(question: string, lang: BellaLang, who: BellaWho): { answer: Answe
     }
     let size = 0;
     for (const w of l.w) { size += worth(w, lang); back += Math.max(0, ...asked.map((x) => fits(x.w, w) * x.sure)) * worth(w, lang); }
-    const score = 0.45 * (hit / total) + 0.35 * (back / size) + 0.2 * (wide / total);
+    // word for word the same counts a little more, the question itself the most
+    const score = 0.45 * (hit / total) + 0.35 * (back / size) + 0.2 * (wide / total) + (l.t === typed ? (l.main ? 0.2 : 0.1) : 0);
     const had = best.get(l.answer.id);
     if (!had || score > had.score) best.set(l.answer.id, { answer: l.answer, score });
   }
@@ -161,7 +167,7 @@ export function ask(question: string, lang: BellaLang, who: BellaWho): Found {
   if (URGENT.test(t)) return { kind: 'urgent' };
   // first in the language of the app; a question in another language is recognised too, the answer stays in the app's language
   const all = new Map<string, { answer: Answer; score: number }>();
-  for (const l of [lang, ...(['nl', 'en', 'fr'] as const).filter((x) => x !== lang)]) for (const r of rank(question, l, who)) {
+  for (const l of [lang, ...(['nl', 'en', 'fr'] as const).filter((x) => x !== lang)]) for (const r of rank(question, l, who, lang)) {
     const s = l === lang ? r.score : r.score * 0.95, had = all.get(r.answer.id);
     if (!had || s > had.score) all.set(r.answer.id, { answer: r.answer, score: s });
   }
